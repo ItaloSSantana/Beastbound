@@ -26,6 +26,21 @@ func begin_run() -> void:
 	current_wave = 0
 	_start_next_wave()
 
+func restore_run(wave_number: int, current_enemies: Array, transition_pending: bool, transition_time_left: float) -> void:
+	_next_wave_timer.stop()
+	_stopped = false
+	current_wave = clampi(wave_number, 1, MAX_WAVES)
+	_transition_pending = transition_pending
+	wave_started.emit(current_wave, MAX_WAVES, current_enemies)
+	if _transition_pending:
+		_next_wave_timer.start(maxf(0.001, transition_time_left))
+
+func is_transition_pending() -> bool:
+	return _transition_pending
+
+func get_transition_time_left() -> float:
+	return _next_wave_timer.time_left if is_instance_valid(_next_wave_timer) else 0.0
+
 func complete_current_wave() -> void:
 	if _stopped or _transition_pending:
 		return

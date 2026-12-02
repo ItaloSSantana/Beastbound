@@ -1,7 +1,8 @@
 class_name CharacterCatalog
 extends RefCounted
 
-const STARTING_TEAM_IDS := [&"tigran", &"fyra"]
+const TEMPORARY_UNLOCK_ALL := true
+
 
 const HERO_DEFINITIONS := {
 	&"tigran": {
@@ -75,7 +76,7 @@ static func create_profile(hero_id: StringName) -> HeroProfile:
 		hero_id,
 		str(values["name"]),
 		str(values["class"]),
-		bool(values["unlocked"]),
+		bool(values["unlocked"]) or TEMPORARY_UNLOCK_ALL,
 		int(values["hp"]),
 		int(values["current_hp"]),
 		int(values["attack"]),
@@ -83,11 +84,3 @@ static func create_profile(hero_id: StringName) -> HeroProfile:
 		float(values["attack_speed"]),
 		int(values["level"])
 	)
-
-static func create_party() -> Array[CombatantData]:
-	var party: Array[CombatantData] = []
-	for hero_id in STARTING_TEAM_IDS:
-		var profile := create_profile(hero_id)
-		if profile != null:
-			party.append(profile.create_combatant())
-	return party

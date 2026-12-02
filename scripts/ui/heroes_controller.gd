@@ -10,6 +10,8 @@ const PORTRAIT_NAMES := {
 }
 const SELECTED_FRAME = preload("res://ui/heroes_portrait_selected.svg")
 const AVAILABLE_FRAME = preload("res://ui/heroes_portrait_available.svg")
+const LOCKED_FRAME = preload("res://ui/heroes_portrait_locked.svg")
+const LOCKED_PLACEHOLDER_MODULATE := Color(1.0, 1.0, 1.0, 0.45)
 const ACTION_ACTIVE = preload("res://ui/heroes_action_active.svg")
 const ACTION_ADD = preload("res://ui/heroes_action_add.svg")
 const CHECK_ICON = preload("res://icons/heroes_check.svg")
@@ -129,10 +131,24 @@ func _refresh_selection() -> void:
 
 	for portrait_id in HERO_IDS:
 		var portrait := _portrait_nodes[portrait_id] as Control
-		if not _roster.call("is_unlocked", portrait_id):
-			continue
+		var unlocked: bool = _roster.call("is_unlocked", portrait_id)
 		var frame := portrait.get_child(0) as TextureRect
-		frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME
+		var lock_icon := portrait.get_node_or_null("heroes_lock") as TextureRect
+		if lock_icon != null:
+			lock_icon.visible = not unlocked
+
+		var placeholder: TextureRect
+		for child in portrait.get_children():
+			if child is TextureRect and String(child.name).begins_with("placeholder_"):
+				placeholder = child as TextureRect
+				break
+		if placeholder != null:
+			placeholder.modulate = Color.WHITE if unlocked else LOCKED_PLACEHOLDER_MODULATE
+
+		if unlocked:
+			frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME
+		else:
+			frame.texture = LOCKED_FRAME
 
 func _refresh_team() -> void:
 	var team_ids: Array = _roster.call("get_team_ids")

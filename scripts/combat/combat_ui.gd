@@ -18,6 +18,8 @@ var _base_sprite_scales: Dictionary = {}
 var _bar_tweens: Dictionary = {}
 var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
+var _party_slot_views: Array[Dictionary] = []
+var _party_names: Array[String] = []
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
@@ -29,6 +31,57 @@ func _ready() -> void:
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
+
+func configure_party(party: Array) -> void:
+	_party_names.clear()
+	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
+		_unit_views.erase(hero_id)
+		_sprites.erase(hero_id)
+		_base_sprite_scales.erase(hero_id)
+
+	for slot_index in range(_party_slot_views.size()):
+		var view: Dictionary = _party_slot_views[slot_index]
+		var slot_root := view["root"] as Control
+		if slot_index >= party.size():
+			slot_root.visible = false
+			continue
+		var unit := party[slot_index] as CombatantData
+		if unit == null:
+			slot_root.visible = false
+			continue
+
+		slot_root.visible = true
+		var sprite := view["sprite"] as TextureRect
+		var portrait_path := "res://characters/placeholder_%s.svg" % String(unit.id)
+		var portrait := load(portrait_path) as Texture2D
+		if portrait == null:
+			portrait = load("res://characters/placeholder_tigran.svg") as Texture2D
+		sprite.texture = portrait
+		sprite.scale = Vector2.ONE
+		sprite.modulate = Color.WHITE
+		sprite.pivot_offset = sprite.size * 0.5
+		_base_sprite_scales[unit.id] = sprite.scale
+		_sprites[unit.id] = sprite
+
+		var name_label := view["name_label"] as Label
+		name_label.text = unit.display_name
+		name_label.add_theme_font_size_override("font_size", 33 if unit.display_name.length() <= 6 else 27)
+		(view["level_label"] as Label).text = str(unit.level)
+		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
+		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
+		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
+		_party_names.append(unit.display_name)
+		_unit_views[unit.id] = view
+		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
+
+func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int) -> void:
+	var fill := view.get("fill") as TextureRect
+	var track := view.get("track") as TextureRect
+	if fill == null or track == null:
+		return
+	var ratio := clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	var available_width := maxf(0.0, track.size.x - fill.position.x)
+	fill.size = Vector2(available_width * ratio, fill.size.y)
 
 func update_unit(unit: CombatantData) -> void:
 	if not _unit_views.has(unit.id):
@@ -163,7 +216,10 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 
 	var detail := Label.new()
 	detail.name = "Detail"
-	detail.text = "A equipe venceu as 30 ondas." if victory else "Tigran e Fyra caíram na onda %d." % wave_number
+	var party_name_list := " e ".join(PackedStringArray(_party_names))
+	if party_name_list.is_empty():
+		party_name_list = "A equipe"
+	detail.text = "A equipe venceu as 30 ondas." if victory else "A equipe (%s) foi derrotada na onda %d." % [party_name_list, wave_number]
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	detail.custom_minimum_size = Vector2(0.0, 56.0)
@@ -201,20 +257,32 @@ func reset_for_new_battle() -> void:
 		sprite_control.modulate = Color.WHITE
 
 func _setup_unit_views() -> void:
-	_unit_views[&"tigran"] = {
-		"track": _root.get_node("Combate/tigran/Status/Barra/bar_track"),
-		"fill": _root.get_node("Combate/tigran/Status/Barra/bar_hp_fill"),
-		"current_hp_label": _root.get_node("Combate/tigran/Status/840"),
-		"maximum_hp_label": _root.get_node("Combate/tigran/Status/960"),
-		"level_label": _root.get_node("Combate/tigran/Status/12"),
-	}
-	_unit_views[&"fyra"] = {
-		"track": _root.get_node("Combate/fyra/Status/Barra/bar_track"),
-		"fill": _root.get_node("Combate/fyra/Status/Barra/bar_hp_fill"),
-		"current_hp_label": _root.get_node("Combate/fyra/Status/615"),
-		"maximum_hp_label": _root.get_node("Combate/fyra/Status/780"),
-		"level_label": _root.get_node("Combate/fyra/Status/11"),
-	}
+	var tigran_root := _root.get_node("Combate/tigran") as Control
+	var tigran_status := tigran_root.get_node("Status") as Control
+	_party_slot_views.append({
+		"root": tigran_root,
+		"sprite": tigran_root.get_node("placeholder_tigran"),
+		"name_label": tigran_status.get_node("Tigran"),
+		"level_label": tigran_status.get_node("12"),
+		"current_hp_label": tigran_status.get_node("840"),
+		"maximum_hp_label": tigran_status.get_node("960"),
+		"track": tigran_status.get_node("Barra/bar_track"),
+		"fill": tigran_status.get_node("Barra/bar_hp_fill"),
+	})
+
+	var fyra_root := _root.get_node("Combate/fyra") as Control
+	var fyra_status := fyra_root.get_node("Status") as Control
+	_party_slot_views.append({
+		"root": fyra_root,
+		"sprite": fyra_root.get_node("placeholder_fyra"),
+		"name_label": fyra_status.get_node("Fyra"),
+		"level_label": fyra_status.get_node("11"),
+		"current_hp_label": fyra_status.get_node("615"),
+		"maximum_hp_label": fyra_status.get_node("780"),
+		"track": fyra_status.get_node("Barra/bar_track"),
+		"fill": fyra_status.get_node("Barra/bar_hp_fill"),
+	})
+
 	_unit_views[&"slime"] = {
 		"track": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_track"),
 		"fill": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_fill"),
@@ -223,8 +291,6 @@ func _setup_unit_views() -> void:
 		"track": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_track"),
 		"fill": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_fill"),
 	}
-	_sprites[&"tigran"] = _root.get_node("Combate/tigran/placeholder_tigran")
-	_sprites[&"fyra"] = _root.get_node("Combate/fyra/placeholder_fyra")
 	_sprites[&"slime"] = _root.get_node("Combate/slime/placeholder_slime")
 	_sprites[&"mushroom"] = _root.get_node("Combate/mushroom/placeholder_mushroom")
 	for unit_id in _sprites:
