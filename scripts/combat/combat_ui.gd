@@ -133,6 +133,12 @@ func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
 		return
 	match status:
+		&"walking":
+			_combat_status_label.text = "EXPLORANDO"
+			_combat_status_label.add_theme_color_override("font_color", Color(0.76, 0.91, 0.72, 1.0))
+		&"encounter":
+			_combat_status_label.text = "ENCONTRO"
+			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.83, 0.62, 1.0))
 		&"defeat":
 			_combat_status_label.text = "DERROTA"
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
@@ -142,6 +148,13 @@ func set_battle_status(status: StringName) -> void:
 		_:
 			_combat_status_label.text = "EM COMBATE"
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
+
+func get_actor_root(unit_id: StringName) -> Control:
+	var view: Dictionary = _unit_views.get(unit_id, {})
+	return view.get("root") as Control
+
+func get_actor_sprite(unit_id: StringName) -> TextureRect:
+	return _sprites.get(unit_id) as TextureRect
 
 func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damage: int, target_defeated: bool) -> void:
 	var attacker_sprite := _sprites.get(attacker_id) as TextureRect
@@ -247,7 +260,8 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 
 func reset_for_new_battle() -> void:
 	_clear_end_screen()
-	set_battle_status(&"combat")
+	set_battle_status(&"walking")
+	update_wave(0, 30)
 	for sprite in _sprites.values():
 		var sprite_control := sprite as TextureRect
 		if not is_instance_valid(sprite_control):
@@ -284,10 +298,12 @@ func _setup_unit_views() -> void:
 	})
 
 	_unit_views[&"slime"] = {
+		"root": _root.get_node("Combate/slime"),
 		"track": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_track"),
 		"fill": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_fill"),
 	}
 	_unit_views[&"mushroom"] = {
+		"root": _root.get_node("Combate/mushroom"),
 		"track": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_track"),
 		"fill": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_fill"),
 	}

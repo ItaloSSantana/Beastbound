@@ -4,6 +4,7 @@ signal wave_started(wave_number: int, total_waves: int, enemies: Array)
 signal campaign_completed
 
 const MAX_WAVES := 30
+const FIRST_WAVE_DELAY := 1.8
 const NEXT_WAVE_DELAY := 1.1
 const EnemyCatalogScript = preload("res://scripts/combat/enemy_catalog.gd")
 
@@ -22,18 +23,22 @@ func _ready() -> void:
 func begin_run() -> void:
 	_next_wave_timer.stop()
 	_stopped = false
-	_transition_pending = false
+	_transition_pending = true
 	current_wave = 0
-	_start_next_wave()
+	_next_wave_timer.start(FIRST_WAVE_DELAY)
 
 func restore_run(wave_number: int, current_enemies: Array, transition_pending: bool, transition_time_left: float) -> void:
 	_next_wave_timer.stop()
 	_stopped = false
-	current_wave = clampi(wave_number, 1, MAX_WAVES)
+	current_wave = clampi(wave_number, 0, MAX_WAVES)
 	_transition_pending = transition_pending
-	wave_started.emit(current_wave, MAX_WAVES, current_enemies)
 	if _transition_pending:
 		_next_wave_timer.start(maxf(0.001, transition_time_left))
+	elif current_wave > 0:
+		wave_started.emit(current_wave, MAX_WAVES, current_enemies)
+	else:
+		_transition_pending = true
+		_next_wave_timer.start(0.001)
 
 func is_transition_pending() -> bool:
 	return _transition_pending

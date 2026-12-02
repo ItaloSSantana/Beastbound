@@ -1,4 +1,4 @@
-[gd_scene load_steps=73 format=3]
+[gd_scene load_steps=74 format=3]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="72_nunito_bold"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="72_nunito_extra"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Exo2-Bold.ttf" id="72_exo2_bold"]
@@ -68,6 +68,7 @@
 [ext_resource type="Script" path="res://scripts/combat/wave_manager.gd" id="65_wave_manager"]
 [ext_resource type="Script" path="res://scripts/combat/combat_ui.gd" id="66_combat_ui"]
 [ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="67_combat_manager"]
+[ext_resource type="Script" path="res://scripts/exploration/journey_controller.gd" id="68_journey_controller"]
 
 [sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_Neg2"]
 base_font = ExtResource("72_nunito_extra")
@@ -104,6 +105,9 @@ script = ExtResource("65_wave_manager")
 
 [node name="CombatUI" type="Node" parent="CombatRuntime"]
 script = ExtResource("66_combat_ui")
+
+[node name="JourneyController" type="Node" parent="CombatRuntime"]
+script = ExtResource("68_journey_controller")
 
 [node name="CombatManager" type="Node" parent="CombatRuntime"]
 script = ExtResource("67_combat_manager")

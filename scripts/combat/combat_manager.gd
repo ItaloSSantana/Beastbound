@@ -10,6 +10,7 @@ signal battle_ended(victory: bool, wave_number: int)
 @onready var _combat_session: Node = get_node("/root/CombatSession")
 @onready var _wave_manager: Node = get_parent().get_node("WaveManager")
 @onready var _ui: Node = get_parent().get_node("CombatUI")
+@onready var _journey: Node = get_parent().get_node("JourneyController")
 
 var _party: Array[CombatantData] = []
 var _enemies: Array[CombatantData] = []
@@ -18,6 +19,8 @@ var _attack_timers: Dictionary = {}
 var _target_cursors: Dictionary = {&"party": 0, &"enemies": 0}
 var _restored_attack_delays: Dictionary = {}
 var _battle_active := false
+var _is_restoring_snapshot := false
+var _victory_resolving := false
 
 func _ready() -> void:
 	unit_updated.connect(Callable(_ui, "update_unit"))
@@ -27,6 +30,8 @@ func _ready() -> void:
 	battle_ended.connect(Callable(_ui, "show_battle_end"))
 	_wave_manager.connect("wave_started", Callable(self, "_on_wave_started"))
 	_wave_manager.connect("campaign_completed", Callable(self, "_on_campaign_completed"))
+	_journey.connect("encounter_ready", Callable(self, "_on_encounter_ready"))
+	_journey.connect("victory_exit_finished", Callable(self, "_on_victory_exit_finished"))
 	_ui.connect("restart_requested", Callable(self, "restart_battle"))
 
 	var snapshot: Dictionary = _combat_session.call(
@@ -45,7 +50,8 @@ func restart_battle() -> void:
 	_stop_all_attack_timers()
 	_wave_manager.call("stop")
 	_combat_session.call("clear_battle_snapshot")
-	_start_new_battle()
+	_victory_resolving = false
+	_start_new_battle(true)
 
 func get_party() -> Array[CombatantData]:
 	return _party.duplicate()
@@ -56,21 +62,25 @@ func get_enemies() -> Array[CombatantData]:
 func is_battle_active() -> bool:
 	return _battle_active
 
-func _start_new_battle() -> void:
+func _start_new_battle(restore_health: bool = false) -> void:
 	_ui.call("reset_for_new_battle")
 	_battle_active = true
+	_is_restoring_snapshot = false
+	_victory_resolving = false
 	_party = _get_active_party()
 	_enemies.clear()
 	_units_by_id.clear()
-	_target_cursors[&"party"] = 0
-	_target_cursors[&"enemies"] = 0
+	_target_cursors = {&"party": 0, &"enemies": 0}
 	_restored_attack_delays.clear()
+	for hero in _party:
+		if restore_health:
+			hero.current_hp = hero.max_hp
 	_ui.call("configure_party", _party)
 	for hero in _party:
 		_units_by_id[hero.id] = hero
 		unit_updated.emit(hero)
-		_start_attack_timer(hero)
-	battle_status_changed.emit(&"combat")
+	_journey.call("start_journey", _unit_ids(_party))
+	battle_status_changed.emit(&"walking")
 	_wave_manager.call("begin_run")
 	if _party.is_empty():
 		call_deferred("_finish_battle", false)
@@ -87,27 +97,56 @@ func _get_active_party() -> Array[CombatantData]:
 func _restore_battle(snapshot: Dictionary) -> void:
 	_ui.call("reset_for_new_battle")
 	_battle_active = true
+	_is_restoring_snapshot = true
+	_victory_resolving = false
 	_party = _deserialize_units(snapshot.get("party", []))
 	_enemies.clear()
 	_units_by_id.clear()
 	_target_cursors = snapshot.get("target_cursors", {&"party": 0, &"enemies": 0}).duplicate(true)
-	var attack_time_left: Dictionary = snapshot.get("attack_time_left", {})
-	_restored_attack_delays = attack_time_left.duplicate(true)
+	_restored_attack_delays = snapshot.get("attack_time_left", {}).duplicate(true)
 	_ui.call("configure_party", _party)
 	for hero in _party:
 		_units_by_id[hero.id] = hero
 		unit_updated.emit(hero)
-		_start_attack_timer(hero, float(attack_time_left.get(hero.id, -1.0)))
-	battle_status_changed.emit(&"combat")
 
 	var saved_enemies := _deserialize_units(snapshot.get("enemies", []))
+	var wave_number := int(snapshot.get("wave_number", 1))
+	var transition_pending := bool(snapshot.get("transition_pending", false))
 	_wave_manager.call(
 		"restore_run",
-		int(snapshot.get("wave_number", 1)),
+		wave_number,
 		saved_enemies,
-		bool(snapshot.get("transition_pending", false)),
+		transition_pending,
 		float(snapshot.get("next_wave_time_left", 0.0))
 	)
+	_is_restoring_snapshot = false
+	wave_changed.emit(wave_number, int(_wave_manager.get("MAX_WAVES")))
+	var journey_snapshot: Dictionary = snapshot.get("journey", {})
+	if journey_snapshot.is_empty():
+		journey_snapshot = {
+			"journey_state": snapshot.get("journey_state", &"combat"),
+			"walk_progress": snapshot.get("walk_progress", 0.0),
+			"background_offsets": snapshot.get("background_offsets", {}),
+		}
+	var restored_state := StringName(journey_snapshot.get("journey_state", &"combat"))
+	_journey.call("restore_state", journey_snapshot, _unit_ids(_party), _unit_ids(_enemies))
+	match restored_state:
+		&"walking":
+			battle_status_changed.emit(&"walking")
+		&"encounter":
+			battle_status_changed.emit(&"encounter")
+			_journey.call("begin_encounter", _unit_ids(_enemies))
+		&"victory":
+			_victory_resolving = true
+			_stop_all_attack_timers()
+			battle_status_changed.emit(&"victory")
+			_journey.call("play_victory_exit")
+		&"defeat":
+			call_deferred("_finish_battle", false)
+		_:
+			_journey.call("enter_combat")
+			battle_status_changed.emit(&"combat")
+			_start_combat_timers(_restored_attack_delays)
 	_restored_attack_delays.clear()
 	if _party.is_empty():
 		call_deferred("_finish_battle", false)
@@ -118,6 +157,7 @@ func _build_battle_snapshot() -> Dictionary:
 		var timer := _attack_timers[unit_id] as Timer
 		if is_instance_valid(timer):
 			attack_time_left[unit_id] = timer.time_left
+	var journey_snapshot: Dictionary = _journey.call("get_snapshot")
 	return {
 		"team_ids": _hero_roster.call("get_team_ids"),
 		"party": _serialize_units(_party),
@@ -127,6 +167,10 @@ func _build_battle_snapshot() -> Dictionary:
 		"next_wave_time_left": float(_wave_manager.call("get_transition_time_left")),
 		"target_cursors": _target_cursors.duplicate(true),
 		"attack_time_left": attack_time_left,
+		"journey": journey_snapshot,
+		"journey_state": journey_snapshot.get("journey_state", &"combat"),
+		"walk_progress": journey_snapshot.get("walk_progress", 0.0),
+		"background_offsets": journey_snapshot.get("background_offsets", {}),
 	}
 
 func _serialize_units(units: Array) -> Array[Dictionary]:
@@ -165,12 +209,21 @@ func _deserialize_units(serialized: Array) -> Array[CombatantData]:
 		))
 	return units
 
+func _unit_ids(units: Array) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for unit_variant in units:
+		var unit := unit_variant as CombatantData
+		if unit != null:
+			ids.append(unit.id)
+	return ids
+
 func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -> void:
 	if not _battle_active:
 		return
 	for old_enemy in _enemies:
 		_stop_attack_timer(old_enemy.id)
 		_units_by_id.erase(old_enemy.id)
+		_journey.call("reset_enemy", old_enemy.id)
 	_enemies.clear()
 	for unit_variant in wave_enemies:
 		var enemy := unit_variant as CombatantData
@@ -179,11 +232,31 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 		_enemies.append(enemy)
 		_units_by_id[enemy.id] = enemy
 		unit_updated.emit(enemy)
-		_start_attack_timer(enemy, float(_restored_attack_delays.get(enemy.id, -1.0)))
 	wave_changed.emit(wave_number, total_waves)
+	if not _is_restoring_snapshot:
+		battle_status_changed.emit(&"encounter")
+		_journey.call("begin_encounter", _unit_ids(_enemies))
+
+func _on_encounter_ready() -> void:
+	if not _battle_active:
+		return
+	_journey.call("enter_combat")
+	battle_status_changed.emit(&"combat")
+	_start_combat_timers(_restored_attack_delays)
+	_restored_attack_delays.clear()
+
+func _start_combat_timers(attack_delays: Dictionary) -> void:
+	if not _battle_active:
+		return
+	for hero in _party:
+		_start_attack_timer(hero, float(attack_delays.get(hero.id, -1.0)))
+	for enemy in _enemies:
+		_start_attack_timer(enemy, float(attack_delays.get(enemy.id, -1.0)))
 
 func _start_attack_timer(unit: CombatantData, first_delay: float = -1.0) -> void:
 	if not _battle_active or not unit.is_alive():
+		return
+	if StringName(_journey.get("current_state")) != &"combat":
 		return
 	_stop_attack_timer(unit.id)
 	var timer := Timer.new()
@@ -216,7 +289,7 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	var is_restored_first_attack := is_instance_valid(timer) and timer.one_shot
 	if is_restored_first_attack:
 		_stop_attack_timer(unit_id)
-	if not _battle_active:
+	if not _battle_active or StringName(_journey.get("current_state")) != &"combat":
 		return
 	var attacker := _units_by_id.get(unit_id) as CombatantData
 	if attacker == null or not attacker.is_alive():
@@ -236,13 +309,19 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	unit_updated.emit(target)
 	var defeated := not target.is_alive()
 	attack_resolved.emit(attacker.id, target.id, applied_damage, defeated)
+	_journey.call("play_attack", attacker.id, target.id)
 	if defeated:
 		_stop_attack_timer(target.id)
 		if target.is_enemy and _are_all_defeated(_enemies):
-			_wave_manager.call("complete_current_wave")
+			_begin_victory_exit()
 		elif not target.is_enemy and _are_all_defeated(_party):
 			_finish_battle(false)
-	if is_restored_first_attack and _battle_active and attacker.is_alive():
+	if (
+		is_restored_first_attack
+		and _battle_active
+		and StringName(_journey.get("current_state")) == &"combat"
+		and attacker.is_alive()
+	):
 		_start_attack_timer(attacker)
 
 func _choose_target(attacker: CombatantData) -> CombatantData:
@@ -267,13 +346,40 @@ func _are_all_defeated(units: Array[CombatantData]) -> bool:
 			return false
 	return true
 
+func _begin_victory_exit() -> void:
+	if not _battle_active or _victory_resolving:
+		return
+	_victory_resolving = true
+	_stop_all_attack_timers()
+	battle_status_changed.emit(&"victory")
+	_journey.call("play_victory_exit")
+
+func _on_victory_exit_finished() -> void:
+	if not _battle_active or not _victory_resolving:
+		return
+	_victory_resolving = false
+	for enemy in _enemies:
+		_units_by_id.erase(enemy.id)
+	_enemies.clear()
+	if int(_wave_manager.get("current_wave")) >= int(_wave_manager.get("MAX_WAVES")):
+		_wave_manager.call("complete_current_wave")
+		return
+	_journey.call("resume_walking")
+	battle_status_changed.emit(&"walking")
+	_wave_manager.call("complete_current_wave")
+
 func _finish_battle(victory: bool) -> void:
 	if not _battle_active:
 		return
 	_battle_active = false
+	_victory_resolving = false
 	_wave_manager.call("stop")
 	_stop_all_attack_timers()
-	battle_status_changed.emit(&"victory" if victory else &"defeat")
+	if victory:
+		battle_status_changed.emit(&"victory")
+	else:
+		_journey.call("set_defeat")
+		battle_status_changed.emit(&"defeat")
 	battle_ended.emit(victory, int(_wave_manager.get("current_wave")))
 
 func _on_campaign_completed() -> void:

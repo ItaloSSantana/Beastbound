@@ -1,0 +1,380 @@
+extends Node
+
+signal encounter_ready
+signal victory_exit_finished
+signal state_changed(state: StringName)
+
+const WALKING: StringName = &"walking"
+const ENCOUNTER: StringName = &"encounter"
+const COMBAT: StringName = &"combat"
+const VICTORY: StringName = &"victory"
+const DEFEAT: StringName = &"defeat"
+
+const FOREST_SPEED := 24.0
+const DECORATION_SPEED := 39.0
+const WALK_FORWARD_SPEED := 10.0
+const MAX_HERO_ADVANCE := 26.0
+const HERO_BOB_HEIGHT := 2.0
+const HERO_BOB_SPEED := 5.0
+const ENEMY_ENTRY_DISTANCE := 560.0
+const ENCOUNTER_DURATION := 1.45
+const VICTORY_EXIT_DISTANCE := 620.0
+const VICTORY_EXIT_DURATION := 0.72
+
+@onready var _combat_area: Control = get_parent().get_parent().get_node("Combate") as Control
+@onready var _combat_ui: Node = get_parent().get_node("CombatUI")
+
+var current_state: StringName = WALKING
+var _background_layers: Array[Dictionary] = []
+var _actor_anchors: Dictionary = {}
+var _sprite_anchors: Dictionary = {}
+var _hero_ids: Array[StringName] = []
+var _enemy_ids: Array[StringName] = []
+var _walk_progress := 0.0
+var _walk_mix := 1.0
+var _motion_tween: Tween
+var _motion_serial := 0
+var _attack_tweens: Dictionary = {}
+
+func _ready() -> void:
+	_setup_background_layer("background_forest", "background_forest_repeat", FOREST_SPEED)
+	_setup_background_layer("background_decorations", "background_decorations_repeat", DECORATION_SPEED)
+	_cache_actor_anchors()
+	set_process(true)
+
+func _process(delta: float) -> void:
+	if current_state != WALKING and _walk_mix <= 0.001:
+		return
+	_walk_progress += delta * _walk_mix
+	_scroll_backgrounds(delta)
+	_update_hero_walk_pose()
+
+func start_journey(party_ids: Array) -> void:
+	_cancel_motion()
+	_stop_attack_animations()
+	_cache_actor_anchors()
+	_hero_ids.clear()
+	for hero_id in party_ids:
+		_hero_ids.append(StringName(hero_id))
+	_enemy_ids = [&"slime", &"mushroom"]
+	_walk_progress = 0.0
+	_walk_mix = 1.0
+	_set_state(WALKING)
+	_reset_actor_positions()
+	for hero_id in _hero_ids:
+		var hero_root := _actor_root(hero_id)
+		if hero_root != null:
+			hero_root.visible = true
+	for enemy_id in _enemy_ids:
+		_reset_enemy(enemy_id, true)
+	_apply_background_offsets(0.0, 0.0)
+
+func begin_encounter(enemy_ids: Array) -> void:
+	_cancel_motion()
+	_enemy_ids.clear()
+	for enemy_id in enemy_ids:
+		_enemy_ids.append(StringName(enemy_id))
+	_set_state(ENCOUNTER)
+	var token := _motion_serial
+	var tween := create_tween().set_parallel(true)
+	_motion_tween = tween
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_walk_mix", 0.0, 0.52)
+	var moving_enemies := 0
+	for enemy_id in _enemy_ids:
+		var enemy_root := _actor_root(enemy_id)
+		if enemy_root == null:
+			continue
+		var anchor: Vector2 = _actor_anchors.get(enemy_id, enemy_root.position)
+		enemy_root.visible = true
+		enemy_root.position = anchor + Vector2(ENEMY_ENTRY_DISTANCE, 0.0)
+		tween.tween_property(enemy_root, "position", anchor, ENCOUNTER_DURATION)
+		moving_enemies += 1
+	if moving_enemies == 0:
+		call_deferred("_on_encounter_finished", token)
+	else:
+		tween.finished.connect(_on_encounter_finished.bind(token))
+
+func enter_combat() -> void:
+	_cancel_motion()
+	_walk_mix = 0.0
+	_settle_heroes()
+	_set_state(COMBAT)
+
+func resume_walking() -> void:
+	_cancel_motion()
+	_set_state(WALKING)
+	var tween := create_tween()
+	_motion_tween = tween
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "_walk_mix", 1.0, 0.3)
+
+func play_victory_exit() -> void:
+	_cancel_motion()
+	_walk_mix = 0.0
+	_set_state(VICTORY)
+	var token := _motion_serial
+	var tween := create_tween().set_parallel(true)
+	_motion_tween = tween
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_IN)
+	var moving_enemies := 0
+	for enemy_id in _enemy_ids:
+		var enemy_root := _actor_root(enemy_id)
+		if enemy_root == null or not enemy_root.visible:
+			continue
+		tween.tween_property(
+			enemy_root,
+			"position:x",
+			enemy_root.position.x + VICTORY_EXIT_DISTANCE,
+			VICTORY_EXIT_DURATION
+		)
+		moving_enemies += 1
+	if moving_enemies == 0:
+		call_deferred("_on_victory_exit_finished", token)
+	else:
+		tween.finished.connect(_on_victory_exit_finished.bind(token))
+
+func set_defeat() -> void:
+	_cancel_motion()
+	_stop_attack_animations()
+	_walk_mix = 0.0
+	_set_state(DEFEAT)
+
+func get_snapshot() -> Dictionary:
+	var background_offsets: Dictionary = {}
+	for layer in _background_layers:
+		background_offsets[layer["key"]] = _walk_progress * float(layer["speed"])
+	return {
+		"journey_state": current_state,
+		"walk_progress": _walk_progress,
+		"background_offsets": background_offsets,
+	}
+
+func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> void:
+	_cancel_motion()
+	_cache_actor_anchors()
+	_hero_ids.clear()
+	for hero_id in party_ids:
+		_hero_ids.append(StringName(hero_id))
+	_enemy_ids.clear()
+	for enemy_id in enemy_ids:
+		_enemy_ids.append(StringName(enemy_id))
+	_walk_progress = maxf(0.0, float(snapshot.get("walk_progress", 0.0)))
+	_walk_mix = 0.0
+	_reset_actor_positions()
+	for hero_id in _hero_ids:
+		var hero_root := _actor_root(hero_id)
+		if hero_root != null:
+			hero_root.visible = true
+	for enemy_id in [&"slime", &"mushroom"]:
+		var enemy_root := _actor_root(enemy_id)
+		if enemy_root == null:
+			continue
+		enemy_root.position = _actor_anchors.get(enemy_id, enemy_root.position)
+		enemy_root.visible = _enemy_ids.has(enemy_id)
+	var background_offsets: Dictionary = snapshot.get("background_offsets", {})
+	for layer in _background_layers:
+		var key: StringName = layer["key"]
+		var offset := float(background_offsets.get(key, _walk_progress * float(layer["speed"])))
+		_set_layer_offset(layer, offset)
+	var restored_state := StringName(snapshot.get("journey_state", COMBAT))
+	_set_state(restored_state)
+	match restored_state:
+		WALKING:
+			_walk_mix = 1.0
+		ENCOUNTER:
+			_walk_mix = 0.0
+		COMBAT, VICTORY, DEFEAT:
+			_walk_mix = 0.0
+		_:
+			_walk_mix = 0.0
+			_set_state(COMBAT)
+
+func play_attack(attacker_id: StringName, target_id: StringName) -> void:
+	var attacker_sprite := _actor_sprite(attacker_id)
+	var target_sprite := _actor_sprite(target_id)
+	if attacker_sprite == null:
+		return
+	var attacker_base: Vector2 = _sprite_anchors.get(attacker_id, attacker_sprite.position)
+	var target_base: Vector2 = _sprite_anchors.get(target_id, target_sprite.position)
+	var direction := -1.0 if attacker_id in [&"slime", &"mushroom"] else 1.0
+	_animate_lunge(attacker_sprite, attacker_base, direction * 10.0)
+	if target_sprite != null:
+		_animate_lunge(target_sprite, target_base, -direction * 4.0)
+
+func reset_enemy(enemy_id: StringName) -> void:
+	_reset_enemy(enemy_id, true)
+
+func _setup_background_layer(node_name: String, repeat_name: String, speed: float) -> void:
+	var original := _combat_area.get_node_or_null(node_name) as TextureRect
+	if original == null:
+		return
+	var tile_width := original.size.x
+	var repeated := original.duplicate() as TextureRect
+	repeated.name = repeat_name
+	_combat_area.add_child(repeated)
+	_combat_area.move_child(repeated, original.get_index() + 1)
+	repeated.position = original.position + Vector2(tile_width, 0.0)
+	_background_layers.append({
+		"key": StringName(node_name),
+		"first": original,
+		"second": repeated,
+		"start_x": original.position.x,
+		"speed": speed,
+	})
+
+func _scroll_backgrounds(delta: float) -> void:
+	for layer in _background_layers:
+		var travel := delta * float(layer["speed"]) * _walk_mix
+		var first := layer["first"] as TextureRect
+		var second := layer["second"] as TextureRect
+		first.position.x -= travel
+		second.position.x -= travel
+		_wrap_layer(layer)
+
+func _apply_background_offsets(forest_offset: float, decoration_offset: float) -> void:
+	for layer in _background_layers:
+		var offset := forest_offset if layer["key"] == &"background_forest" else decoration_offset
+		_set_layer_offset(layer, offset)
+
+func _set_layer_offset(layer: Dictionary, offset: float) -> void:
+	var first := layer["first"] as TextureRect
+	var second := layer["second"] as TextureRect
+	var width := first.size.x
+	if width <= 0.0:
+		return
+	var wrapped_offset := fposmod(offset, width)
+	first.position.x = float(layer["start_x"]) - wrapped_offset
+	second.position.x = first.position.x + width
+	_wrap_layer(layer)
+
+func _wrap_layer(layer: Dictionary) -> void:
+	var first := layer["first"] as TextureRect
+	var second := layer["second"] as TextureRect
+	var width := first.size.x
+	if width <= 0.0:
+		return
+	if first.position.x <= second.position.x:
+		if first.position.x + width <= 0.0:
+			first.position.x = second.position.x + width
+	else:
+		if second.position.x + width <= 0.0:
+			second.position.x = first.position.x + width
+
+func _cache_actor_anchors() -> void:
+	for actor_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko", &"slime", &"mushroom"]:
+		var actor_root := _actor_root(actor_id)
+		if actor_root != null:
+			_actor_anchors[actor_id] = actor_root.position
+		var sprite := _actor_sprite(actor_id)
+		if sprite != null:
+			_sprite_anchors[actor_id] = sprite.position
+
+func _reset_actor_positions() -> void:
+	for actor_id in _actor_anchors:
+		var actor_root := _actor_root(actor_id)
+		if actor_root != null:
+			actor_root.position = _actor_anchors[actor_id]
+	for actor_id in _sprite_anchors:
+		var sprite := _actor_sprite(actor_id)
+		if sprite != null:
+			sprite.position = _sprite_anchors[actor_id]
+			sprite.rotation = 0.0
+
+func _settle_heroes() -> void:
+	for hero_id in _hero_ids:
+		var hero_sprite := _actor_sprite(hero_id)
+		if hero_sprite == null:
+			continue
+		var sprite_anchor: Vector2 = _sprite_anchors.get(hero_id, hero_sprite.position)
+		hero_sprite.position = sprite_anchor
+		hero_sprite.rotation = 0.0
+
+func _update_hero_walk_pose() -> void:
+	for index in range(_hero_ids.size()):
+		var hero_id := _hero_ids[index]
+		var hero_root := _actor_root(hero_id)
+		var hero_sprite := _actor_sprite(hero_id)
+		if hero_root == null or hero_sprite == null:
+			continue
+		var anchor: Vector2 = _actor_anchors.get(hero_id, hero_root.position)
+		hero_root.position.x = anchor.x + minf(_walk_progress * WALK_FORWARD_SPEED, MAX_HERO_ADVANCE)
+		var bob := sin(_walk_progress * HERO_BOB_SPEED + float(index) * 1.7) * HERO_BOB_HEIGHT * _walk_mix
+		var sprite_anchor: Vector2 = _sprite_anchors.get(hero_id, hero_sprite.position)
+		hero_sprite.position.y = sprite_anchor.y + bob
+		hero_sprite.rotation = sin(_walk_progress * 2.4 + float(index)) * 0.018 * _walk_mix
+
+func _animate_lunge(sprite: TextureRect, base_position: Vector2, distance: float) -> void:
+	_kill_attack_tween(sprite)
+	var tween := create_tween()
+	_attack_tweens[sprite] = tween
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(sprite, "position:x", base_position.x + distance, 0.07)
+	tween.tween_property(sprite, "position:x", base_position.x, 0.1)
+	tween.finished.connect(_forget_attack_tween.bind(sprite, tween))
+
+func _kill_attack_tween(sprite: TextureRect) -> void:
+	var tween := _attack_tweens.get(sprite) as Tween
+	_attack_tweens.erase(sprite)
+	if tween != null and tween.is_running():
+		tween.kill()
+	var base_position: Vector2 = _sprite_anchors.get(_sprite_id(sprite), sprite.position)
+	sprite.position.x = base_position.x
+
+func _stop_attack_animations() -> void:
+	for sprite_variant in _attack_tweens.keys():
+		var sprite := sprite_variant as TextureRect
+		if sprite != null:
+			_kill_attack_tween(sprite)
+
+func _forget_attack_tween(sprite: TextureRect, tween: Tween) -> void:
+	if _attack_tweens.get(sprite) == tween:
+		_attack_tweens.erase(sprite)
+
+func _sprite_id(sprite: TextureRect) -> StringName:
+	for actor_id in _sprite_anchors:
+		if _actor_sprite(actor_id) == sprite:
+			return actor_id
+	return &""
+
+func _reset_enemy(enemy_id: StringName, hide_enemy: bool) -> void:
+	var enemy_root := _actor_root(enemy_id)
+	if enemy_root == null:
+		return
+	enemy_root.position = _actor_anchors.get(enemy_id, enemy_root.position)
+	enemy_root.visible = not hide_enemy
+
+func _actor_root(actor_id: StringName) -> Control:
+	return _combat_ui.call("get_actor_root", actor_id) as Control
+
+func _actor_sprite(actor_id: StringName) -> TextureRect:
+	return _combat_ui.call("get_actor_sprite", actor_id) as TextureRect
+
+func _cancel_motion() -> void:
+	_motion_serial += 1
+	if _motion_tween != null and _motion_tween.is_running():
+		_motion_tween.kill()
+	_motion_tween = null
+
+func _on_encounter_finished(token: int) -> void:
+	if token != _motion_serial or current_state != ENCOUNTER:
+		return
+	for enemy_id in _enemy_ids:
+		var enemy_root := _actor_root(enemy_id)
+		if enemy_root != null:
+			enemy_root.position = _actor_anchors.get(enemy_id, enemy_root.position)
+	encounter_ready.emit()
+
+func _on_victory_exit_finished(token: int) -> void:
+	if token != _motion_serial or current_state != VICTORY:
+		return
+	for enemy_id in _enemy_ids:
+		_reset_enemy(enemy_id, true)
+	victory_exit_finished.emit()
+
+func _set_state(state: StringName) -> void:
+	current_state = state
+	state_changed.emit(state)
