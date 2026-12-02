@@ -1,10 +1,11 @@
 extends Control
 
-@onready var _header: Control = $Cabecalho
-@onready var _region: Control = $Regiao
-@onready var _combat: Control = $Combate
-@onready var _skills: Control = $Habilidades
-@onready var _navigation: Control = $Navegacao
+@onready var _header: Control = get_node_or_null("Cabecalho") as Control
+@onready var _region: Control = get_node_or_null("Regiao") as Control
+@onready var _combat: Control = get_node_or_null("Combate") as Control
+@onready var _skills: Control = get_node_or_null("Habilidades") as Control
+@onready var _content: Control = get_node_or_null("Conteudo") as Control
+@onready var _navigation: Control = get_node_or_null("Navegacao") as Control
 
 var _base_layout: Dictionary = {}
 
@@ -14,17 +15,20 @@ func _ready() -> void:
 	_update_device_safe_area()
 
 func _capture_base_layout() -> void:
-	_base_layout = {
-		"header_position": _header.position,
-		"header_size": _header.size,
-		"region_position": _region.position,
-		"region_size": _region.size,
-		"combat_position": _combat.position,
-		"combat_size": _combat.size,
-		"skills_position": _skills.position,
-		"skills_size": _skills.size,
-		"navigation_position": _navigation.position,
-		"navigation_size": _navigation.size,
+	_base_layout.clear()
+	_store_base_layout("header", _header)
+	_store_base_layout("region", _region)
+	_store_base_layout("combat", _combat)
+	_store_base_layout("skills", _skills)
+	_store_base_layout("content", _content)
+	_store_base_layout("navigation", _navigation)
+
+func _store_base_layout(section_name: String, section: Control) -> void:
+	if section == null:
+		return
+	_base_layout[section_name] = {
+		"position": section.position,
+		"size": section.size,
 	}
 
 func _update_device_safe_area() -> void:
@@ -59,24 +63,41 @@ func apply_safe_area_insets(top_inset: float, bottom_inset: float) -> void:
 
 	var safe_top := maxf(0.0, top_inset)
 	var safe_bottom := maxf(0.0, bottom_inset)
-	var combat_size: Vector2 = _base_layout["combat_size"]
+	var center_section := "combat" if _base_layout.has("combat") else "content" if _base_layout.has("content") else ""
+	if center_section.is_empty():
+		return
+	var center_size: Vector2 = _base_layout[center_section]["size"]
 	var total_inset := safe_top + safe_bottom
-	if total_inset > combat_size.y and total_inset > 0.0:
-		var ratio := combat_size.y / total_inset
+	if total_inset > center_size.y and total_inset > 0.0:
+		var ratio := center_size.y / total_inset
 		safe_top *= ratio
 		safe_bottom *= ratio
 
-	_header.position = _base_layout["header_position"] + Vector2(0.0, safe_top)
-	_header.size = _base_layout["header_size"]
+	_apply_section_insets(_header, "header", Vector2(0.0, safe_top), Vector2.ZERO)
+	_apply_section_insets(_region, "region", Vector2(0.0, safe_top), Vector2.ZERO)
+	_apply_section_insets(
+		_combat,
+		"combat",
+		Vector2(0.0, safe_top),
+		Vector2(0.0, -safe_top - safe_bottom)
+	)
+	_apply_section_insets(
+		_content,
+		"content",
+		Vector2(0.0, safe_top),
+		Vector2(0.0, -safe_top - safe_bottom)
+	)
+	_apply_section_insets(_skills, "skills", Vector2(0.0, -safe_bottom), Vector2.ZERO)
+	_apply_section_insets(_navigation, "navigation", Vector2(0.0, -safe_bottom), Vector2.ZERO)
 
-	_region.position = _base_layout["region_position"] + Vector2(0.0, safe_top)
-	_region.size = _base_layout["region_size"]
-
-	_combat.position = _base_layout["combat_position"] + Vector2(0.0, safe_top)
-	_combat.size = Vector2(combat_size.x, maxf(0.0, combat_size.y - safe_top - safe_bottom))
-
-	_skills.position = _base_layout["skills_position"] - Vector2(0.0, safe_bottom)
-	_skills.size = _base_layout["skills_size"]
-
-	_navigation.position = _base_layout["navigation_position"] - Vector2(0.0, safe_bottom)
-	_navigation.size = _base_layout["navigation_size"]
+func _apply_section_insets(
+	section: Control,
+	section_name: String,
+	position_delta: Vector2,
+	size_delta: Vector2
+) -> void:
+	if section == null or not _base_layout.has(section_name):
+		return
+	var base: Dictionary = _base_layout[section_name]
+	section.position = base["position"] + position_delta
+	section.size = base["size"] + size_delta
