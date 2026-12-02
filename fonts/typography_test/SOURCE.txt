@@ -1,0 +1,1 @@
+Temporary static webfont instances served by Google Fonts CSS API. Nunito 700 and 800; Exo 2 700. Source URLs are the Google Fonts CSS response and official Google Fonts OFL files.

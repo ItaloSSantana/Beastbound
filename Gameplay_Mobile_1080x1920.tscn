@@ -1,10 +1,11 @@
-[gd_scene load_steps=80 format=3]
+[gd_scene load_steps=73 format=3]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="72_nunito_bold"]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="72_nunito_extra"]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Exo2-Bold.ttf" id="72_exo2_bold"]
 
 [ext_resource type="Texture2D" path="res://ui/panel_player_info.svg" id="1_panel_player_info"]
 [ext_resource type="Texture2D" path="res://ui/avatar_domador.svg" id="2_avatar_domador"]
-[ext_resource type="FontFile" path="res://fonts/Outfit.ttf" id="3_Outfit"]
 [ext_resource type="Texture2D" path="res://ui/chip_level.svg" id="4_chip_level"]
-[ext_resource type="FontFile" path="res://fonts/Oxanium.ttf" id="5_Oxanium"]
 [ext_resource type="Texture2D" path="res://resources/icon_experience.svg" id="6_icon_experience"]
 [ext_resource type="Texture2D" path="res://ui/bar_track.svg" id="7_bar_track"]
 [ext_resource type="Texture2D" path="res://ui/bar_xp_fill.svg" id="8_bar_xp_fill"]
@@ -68,58 +69,21 @@
 [ext_resource type="Script" path="res://scripts/combat/combat_ui.gd" id="66_combat_ui"]
 [ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="67_combat_manager"]
 
-[sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 800}
-
-[sub_resource type="FontVariation" id="FontVariation_Oxanium_800_0"]
-base_font = ExtResource("5_Oxanium")
-variation_opentype = {"wght": 800}
-
-[sub_resource type="FontVariation" id="FontVariation_Oxanium_900_0"]
-base_font = ExtResource("5_Oxanium")
-variation_opentype = {"wght": 900}
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_800_4"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 800}
-spacing_glyph = 4
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_800_n2"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 800}
+[sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_Neg2"]
+base_font = ExtResource("72_nunito_extra")
 spacing_glyph = -2
 
-[sub_resource type="FontVariation" id="FontVariation_Outfit_700_3"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 700}
-spacing_glyph = 3
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_700_0"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 700}
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_400_0"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 400}
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_800_3"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 800}
-spacing_glyph = 3
-
-[sub_resource type="FontVariation" id="FontVariation_Oxanium_700_0"]
-base_font = ExtResource("5_Oxanium")
-variation_opentype = {"wght": 700}
-
-[sub_resource type="FontVariation" id="FontVariation_Outfit_800_1"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 800}
+[sub_resource type="FontVariation" id="FontVariation_NunitoBold_Spacing_1"]
+base_font = ExtResource("72_nunito_bold")
 spacing_glyph = 1
 
-[sub_resource type="FontVariation" id="FontVariation_Outfit_600_0"]
-base_font = ExtResource("3_Outfit")
-variation_opentype = {"wght": 600}
+[sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_3"]
+base_font = ExtResource("72_nunito_extra")
+spacing_glyph = 3
+
+[sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_4"]
+base_font = ExtResource("72_nunito_extra")
+spacing_glyph = 4
 
 [node name="Gameplay_Mobile_1080x1920" type="Control"]
 mouse_filter = 2
@@ -189,7 +153,7 @@ offset_top = -2
 offset_right = 173.5
 offset_bottom = 47
 theme_override_colors/font_color = Color(1, 0.941176, 0.913725, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 39
 text = "Domador"
 vertical_alignment = 1
@@ -210,7 +174,7 @@ offset_top = 11.890625
 offset_right = 312.671875
 offset_bottom = 34.890625
 theme_override_colors/font_color = Color(0.956863, 0.784314, 0.913725, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "NV. 12"
 vertical_alignment = 1
@@ -284,7 +248,7 @@ offset_top = 21.59375
 offset_right = 180.484375
 offset_bottom = 55.59375
 theme_override_colors/font_color = Color(0.964706, 0.835294, 0.615686, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_900_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 35
 text = "12.450"
 vertical_alignment = 1
@@ -318,7 +282,7 @@ offset_top = 21.59375
 offset_right = 130.625
 offset_bottom = 55.59375
 theme_override_colors/font_color = Color(0.905882, 0.768627, 0.992157, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_900_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 35
 text = "240"
 vertical_alignment = 1
@@ -365,7 +329,7 @@ offset_top = 33.703125
 offset_right = 354.375
 offset_bottom = 62.703125
 theme_override_colors/font_color = Color(0.678431, 0.847059, 0.721569, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_4")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_4")
 theme_override_font_sizes/font_size = 23
 text = "CAPÍTULO 01"
 vertical_alignment = 1
@@ -377,7 +341,7 @@ offset_top = 62.03125
 offset_right = 624.578125
 offset_bottom = 130.03125
 theme_override_colors/font_color = Color(1, 0.941176, 0.941176, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_n2")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_Neg2")
 theme_override_font_sizes/font_size = 54
 text = "Floresta Encantada"
 vertical_alignment = 1
@@ -403,7 +367,7 @@ offset_top = 9.328125
 offset_right = 117.03125
 offset_bottom = 35.328125
 theme_override_colors/font_color = Color(0.85098, 0.74902, 0.862745, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_700_3")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
 theme_override_font_sizes/font_size = 21
 text = "ONDA"
 vertical_alignment = 1
@@ -415,7 +379,7 @@ offset_top = 36.34375
 offset_right = 80.0625
 offset_bottom = 80.34375
 theme_override_colors/font_color = Color(1, 0.878431, 0.658824, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 44
 text = "18"
 vertical_alignment = 1
@@ -427,7 +391,7 @@ offset_top = 46.34375
 offset_right = 130.328125
 offset_bottom = 78.34375
 theme_override_colors/font_color = Color(0.85098, 0.74902, 0.862745, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 25
 text = "/ 30"
 vertical_alignment = 1
@@ -557,7 +521,7 @@ offset_top = 195.3125
 offset_right = 710.046875
 offset_bottom = 228.3125
 theme_override_colors/font_color = Color(0.839216, 0.745098, 0.847059, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_400_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 26
 text = "Próximo chefe:"
 vertical_alignment = 1
@@ -569,7 +533,7 @@ offset_top = 195.3125
 offset_right = 972.015625
 offset_bottom = 228.3125
 theme_override_colors/font_color = Color(0.968627, 0.823529, 0.654902, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_700_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 26
 text = "Guardião da Floresta"
 vertical_alignment = 1
@@ -643,7 +607,7 @@ offset_top = 20.765625
 offset_right = 234.8125
 offset_bottom = 49.765625
 theme_override_colors/font_color = Color(0.988235, 0.882353, 0.890196, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_3")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
 theme_override_font_sizes/font_size = 23
 text = "EM COMBATE"
 vertical_alignment = 1
@@ -683,7 +647,7 @@ offset_top = 7.015625
 offset_right = 80.796875
 offset_bottom = 34.015625
 theme_override_colors/font_color = Color(0.901961, 0.792157, 0.905882, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 26
 text = "1×"
 vertical_alignment = 1
@@ -703,7 +667,7 @@ offset_top = 8.09375
 offset_right = 133.4375
 offset_bottom = 35.09375
 theme_override_colors/font_color = Color(1, 0.886275, 0.709804, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_900_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 26
 text = "2×"
 vertical_alignment = 1
@@ -752,7 +716,7 @@ offset_top = -1.640625
 offset_right = 107.984375
 offset_bottom = 28.359375
 theme_override_colors/font_color = Color(0.760784, 0.913725, 0.721569, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_1")
+theme_override_fonts/font = SubResource("FontVariation_NunitoBold_Spacing_1")
 theme_override_font_sizes/font_size = 24
 text = "AUTO"
 vertical_alignment = 1
@@ -784,7 +748,7 @@ offset_top = 12.390625
 offset_right = 140.0
 offset_bottom = 53.390625
 theme_override_colors/font_color = Color(1, 0.858824, 0.611765, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 33
 text = "Tigran"
 vertical_alignment = 1
@@ -796,7 +760,7 @@ offset_top = 29.390625
 offset_right = 179.25
 offset_bottom = 49.390625
 theme_override_colors/font_color = Color(0.890196, 0.784314, 0.87451, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 21
 text = "NV."
 vertical_alignment = 1
@@ -808,7 +772,7 @@ offset_top = 29.390625
 offset_right = 207.890625
 offset_bottom = 49.390625
 theme_override_colors/font_color = Color(0.890196, 0.784314, 0.87451, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 21
 text = "12"
 vertical_alignment = 1
@@ -841,7 +805,7 @@ offset_top = 79.625
 offset_right = 86.0
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "840"
 vertical_alignment = 1
@@ -853,7 +817,7 @@ offset_top = 79.625
 offset_right = 99.75
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "/"
 vertical_alignment = 1
@@ -865,7 +829,7 @@ offset_top = 79.625
 offset_right = 158.0
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "960"
 vertical_alignment = 1
@@ -877,7 +841,7 @@ offset_top = 81.625
 offset_right = 193.0
 offset_bottom = 101.625
 theme_override_colors/font_color = Color(0.811765, 0.698039, 0.807843, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 20
 text = "HP"
 vertical_alignment = 1
@@ -930,7 +894,7 @@ offset_top = 12.390625
 offset_right = 140.0
 offset_bottom = 53.390625
 theme_override_colors/font_color = Color(1, 0.776471, 0.796078, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 33
 text = "Fyra"
 vertical_alignment = 1
@@ -942,7 +906,7 @@ offset_top = 29.390625
 offset_right = 179.25
 offset_bottom = 49.390625
 theme_override_colors/font_color = Color(0.890196, 0.784314, 0.87451, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 21
 text = "NV."
 vertical_alignment = 1
@@ -954,7 +918,7 @@ offset_top = 29.390625
 offset_right = 207.890625
 offset_bottom = 49.390625
 theme_override_colors/font_color = Color(0.890196, 0.784314, 0.87451, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 21
 text = "11"
 vertical_alignment = 1
@@ -987,7 +951,7 @@ offset_top = 79.625
 offset_right = 86.0
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "615"
 vertical_alignment = 1
@@ -999,7 +963,7 @@ offset_top = 79.625
 offset_right = 99.75
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "/"
 vertical_alignment = 1
@@ -1011,7 +975,7 @@ offset_top = 79.625
 offset_right = 158.0
 offset_bottom = 102.625
 theme_override_colors/font_color = Color(0.960784, 0.898039, 0.937255, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 23
 text = "780"
 vertical_alignment = 1
@@ -1023,7 +987,7 @@ offset_top = 81.625
 offset_right = 193.0
 offset_bottom = 101.625
 theme_override_colors/font_color = Color(0.811765, 0.698039, 0.807843, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_700_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 20
 text = "HP"
 vertical_alignment = 1
@@ -1185,7 +1149,7 @@ offset_top = 21.75
 offset_right = 706.1875
 offset_bottom = 52.75
 theme_override_colors/font_color = Color(0.909804, 0.811765, 0.909804, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_4")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_4")
 theme_override_font_sizes/font_size = 25
 text = "HABILIDADES EQUIPADAS"
 vertical_alignment = 1
@@ -1232,7 +1196,7 @@ offset_top = -2
 offset_right = 302.53125
 offset_bottom = 31
 theme_override_colors/font_color = Color(0.968627, 0.807843, 0.6, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_4")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_4")
 theme_override_font_sizes/font_size = 26
 text = "TIGRAN"
 vertical_alignment = 1
@@ -1288,7 +1252,7 @@ offset_top = 130.203125
 offset_right = 111.828125
 offset_bottom = 164.203125
 theme_override_colors/font_color = Color(0.937255, 0.858824, 0.929412, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 27
 text = "Rasgar"
 vertical_alignment = 1
@@ -1345,7 +1309,7 @@ offset_top = 82.8125
 offset_right = 120.171875
 offset_bottom = 109.8125
 theme_override_colors/font_color = Color(0.968627, 0.85098, 1, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 27
 text = "3s"
 vertical_alignment = 1
@@ -1357,7 +1321,7 @@ offset_top = 130.203125
 offset_right = 121.03125
 offset_bottom = 164.203125
 theme_override_colors/font_color = Color(0.937255, 0.858824, 0.929412, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 27
 text = "Baluarte"
 vertical_alignment = 1
@@ -1392,7 +1356,7 @@ offset_top = -2
 offset_right = 283.3125
 offset_bottom = 31
 theme_override_colors/font_color = Color(0.984314, 0.713725, 0.780392, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_4")
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_4")
 theme_override_font_sizes/font_size = 26
 text = "FYRA"
 vertical_alignment = 1
@@ -1448,7 +1412,7 @@ offset_top = 130.203125
 offset_right = 103.734375
 offset_bottom = 164.203125
 theme_override_colors/font_color = Color(0.937255, 0.858824, 0.929412, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 27
 text = "Brasa"
 vertical_alignment = 1
@@ -1505,7 +1469,7 @@ offset_top = 82.8125
 offset_right = 120.171875
 offset_bottom = 109.8125
 theme_override_colors/font_color = Color(0.968627, 0.85098, 1, 1)
-theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_fonts/font = ExtResource("72_exo2_bold")
 theme_override_font_sizes/font_size = 27
 text = "5s"
 vertical_alignment = 1
@@ -1517,7 +1481,7 @@ offset_top = 130.203125
 offset_right = 107.234375
 offset_bottom = 164.203125
 theme_override_colors/font_color = Color(0.937255, 0.858824, 0.929412, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 27
 text = "Faísca"
 vertical_alignment = 1
@@ -1565,7 +1529,7 @@ offset_top = 105.3125
 offset_right = 159.015625
 offset_bottom = 140.3125
 theme_override_colors/font_color = Color(1, 0.886275, 0.682353, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 28
 text = "Aventura"
 vertical_alignment = 1
@@ -1593,7 +1557,7 @@ offset_top = 105.3125
 offset_right = 139.65625
 offset_bottom = 140.3125
 theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_extra")
 theme_override_font_sizes/font_size = 28
 text = "Heróis"
 vertical_alignment = 1
@@ -1621,7 +1585,7 @@ offset_top = 105.3125
 offset_right = 188.71875
 offset_bottom = 140.3125
 theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 28
 text = "Equipamentos"
 vertical_alignment = 1
@@ -1649,7 +1613,7 @@ offset_top = 105.3125
 offset_right = 148.125
 offset_bottom = 140.3125
 theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 28
 text = "Missões"
 vertical_alignment = 1
@@ -1677,7 +1641,7 @@ offset_top = 105.3125
 offset_right = 126.328125
 offset_bottom = 140.3125
 theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
-theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_fonts/font = ExtResource("72_nunito_bold")
 theme_override_font_sizes/font_size = 28
 text = "Loja"
 vertical_alignment = 1

@@ -4,8 +4,8 @@ signal restart_requested
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
 const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
-const OUTFIT_FONT: Font = preload("res://fonts/Outfit.ttf")
-const OXANIUM_FONT: Font = preload("res://fonts/Oxanium.ttf")
+const NUNITO_BOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-Bold.ttf")
+const NUNITO_EXTRABOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
@@ -209,7 +209,7 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.custom_minimum_size = Vector2(0.0, 72.0)
-	title.add_theme_font_override("font", OXANIUM_FONT)
+	title.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
 	title.add_theme_font_size_override("font_size", 48)
 	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.61, 1.0))
 	content.add_child(title)
@@ -223,7 +223,7 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	detail.custom_minimum_size = Vector2(0.0, 56.0)
-	detail.add_theme_font_override("font", OUTFIT_FONT)
+	detail.add_theme_font_override("font", NUNITO_BOLD_FONT)
 	detail.add_theme_font_size_override("font_size", 24)
 	detail.add_theme_color_override("font_color", Color(0.88, 0.79, 0.9, 1.0))
 	content.add_child(detail)
@@ -234,7 +234,7 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 	restart_button.custom_minimum_size = Vector2(480.0, 86.0)
 	restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	restart_button.focus_mode = Control.FOCUS_NONE
-	restart_button.add_theme_font_override("font", OUTFIT_FONT)
+	restart_button.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
 	restart_button.add_theme_font_size_override("font_size", 27)
 	restart_button.add_theme_color_override("font_color", Color(1.0, 0.91, 0.78, 1.0))
 	restart_button.add_theme_color_override("font_hover_color", Color.WHITE)
