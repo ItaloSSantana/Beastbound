@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="832" viewBox="0 0 240 208" shape-rendering="crispEdges">
+  <defs>
+    <g id="grass">
+      <path d="M0 7h3V3h3v3h3V0h3v5h3V3h3v4h4v3H0z" fill="#456e65"/>
+      <path d="M3 5h3v2h3V1h3v6h3V5h3v3H3z" fill="#80a579"/>
+    </g>
+    <g id="pink-mushroom">
+      <path d="M4 10h3v8h2v2H3v-3h1z" fill="#543d53"/>
+      <path d="M5 10h2v8H5z" fill="#ead2a9"/>
+      <path d="M3 0h7v2h3v3h2v5h-2v2H0V9h-2V5h2V2h3z" fill="#713b63"/>
+      <path d="M3 1h7v2h3v3h1v2H-1V5h2V3h2z" fill="#ed817b"/>
+      <path d="M3 3h3v2H3zm6-2h2v2H9zm1 5h3v2h-3z" fill="#ffd4ae"/>
+      <path d="M1 9h11v2H1z" fill="#b75670"/>
+    </g>
+    <g id="gold-mushroom">
+      <path d="M4 7h3v7h2v2H3v-3h1z" fill="#573f54"/>
+      <path d="M5 7h2v7H5z" fill="#f8d5a3"/>
+      <path d="M2 0h6v2h2v2h2v4H0V5h-1V3h3z" fill="#9e605a"/>
+      <path d="M2 1h6v2h2v2h1v1H0V4h2z" fill="#f2ad66"/>
+      <path d="M3 2h3v2H3z" fill="#ffe0a0"/>
+    </g>
+    <g id="flowers">
+      <path d="M3 2h1v6H3zm7 0h1v5h-1zM1 6h2v1H1zm10-1h2v1h-2z" fill="#457568"/>
+      <path d="M2 0h3v3H2zm7 0h3v2H9z" fill="#e3a0ab"/>
+      <path d="M3 1h1v1H3zm7-1h1v1h-1z" fill="#ffe0a9"/>
+    </g>
+    <g id="fern">
+      <path d="M10 5h3v4h3v4h4V7h3V4h5V1h6v4h-4v4h-5v6h7v-3h6v-2h6v5h-5v4h-8v4H10v-4H5v-4H0v-5h6v3h5v3h3v-4h-3v-3H7V5z" fill="#315c5c"/>
+      <path d="M10 5h3v4h3v4h4V7h3V4h5V1h6v3h-5v4h-5v12h-4v-4h-4v-4h-3V9h-3zm22 10h6v-3h6v2h-5v4h-7v2h-7v-3h7zM0 10h6v3h5v3h4v3h-5v-3H5v-3H0z" fill="#5d8f73"/>
+      <path d="M27 4h4v2h-4zm-5 5h3v3h-3zm12 7h4v2h-4zM4 13h4v2H4z" fill="#8bb186"/>
+    </g>
+  </defs>
+  <g id="hanging-vines">
+    <path d="M45 14h2v13h-2zm-2 12h2v11h-2zm2 9h2v8h-2zm-2 7h2v7h-2zM65 11h2v9h-2zm2 8h2v12h-2zm-2 10h2v7h-2zm8-19h2v12h-2zm0 11h2v7h-2zm116-9h2v13h-2zm2 12h2v16h-2zm-2 15h2v8h-2zm14-18h2v18h-2zm2 17h2v19h-2zm19-28h2v15h-2zm2 12h2v39h-2z" fill="#416a64"/>
+    <path d="M38 27h5v3h2v3h-5v-3h-2zm7 3h4v-4h3v4h-3v4h-4zm-7 10h4v4h3v3h-4v-3h-3zm28-17h4v-3h3v4h-3v3h-4zm-6 2h4v3h3v4h-4v-4h-3zm124 5h4v3h3v4h-4v-4h-3zm8 9h3v-3h4v4h-4v4h-3zm7 5h4v3h3v4h-4v-3h-3zm19-3h4v3h4v4h-5v-4h-3zm5 12h5v4h-4v-2h-3v-3h2z" fill="#689177"/>
+    <path d="M46 46h3v2h-3zm-5 4h3v3h-3zm151 0h3v2h-3zm11 12h3v2h-3zm23-4h4v3h-4z" fill="#9eb48a"/>
+  </g>
+  <g id="rune-stone">
+    <path fill="#54667b" d="M198 132h3v-13h3v-8h3v-4h8v4h4v7h3v16h5v5h-34v-4h5z"/>
+    <path fill="#849099" d="M203 131v-12h4v-8h8v3h4v13h-3v6h-13z"/>
+    <path fill="#a8aeb0" d="M207 111h8v3h-7v8h-3v8h-2v-11h4z"/>
+    <path fill="#52746f" d="M211 130h8v-5h4v7h5v5h-20v-4h3z"/>
+    <path fill="#b5ebc3" d="M211 116h3v3h3v3h-3v4h-3v-4h-3v-3h3zm2 3h-2v3h3v-3z" fill-rule="evenodd"/>
+    <path fill="#6d9580" d="M200 129h5v4h6v4h-16v-4h5z"/>
+  </g>
+  <g id="ground-details">
+    <path fill="#7b7a7d" d="M13 142h4v-4h10v2h4v5h3v3H10v-3h3zm54-5h4v-3h8v3h3v5H65v-3h2zm109 7h5v-3h8v4h4v4h-19v-3h2zm-74 43h4v-2h6v3h4v3h-15z"/>
+    <path fill="#a8a4a0" d="M17 139h10v3h-8v3h-6v-3h4zm54-4h8v3h-8zm110 7h8v3h-8zm-75 44h6v2h-6z"/>
+    <use href="#grass" transform="translate(5 125) scale(1.05)"/>
+    <use href="#grass" transform="translate(37 133) scale(.74)"/>
+    <use href="#grass" transform="translate(52 140) scale(.64)"/>
+    <use href="#grass" transform="translate(4 153) scale(1.35)"/>
+    <use href="#grass" transform="translate(36 157) scale(.7)"/>
+    <use href="#grass" transform="translate(166 135) scale(.77)"/>
+    <use href="#grass" transform="translate(215 138) scale(1.15)"/>
+    <use href="#grass" transform="translate(206 150) scale(.77)"/>
+    <use href="#grass" transform="translate(4 173)"/>
+    <use href="#grass" transform="translate(29 180) scale(.78)"/>
+    <use href="#grass" transform="translate(194 172) scale(.68)"/>
+    <use href="#grass" transform="translate(215 175) scale(1.18)"/>
+    <use href="#flowers" transform="translate(34 146)"/>
+    <use href="#flowers" transform="translate(3 165)"/>
+    <use href="#flowers" transform="translate(221 155)"/>
+    <use href="#flowers" transform="translate(181 147) scale(.66)"/>
+    <use href="#flowers" transform="translate(32 181) scale(.86)"/>
+    <use href="#gold-mushroom" transform="translate(37 128) scale(.75)"/>
+    <use href="#pink-mushroom" transform="translate(17 144) scale(.72)"/>
+    <use href="#gold-mushroom" transform="translate(229 134) scale(.88)"/>
+    <path fill="#8d777a" d="M47 181h5v2h-5zm82 0h8v2h-8zm-54 13h13v2H75zm75 3h7v2h-7zm-20-36h5v1h-5zm-33 6h6v1h-6zm61-3h7v1h-7zm26 19h5v1h-5z"/>
+  </g>
+  <g id="fireflies">
+    <path d="M66 56h2v2h-2zm16 25h2v2h-2zm18-42h1v1h-1zm64 20h2v2h-2zm-18 35h1v1h-1zm-74 17h2v2h-2zm52 13h2v2h-2zm62-36h1v1h-1zm-7 24h2v2h-2zm-29 19h1v1h-1zM55 124h3v1h-3zm38-7h2v2h-2zm29-66h1v1h-1zm81 27h1v1h-1z" fill="#f3dfa0"/>
+    <path d="M69 54h1v6h-1zm-3 2h6v2h-6zm92 13h1v5h-1zm-2 2h5v1h-5zm-34 38h1v5h-1zm-2 2h5v1h-5z" fill="#fbebad" opacity=".6"/>
+  </g>
+  <g id="foreground">
+    <path d="M0 181h9v5h9v7h8v4h19v5h19v6H0zm240-2h-10v9h-10v7h-14v5h-13v4h-16v4h63z" fill="#34555a"/>
+    <use href="#fern" transform="translate(-8 184) scale(1.18)"/>
+    <use href="#fern" transform="translate(17 193) scale(.78)"/>
+    <use href="#fern" transform="translate(243 184) scale(-1.26 1.18)"/>
+    <use href="#fern" transform="translate(214 196) scale(-.68 .63)"/>
+    <use href="#pink-mushroom" transform="translate(6 179) scale(1.07)"/>
+    <use href="#pink-mushroom" transform="translate(20 189) scale(.68)"/>
+    <use href="#gold-mushroom" transform="translate(226 181) scale(1.14)"/>
+    <use href="#pink-mushroom" transform="translate(217 191) scale(.77)"/>
+    <use href="#flowers" transform="translate(44 200) scale(.78)"/>
+    <use href="#flowers" transform="translate(190 199) scale(.78)"/>
+    <path d="M0 205h52v3H0zm180 1h60v2h-60z" fill="#2c4954"/>
+  </g>
+</svg>
