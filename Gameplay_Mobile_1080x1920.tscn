@@ -1,4 +1,4 @@
-[gd_scene load_steps=77 format=3]
+[gd_scene load_steps=80 format=3]
 
 [ext_resource type="Texture2D" path="res://ui/panel_player_info.svg" id="1_panel_player_info"]
 [ext_resource type="Texture2D" path="res://ui/avatar_domador.svg" id="2_avatar_domador"]
@@ -64,6 +64,9 @@
 [ext_resource type="Texture2D" path="res://navigation/nav_shop.svg" id="62_nav_shop"]
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="63_ui_safe_area"]
 [ext_resource type="Script" path="res://scripts/ui_microanimations.gd" id="64_ui_microanimations"]
+[ext_resource type="Script" path="res://scripts/combat/wave_manager.gd" id="65_wave_manager"]
+[ext_resource type="Script" path="res://scripts/combat/combat_ui.gd" id="66_combat_ui"]
+[ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="67_combat_manager"]
 
 [sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
 base_font = ExtResource("3_Outfit")
@@ -129,6 +132,17 @@ offset_bottom = 1920
 
 [node name="Microanimacoes_UI" type="Node" parent="."]
 script = ExtResource("64_ui_microanimations")
+
+[node name="CombatRuntime" type="Node" parent="."]
+
+[node name="WaveManager" type="Node" parent="CombatRuntime"]
+script = ExtResource("65_wave_manager")
+
+[node name="CombatUI" type="Node" parent="CombatRuntime"]
+script = ExtResource("66_combat_ui")
+
+[node name="CombatManager" type="Node" parent="CombatRuntime"]
+script = ExtResource("67_combat_manager")
 
 [node name="Fundo_Base" type="ColorRect" parent="."]
 mouse_filter = 2

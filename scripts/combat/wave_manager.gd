@@ -1,0 +1,55 @@
+extends Node
+
+signal wave_started(wave_number: int, total_waves: int, enemies: Array)
+signal campaign_completed
+
+const MAX_WAVES := 30
+const NEXT_WAVE_DELAY := 1.1
+const EnemyCatalogScript = preload("res://scripts/combat/enemy_catalog.gd")
+
+var current_wave := 0
+var _stopped := false
+var _transition_pending := false
+var _next_wave_timer: Timer
+
+func _ready() -> void:
+	_next_wave_timer = Timer.new()
+	_next_wave_timer.one_shot = true
+	_next_wave_timer.wait_time = NEXT_WAVE_DELAY
+	add_child(_next_wave_timer)
+	_next_wave_timer.timeout.connect(_start_next_wave)
+
+func begin_run() -> void:
+	_next_wave_timer.stop()
+	_stopped = false
+	_transition_pending = false
+	current_wave = 0
+	_start_next_wave()
+
+func complete_current_wave() -> void:
+	if _stopped or _transition_pending:
+		return
+	_transition_pending = true
+	if current_wave >= MAX_WAVES:
+		_stopped = true
+		campaign_completed.emit()
+		return
+	_next_wave_timer.start()
+
+func stop() -> void:
+	_stopped = true
+	_transition_pending = false
+	if is_instance_valid(_next_wave_timer):
+		_next_wave_timer.stop()
+
+func _start_next_wave() -> void:
+	if _stopped:
+		return
+	if current_wave >= MAX_WAVES:
+		_stopped = true
+		campaign_completed.emit()
+		return
+	current_wave += 1
+	_transition_pending = false
+	var wave_enemies: Array = EnemyCatalogScript.create_wave(current_wave)
+	wave_started.emit(current_wave, MAX_WAVES, wave_enemies)

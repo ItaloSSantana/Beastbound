@@ -1,0 +1,313 @@
+extends Node
+
+signal restart_requested
+
+const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
+const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
+const OUTFIT_FONT: Font = preload("res://fonts/Outfit.ttf")
+const OXANIUM_FONT: Font = preload("res://fonts/Oxanium.ttf")
+const BAR_TWEEN_DURATION := 0.18
+const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
+const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
+
+@onready var _root: Control = get_parent().get_parent() as Control
+
+var _unit_views: Dictionary = {}
+var _sprites: Dictionary = {}
+var _base_sprite_scales: Dictionary = {}
+var _bar_tweens: Dictionary = {}
+var _sprite_tweens: Dictionary = {}
+var _wave_segments: Array[TextureRect] = []
+var _wave_number_label: Label
+var _wave_total_label: Label
+var _combat_status_label: Label
+var _end_layer: CanvasLayer
+
+func _ready() -> void:
+	_setup_unit_views()
+	_setup_wave_views()
+	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
+	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
+	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
+
+func update_unit(unit: CombatantData) -> void:
+	if not _unit_views.has(unit.id):
+		return
+	var view: Dictionary = _unit_views[unit.id]
+	var current_label := view.get("current_hp_label") as Label
+	var maximum_label := view.get("maximum_hp_label") as Label
+	var level_label := view.get("level_label") as Label
+	if current_label != null:
+		current_label.text = str(unit.current_hp)
+	if maximum_label != null:
+		maximum_label.text = str(unit.max_hp)
+	if level_label != null:
+		level_label.text = str(unit.level)
+	_animate_health_bar(view, unit.current_hp, unit.max_hp)
+	var sprite := _sprites.get(unit.id) as TextureRect
+	if sprite != null:
+		if not unit.is_alive():
+			_kill_tween(_sprite_tweens, sprite)
+			sprite.scale = _base_sprite_scales[unit.id]
+			sprite.modulate = DEFEATED_TINT
+		elif unit.current_hp == unit.max_hp:
+			_kill_tween(_sprite_tweens, sprite)
+			sprite.scale = _base_sprite_scales[unit.id]
+			sprite.modulate = Color.WHITE
+
+func update_wave(wave_number: int, total_waves: int) -> void:
+	if _wave_number_label != null:
+		_wave_number_label.text = str(wave_number)
+	if _wave_total_label != null:
+		_wave_total_label.text = "/ %d" % total_waves
+	var segment_progress := clampf(float(wave_number) * float(_wave_segments.size()) / float(maxi(1, total_waves)), 0.0, float(_wave_segments.size()))
+	var full_segments := floori(segment_progress)
+	var partial_segment := segment_progress - float(full_segments)
+	for index in range(_wave_segments.size()):
+		var segment := _wave_segments[index]
+		segment.visible = true
+		if index < full_segments:
+			segment.texture = COMPLETE_SEGMENT_TEXTURE
+			segment.modulate = Color.WHITE
+		elif index == full_segments and partial_segment > 0.0:
+			segment.texture = COMPLETE_SEGMENT_TEXTURE
+			segment.modulate = Color(1.0, 1.0, 1.0, partial_segment)
+		else:
+			segment.texture = EMPTY_SEGMENT_TEXTURE
+			segment.modulate = Color.WHITE
+
+func set_battle_status(status: StringName) -> void:
+	if _combat_status_label == null:
+		return
+	match status:
+		&"defeat":
+			_combat_status_label.text = "DERROTA"
+			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
+		&"victory":
+			_combat_status_label.text = "VITÓRIA"
+			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
+		_:
+			_combat_status_label.text = "EM COMBATE"
+			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
+
+func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damage: int, target_defeated: bool) -> void:
+	var attacker_sprite := _sprites.get(attacker_id) as TextureRect
+	if attacker_sprite != null:
+		_animate_sprite(attacker_sprite, false)
+	if target_defeated:
+		return
+	var target_sprite := _sprites.get(target_id) as TextureRect
+	if target_sprite != null:
+		_animate_sprite(target_sprite, true)
+
+func show_battle_end(victory: bool, wave_number: int) -> void:
+	_clear_end_screen()
+	_end_layer = CanvasLayer.new()
+	_end_layer.name = "CombatEndOverlay"
+	_end_layer.layer = 20
+	add_child(_end_layer)
+
+	var overlay := Control.new()
+	overlay.name = "CombatEndPanelRoot"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_end_layer.add_child(overlay)
+
+	var backdrop := ColorRect.new()
+	backdrop.name = "Backdrop"
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.055, 0.035, 0.09, 0.84)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(backdrop)
+
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left = -360.0
+	panel.offset_top = -205.0
+	panel.offset_right = 360.0
+	panel.offset_bottom = 205.0
+	panel.custom_minimum_size = Vector2(720.0, 410.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.12, 0.085, 0.17, 0.98)
+	panel_style.border_color = Color(0.79, 0.57, 0.87, 1.0)
+	panel_style.border_width_left = 2
+	panel_style.border_width_top = 2
+	panel_style.border_width_right = 2
+	panel_style.border_width_bottom = 2
+	panel_style.corner_radius_top_left = 22
+	panel_style.corner_radius_top_right = 22
+	panel_style.corner_radius_bottom_left = 22
+	panel_style.corner_radius_bottom_right = 22
+	panel_style.content_margin_left = 36.0
+	panel_style.content_margin_top = 30.0
+	panel_style.content_margin_right = 36.0
+	panel_style.content_margin_bottom = 30.0
+	panel.add_theme_stylebox_override("panel", panel_style)
+	overlay.add_child(panel)
+
+	var content := VBoxContainer.new()
+	content.name = "Content"
+	content.add_theme_constant_override("separation", 20)
+	panel.add_child(content)
+
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "CAMPANHA CONCLUÍDA" if victory else "DERROTA"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.custom_minimum_size = Vector2(0.0, 72.0)
+	title.add_theme_font_override("font", OXANIUM_FONT)
+	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.61, 1.0))
+	content.add_child(title)
+
+	var detail := Label.new()
+	detail.name = "Detail"
+	detail.text = "A equipe venceu as 30 ondas." if victory else "Tigran e Fyra caíram na onda %d." % wave_number
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	detail.custom_minimum_size = Vector2(0.0, 56.0)
+	detail.add_theme_font_override("font", OUTFIT_FONT)
+	detail.add_theme_font_size_override("font_size", 24)
+	detail.add_theme_color_override("font_color", Color(0.88, 0.79, 0.9, 1.0))
+	content.add_child(detail)
+
+	var restart_button := Button.new()
+	restart_button.name = "RestartButton"
+	restart_button.text = "REINICIAR COMBATE"
+	restart_button.custom_minimum_size = Vector2(480.0, 86.0)
+	restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	restart_button.focus_mode = Control.FOCUS_NONE
+	restart_button.add_theme_font_override("font", OUTFIT_FONT)
+	restart_button.add_theme_font_size_override("font_size", 27)
+	restart_button.add_theme_color_override("font_color", Color(1.0, 0.91, 0.78, 1.0))
+	restart_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	restart_button.add_theme_color_override("font_pressed_color", Color(0.94, 0.83, 0.7, 1.0))
+	restart_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.29, 0.19, 0.4, 1.0)))
+	restart_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.38, 0.25, 0.49, 1.0)))
+	restart_button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.14, 0.33, 1.0)))
+	restart_button.pressed.connect(_on_restart_pressed)
+	content.add_child(restart_button)
+
+func reset_for_new_battle() -> void:
+	_clear_end_screen()
+	set_battle_status(&"combat")
+	for sprite in _sprites.values():
+		var sprite_control := sprite as TextureRect
+		if not is_instance_valid(sprite_control):
+			continue
+		_kill_tween(_sprite_tweens, sprite_control)
+		sprite_control.scale = Vector2.ONE
+		sprite_control.modulate = Color.WHITE
+
+func _setup_unit_views() -> void:
+	_unit_views[&"tigran"] = {
+		"track": _root.get_node("Combate/tigran/Status/Barra/bar_track"),
+		"fill": _root.get_node("Combate/tigran/Status/Barra/bar_hp_fill"),
+		"current_hp_label": _root.get_node("Combate/tigran/Status/840"),
+		"maximum_hp_label": _root.get_node("Combate/tigran/Status/960"),
+		"level_label": _root.get_node("Combate/tigran/Status/12"),
+	}
+	_unit_views[&"fyra"] = {
+		"track": _root.get_node("Combate/fyra/Status/Barra/bar_track"),
+		"fill": _root.get_node("Combate/fyra/Status/Barra/bar_hp_fill"),
+		"current_hp_label": _root.get_node("Combate/fyra/Status/615"),
+		"maximum_hp_label": _root.get_node("Combate/fyra/Status/780"),
+		"level_label": _root.get_node("Combate/fyra/Status/11"),
+	}
+	_unit_views[&"slime"] = {
+		"track": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_track"),
+		"fill": _root.get_node("Combate/slime/Barra_HP_Inimigo/bar_enemy_fill"),
+	}
+	_unit_views[&"mushroom"] = {
+		"track": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_track"),
+		"fill": _root.get_node("Combate/mushroom/Barra_HP_Inimigo/bar_enemy_fill"),
+	}
+	_sprites[&"tigran"] = _root.get_node("Combate/tigran/placeholder_tigran")
+	_sprites[&"fyra"] = _root.get_node("Combate/fyra/placeholder_fyra")
+	_sprites[&"slime"] = _root.get_node("Combate/slime/placeholder_slime")
+	_sprites[&"mushroom"] = _root.get_node("Combate/mushroom/placeholder_mushroom")
+	for unit_id in _sprites:
+		var sprite := _sprites[unit_id] as TextureRect
+		sprite.pivot_offset = sprite.size * 0.5
+		_base_sprite_scales[unit_id] = sprite.scale
+
+func _setup_wave_views() -> void:
+	var segments_root := _root.get_node("Regiao/Painel_Regiao/Progresso/Segmentos")
+	_wave_segments.append(segments_root.get_node("wave_segment_complete") as TextureRect)
+	for index in range(2, 7):
+		_wave_segments.append(segments_root.get_node("wave_segment_complete_%d" % index) as TextureRect)
+	_wave_segments.append(segments_root.get_node("wave_segment_empty") as TextureRect)
+	for index in range(2, 5):
+		_wave_segments.append(segments_root.get_node("wave_segment_empty_%d" % index) as TextureRect)
+
+func _animate_health_bar(view: Dictionary, current_hp: int, max_hp: int) -> void:
+	var fill := view.get("fill") as TextureRect
+	var track := view.get("track") as TextureRect
+	if fill == null or track == null:
+		return
+	var ratio := clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	var available_width := maxf(0.0, track.size.x - fill.position.x)
+	var destination := Vector2(available_width * ratio, fill.size.y)
+	_kill_tween(_bar_tweens, fill)
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	_bar_tweens[fill] = tween
+	tween.tween_property(fill, "size", destination, BAR_TWEEN_DURATION)
+	tween.finished.connect(_forget_tween.bind(_bar_tweens, fill, tween))
+
+func _animate_sprite(sprite: TextureRect, takes_damage: bool) -> void:
+	_kill_tween(_sprite_tweens, sprite)
+	var base_scale: Vector2 = _base_sprite_scales.get(_unit_id_for_sprite(sprite), Vector2.ONE)
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	_sprite_tweens[sprite] = tween
+	tween.tween_property(sprite, "scale", base_scale * 1.045, 0.07)
+	if takes_damage:
+		tween.parallel().tween_property(sprite, "modulate", HIT_TINT, 0.06)
+	tween.tween_property(sprite, "scale", base_scale, 0.12)
+	if takes_damage:
+		tween.parallel().tween_property(sprite, "modulate", Color.WHITE, 0.12)
+	tween.finished.connect(_forget_tween.bind(_sprite_tweens, sprite, tween))
+
+func _unit_id_for_sprite(sprite: TextureRect) -> StringName:
+	for unit_id in _sprites:
+		if _sprites[unit_id] == sprite:
+			return unit_id
+	return &""
+
+func _kill_tween(tween_map: Dictionary, target: Control) -> void:
+	if not tween_map.has(target):
+		return
+	var tween := tween_map[target] as Tween
+	tween_map.erase(target)
+	if tween != null and tween.is_running():
+		tween.kill()
+
+func _forget_tween(tween_map: Dictionary, target: Control, tween: Tween) -> void:
+	if tween_map.get(target) == tween:
+		tween_map.erase(target)
+
+func _make_button_style(background: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = Color(0.9, 0.67, 0.43, 1.0)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.corner_radius_top_left = 14
+	style.corner_radius_top_right = 14
+	style.corner_radius_bottom_left = 14
+	style.corner_radius_bottom_right = 14
+	return style
+
+func _clear_end_screen() -> void:
+	if is_instance_valid(_end_layer):
+		_end_layer.queue_free()
+	_end_layer = null
+
+func _on_restart_pressed() -> void:
+	restart_requested.emit()
