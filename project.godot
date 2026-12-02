@@ -18,6 +18,9 @@ config/name="Beastbound — Gameplay Mobile"
 run/main_scene="res://Gameplay_Mobile_1080x1920.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+HeroRoster="*res://scripts/heroes/hero_roster.gd"
+
 [display]
 
 window/size/viewport_width=1080

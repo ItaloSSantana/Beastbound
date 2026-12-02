@@ -1,4 +1,4 @@
-[gd_scene load_steps=62 format=3]
+[gd_scene load_steps=63 format=3]
 
 [ext_resource type="Texture2D" path="res://ui/panel_player_info.svg" id="1_panel_player_info"]
 [ext_resource type="Texture2D" path="res://ui/avatar_domador.svg" id="2_avatar_domador"]
@@ -53,6 +53,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="51_ui_safe_area"]
 [ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="52_scene_navigation"]
+[ext_resource type="Script" path="res://scripts/ui/heroes_controller.gd" id="53_heroes_controller"]
 
 [sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
 base_font = ExtResource("3_Outfit")
@@ -878,7 +879,7 @@ vertical_alignment = 1
 
 [node name="120" type="Label" parent="Conteudo/Atributos/HP"]
 mouse_filter = 2
-offset_left = 245.296875
+offset_left = 217.359375
 offset_top = 3.0625
 offset_right = 297.359375
 offset_bottom = 33.0625
@@ -886,6 +887,7 @@ theme_override_colors/font_color = Color(0.960784, 0.901961, 0.929412, 1)
 theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
 theme_override_font_sizes/font_size = 30
 text = "120"
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Barra" type="Control" parent="Conteudo/Atributos/HP"]
@@ -936,7 +938,7 @@ vertical_alignment = 1
 
 [node name="24" type="Label" parent="Conteudo/Atributos/Ataque"]
 mouse_filter = 2
-offset_left = 262.65625
+offset_left = 217.359375
 offset_top = 3.0625
 offset_right = 297.359375
 offset_bottom = 33.0625
@@ -944,6 +946,7 @@ theme_override_colors/font_color = Color(0.960784, 0.901961, 0.929412, 1)
 theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
 theme_override_font_sizes/font_size = 30
 text = "24"
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Barra" type="Control" parent="Conteudo/Atributos/Ataque"]
@@ -994,7 +997,7 @@ vertical_alignment = 1
 
 [node name="16" type="Label" parent="Conteudo/Atributos/Defesa"]
 mouse_filter = 2
-offset_left = 262.671875
+offset_left = 217.375
 offset_top = 3.0625
 offset_right = 297.375
 offset_bottom = 33.0625
@@ -1002,6 +1005,7 @@ theme_override_colors/font_color = Color(0.960784, 0.901961, 0.929412, 1)
 theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
 theme_override_font_sizes/font_size = 30
 text = "16"
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Barra" type="Control" parent="Conteudo/Atributos/Defesa"]
@@ -1408,3 +1412,6 @@ theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
 theme_override_font_sizes/font_size = 28
 text = "Loja"
 vertical_alignment = 1
+
+[node name="HeroSelectionController" type="Node" parent="."]
+script = ExtResource("53_heroes_controller")
