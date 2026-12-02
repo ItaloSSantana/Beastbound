@@ -1,4 +1,4 @@
-[gd_scene load_steps=61 format=3]
+[gd_scene load_steps=62 format=3]
 
 [ext_resource type="Texture2D" path="res://ui/panel_player_info.svg" id="1_panel_player_info"]
 [ext_resource type="Texture2D" path="res://ui/avatar_domador.svg" id="2_avatar_domador"]
@@ -52,6 +52,7 @@
 [ext_resource type="Texture2D" path="res://navigation/nav_shop.svg" id="50_nav_shop"]
 
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="51_ui_safe_area"]
+[ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="52_scene_navigation"]
 
 [sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
 base_font = ExtResource("3_Outfit")
@@ -101,6 +102,9 @@ clip_contents = true
 script = ExtResource("51_ui_safe_area")
 offset_right = 1080
 offset_bottom = 1920
+
+[node name="Navegacao_Telas" type="Node" parent="."]
+script = ExtResource("52_scene_navigation")
 
 [node name="Fundo_Base" type="ColorRect" parent="."]
 mouse_filter = 2

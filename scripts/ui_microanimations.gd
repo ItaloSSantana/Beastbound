@@ -9,6 +9,7 @@ const RELEASE_DURATION := 0.13
 const NAV_TRANSITION_DURATION := 0.18
 const SELECTED_LABEL_COLOR := Color(1.0, 0.886275, 0.682353, 1.0)
 const IDLE_LABEL_COLOR := Color(0.803922, 0.705882, 0.831373, 1.0)
+const HEROES_SCENE_PATH := "res://Heroes.tscn"
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node("Navegacao") as Control
@@ -100,6 +101,9 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
 	var pressed_rect: Rect2 = pressed["rect"]
 	if _navigation_items.has(target) and pressed_rect.has_point(point):
+		if target == _navigation_items[1]:
+			get_tree().change_scene_to_file(HEROES_SCENE_PATH)
+			return
 		_select_navigation(target)
 
 func _find_target_at(point: Vector2) -> Control:
