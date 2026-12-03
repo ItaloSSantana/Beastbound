@@ -11,6 +11,7 @@ const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
 
 @onready var _root: Control = get_parent().get_parent() as Control
+@onready var _reward_manager: Node = get_node("/root/RewardManager")
 
 var _unit_views: Dictionary = {}
 var _sprites: Dictionary = {}
@@ -23,7 +24,10 @@ var _party_names: Array[String] = []
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
+var _currency_label: Label
 var _end_layer: CanvasLayer
+var _wave_summary_layer: CanvasLayer
+var _wave_summary_tween: Tween
 
 func _ready() -> void:
 	_setup_unit_views()
@@ -31,6 +35,11 @@ func _ready() -> void:
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
+	_currency_label = _root.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
+	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
+	_reward_manager.connect("enemy_rewards_awarded", Callable(self, "show_enemy_reward"))
+	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
+	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 
 func configure_party(party: Array) -> void:
 	_party_names.clear()
@@ -156,6 +165,148 @@ func get_actor_root(unit_id: StringName) -> Control:
 func get_actor_sprite(unit_id: StringName) -> TextureRect:
 	return _sprites.get(unit_id) as TextureRect
 
+func _refresh_currency(balance: int) -> void:
+	if _currency_label != null:
+		_currency_label.text = str(_reward_manager.call("format_currency", balance))
+
+func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
+	if bool(rewards.get("duplicate", false)):
+		return
+	var combat_area := _root.get_node("Combate") as Control
+	var enemy_view: Dictionary = _unit_views.get(enemy_id, {})
+	var enemy_root := enemy_view.get("root") as Control
+	if combat_area == null or enemy_root == null:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "EnemyRewardPopup"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var content := VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation", 4)
+	panel.add_child(content)
+	var coin_line := Label.new()
+	coin_line.text = "+%s moedas" % str(_reward_manager.call("format_currency", int(rewards.get("coins", 0))))
+	coin_line.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+	coin_line.add_theme_font_size_override("font_size", 22)
+	coin_line.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
+	coin_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(coin_line)
+	var item_count := 0
+	var critical_count := 0
+	for item_variant in rewards.get("items", []):
+		var item: Dictionary = item_variant
+		var item_line := Label.new()
+		item_line.text = "%s ×%d" % [str(item.get("display_name", "Item")), int(item.get("quantity", 0))]
+		item_line.add_theme_font_override("font", NUNITO_BOLD_FONT)
+		item_line.add_theme_font_size_override("font_size", 20)
+		item_line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
+		item_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		content.add_child(item_line)
+		item_count += 1
+		if bool(item.get("critical", false)):
+			critical_count += 1
+	if critical_count > 0:
+		var critical_line := Label.new()
+		critical_line.text = "DROP CRÍTICO · QUANTIDADE DOBRADA"
+		critical_line.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+		critical_line.add_theme_font_size_override("font_size", 17)
+		critical_line.add_theme_color_override("font_color", Color(1.0, 0.68, 0.38, 1.0))
+		critical_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		content.add_child(critical_line)
+	var style := _make_reward_panel_style()
+	style.content_margin_left = 14.0
+	style.content_margin_top = 10.0
+	style.content_margin_right = 14.0
+	style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", style)
+	var popup_width := 320.0
+	var popup_height := 56.0 + float(item_count + critical_count) * 27.0
+	panel.custom_minimum_size = Vector2(popup_width, popup_height)
+	combat_area.add_child(panel)
+	panel.position = Vector2(
+		clampf(enemy_root.position.x + 54.0 - popup_width * 0.5, 12.0, combat_area.size.x - popup_width - 12.0),
+		maxf(118.0, enemy_root.position.y - 255.0)
+	)
+	var tween := create_tween()
+	tween.tween_interval(0.45)
+	tween.tween_property(panel, "position:y", panel.position.y - 42.0, 1.15)
+	tween.parallel().tween_property(panel, "modulate:a", 0.0, 1.15)
+	tween.finished.connect(panel.queue_free)
+
+func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false) -> void:
+	_clear_wave_summary()
+	var layer := CanvasLayer.new()
+	layer.name = "WaveRewardSummary"
+	layer.layer = 21 if over_end_screen else 18
+	add_child(layer)
+	_wave_summary_layer = layer
+	var panel := PanelContainer.new()
+	panel.name = "WaveRewardPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.position = Vector2(220.0, 520.0)
+	layer.add_child(panel)
+	var style := _make_reward_panel_style()
+	style.content_margin_left = 20.0
+	style.content_margin_top = 14.0
+	style.content_margin_right = 20.0
+	style.content_margin_bottom = 14.0
+	panel.add_theme_stylebox_override("panel", style)
+	var content := VBoxContainer.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation", 5)
+	panel.add_child(content)
+	var heading := Label.new()
+	heading.text = "RECOMPENSAS · ONDA %d" % int(summary.get("wave", 0))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+	heading.add_theme_font_size_override("font_size", 25)
+	heading.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
+	content.add_child(heading)
+	var reward_lines: Array[String] = ["Moedas: +%s" % str(_reward_manager.call("format_currency", int(summary.get("coins", 0))))]
+	for hero_variant in summary.get("experience_by_hero", []):
+		var hero_reward: Dictionary = hero_variant
+		var hero_line := "%s: +%d XP" % [str(hero_reward.get("display_name", "Herói")), int(hero_reward.get("experience", 0))]
+		if int(hero_reward.get("levels_gained", 0)) > 0:
+			hero_line += " · NÍVEL %d" % int(hero_reward.get("level", 1))
+		reward_lines.append(hero_line)
+	for item_variant in summary.get("items", []):
+		var item_reward: Dictionary = item_variant
+		var item_line := "%s ×%d" % [str(item_reward.get("display_name", "Item")), int(item_reward.get("quantity", 0))]
+		if int(item_reward.get("critical_count", 0)) > 0:
+			item_line += " · CRÍTICO"
+		reward_lines.append(item_line)
+	for reward_line in reward_lines:
+		var line := Label.new()
+		line.text = reward_line
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.add_theme_font_override("font", NUNITO_BOLD_FONT)
+		line.add_theme_font_size_override("font_size", 21)
+		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
+		content.add_child(line)
+	panel.custom_minimum_size = Vector2(640.0, 47.0 + float(reward_lines.size() + 1) * 30.0)
+	var lifetime := 6.0 if over_end_screen else 3.2
+	var tween := create_tween()
+	tween.tween_interval(maxf(0.5, lifetime - 0.8))
+	tween.tween_property(panel, "modulate:a", 0.0, 0.8)
+	_wave_summary_tween = tween
+	tween.finished.connect(_clear_wave_summary)
+
+func _make_reward_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.085, 0.17, 0.96)
+	style.border_color = Color(0.86, 0.67, 0.39, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	return style
+
+func _clear_wave_summary() -> void:
+	if _wave_summary_tween != null and _wave_summary_tween.is_running():
+		_wave_summary_tween.kill()
+	_wave_summary_tween = null
+	if is_instance_valid(_wave_summary_layer):
+		_wave_summary_layer.queue_free()
+	_wave_summary_layer = null
+
 func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damage: int, target_defeated: bool) -> void:
 	var attacker_sprite := _sprites.get(attacker_id) as TextureRect
 	if attacker_sprite != null:
@@ -168,6 +319,7 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 
 func show_battle_end(victory: bool, wave_number: int) -> void:
 	_clear_end_screen()
+	_clear_wave_summary()
 	_end_layer = CanvasLayer.new()
 	_end_layer.name = "CombatEndOverlay"
 	_end_layer.layer = 20
@@ -257,9 +409,15 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 	restart_button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.14, 0.33, 1.0)))
 	restart_button.pressed.connect(_on_restart_pressed)
 	content.add_child(restart_button)
+	if victory:
+		var last_summary: Dictionary = _reward_manager.call("get_last_wave_summary")
+		if int(last_summary.get("wave", 0)) == wave_number:
+			show_wave_reward_summary(last_summary, true)
 
 func reset_for_new_battle() -> void:
 	_clear_end_screen()
+	_clear_wave_summary()
+	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
 	update_wave(0, 30)
 	for sprite in _sprites.values():
@@ -269,6 +427,14 @@ func reset_for_new_battle() -> void:
 		_kill_tween(_sprite_tweens, sprite_control)
 		sprite_control.scale = Vector2.ONE
 		sprite_control.modulate = Color.WHITE
+
+func _clear_enemy_reward_popups() -> void:
+	var combat_area := _root.get_node_or_null("Combate") as Control
+	if combat_area == null:
+		return
+	for child in combat_area.get_children():
+		if String(child.name) == "EnemyRewardPopup":
+			child.queue_free()
 
 func _setup_unit_views() -> void:
 	var tigran_root := _root.get_node("Combate/tigran") as Control

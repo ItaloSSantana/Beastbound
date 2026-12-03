@@ -11,6 +11,7 @@ signal battle_ended(victory: bool, wave_number: int)
 @onready var _wave_manager: Node = get_parent().get_node("WaveManager")
 @onready var _ui: Node = get_parent().get_node("CombatUI")
 @onready var _journey: Node = get_parent().get_node("JourneyController")
+@onready var _reward_manager: Node = get_node("/root/RewardManager")
 
 var _party: Array[CombatantData] = []
 var _enemies: Array[CombatantData] = []
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_wave_manager.connect("campaign_completed", Callable(self, "_on_campaign_completed"))
 	_journey.connect("encounter_ready", Callable(self, "_on_encounter_ready"))
 	_journey.connect("victory_exit_finished", Callable(self, "_on_victory_exit_finished"))
+	_hero_roster.connect("hero_progress_changed", Callable(self, "_on_hero_progress_changed"))
 	_ui.connect("restart_requested", Callable(self, "restart_battle"))
 
 	var snapshot: Dictionary = _combat_session.call(
@@ -81,6 +83,7 @@ func _start_new_battle(restore_health: bool = false) -> void:
 		unit_updated.emit(hero)
 	_journey.call("start_journey", _unit_ids(_party))
 	battle_status_changed.emit(&"walking")
+	_reward_manager.call("begin_run")
 	_wave_manager.call("begin_run")
 	if _party.is_empty():
 		call_deferred("_finish_battle", false)
@@ -234,6 +237,7 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 		unit_updated.emit(enemy)
 	wave_changed.emit(wave_number, total_waves)
 	if not _is_restoring_snapshot:
+		_reward_manager.call("begin_wave", wave_number, _unit_ids(_party))
 		battle_status_changed.emit(&"encounter")
 		_journey.call("begin_encounter", _unit_ids(_enemies))
 
@@ -312,8 +316,16 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	_journey.call("play_attack", attacker.id, target.id)
 	if defeated:
 		_stop_attack_timer(target.id)
-		if target.is_enemy and _are_all_defeated(_enemies):
-			_begin_victory_exit()
+		if target.is_enemy:
+			_reward_manager.call(
+				"register_enemy_defeat",
+				target.id,
+				int(_wave_manager.get("current_wave")),
+				target.get_instance_id(),
+				_unit_ids(_party)
+			)
+			if _are_all_defeated(_enemies):
+				_begin_victory_exit()
 		elif not target.is_enemy and _are_all_defeated(_party):
 			_finish_battle(false)
 	if (
@@ -358,10 +370,12 @@ func _on_victory_exit_finished() -> void:
 	if not _battle_active or not _victory_resolving:
 		return
 	_victory_resolving = false
+	var wave_number := int(_wave_manager.get("current_wave"))
+	_reward_manager.call("complete_wave", wave_number)
 	for enemy in _enemies:
 		_units_by_id.erase(enemy.id)
 	_enemies.clear()
-	if int(_wave_manager.get("current_wave")) >= int(_wave_manager.get("MAX_WAVES")):
+	if wave_number >= int(_wave_manager.get("MAX_WAVES")):
 		_wave_manager.call("complete_current_wave")
 		return
 	_journey.call("resume_walking")
@@ -384,3 +398,12 @@ func _finish_battle(victory: bool) -> void:
 
 func _on_campaign_completed() -> void:
 	_finish_battle(true)
+
+func _on_hero_progress_changed(hero_id: StringName) -> void:
+	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
+	if profile == null:
+		return
+	for hero in _party:
+		if hero.id == hero_id:
+			hero.level = profile.level
+			unit_updated.emit(hero)

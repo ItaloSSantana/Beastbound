@@ -15,6 +15,7 @@ const HERO_DEFINITIONS := {
 		"defense": 48,
 		"attack_speed": 0.95,
 		"level": 12,
+		"experience": 0,
 	},
 	&"fyra": {
 		"name": "Fyra",
@@ -26,6 +27,7 @@ const HERO_DEFINITIONS := {
 		"defense": 34,
 		"attack_speed": 1.15,
 		"level": 11,
+		"experience": 0,
 	},
 	&"luma": {
 		"name": "Luma",
@@ -37,6 +39,7 @@ const HERO_DEFINITIONS := {
 		"defense": 31,
 		"attack_speed": 1.05,
 		"level": 1,
+		"experience": 0,
 	},
 	&"brutus": {
 		"name": "Brutus",
@@ -48,6 +51,7 @@ const HERO_DEFINITIONS := {
 		"defense": 64,
 		"attack_speed": 0.72,
 		"level": 1,
+		"experience": 0,
 	},
 	&"niko": {
 		"name": "Niko",
@@ -59,6 +63,7 @@ const HERO_DEFINITIONS := {
 		"defense": 39,
 		"attack_speed": 0.9,
 		"level": 1,
+		"experience": 0,
 	},
 }
 
@@ -82,5 +87,6 @@ static func create_profile(hero_id: StringName) -> HeroProfile:
 		int(values["attack"]),
 		int(values["defense"]),
 		float(values["attack_speed"]),
-		int(values["level"])
+		int(values["level"]),
+		int(values.get("experience", 0))
 	)

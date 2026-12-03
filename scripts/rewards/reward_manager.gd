@@ -1,0 +1,257 @@
+extends Node
+
+signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
+signal wave_summary_ready(summary: Dictionary)
+signal currency_changed(balance: int)
+signal inventory_changed(item_id: StringName, quantity: int)
+
+const STARTING_CURRENCY := 12450
+const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
+const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
+
+@onready var _hero_roster: Node = get_node("/root/HeroRoster")
+
+var _rng := RandomNumberGenerator.new()
+var _currency_balance := STARTING_CURRENCY
+var _inventory: Dictionary = {}
+var _processed_enemy_rewards: Dictionary = {}
+var _finalized_waves: Dictionary = {}
+var _run_id := 0
+var _active_wave := 0
+var _active_wave_open := false
+var _wave_coin_total := 0
+var _wave_experience_by_hero: Dictionary = {}
+var _wave_items: Dictionary = {}
+var _wave_participants: Array[StringName] = []
+var _last_wave_summary: Dictionary = {}
+
+func _ready() -> void:
+	_rng.randomize()
+
+func begin_run() -> void:
+	_run_id += 1
+	_active_wave = 0
+	_active_wave_open = false
+	_reset_wave_totals()
+
+func begin_wave(wave_number: int, participant_ids: Array) -> void:
+	if wave_number <= 0:
+		return
+	if _active_wave == wave_number and _active_wave_open:
+		return
+	_active_wave = wave_number
+	_active_wave_open = true
+	_reset_wave_totals()
+	for participant_variant in participant_ids:
+		var hero_id := StringName(participant_variant)
+		if not _wave_participants.has(hero_id) and bool(_hero_roster.call("is_in_team", hero_id)):
+			_wave_participants.append(hero_id)
+
+func roll_enemy_rewards(
+	enemy_id: StringName,
+	wave_number: int,
+	random_source: RandomNumberGenerator = null
+) -> Dictionary:
+	var definition := EnemyRewardCatalogScript.get_reward_definition(enemy_id)
+	if definition.is_empty():
+		return {}
+	var source := _rng if random_source == null else random_source
+	var wave_step := maxi(
+		0,
+		floori(float(maxi(1, wave_number) - 1) / float(EnemyRewardCatalogScript.COIN_BONUS_EVERY_WAVES))
+	)
+	var coin_bonus := wave_step * EnemyRewardCatalogScript.COIN_BONUS_PER_STEP
+	var coins_min := int(definition.get("coins_min", 0)) + coin_bonus
+	var coins_max := int(definition.get("coins_max", coins_min)) + coin_bonus
+	var rolled_items: Array[Dictionary] = []
+	for drop_variant in definition.get("drops", []):
+		var drop: Dictionary = drop_variant
+		var drop_result := _roll_drop(drop, source)
+		if int(drop_result.get("quantity", 0)) <= 0:
+			continue
+		var item_id := StringName(drop_result.get("item_id", &""))
+		var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
+		if item == null:
+			continue
+		rolled_items.append({
+			"item_id": item.id,
+			"display_name": item.display_name,
+			"quantity": int(drop_result["quantity"]),
+			"critical": bool(drop_result["critical"]),
+		})
+	return {
+		"enemy_id": enemy_id,
+		"coins": source.randi_range(coins_min, coins_max),
+		"experience": int(definition.get("experience", 0)),
+		"items": rolled_items,
+		"duplicate": false,
+	}
+
+func resolve_drop_rolls(
+	drop_definition: Dictionary,
+	drop_roll_percent: float,
+	critical_roll_percent: float
+) -> Dictionary:
+	var item_id := StringName(drop_definition.get("item_id", &""))
+	var quantity_base := maxi(0, int(drop_definition.get("quantity_base", 0)))
+	var drop_chance := clampf(float(drop_definition.get("drop_chance_percent", 0.0)), 0.0, 100.0)
+	if quantity_base <= 0 or drop_roll_percent >= drop_chance:
+		return {"item_id": item_id, "quantity": 0, "critical": false}
+	var critical_chance := clampf(float(drop_definition.get("critical_chance_percent", 0.0)), 0.0, 100.0)
+	var is_critical := critical_roll_percent < critical_chance
+	return {
+		"item_id": item_id,
+		"quantity": quantity_base * (2 if is_critical else 1),
+		"critical": is_critical,
+	}
+
+func register_enemy_defeat(
+	enemy_id: StringName,
+	wave_number: int,
+	enemy_instance_key: Variant,
+	participant_ids: Array,
+	random_source: RandomNumberGenerator = null
+) -> Dictionary:
+	var reward_key := str(enemy_instance_key)
+	if reward_key.is_empty():
+		return {"duplicate": true}
+	if _processed_enemy_rewards.has(reward_key):
+		var previous: Dictionary = _processed_enemy_rewards[reward_key].duplicate(true)
+		previous["duplicate"] = true
+		return previous
+	if not _active_wave_open or _active_wave != wave_number:
+		begin_wave(wave_number, participant_ids)
+	var rewards := roll_enemy_rewards(enemy_id, wave_number, random_source)
+	if rewards.is_empty():
+		return {"duplicate": false, "enemy_id": enemy_id, "coins": 0, "experience": 0, "items": []}
+	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
+	_wave_coin_total += int(rewards.get("coins", 0))
+	_currency_balance += int(rewards.get("coins", 0))
+	currency_changed.emit(_currency_balance)
+
+	for item_variant in rewards.get("items", []):
+		var item_reward: Dictionary = item_variant
+		var item_id := StringName(item_reward.get("item_id", &""))
+		var quantity := int(item_reward.get("quantity", 0))
+		if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
+			continue
+		_inventory[item_id] = int(_inventory.get(item_id, 0)) + quantity
+		inventory_changed.emit(item_id, int(_inventory[item_id]))
+		var wave_item: Dictionary = _wave_items.get(item_id, {
+			"display_name": str(item_reward.get("display_name", item_id)),
+			"quantity": 0,
+			"critical_count": 0,
+		})
+		wave_item["quantity"] = int(wave_item.get("quantity", 0)) + quantity
+		if bool(item_reward.get("critical", false)):
+			wave_item["critical_count"] = int(wave_item.get("critical_count", 0)) + 1
+		_wave_items[item_id] = wave_item
+
+	var experience_amount := int(rewards.get("experience", 0))
+	var experience_awards: Array[Dictionary] = []
+	var unique_participants: Array[StringName] = []
+	for participant_variant in participant_ids:
+		var hero_id := StringName(participant_variant)
+		if unique_participants.has(hero_id) or not bool(_hero_roster.call("is_in_team", hero_id)):
+			continue
+		unique_participants.append(hero_id)
+		if not _wave_participants.has(hero_id):
+			_wave_participants.append(hero_id)
+		if experience_amount <= 0:
+			continue
+		_wave_experience_by_hero[hero_id] = int(_wave_experience_by_hero.get(hero_id, 0)) + experience_amount
+		experience_awards.append({
+			"hero_id": hero_id,
+			"display_name": str((_hero_roster.call("get_profile", hero_id) as HeroProfile).display_name),
+			"experience": experience_amount,
+		})
+	rewards["experience_by_hero"] = experience_awards
+	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
+	enemy_rewards_awarded.emit(enemy_id, rewards.duplicate(true))
+	return rewards
+
+func complete_wave(wave_number: int) -> Dictionary:
+	var wave_key := "%d:%d" % [_run_id, wave_number]
+	if _finalized_waves.has(wave_key):
+		var previous: Dictionary = _finalized_waves[wave_key].duplicate(true)
+		previous["duplicate"] = true
+		return previous
+	if not _active_wave_open or _active_wave != wave_number:
+		return {"duplicate": true, "wave": wave_number}
+	var item_summaries: Array[Dictionary] = []
+	var item_ids: Array = _wave_items.keys()
+	item_ids.sort()
+	for item_id_variant in item_ids:
+		var item_id := StringName(item_id_variant)
+		var item_summary: Dictionary = _wave_items[item_id].duplicate(true)
+		item_summary["item_id"] = item_id
+		item_summaries.append(item_summary)
+	var experience_summaries: Array[Dictionary] = []
+	for hero_id in _wave_participants:
+		var experience_amount := int(_wave_experience_by_hero.get(hero_id, 0))
+		if experience_amount <= 0:
+			continue
+		var experience_result: Dictionary = _hero_roster.call("award_experience", hero_id, experience_amount)
+		var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
+		if profile == null:
+			continue
+		experience_summaries.append({
+			"hero_id": hero_id,
+			"display_name": profile.display_name,
+			"experience": experience_amount,
+			"levels_gained": int(experience_result.get("levels_gained", 0)),
+			"level": profile.level,
+			"current_experience": profile.experience,
+			"experience_to_next_level": profile.experience_needed_for_next_level(),
+		})
+	var summary := {
+		"wave": wave_number,
+		"coins": _wave_coin_total,
+		"experience_by_hero": experience_summaries,
+		"items": item_summaries,
+		"duplicate": false,
+	}
+	_finalized_waves[wave_key] = summary.duplicate(true)
+	_last_wave_summary = summary.duplicate(true)
+	_active_wave_open = false
+	wave_summary_ready.emit(summary.duplicate(true))
+	return summary
+
+func get_currency_balance() -> int:
+	return _currency_balance
+
+func get_inventory() -> Dictionary:
+	return _inventory.duplicate(true)
+
+func get_last_wave_summary() -> Dictionary:
+	return _last_wave_summary.duplicate(true)
+
+func get_processed_enemy_count() -> int:
+	return _processed_enemy_rewards.size()
+
+func format_currency(value: int) -> String:
+	var digits := str(maxi(0, value))
+	var formatted := ""
+	for index in range(digits.length()):
+		if index > 0 and (digits.length() - index) % 3 == 0:
+			formatted += "."
+		formatted += digits.substr(index, 1)
+	return formatted
+
+func _roll_drop(drop_definition: Dictionary, source: RandomNumberGenerator) -> Dictionary:
+	var drop_chance := clampf(float(drop_definition.get("drop_chance_percent", 0.0)), 0.0, 100.0)
+	var drop_roll := source.randf_range(0.0, 100.0)
+	if drop_roll >= drop_chance:
+		return {
+			"item_id": StringName(drop_definition.get("item_id", &"")),
+			"quantity": 0,
+			"critical": false,
+		}
+	var critical_roll := source.randf_range(0.0, 100.0)
+	return resolve_drop_rolls(drop_definition, drop_roll, critical_roll)
+
+func _reset_wave_totals() -> void:
+	_wave_coin_total = 0
+	_wave_experience_by_hero.clear()
+	_wave_items.clear()
+	_wave_participants.clear()

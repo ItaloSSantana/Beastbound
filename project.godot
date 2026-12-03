@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 HeroRoster="*res://scripts/heroes/hero_roster.gd"
 CombatSession="*res://scripts/combat/combat_session.gd"
+RewardManager="*res://scripts/rewards/reward_manager.gd"
 
 [display]
 

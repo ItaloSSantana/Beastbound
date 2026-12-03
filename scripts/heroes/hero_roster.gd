@@ -2,6 +2,7 @@ extends Node
 
 signal selected_hero_changed(hero_id: StringName)
 signal team_changed
+signal hero_progress_changed(hero_id: StringName)
 
 const MAX_TEAM_SIZE := 2
 const ACTION_IN_TEAM: StringName = &"in_team"
@@ -21,6 +22,17 @@ func _ready() -> void:
 
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
+
+func award_experience(hero_id: StringName, amount: int) -> Dictionary:
+	var profile := get_profile(hero_id)
+	if profile == null or amount <= 0:
+		return {}
+	var result := profile.award_experience(amount)
+	result["hero_id"] = hero_id
+	result["display_name"] = profile.display_name
+	if int(result.get("experience_gained", 0)) > 0:
+		hero_progress_changed.emit(hero_id)
+	return result
 
 func get_roster() -> Array[HeroProfile]:
 	var profiles: Array[HeroProfile] = []

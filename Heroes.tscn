@@ -1,4 +1,4 @@
-[gd_scene load_steps=60 format=3]
+[gd_scene load_steps=61 format=3]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="60_nunito_bold"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="60_nunito_extra"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Exo2-Bold.ttf" id="60_exo2_bold"]
@@ -55,6 +55,7 @@
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="51_ui_safe_area"]
 [ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="52_scene_navigation"]
 [ext_resource type="Script" path="res://scripts/ui/heroes_controller.gd" id="53_heroes_controller"]
+[ext_resource type="Script" path="res://scripts/ui/hero_progress_view.gd" id="54_hero_progress_view"]
 
 [sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_2"]
 base_font = ExtResource("60_nunito_extra")
@@ -1396,3 +1397,6 @@ vertical_alignment = 1
 
 [node name="HeroSelectionController" type="Node" parent="."]
 script = ExtResource("53_heroes_controller")
+
+[node name="HeroProgressView" type="Node" parent="."]
+script = ExtResource("54_hero_progress_view")
