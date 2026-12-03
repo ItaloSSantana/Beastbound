@@ -96,7 +96,12 @@ func complete_phase(phase_id: StringName) -> bool:
 			_current_phase_id = StringName("%d-%d" % [int(phase.chapter_id), int(phase.phase_number) + 1])
 		else:
 			_completed_chapters[int(phase.chapter_id)] = true
-			_current_phase_id = &""
+			var next_chapter_id := int(phase.chapter_id) + 1
+			if _chapters.has(next_chapter_id):
+				_unlocked_chapters[next_chapter_id] = true
+				_current_phase_id = StringName("%d-1" % next_chapter_id)
+			else:
+				_current_phase_id = &""
 	progression_changed.emit()
 	return true
 

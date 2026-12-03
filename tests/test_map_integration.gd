@@ -55,6 +55,8 @@ func _run() -> void:
 	var current_phase_before := StringName(progression.call("get_current_phase_id"))
 	controller.call("_select_chapter", 2)
 	_check(controller.get("_locked_chapter_view"), "capítulo bloqueado abre seu painel de requisito")
+	var chapter_requirement_label := map_scene.get_node("Conteudo/Painel_Fase/Progresso_em_andamento") as Label
+	_check(chapter_requirement_label.text == "Conclua a fase 1-10.", "painel informa qual fase libera o capítulo")
 	_check(progression.call("get_current_phase_id") == current_phase_before, "capítulo bloqueado não altera a progressão")
 	_check(manager.call("get_active_phase_id") == phase_before, "capítulo bloqueado não altera o combate")
 	controller.call("_select_chapter", 1)
@@ -109,6 +111,24 @@ func _run() -> void:
 	_check(manager.call("is_battle_active"), "nova fase mantém um único combate ativo")
 	_check(rewards.call("get_processed_enemy_count") == processed_before, "trocar de fase não duplica recompensas")
 	manager.call("set_paused", false)
+	for phase_number in range(3, 10):
+		var phase_id := StringName("1-%d" % phase_number)
+		_check(progression.call("complete_phase", phase_id), "progressão avança depois de concluir %s" % String(phase_id))
+	_check(progression.call("get_current_phase_id") == &"1-10", "fase 10 passa a ser a fase atual do capítulo")
+	manager.call("set_repeat_enabled", false)
+	_check(manager.call("start_phase", &"1-10", &"normal", true), "a batalha da fase 10 pode começar")
+	_check(await _wait_for_wave(wave_manager, 1, 4.0), "combate da fase 10 inicia a primeira onda")
+	var final_wave := int(manager.call("get_total_waves"))
+	wave_manager.set("current_wave", final_wave)
+	rewards.call("begin_wave", final_wave, manager.call("get_active_team_ids"))
+	for enemy in manager.call("get_enemies"):
+		enemy.current_hp = 0
+	manager.call("_begin_victory_exit")
+	await create_timer(1.0).timeout
+	_check(not manager.call("is_battle_active"), "vitória na última onda conclui a batalha da fase 10")
+	_check(progression.call("get_phase_state", &"1-10") == &"completed", "vitória registra a fase 10 como concluída")
+	_check(progression.call("is_chapter_unlocked", 2), "vitória na fase 10 libera o capítulo seguinte")
+	_check(progression.call("get_current_phase_id") == &"2-1", "vitória na fase 10 seleciona a primeira fase do capítulo seguinte")
 	_finish()
 
 func _wait_for_wave(wave_manager: Node, wave_number: int, seconds: float) -> bool:

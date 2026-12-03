@@ -27,13 +27,13 @@ Gameplay_Mobile_1080x1920_Updated.tscn definiu a posição do botão de Mapa na 
 O catálogo contém quatro capítulos, cada qual com dez IDs numéricos (1-1 a 1-10, 2-1 a 2-10 etc.). No primeiro início da sessão:
 
 - Capítulo 1 — Floresta Esmeralda: liberado.
-- Capítulos 2–4 — Cavernas de Cristal, Vale das Cinzas e Montanhas Congeladas: bloqueados; o texto informa que o requisito ainda não foi configurado.
+- Capítulos 2–4 — Cavernas de Cristal, Vale das Cinzas e Montanhas Congeladas: começam bloqueados e são liberados em sequência ao concluir a fase 10 do capítulo anterior.
 - 1-1 e 1-2: concluídas, conforme o estado visual do Figma.
 - 1-3: fase atual.
 - Fases após a atual: bloqueadas até a conclusão linear da fase anterior.
-- Fase 10: recebe o marcador de chefe no mapa, mas ainda não inicia uma luta especial contra chefe.
+- Fase 10: recebe o marcador de chefe no mapa; concluí-la libera o próximo capítulo, mas a luta ainda não tem um inimigo ou mecânica de chefe próprios.
 
-Fases atuais e concluídas podem ser iniciadas/revisitadas. Selecionar fase ou capítulo bloqueado apenas atualiza o painel informativo e não troca o combate nem a fase atual. Há uma API explícita para liberar capítulo/dificuldade no futuro, sem regra de desbloqueio inventada nesta etapa.
+Fases atuais e concluídas podem ser iniciadas/revisitadas. Selecionar fase ou capítulo bloqueado apenas atualiza o painel informativo e não troca o combate nem a fase atual. Concluir a fase 10 marca o capítulo como concluído e libera a fase 1 do capítulo seguinte, se houver. A API `unlock_chapter` permanece disponível para requisitos adicionais futuros.
 
 Cada PhaseData tem seu próprio wave_count. O valor inicial de catálogo é **15 em todas as fases**, limitado a 10–20. É um valor provisório para preparar o fluxo e não representa balanceamento final. O Figma mostra 15 ondas na fase 1-3. O WaveManager usa o total da fase ativa, e a interface de Aventura mostra esse total dinamicamente.
 
@@ -52,16 +52,16 @@ A navegação inferior usa scripts/ui/scene_navigation.gd, agora compatível com
 - O Autoload mantém progresso apenas em memória; fechar o jogo restaura o estado inicial.
 - Os quatro capítulos têm dados e marcadores, mas somente a trilha sinuosa do capítulo 1 foi exportada. Os biomas dos capítulos 2–4 existem; suas rotas específicas precisam de assets próprios antes de liberar esses capítulos.
 - Todos os totais de ondas permanecem provisórios em 15.
-- O marcador da fase 10 é visual; catálogo de chefe, combate de chefe e recompensas especiais não foram implementados.
-- Os requisitos de capítulos e dificuldades permanecem configuráveis/pendentes.
+- A fase 10 libera o próximo capítulo ao concluir sua última onda. O marcador é visual; catálogo de chefe, combate de chefe e recompensas especiais não foram implementados.
+- Modificadores e requisitos próprios de dificuldade permanecem configuráveis/pendentes.
 - Os números e dados do cabeçalho seguem o export visual; não há progressão global do Domador nem carteira de Cristais ligada ao mapa.
 
 ## Testes
 
 Testes executados com Godot 4.7.2:
 
-- tests/test_map_progression.gd: catálogo, 10 fases por capítulo, IDs, estado inicial, limites das ondas, dificuldades e avanço linear.
-- tests/test_map_integration.gd: botão da Aventura, abertura do mapa com combate avançando, preservação de fase/inimigos/recompensas, bloqueios, dropdown, Safe Area, retorno e confirmação de substituição.
+- tests/test_map_progression.gd: catálogo, 10 fases por capítulo, IDs, estado inicial, limites das ondas, dificuldades, avanço linear e liberação do próximo capítulo ao concluir a fase 10.
+- tests/test_map_integration.gd: botão da Aventura, abertura do mapa com combate avançando, preservação de fase/inimigos/recompensas, bloqueios, dropdown, Safe Area, retorno, confirmação de substituição e liberação do capítulo seguinte após vitória na fase 10.
 - tests/test_global_combat.gd: preservação dos fluxos de pausa, repetição, equipe e combate global com total de ondas por fase.
 - Testes existentes de recompensas, inventário e acabamento de Equipamentos também foram executados após a integração.
 
