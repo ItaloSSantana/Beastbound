@@ -14,12 +14,11 @@ const PHASE_MARKER_NAMES := [
 	"1_6", "1_7", "1_8", "1_9", "1_10",
 ]
 const PRESS_SCALE := Vector2(0.97, 0.97)
+const CHAPTER_CARD_SCALE := 0.92
 
 var _progression: Node
 var _manager: Node
 var _press_feedback: Node
-var _chapter_scroll: ScrollContainer
-var _chapter_content: Control
 var _chapter_cards: Array[Control] = []
 var _phase_markers: Array[Control] = []
 var _selected_chapter_id := 1
@@ -60,7 +59,7 @@ func _ready() -> void:
 	if current_parts.size() == 2:
 		_selected_chapter_id = int(current_parts[0])
 		_display_chapter_id = _selected_chapter_id
-	_setup_chapter_scroll()
+	_setup_chapter_cards()
 	_cache_phase_markers()
 	_confirmation = ConfirmationDialog.new()
 	_confirmation.title = "Iniciar outra fase?"
@@ -74,42 +73,30 @@ func _ready() -> void:
 		_difficulty.connect("difficulty_selected", difficulty_selected)
 	_update_screen()
 
-func _setup_chapter_scroll() -> void:
-	var parent := _chapter_rail.get_parent()
-	var rail_position := _chapter_rail.position
-	var rail_size := _chapter_rail.size
+func _setup_chapter_cards() -> void:
+	_chapter_cards.clear()
 	var chapter_children := _chapter_rail.get_children()
-	var positions: Dictionary = {}
-	var content_width := rail_size.x
+	if chapter_children.is_empty():
+		return
+	var scaled_width := 0.0
 	for child_variant in chapter_children:
 		var child := child_variant as Control
-		positions[child] = child.position
-		content_width = maxf(content_width, child.position.x + child.size.x + 8.0)
-		_chapter_rail.remove_child(child)
-	_chapter_rail.queue_free()
-
-	_chapter_scroll = ScrollContainer.new()
-	_chapter_scroll.name = "CapitulosRolagem"
-	_chapter_scroll.position = rail_position
-	_chapter_scroll.size = rail_size
-	_chapter_scroll.clip_contents = true
-	_chapter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_chapter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_chapter_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(_chapter_scroll)
-
-	_chapter_content = Control.new()
-	_chapter_content.name = "ConteudoCapitulos"
-	_chapter_content.custom_minimum_size = Vector2(content_width, rail_size.y)
-	_chapter_content.size = Vector2(content_width, rail_size.y)
-	_chapter_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_chapter_scroll.add_child(_chapter_content)
+		scaled_width += child.size.x * CHAPTER_CARD_SCALE
+	var gap := maxf(
+		0.0,
+		(_chapter_rail.size.x - scaled_width) / float(chapter_children.size() + 1)
+	)
+	var next_x := gap
 	for child_variant in chapter_children:
 		var child := child_variant as Control
-		_chapter_content.add_child(child)
-		child.position = positions[child]
+		child.scale = Vector2(CHAPTER_CARD_SCALE, CHAPTER_CARD_SCALE)
+		child.position = Vector2(
+			next_x,
+			maxf(0.0, (_chapter_rail.size.y - child.size.y * CHAPTER_CARD_SCALE) * 0.5)
+		)
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_chapter_cards.append(child)
+		next_x += child.size.x * CHAPTER_CARD_SCALE + gap
 
 func _cache_phase_markers() -> void:
 	for marker_name in PHASE_MARKER_NAMES:
@@ -129,7 +116,14 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 	if pressed:
 		if _pressed_by_pointer.has(pointer_id):
 			_release_pointer(pointer_id, Vector2(-INF, -INF))
-		if _chapter_scroll.get_global_rect().has_point(point):
+		if _difficulty.visible and bool(_difficulty.call("is_menu_open")):
+			var popup_rect: Rect2 = _difficulty.call("get_popup_rect")
+			var trigger := _difficulty.call("get_trigger_control") as Control
+			if not popup_rect.has_point(point) and not trigger.get_global_rect().has_point(point):
+				_difficulty.call("close_menu")
+				get_viewport().set_input_as_handled()
+				return
+		if _chapter_rail.get_global_rect().has_point(point):
 			var chapter_target := _chapter_at(point)
 			var chapter_rect := chapter_target.get_global_rect() if chapter_target != null else Rect2()
 			_pressed_by_pointer[pointer_id] = {
@@ -137,7 +131,7 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 				"rect": chapter_rect,
 				"start": point,
 				"dragged": false,
-				"scroll": true,
+				"chapter_strip": true,
 			}
 			if chapter_target != null:
 				_press(chapter_target, pointer_id)
@@ -148,8 +142,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 			return
 		_pressed_by_pointer[pointer_id] = {
 			"target": target,
-			"rect": target.get_global_rect(),
-			"scroll": false,
+			"rect": _target_rect(target),
+			"chapter_strip": false,
 		}
 		_press(target, pointer_id)
 		get_viewport().set_input_as_handled()
@@ -159,11 +153,11 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 		_release_pointer(pointer_id, point)
 		get_viewport().set_input_as_handled()
 
-func _handle_drag(pointer_id: String, point: Vector2, relative: Vector2) -> void:
+func _handle_drag(pointer_id: String, point: Vector2, _relative: Vector2) -> void:
 	if not _pressed_by_pointer.has(pointer_id):
 		return
 	var state: Dictionary = _pressed_by_pointer[pointer_id]
-	if not bool(state.get("scroll", false)):
+	if not bool(state.get("chapter_strip", false)):
 		return
 	var start: Vector2 = state.get("start", point)
 	if absf(point.x - start.x) > 8.0:
@@ -171,11 +165,6 @@ func _handle_drag(pointer_id: String, point: Vector2, relative: Vector2) -> void
 		var target := state.get("target") as Control
 		if target != null:
 			_release_feedback(target, pointer_id)
-	_chapter_scroll.scroll_horizontal = clampi(
-		_chapter_scroll.scroll_horizontal - roundi(relative.x),
-		0,
-		maxi(0, int(_chapter_content.size.x - _chapter_scroll.size.x))
-	)
 	_pressed_by_pointer[pointer_id] = state
 	get_viewport().set_input_as_handled()
 
@@ -185,7 +174,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var target := state.get("target") as Control
 	if target != null:
 		_release_feedback(target, pointer_id)
-	if bool(state.get("scroll", false)):
+	if bool(state.get("chapter_strip", false)):
 		if not bool(state.get("dragged", false)) and target != null:
 			var pressed_rect: Rect2 = state.get("rect", Rect2())
 			if pressed_rect.has_point(point):
@@ -208,12 +197,15 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		_request_start_phase()
 
 func _target_at(point: Vector2) -> Control:
-	if _difficulty.visible and bool(_difficulty.call("is_menu_open")):
-		for option in _difficulty.call("get_option_controls"):
-			var option_control := option as Control
-			if option_control.visible and option_control.get_global_rect().has_point(point):
-				return option_control
 	if _difficulty.visible:
+		if bool(_difficulty.call("is_menu_open")):
+			var popup_rect: Rect2 = _difficulty.call("get_popup_rect")
+			if popup_rect.has_point(point):
+				var option_index := int(_difficulty.call("get_option_index_at", point))
+				if option_index < 0:
+					return null
+				var options: Array = _difficulty.call("get_option_controls")
+				return options[option_index] as Control
 		var trigger := _difficulty.call("get_trigger_control") as Control
 		if trigger.get_global_rect().has_point(point):
 			return trigger
@@ -226,6 +218,13 @@ func _target_at(point: Vector2) -> Control:
 		if marker.get_global_rect().has_point(point):
 			return marker
 	return null
+
+func _target_rect(target: Control) -> Rect2:
+	if _difficulty.visible:
+		var option_index := int(_difficulty.call("get_option_index_for_control", target))
+		if option_index >= 0:
+			return _difficulty.call("get_option_rect", option_index)
+	return target.get_global_rect()
 
 func _chapter_at(point: Vector2) -> Control:
 	for card in _chapter_cards:

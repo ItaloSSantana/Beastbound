@@ -50,16 +50,30 @@ func _run() -> void:
 	var processed_before := int(rewards.call("get_processed_enemy_count"))
 
 	var controller := map_scene.get_node("MapController") as Node
-	var rail := map_scene.get_node("Conteudo/CapitulosRolagem") as ScrollContainer
-	_check(rail != null and rail.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO, "barra de capítulos permite rolagem horizontal")
+	var rail := map_scene.get_node("Conteudo/Capitulos") as Control
+	var chapter_cards: Array = controller.get("_chapter_cards")
+	_check(chapter_cards.size() == 4, "os quatro capítulos permanecem na barra superior")
+	_check(map_scene.find_child("CapitulosRolagem", true, false) == null, "barra superior não cria rolagem horizontal")
+	var chapter_cards_fit := true
+	for card_variant in chapter_cards:
+		var card := card_variant as Control
+		if not rail.get_global_rect().encloses(card.get_global_rect()):
+			chapter_cards_fit = false
+	_check(chapter_cards_fit, "os quatro cartões cabem dentro da barra")
 	var current_phase_before := StringName(progression.call("get_current_phase_id"))
-	controller.call("_select_chapter", 2)
+	var chapter_two := chapter_cards[1] as Control
+	var chapter_two_point := chapter_two.get_global_rect().get_center()
+	controller.call("_handle_pointer", "chapter_two_test", chapter_two_point, true)
+	controller.call("_handle_pointer", "chapter_two_test", chapter_two_point, false)
 	_check(controller.get("_locked_chapter_view"), "capítulo bloqueado abre seu painel de requisito")
 	var chapter_requirement_label := map_scene.get_node("Conteudo/Painel_Fase/Progresso_em_andamento") as Label
 	_check(chapter_requirement_label.text == "Conclua a fase 1-10.", "painel informa qual fase libera o capítulo")
 	_check(progression.call("get_current_phase_id") == current_phase_before, "capítulo bloqueado não altera a progressão")
 	_check(manager.call("get_active_phase_id") == phase_before, "capítulo bloqueado não altera o combate")
-	controller.call("_select_chapter", 1)
+	var chapter_one := chapter_cards[0] as Control
+	var chapter_one_point := chapter_one.get_global_rect().get_center()
+	controller.call("_handle_pointer", "chapter_one_test", chapter_one_point, true)
+	controller.call("_handle_pointer", "chapter_one_test", chapter_one_point, false)
 	controller.call("_select_phase", 4)
 	_check(not controller.get("_phase_button_enabled"), "fase bloqueada não habilita iniciar")
 	_check(not manager.call("start_phase", &"1-4", &"normal", true), "GameManager rejeita fase bloqueada")
@@ -69,10 +83,49 @@ func _run() -> void:
 	_check(not difficulty.call("is_menu_open"), "dropdown começa fechado")
 	_check(difficulty.call("toggle_menu"), "dropdown abre para a fase disponível")
 	_check(difficulty.call("is_menu_open"), "dropdown aberto fica visível")
-	_check(not difficulty.call("choose_difficulty", &"hard"), "dificuldade Difícil bloqueada não é selecionável")
+	var trigger := difficulty.call("get_trigger_control") as Control
+	var popup := difficulty.call("get_popup_control") as Control
+	var trigger_rect := trigger.get_global_rect()
+	var popup_rect: Rect2 = difficulty.call("get_popup_rect")
+	_check(not difficulty.call("is_opening_upward"), "dropdown abre para baixo quando há espaço")
+	_check(popup_rect.position.y >= trigger_rect.end.y, "menu fica abaixo do botão de dificuldade")
+	_check(absf(popup_rect.end.x - trigger_rect.end.x) < 1.0, "menu mantém a borda direita alinhada ao botão")
+	_check(popup.size.x < 0.7 * (map_scene.get_node("Conteudo/Painel_Fase") as Control).size.x, "menu ocupa só a largura necessária às opções")
+	_check(popup.get_parent() is CanvasLayer and popup.get_parent().get_parent() == map_scene, "menu flutua em uma camada fora do painel")
+	var normal_rect: Rect2 = difficulty.call("get_option_rect", 0)
+	var hard_rect: Rect2 = difficulty.call("get_option_rect", 1)
+	controller.call("_handle_pointer", "locked_hard_test", hard_rect.get_center(), true)
+	controller.call("_handle_pointer", "locked_hard_test", hard_rect.get_center(), false)
 	_check(difficulty.call("is_menu_open"), "opção bloqueada mantém o dropdown aberto")
-	_check(difficulty.call("choose_difficulty", &"normal"), "dificuldade Normal é selecionável")
-	_check(not difficulty.call("is_menu_open"), "dropdown fecha após uma opção válida")
+	_check(difficulty.call("get_selected_difficulty") == &"normal", "opção bloqueada preserva a seleção atual")
+	var normal_center := normal_rect.get_center()
+	controller.call("_handle_pointer", "normal_test", normal_center, true)
+	controller.call("_handle_pointer", "normal_test", normal_center, false)
+	_check(difficulty.call("get_selected_difficulty") == &"normal", "selecionar NORMAL preserva a dificuldade escolhida")
+	_check(not difficulty.call("is_menu_open"), "selecionar uma dificuldade disponível fecha o menu")
+	difficulty.call("toggle_menu")
+	controller.call("_handle_pointer", "outside_menu_test", Vector2(1070.0, 1000.0), true)
+	_check(not difficulty.call("is_menu_open"), "clicar fora do menu o fecha")
+	var original_difficulty_position: Vector2 = difficulty.position
+	difficulty.position.y += 500.0
+	difficulty.call("toggle_menu")
+	trigger_rect = trigger.get_global_rect()
+	popup_rect = difficulty.call("get_popup_rect")
+	var safe_rect: Rect2 = difficulty.call("get_safe_area_rect")
+	var panel_rect := (map_scene.get_node("Conteudo/Painel_Fase") as Control).get_global_rect()
+	_check(difficulty.call("is_opening_upward"), "dropdown abre para cima quando falta espaço abaixo")
+	_check(popup_rect.end.y <= trigger_rect.position.y, "menu para acima do botão ao abrir para cima")
+	_check(popup_rect.position.y >= safe_rect.position.y and popup_rect.end.y <= safe_rect.end.y, "menu respeita os limites da Safe Area")
+	_check(popup_rect.position.y < panel_rect.end.y and popup_rect.end.y > panel_rect.end.y, "menu ultrapassa os limites do painel sem recorte")
+	difficulty.call("close_menu")
+	difficulty.position = original_difficulty_position
+	progression.call("unlock_difficulty", &"hard")
+	difficulty.call("toggle_menu")
+	hard_rect = difficulty.call("get_option_rect", 1)
+	controller.call("_handle_pointer", "available_hard_test", hard_rect.get_center(), true)
+	controller.call("_handle_pointer", "available_hard_test", hard_rect.get_center(), false)
+	_check(difficulty.call("get_selected_difficulty") == &"hard", "selecionar DIFÍCIL disponível atualiza o botão")
+	_check(not difficulty.call("is_menu_open"), "selecionar DIFÍCIL fecha o menu")
 
 	var old_content_y := (map_scene.get_node("Conteudo") as Control).position.y
 	map_scene.call("apply_safe_area_insets", 24.0, 20.0)
