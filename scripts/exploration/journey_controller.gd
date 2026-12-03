@@ -35,6 +35,7 @@ var _walk_mix := 1.0
 var _motion_tween: Tween
 var _motion_serial := 0
 var _attack_tweens: Dictionary = {}
+var _is_paused := false
 
 func _ready() -> void:
 	_setup_background_layer("background_forest", "background_forest_repeat", FOREST_SPEED)
@@ -43,11 +44,27 @@ func _ready() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
+	if _is_paused:
+		return
 	if current_state != WALKING and _walk_mix <= 0.001:
 		return
 	_walk_progress += delta * _walk_mix
 	_scroll_backgrounds(delta)
 	_update_hero_walk_pose()
+
+func set_paused(paused: bool) -> void:
+	if _is_paused == paused:
+		return
+	_is_paused = paused
+	for tween_variant in [_motion_tween] + _attack_tweens.values():
+		var tween := tween_variant as Tween
+		if tween == null or not tween.is_valid():
+			continue
+		if paused:
+			if tween.is_running():
+				tween.pause()
+		else:
+			tween.play()
 
 func start_journey(party_ids: Array) -> void:
 	_cancel_motion()
@@ -109,6 +126,7 @@ func resume_walking() -> void:
 	_motion_tween = tween
 	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "_walk_mix", 1.0, 0.3)
+	tween.finished.connect(_clear_motion_tween.bind(tween))
 
 func play_victory_exit() -> void:
 	_cancel_motion()
@@ -132,6 +150,8 @@ func play_victory_exit() -> void:
 		)
 		moving_enemies += 1
 	if moving_enemies == 0:
+		tween.kill()
+		_motion_tween = null
 		call_deferred("_on_victory_exit_finished", token)
 	else:
 		tween.finished.connect(_on_victory_exit_finished.bind(token))
@@ -362,6 +382,7 @@ func _cancel_motion() -> void:
 func _on_encounter_finished(token: int) -> void:
 	if token != _motion_serial or current_state != ENCOUNTER:
 		return
+	_motion_tween = null
 	for enemy_id in _enemy_ids:
 		var enemy_root := _actor_root(enemy_id)
 		if enemy_root != null:
@@ -371,6 +392,7 @@ func _on_encounter_finished(token: int) -> void:
 func _on_victory_exit_finished(token: int) -> void:
 	if token != _motion_serial or current_state != VICTORY:
 		return
+	_motion_tween = null
 	for enemy_id in _enemy_ids:
 		_reset_enemy(enemy_id, true)
 	victory_exit_finished.emit()
@@ -378,3 +400,7 @@ func _on_victory_exit_finished(token: int) -> void:
 func _set_state(state: StringName) -> void:
 	current_state = state
 	state_changed.emit(state)
+
+func _clear_motion_tween(tween: Tween) -> void:
+	if _motion_tween == tween:
+		_motion_tween = null

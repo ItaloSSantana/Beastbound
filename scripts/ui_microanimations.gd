@@ -14,8 +14,8 @@ const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node("Navegacao") as Control
-@onready var _speed_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/Velocidade") as Control
 @onready var _pause_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/Pausa") as Control
+@onready var _repeat_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate") as Control
 
 var _navigation_items: Array[Control] = []
 var _skill_slots: Array[Control] = []
@@ -52,8 +52,8 @@ func _ready() -> void:
 
 	_interactive_targets.append_array(_navigation_items)
 	_interactive_targets.append_array(_skill_slots)
-	_interactive_targets.append(_speed_control)
 	_interactive_targets.append(_pause_control)
+	_interactive_targets.append(_repeat_control)
 	for target in _interactive_targets:
 		target.pivot_offset = target.size * 0.5
 		target.scale = Vector2.ONE
@@ -105,6 +105,12 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		return
 	_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
 	var pressed_rect: Rect2 = pressed["rect"]
+	if pressed_rect.has_point(point) and target == _pause_control:
+		get_node("/root/GameManager").call("toggle_pause")
+		return
+	if pressed_rect.has_point(point) and target == _repeat_control:
+		get_node("/root/GameManager").call("toggle_repeat")
+		return
 	if _navigation_items.has(target) and pressed_rect.has_point(point):
 		if target == _navigation_items[1]:
 			get_tree().change_scene_to_file(HEROES_SCENE_PATH)
@@ -116,7 +122,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 
 func _find_target_at(point: Vector2) -> Control:
 	# Prioritize the small controls before broader navigation areas if the layout ever overlaps.
-	for target in [_pause_control, _speed_control]:
+	for target in [_pause_control, _repeat_control]:
 		if target.get_global_rect().has_point(point):
 			return target
 	for target in _skill_slots:

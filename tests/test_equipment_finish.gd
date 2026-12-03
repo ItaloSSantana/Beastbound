@@ -5,12 +5,13 @@ const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 
 var _failures := 0
 
-func _initialize() -> void:
+func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
 	await process_frame
 	var reward_manager := root.get_node("RewardManager") as Node
+	(root.get_node("GameManager") as Node).call("set_paused", true)
 	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "inventário real começa vazio no teste de dados de demonstração")
 	InventoryDemoDataScript.set_enabled_for_tests(true)
 

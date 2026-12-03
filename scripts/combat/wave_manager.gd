@@ -10,12 +10,16 @@ const EnemyCatalogScript = preload("res://scripts/combat/enemy_catalog.gd")
 
 var current_wave := 0
 var _stopped := false
+var _paused := false
 var _transition_pending := false
 var _next_wave_timer: Timer
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_next_wave_timer = Timer.new()
+	_next_wave_timer.name = "NextWaveTimer"
 	_next_wave_timer.one_shot = true
+	_next_wave_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	_next_wave_timer.wait_time = NEXT_WAVE_DELAY
 	add_child(_next_wave_timer)
 	_next_wave_timer.timeout.connect(_start_next_wave)
@@ -26,6 +30,7 @@ func begin_run() -> void:
 	_transition_pending = true
 	current_wave = 0
 	_next_wave_timer.start(FIRST_WAVE_DELAY)
+	_next_wave_timer.paused = _paused
 
 func restore_run(wave_number: int, current_enemies: Array, transition_pending: bool, transition_time_left: float) -> void:
 	_next_wave_timer.stop()
@@ -34,11 +39,18 @@ func restore_run(wave_number: int, current_enemies: Array, transition_pending: b
 	_transition_pending = transition_pending
 	if _transition_pending:
 		_next_wave_timer.start(maxf(0.001, transition_time_left))
+		_next_wave_timer.paused = _paused
 	elif current_wave > 0:
 		wave_started.emit(current_wave, MAX_WAVES, current_enemies)
 	else:
 		_transition_pending = true
 		_next_wave_timer.start(0.001)
+		_next_wave_timer.paused = _paused
+
+func set_paused(paused: bool) -> void:
+	_paused = paused
+	if is_instance_valid(_next_wave_timer):
+		_next_wave_timer.paused = paused
 
 func is_transition_pending() -> bool:
 	return _transition_pending
@@ -55,6 +67,7 @@ func complete_current_wave() -> void:
 		campaign_completed.emit()
 		return
 	_next_wave_timer.start()
+	_next_wave_timer.paused = _paused
 
 func stop() -> void:
 	_stopped = true

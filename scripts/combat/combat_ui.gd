@@ -28,6 +28,12 @@ var _currency_label: Label
 var _end_layer: CanvasLayer
 var _wave_summary_layer: CanvasLayer
 var _wave_summary_tween: Tween
+var _pause_icon: TextureRect
+var _resume_symbol: Label
+var _pause_label: Label
+var _repeat_selected_chip: TextureRect
+var _repeat_symbol: Label
+var _repeat_label: Label
 
 func _ready() -> void:
 	_setup_unit_views()
@@ -36,10 +42,17 @@ func _ready() -> void:
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
 	_currency_label = _root.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
+	_pause_icon = _root.get_node("Combate/Indicadores_do_Combate/Controles/Pausa/button_pause") as TextureRect
+	_resume_symbol = _root.get_node("Combate/Indicadores_do_Combate/Controles/Pausa/ResumeSymbol") as Label
+	_pause_label = _root.get_node("Combate/Indicadores_do_Combate/Controles/Pausa/PauseLabel") as Label
+	_repeat_selected_chip = _root.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate/RepeatSelectedChip") as TextureRect
+	_repeat_symbol = _root.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate/RepeatSymbol") as Label
+	_repeat_label = _root.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate/RepeatLabel") as Label
 	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
 	_reward_manager.connect("enemy_rewards_awarded", Callable(self, "show_enemy_reward"))
 	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
+	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
 
 func configure_party(party: Array) -> void:
 	_party_names.clear()
@@ -158,6 +171,46 @@ func set_battle_status(status: StringName) -> void:
 			_combat_status_label.text = "EM COMBATE"
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
 
+func restore_unit(unit: CombatantData) -> void:
+	if not _unit_views.has(unit.id):
+		return
+	var view: Dictionary = _unit_views[unit.id]
+	var current_label := view.get("current_hp_label") as Label
+	var maximum_label := view.get("maximum_hp_label") as Label
+	var level_label := view.get("level_label") as Label
+	if current_label != null:
+		current_label.text = str(unit.current_hp)
+	if maximum_label != null:
+		maximum_label.text = str(unit.max_hp)
+	if level_label != null:
+		level_label.text = str(unit.level)
+	_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
+	var sprite := _sprites.get(unit.id) as TextureRect
+	if sprite != null:
+		_kill_tween(_sprite_tweens, sprite)
+		sprite.scale = _base_sprite_scales.get(unit.id, Vector2.ONE)
+		sprite.modulate = Color.WHITE if unit.is_alive() else DEFEATED_TINT
+
+func set_global_control_state(is_paused: bool, repeat_enabled: bool) -> void:
+	if _pause_icon == null:
+		return
+	_pause_icon.visible = not is_paused
+	_resume_symbol.visible = is_paused
+	_pause_label.text = "RETOMAR" if is_paused else "PAUSE"
+	_pause_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.84, 0.57, 1.0) if is_paused else Color(0.92, 0.86, 0.91, 1.0)
+	)
+	_repeat_selected_chip.visible = repeat_enabled
+	_repeat_symbol.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.84, 0.57, 1.0) if repeat_enabled else Color(0.74, 0.65, 0.78, 1.0)
+	)
+	_repeat_label.text = "REPETIR · ON" if repeat_enabled else "REPETIR"
+	_repeat_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.84, 0.57, 1.0) if repeat_enabled else Color(0.74, 0.65, 0.78, 1.0)
+	)
 func get_actor_root(unit_id: StringName) -> Control:
 	var view: Dictionary = _unit_views.get(unit_id, {})
 	return view.get("root") as Control

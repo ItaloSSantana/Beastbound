@@ -7,13 +7,14 @@ var _reward_manager: Node
 var _hero_roster: Node
 var _failures := 0
 
-func _initialize() -> void:
+func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
 	await process_frame
 	_reward_manager = root.get_node("RewardManager")
 	_hero_roster = root.get_node("HeroRoster")
+	(root.get_node("GameManager") as Node).call("set_paused", true)
 	var team_ids: Array = _hero_roster.call("get_team_ids")
 	_prepare_profiles()
 	_test_drop_rolls()

@@ -47,7 +47,7 @@ func begin_wave(wave_number: int, participant_ids: Array) -> void:
 	_reset_wave_totals()
 	for participant_variant in participant_ids:
 		var hero_id := StringName(participant_variant)
-		if not _wave_participants.has(hero_id) and bool(_hero_roster.call("is_in_team", hero_id)):
+		if not _wave_participants.has(hero_id) and _hero_roster.call("get_profile", hero_id) != null:
 			_wave_participants.append(hero_id)
 
 func roll_enemy_rewards(
@@ -155,7 +155,7 @@ func register_enemy_defeat(
 	var unique_participants: Array[StringName] = []
 	for participant_variant in participant_ids:
 		var hero_id := StringName(participant_variant)
-		if unique_participants.has(hero_id) or not bool(_hero_roster.call("is_in_team", hero_id)):
+		if unique_participants.has(hero_id) or _hero_roster.call("get_profile", hero_id) == null:
 			continue
 		unique_participants.append(hero_id)
 		if not _wave_participants.has(hero_id):
@@ -272,6 +272,9 @@ func discard_item(item_id: StringName, quantity: int = 1) -> bool:
 
 func get_last_wave_summary() -> Dictionary:
 	return _last_wave_summary.duplicate(true)
+
+func get_active_wave() -> int:
+	return _active_wave if _active_wave_open else 0
 
 func get_processed_enemy_count() -> int:
 	return _processed_enemy_rewards.size()

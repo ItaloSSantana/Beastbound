@@ -4,7 +4,7 @@ const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 
 var _failures := 0
 
-func _initialize() -> void:
+func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
@@ -19,12 +19,12 @@ func _run() -> void:
 	current_scene = gameplay
 	await process_frame
 	await process_frame
-	var combat_manager := gameplay.get_node("CombatRuntime/CombatManager") as Node
-	var journey := gameplay.get_node("CombatRuntime/JourneyController") as Node
-	var wave_manager := gameplay.get_node("CombatRuntime/WaveManager") as Node
+	var combat_manager := root.get_node("GameManager") as Node
+	var wave_manager := combat_manager.call("get_wave_manager") as Node
 	_check(await _wait_for_wave(wave_manager, 1, 4.0), "Aventura inicia a primeira onda antes da navegação")
+	combat_manager.call("set_paused", true)
 	var wave_before_navigation := int(wave_manager.get("current_wave"))
-	var journey_state_before_navigation := StringName(journey.get("current_state"))
+	var journey_state_before_navigation := StringName(combat_manager.call("get_battle_status"))
 	var enemy_ids_before_navigation := _unit_ids(combat_manager.call("get_enemies"))
 	_tap_navigation(gameplay, "equipment")
 	var equipment_opened := await _wait_for_scene("res://Equipment.tscn", 4.0)
@@ -153,12 +153,11 @@ func _run() -> void:
 	_tap_navigation(heroes, "adventure")
 	_check(await _wait_for_scene("res://Gameplay_Mobile_1080x1920.tscn", 4.0), "navegação Heróis retorna para Aventura")
 	var returned_gameplay := current_scene
-	var returned_waves := returned_gameplay.get_node("CombatRuntime/WaveManager") as Node
-	var returned_journey := returned_gameplay.get_node("CombatRuntime/JourneyController") as Node
-	var returned_combat := returned_gameplay.get_node("CombatRuntime/CombatManager") as Node
+	var returned_waves := combat_manager.call("get_wave_manager") as Node
+	var returned_combat := root.get_node("GameManager") as Node
 	_check(int(returned_waves.get("current_wave")) == wave_before_navigation, "abrir Equipamentos não reinicia a onda em andamento")
-	_check(_unit_ids(returned_combat.call("get_enemies")) == enemy_ids_before_navigation, "inimigos e combate são restaurados do snapshot da sessão")
-	_check(StringName(returned_journey.get("current_state")) == journey_state_before_navigation, "estado de caminhada ou combate permanece após navegar")
+	_check(_unit_ids(returned_combat.call("get_enemies")) == enemy_ids_before_navigation, "inimigos e combate permanecem no manager global")
+	_check(StringName(returned_combat.call("get_battle_status")) == journey_state_before_navigation, "estado global de caminhada ou combate permanece após navegar")
 	_check(int(reward_manager.call("get_currency_balance")) > 12450, "recompensas continuam operando durante a mesma sessão")
 	_finish()
 

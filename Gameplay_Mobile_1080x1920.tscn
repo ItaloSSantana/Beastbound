@@ -1,4 +1,4 @@
-[gd_scene load_steps=74 format=3]
+[gd_scene load_steps=71 format=3]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="72_nunito_bold"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="72_nunito_extra"]
 [ext_resource type="FontFile" path="res://fonts/typography_test/Exo2-Bold.ttf" id="72_exo2_bold"]
@@ -26,9 +26,7 @@
 [ext_resource type="Texture2D" path="res://ui/chip_combat.svg" id="23_chip_combat"]
 [ext_resource type="Texture2D" path="res://controls/indicator_combat.svg" id="24_indicator_combat"]
 [ext_resource type="Texture2D" path="res://ui/panel_combat_controls.svg" id="25_panel_combat_controls"]
-[ext_resource type="Texture2D" path="res://controls/button_speed.svg" id="26_button_speed"]
 [ext_resource type="Texture2D" path="res://controls/chip_speed_selected.svg" id="27_chip_speed_selected"]
-[ext_resource type="Texture2D" path="res://controls/separator_pause.svg" id="28_separator_pause"]
 [ext_resource type="Texture2D" path="res://controls/button_pause.svg" id="29_button_pause"]
 [ext_resource type="Texture2D" path="res://controls/indicator_auto.svg" id="30_indicator_auto"]
 [ext_resource type="Texture2D" path="res://ui/panel_character_status.svg" id="31_panel_character_status"]
@@ -65,10 +63,9 @@
 [ext_resource type="Texture2D" path="res://navigation/nav_shop.svg" id="62_nav_shop"]
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="63_ui_safe_area"]
 [ext_resource type="Script" path="res://scripts/ui_microanimations.gd" id="64_ui_microanimations"]
-[ext_resource type="Script" path="res://scripts/combat/wave_manager.gd" id="65_wave_manager"]
 [ext_resource type="Script" path="res://scripts/combat/combat_ui.gd" id="66_combat_ui"]
-[ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="67_combat_manager"]
 [ext_resource type="Script" path="res://scripts/exploration/journey_controller.gd" id="68_journey_controller"]
+[ext_resource type="Script" path="res://scripts/combat/combat_scene_presenter.gd" id="73_combat_scene_presenter"]
 
 [sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_Neg2"]
 base_font = ExtResource("72_nunito_extra")
@@ -100,17 +97,14 @@ script = ExtResource("64_ui_microanimations")
 
 [node name="CombatRuntime" type="Node" parent="."]
 
-[node name="WaveManager" type="Node" parent="CombatRuntime"]
-script = ExtResource("65_wave_manager")
-
 [node name="CombatUI" type="Node" parent="CombatRuntime"]
 script = ExtResource("66_combat_ui")
 
 [node name="JourneyController" type="Node" parent="CombatRuntime"]
 script = ExtResource("68_journey_controller")
 
-[node name="CombatManager" type="Node" parent="CombatRuntime"]
-script = ExtResource("67_combat_manager")
+[node name="CombatPresenter" type="Node" parent="CombatRuntime"]
+script = ExtResource("73_combat_scene_presenter")
 
 [node name="Fundo_Base" type="ColorRect" parent="."]
 mouse_filter = 2
@@ -629,102 +623,91 @@ offset_bottom = 72.359375
 texture = ExtResource("25_panel_combat_controls")
 expand_mode = 1
 
-[node name="Velocidade" type="Control" parent="Combate/Indicadores_do_Combate/Controles"]
-mouse_filter = 2
-offset_left = 14.6875
-offset_top = 14.9375
-offset_right = 158.296875
-offset_bottom = 57.421875
-
-[node name="button_speed" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/Velocidade"]
-mouse_filter = 2
-offset_top = 2.078125
-offset_right = 38.328125
-offset_bottom = 40.40625
-texture = ExtResource("26_button_speed")
-expand_mode = 1
-
-[node name="1" type="Label" parent="Combate/Indicadores_do_Combate/Controles/Velocidade"]
-mouse_filter = 2
-offset_left = 50.203125
-offset_top = 7.015625
-offset_right = 80.796875
-offset_bottom = 34.015625
-theme_override_colors/font_color = Color(0.901961, 0.792157, 0.905882, 1)
-theme_override_fonts/font = ExtResource("72_exo2_bold")
-theme_override_font_sizes/font_size = 26
-text = "1×"
-vertical_alignment = 1
-
-[node name="chip_speed_selected" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/Velocidade"]
-mouse_filter = 2
-offset_left = 92.671875
-offset_right = 143.609375
-offset_bottom = 42.484375
-texture = ExtResource("27_chip_speed_selected")
-expand_mode = 1
-
-[node name="2" type="Label" parent="Combate/Indicadores_do_Combate/Controles/Velocidade"]
-mouse_filter = 2
-offset_left = 102.84375
-offset_top = 8.09375
-offset_right = 133.4375
-offset_bottom = 35.09375
-theme_override_colors/font_color = Color(1, 0.886275, 0.709804, 1)
-theme_override_fonts/font = ExtResource("72_exo2_bold")
-theme_override_font_sizes/font_size = 26
-text = "2×"
-vertical_alignment = 1
-
 [node name="Pausa" type="Control" parent="Combate/Indicadores_do_Combate/Controles"]
 mouse_filter = 2
-offset_left = 171.796875
-offset_top = 12.15625
-offset_right = 239.125
-offset_bottom = 60.203125
-
-[node name="separator_pause" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/Pausa"]
-mouse_filter = 2
-offset_right = 67.328125
-offset_bottom = 48.046875
-texture = ExtResource("28_separator_pause")
-expand_mode = 1
+offset_left = 13.0
+offset_top = 7.0
+offset_right = 169.0
+offset_bottom = 65.0
 
 [node name="button_pause" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/Pausa"]
 mouse_filter = 2
-offset_left = 14.5
-offset_top = 4.859375
-offset_right = 52.828125
-offset_bottom = 43.1875
+offset_left = 9.0
+offset_top = 9.0
+offset_right = 47.0
+offset_bottom = 47.0
 texture = ExtResource("29_button_pause")
 expand_mode = 1
 
-[node name="Automatico" type="Control" parent="Combate/Indicadores_do_Combate/Controles"]
+[node name="ResumeSymbol" type="Label" parent="Combate/Indicadores_do_Combate/Controles/Pausa"]
+visible = false
 mouse_filter = 2
-offset_left = 252.625
-offset_top = 21.875
-offset_right = 360.609375
-offset_bottom = 50.484375
-
-[node name="indicator_auto" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/Automatico"]
-mouse_filter = 2
-offset_right = 28.609375
-offset_bottom = 28.609375
-texture = ExtResource("30_indicator_auto")
-expand_mode = 1
-
-[node name="AUTO" type="Label" parent="Combate/Indicadores_do_Combate/Controles/Automatico"]
-mouse_filter = 2
-offset_left = 34
-offset_top = -1.640625
-offset_right = 107.984375
-offset_bottom = 28.359375
-theme_override_colors/font_color = Color(0.760784, 0.913725, 0.721569, 1)
-theme_override_fonts/font = SubResource("FontVariation_NunitoBold_Spacing_1")
-theme_override_font_sizes/font_size = 24
-text = "AUTO"
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 50.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(1, 0.84, 0.57, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
+theme_override_font_sizes/font_size = 31
+text = "▶"
+horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="PauseLabel" type="Label" parent="Combate/Indicadores_do_Combate/Controles/Pausa"]
+mouse_filter = 2
+offset_left = 53.0
+offset_top = 7.0
+offset_right = 153.0
+offset_bottom = 49.0
+theme_override_colors/font_color = Color(0.92, 0.86, 0.91, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
+theme_override_font_sizes/font_size = 21
+text = "PAUSE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RepetirCombate" type="Control" parent="Combate/Indicadores_do_Combate/Controles"]
+mouse_filter = 2
+offset_left = 186.0
+offset_top = 7.0
+offset_right = 364.0
+offset_bottom = 65.0
+
+[node name="RepeatSelectedChip" type="TextureRect" parent="Combate/Indicadores_do_Combate/Controles/RepetirCombate"]
+visible = false
+mouse_filter = 2
+offset_left = 0.0
+offset_top = 3.0
+offset_right = 178.0
+offset_bottom = 55.0
+texture = ExtResource("27_chip_speed_selected")
+expand_mode = 1
+
+[node name="RepeatSymbol" type="Label" parent="Combate/Indicadores_do_Combate/Controles/RepetirCombate"]
+mouse_filter = 2
+offset_left = 5.0
+offset_top = 1.0
+offset_right = 52.0
+offset_bottom = 53.0
+theme_override_colors/font_color = Color(0.74, 0.65, 0.78, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
+theme_override_font_sizes/font_size = 38
+text = "↻"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RepeatLabel" type="Label" parent="Combate/Indicadores_do_Combate/Controles/RepetirCombate"]
+mouse_filter = 2
+offset_left = 49.0
+offset_top = 8.0
+offset_right = 174.0
+offset_bottom = 49.0
+theme_override_colors/font_color = Color(0.74, 0.65, 0.78, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_3")
+theme_override_font_sizes/font_size = 17
+text = "REPETIR"
+horizontal_alignment = 1
+vertical_alignment = 1
 [node name="tigran" type="Control" parent="Combate"]
 mouse_filter = 2
 offset_left = 71.820312
