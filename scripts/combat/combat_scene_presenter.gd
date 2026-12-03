@@ -32,7 +32,7 @@ func _synchronize_from_manager() -> void:
 	var party_ids: Array = state.get("party_ids", [])
 	var enemy_ids: Array = state.get("enemy_ids", [])
 	var wave_number := int(state.get("wave_number", 0))
-	var total_waves := int(state.get("total_waves", 30))
+	var total_waves := int(state.get("total_waves", 15))
 	var status := StringName(state.get("battle_status", &"walking"))
 
 	_combat_ui.call("reset_for_new_battle")
@@ -138,3 +138,4 @@ func _unit_ids(units: Array) -> Array[StringName]:
 		if unit != null:
 			ids.append(unit.id)
 	return ids
+

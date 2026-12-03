@@ -1,0 +1,20 @@
+.trail-map { min-height: 80cqw; }
+.difficulty-open .trail-map { min-height: 61cqw; }
+.difficulty-control { display: grid; gap: .65cqw; }
+.difficulty-row { display: flex; justify-content: space-between; align-items: center; gap: 1.3cqw; }
+.difficulty-caption { display: flex; align-items: center; gap: .7cqw; color: #edd3df; font-size: 2.25cqw; font-weight: 800; letter-spacing: .075em; }
+.difficulty-caption img { width: 3cqw; }
+.difficulty-trigger { position: relative; isolation: isolate; display: flex; align-items: center; gap: .9cqw; min-height: 5.75cqw; min-width: 34cqw; padding: .5cqw 1.4cqw; color: #ffe0a9; font: 800 2.4cqw/1 var(--display); letter-spacing: .055em; }
+.difficulty-trigger img:not(.map-layer) { width: 3.3cqw; }
+.difficulty-trigger .difficulty-arrow { margin-left: auto; }
+.difficulty-menu { position: relative; isolation: isolate; display: grid; gap: .45cqw; padding: .72cqw; }
+.difficulty-option { position: relative; isolation: isolate; display: grid; grid-template-columns: 4.15cqw 1fr 3cqw; align-items: center; gap: .95cqw; min-height: 5.65cqw; padding: .36cqw 1.2cqw; }
+.difficulty-option img:not(.map-layer) { width: 100%; }
+.difficulty-option p { display: grid; gap: .13cqw; }
+.difficulty-option strong { color: #ffe1ac; font: 800 2.3cqw/1.06 var(--display); letter-spacing: .045em; }
+.difficulty-option small { color: #e5cfe0; font-size: 2.1cqw; line-height: 1.12; font-weight: 600; }
+.difficulty-locked strong { color: #cfb6cb; }
+.difficulty-locked .difficulty-level { opacity: .7; }
+.difficulty-extreme strong { color: #dec0e7; }
+.difficulty-menu ul { display: grid; gap: .45cqw; }
+.difficulty-available strong { color: #d1e6b7; }

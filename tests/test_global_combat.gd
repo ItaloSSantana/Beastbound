@@ -179,24 +179,24 @@ func _run() -> void:
 	_check(await _wait_for_wave(wave_manager, 1, 5.0), "reinício manual inicia uma nova onda um")
 	manager.call("set_repeat_enabled", true)
 	var end_count_before_campaign := _battle_end_results.size()
-	wave_manager.set("current_wave", 30)
-	rewards.call("begin_wave", 30, manager.call("get_active_team_ids"))
+	wave_manager.set("current_wave", int(manager.call("get_total_waves")))
+	rewards.call("begin_wave", int(manager.call("get_total_waves")), manager.call("get_active_team_ids"))
 	for enemy in manager.call("get_enemies"):
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
-	_check(await _wait_for_restart(manager, 2.0), "conclusão da onda trinta também repete a campanha")
+	_check(await _wait_for_restart(manager, 2.0), "conclusão da última onda também repete a fase")
 	_check(_last_restart_reason == &"campaign", "conclusão da campanha usa o caminho de repetição")
 	_check(int(manager.call("get_current_wave")) == 0, "campanha repetida retorna à onda um")
 	_check(_battle_end_results.size() == end_count_before_campaign, "repetição da campanha não exibe a tela de conclusão")
 
 	manager.call("set_repeat_enabled", false)
 	_check(await _wait_for_wave(wave_manager, 1, 5.0), "campanha normal inicia a onda um")
-	wave_manager.set("current_wave", 30)
-	rewards.call("begin_wave", 30, manager.call("get_active_team_ids"))
+	wave_manager.set("current_wave", int(manager.call("get_total_waves")))
+	rewards.call("begin_wave", int(manager.call("get_total_waves")), manager.call("get_active_team_ids"))
 	for enemy in manager.call("get_enemies"):
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
-	_check(await _wait_for_battle_end(manager, true, 2.0), "sem repetição, a onda trinta conclui a campanha")
+	_check(await _wait_for_battle_end(manager, true, 2.0), "sem repetição, a última onda conclui a fase")
 	_check(not bool(manager.call("is_battle_active")), "campanha concluída aguarda intervenção manual")
 	_check(StringName(manager.call("get_battle_status")) == &"victory", "conclusão mantém o estado final")
 	_check(not bool(manager.call("is_repeat_enabled")), "modo desativado preserva a conclusão")
@@ -360,3 +360,4 @@ func _check(passed: bool, label: String) -> void:
 func _finish() -> void:
 	print("Resumo combate global: %d falha(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
+

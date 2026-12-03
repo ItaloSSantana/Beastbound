@@ -11,11 +11,15 @@ const SELECTED_LABEL_COLOR := Color(1.0, 0.886275, 0.682353, 1.0)
 const IDLE_LABEL_COLOR := Color(0.803922, 0.705882, 0.831373, 1.0)
 const HEROES_SCENE_PATH := "res://Heroes.tscn"
 const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
+const MAP_SCENE_PATH := "res://scenes/map/Map.tscn"
+const MAP_BUTTON_DEFAULT_TEXTURE = preload("res://map_assets/ui/button_map.svg")
+const MAP_BUTTON_PRESSED_TEXTURE = preload("res://map_assets/ui/button_map_pressed.svg")
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node("Navegacao") as Control
 @onready var _pause_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/Pausa") as Control
 @onready var _repeat_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate") as Control
+@onready var _map_button: TextureRect = _root.get_node("Combate/Botao_Mapa") as TextureRect
 
 var _navigation_items: Array[Control] = []
 var _skill_slots: Array[Control] = []
@@ -54,6 +58,7 @@ func _ready() -> void:
 	_interactive_targets.append_array(_skill_slots)
 	_interactive_targets.append(_pause_control)
 	_interactive_targets.append(_repeat_control)
+	_interactive_targets.append(_map_button)
 	for target in _interactive_targets:
 		target.pivot_offset = target.size * 0.5
 		target.scale = Vector2.ONE
@@ -87,6 +92,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			"rect": target.get_global_rect(),
 		}
 		_animate_scale(target, _pressed_scale_for(target), PRESS_DURATION)
+		if target == _map_button:
+			_map_button.texture = MAP_BUTTON_PRESSED_TEXTURE
 		var viewport_on_press := get_viewport()
 		if viewport_on_press != null:
 			viewport_on_press.set_input_as_handled()
@@ -104,12 +111,17 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	if not is_instance_valid(target):
 		return
 	_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
+	if target == _map_button:
+		_map_button.texture = MAP_BUTTON_DEFAULT_TEXTURE
 	var pressed_rect: Rect2 = pressed["rect"]
 	if pressed_rect.has_point(point) and target == _pause_control:
 		get_node("/root/GameManager").call("toggle_pause")
 		return
 	if pressed_rect.has_point(point) and target == _repeat_control:
 		get_node("/root/GameManager").call("toggle_repeat")
+		return
+	if pressed_rect.has_point(point) and target == _map_button:
+		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 		return
 	if _navigation_items.has(target) and pressed_rect.has_point(point):
 		if target == _navigation_items[1]:
@@ -119,10 +131,9 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 			get_tree().change_scene_to_file(EQUIPMENT_SCENE_PATH)
 			return
 		_select_navigation(target)
-
 func _find_target_at(point: Vector2) -> Control:
 	# Prioritize the small controls before broader navigation areas if the layout ever overlaps.
-	for target in [_pause_control, _repeat_control]:
+	for target in [_pause_control, _repeat_control, _map_button]:
 		if target.get_global_rect().has_point(point):
 			return target
 	for target in _skill_slots:
@@ -206,3 +217,6 @@ func _kill_tween(target: Control) -> void:
 func _forget_tween(target: Control, tween: Tween) -> void:
 	if _active_tweens.get(target) == tween:
 		_active_tweens.erase(target)
+
+
+

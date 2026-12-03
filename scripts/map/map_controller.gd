@@ -1,0 +1,459 @@
+extends Node
+
+const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
+const PHASE_MARKER_ROOT := "res://map_assets/phase_markers/"
+const BIOME_ROOT := "res://map_assets/biomes/"
+const CHAPTER_CARD_NAMES := [
+	"Capitulo_1_Floresta_Esmeralda",
+	"Capitulo_2_Cavernas_de_Cristal",
+	"Capitulo_3_Vale_das_Cinzas",
+	"Capitulo_4_Montanhas_Congeladas",
+]
+const PHASE_MARKER_NAMES := [
+	"1_1", "1_2", "1_3", "1_4", "1_5",
+	"1_6", "1_7", "1_8", "1_9", "1_10",
+]
+const PRESS_SCALE := Vector2(0.97, 0.97)
+
+var _progression: Node
+var _manager: Node
+var _press_feedback: Node
+var _chapter_scroll: ScrollContainer
+var _chapter_content: Control
+var _chapter_cards: Array[Control] = []
+var _phase_markers: Array[Control] = []
+var _selected_chapter_id := 1
+var _display_chapter_id := 1
+var _selected_phase_id: StringName = &"1-3"
+var _locked_chapter_view := false
+var _phase_button_enabled := false
+var _pending_phase_id: StringName = &""
+var _pending_difficulty_id: StringName = &""
+var _pressed_by_pointer: Dictionary = {}
+var _confirmation: ConfirmationDialog
+
+@onready var _content: Control = get_node("../Conteudo") as Control
+@onready var _chapter_rail: Control = get_node("../Conteudo/Capitulos") as Control
+@onready var _trail: Control = get_node("../Conteudo/Trilha") as Control
+@onready var _terrain: TextureRect = get_node("../Conteudo/Trilha/forest_terrain") as TextureRect
+@onready var _forest_details: TextureRect = get_node("../Conteudo/Trilha/forest_details") as TextureRect
+@onready var _chapter_title: Label = get_node("../Conteudo/Trilha/Floresta_Esmeralda") as Label
+@onready var _chapter_number: Label = get_node("../Conteudo/Trilha/CAPITULO_01") as Label
+@onready var _chapter_completion: Label = get_node("../Conteudo/Trilha/2_10_concluidas") as Label
+@onready var _panel: Control = get_node("../Conteudo/Painel_Fase") as Control
+@onready var _panel_type: Label = get_node("../Conteudo/Painel_Fase/FASE") as Label
+@onready var _panel_id: Label = get_node("../Conteudo/Painel_Fase/1_3") as Label
+@onready var _panel_title: Label = get_node("../Conteudo/Painel_Fase/Fase_atual") as Label
+@onready var _panel_status: Label = get_node("../Conteudo/Painel_Fase/Progresso_em_andamento") as Label
+@onready var _panel_waves: Label = get_node("../Conteudo/Painel_Fase/15_ondas") as Label
+@onready var _panel_badge: TextureRect = get_node("../Conteudo/Painel_Fase/heroes_diamond") as TextureRect
+@onready var _start_icon: Control = get_node("../Conteudo/Painel_Fase/heroes_action_add") as Control
+@onready var _start_label: Label = get_node("../Conteudo/Painel_Fase/CONTINUAR_FASE") as Label
+@onready var _difficulty: Control = get_node("../Conteudo/Painel_Fase/Dificuldade") as Control
+
+func _ready() -> void:
+	_progression = get_node("/root/MapProgression")
+	_manager = get_node("/root/GameManager")
+	_press_feedback = get_parent().get_node_or_null("PressFeedback")
+	_selected_phase_id = StringName(_progression.call("get_current_phase_id"))
+	var current_parts := String(_selected_phase_id).split("-")
+	if current_parts.size() == 2:
+		_selected_chapter_id = int(current_parts[0])
+		_display_chapter_id = _selected_chapter_id
+	_setup_chapter_scroll()
+	_cache_phase_markers()
+	_confirmation = ConfirmationDialog.new()
+	_confirmation.title = "Iniciar outra fase?"
+	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
+	_confirmation.ok_button_text = "Substituir batalha"
+	_confirmation.confirmed.connect(_confirm_start_phase)
+	get_parent().call_deferred("add_child", _confirmation)
+	_progression.connect("progression_changed", Callable(self, "_on_progression_changed"))
+	var difficulty_selected := Callable(self, "_on_difficulty_selected")
+	if not _difficulty.is_connected("difficulty_selected", difficulty_selected):
+		_difficulty.connect("difficulty_selected", difficulty_selected)
+	_update_screen()
+
+func _setup_chapter_scroll() -> void:
+	var parent := _chapter_rail.get_parent()
+	var rail_position := _chapter_rail.position
+	var rail_size := _chapter_rail.size
+	var chapter_children := _chapter_rail.get_children()
+	var positions: Dictionary = {}
+	var content_width := rail_size.x
+	for child_variant in chapter_children:
+		var child := child_variant as Control
+		positions[child] = child.position
+		content_width = maxf(content_width, child.position.x + child.size.x + 8.0)
+		_chapter_rail.remove_child(child)
+	_chapter_rail.queue_free()
+
+	_chapter_scroll = ScrollContainer.new()
+	_chapter_scroll.name = "CapitulosRolagem"
+	_chapter_scroll.position = rail_position
+	_chapter_scroll.size = rail_size
+	_chapter_scroll.clip_contents = true
+	_chapter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_chapter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_chapter_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(_chapter_scroll)
+
+	_chapter_content = Control.new()
+	_chapter_content.name = "ConteudoCapitulos"
+	_chapter_content.custom_minimum_size = Vector2(content_width, rail_size.y)
+	_chapter_content.size = Vector2(content_width, rail_size.y)
+	_chapter_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chapter_scroll.add_child(_chapter_content)
+	for child_variant in chapter_children:
+		var child := child_variant as Control
+		_chapter_content.add_child(child)
+		child.position = positions[child]
+		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_chapter_cards.append(child)
+
+func _cache_phase_markers() -> void:
+	for marker_name in PHASE_MARKER_NAMES:
+		_phase_markers.append(_trail.get_node(marker_name) as Control)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_handle_pointer("mouse", event.position, event.pressed)
+	elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_handle_drag("mouse", event.position, event.relative)
+	elif event is InputEventScreenTouch:
+		_handle_pointer("touch_%d" % event.index, event.position, event.pressed)
+	elif event is InputEventScreenDrag:
+		_handle_drag("touch_%d" % event.index, event.position, event.relative)
+
+func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
+	if pressed:
+		if _pressed_by_pointer.has(pointer_id):
+			_release_pointer(pointer_id, Vector2(-INF, -INF))
+		if _chapter_scroll.get_global_rect().has_point(point):
+			var chapter_target := _chapter_at(point)
+			var chapter_rect := chapter_target.get_global_rect() if chapter_target != null else Rect2()
+			_pressed_by_pointer[pointer_id] = {
+				"target": chapter_target,
+				"rect": chapter_rect,
+				"start": point,
+				"dragged": false,
+				"scroll": true,
+			}
+			if chapter_target != null:
+				_press(chapter_target, pointer_id)
+			get_viewport().set_input_as_handled()
+			return
+		var target := _target_at(point)
+		if target == null:
+			return
+		_pressed_by_pointer[pointer_id] = {
+			"target": target,
+			"rect": target.get_global_rect(),
+			"scroll": false,
+		}
+		_press(target, pointer_id)
+		get_viewport().set_input_as_handled()
+		return
+
+	if _pressed_by_pointer.has(pointer_id):
+		_release_pointer(pointer_id, point)
+		get_viewport().set_input_as_handled()
+
+func _handle_drag(pointer_id: String, point: Vector2, relative: Vector2) -> void:
+	if not _pressed_by_pointer.has(pointer_id):
+		return
+	var state: Dictionary = _pressed_by_pointer[pointer_id]
+	if not bool(state.get("scroll", false)):
+		return
+	var start: Vector2 = state.get("start", point)
+	if absf(point.x - start.x) > 8.0:
+		state["dragged"] = true
+		var target := state.get("target") as Control
+		if target != null:
+			_release_feedback(target, pointer_id)
+	_chapter_scroll.scroll_horizontal = clampi(
+		_chapter_scroll.scroll_horizontal - roundi(relative.x),
+		0,
+		maxi(0, int(_chapter_content.size.x - _chapter_scroll.size.x))
+	)
+	_pressed_by_pointer[pointer_id] = state
+	get_viewport().set_input_as_handled()
+
+func _release_pointer(pointer_id: String, point: Vector2) -> void:
+	var state: Dictionary = _pressed_by_pointer[pointer_id]
+	_pressed_by_pointer.erase(pointer_id)
+	var target := state.get("target") as Control
+	if target != null:
+		_release_feedback(target, pointer_id)
+	if bool(state.get("scroll", false)):
+		if not bool(state.get("dragged", false)) and target != null:
+			var pressed_rect: Rect2 = state.get("rect", Rect2())
+			if pressed_rect.has_point(point):
+				_select_chapter(_chapter_cards.find(target) + 1)
+		return
+	var target_rect: Rect2 = state.get("rect", Rect2())
+	if target == null or not target_rect.has_point(point):
+		return
+	if _chapter_cards.has(target):
+		_select_chapter(_chapter_cards.find(target) + 1)
+	elif _phase_markers.has(target):
+		_select_phase(_phase_markers.find(target) + 1)
+	elif _difficulty.call("get_trigger_control") == target:
+		_difficulty.call("toggle_menu")
+	elif _difficulty.call("get_option_controls").has(target):
+		var option_index: int = _difficulty.call("get_option_controls").find(target)
+		var difficulty_id: StringName = [&"normal", &"hard", &"extreme"][option_index]
+		_difficulty.call("choose_difficulty", difficulty_id)
+	elif target == _start_label or target == _start_icon:
+		_request_start_phase()
+
+func _target_at(point: Vector2) -> Control:
+	if _difficulty.visible and bool(_difficulty.call("is_menu_open")):
+		for option in _difficulty.call("get_option_controls"):
+			var option_control := option as Control
+			if option_control.visible and option_control.get_global_rect().has_point(point):
+				return option_control
+	if _difficulty.visible:
+		var trigger := _difficulty.call("get_trigger_control") as Control
+		if trigger.get_global_rect().has_point(point):
+			return trigger
+	if _start_label.visible and _phase_button_enabled:
+		if _start_icon.get_global_rect().has_point(point):
+			return _start_icon
+		if _start_label.get_global_rect().has_point(point):
+			return _start_label
+	for marker in _phase_markers:
+		if marker.get_global_rect().has_point(point):
+			return marker
+	return null
+
+func _chapter_at(point: Vector2) -> Control:
+	for card in _chapter_cards:
+		if card.visible and card.get_global_rect().has_point(point):
+			return card
+	return null
+
+func _press(target: Control, pointer_id: String) -> void:
+	if _press_feedback != null:
+		_press_feedback.call("press", target, pointer_id, PRESS_SCALE)
+
+func _release_feedback(target: Control, pointer_id: String) -> void:
+	if _press_feedback != null:
+		_press_feedback.call("release", target, pointer_id)
+
+func _select_chapter(chapter_id: int) -> void:
+	if chapter_id < 1 or chapter_id > CHAPTER_CARD_NAMES.size():
+		return
+	_selected_chapter_id = chapter_id
+	_locked_chapter_view = not bool(_progression.call("is_chapter_unlocked", chapter_id))
+	if _locked_chapter_view:
+		_update_screen()
+		return
+	_display_chapter_id = chapter_id
+	_selected_phase_id = _phase_to_display(chapter_id)
+	_update_screen()
+
+func _phase_to_display(chapter_id: int) -> StringName:
+	var chapter: Variant = _progression.call("get_chapter", chapter_id)
+	if chapter == null:
+		return StringName("%d-1" % chapter_id)
+	var phase_to_show := StringName("%d-1" % chapter_id)
+	for phase in chapter.phases:
+		var phase_state: StringName = _progression.call("get_phase_state", phase.phase_id)
+		if phase_state == &"current":
+			return phase.phase_id
+		if phase_state == &"completed":
+			phase_to_show = phase.phase_id
+	return phase_to_show
+
+func _select_phase(phase_number: int) -> void:
+	if _locked_chapter_view or phase_number < 1 or phase_number > 10:
+		return
+	_selected_phase_id = StringName("%d-%d" % [_display_chapter_id, phase_number])
+	_update_phase_panel()
+	_update_markers()
+
+func _update_screen() -> void:
+	_update_chapter_cards()
+	if _locked_chapter_view:
+		_show_locked_chapter()
+	else:
+		_update_chapter_map()
+		_update_markers()
+		_update_phase_panel()
+
+func _update_chapter_cards() -> void:
+	for index in range(_chapter_cards.size()):
+		var chapter_id := index + 1
+		var card := _chapter_cards[index]
+		var locked := not bool(_progression.call("is_chapter_unlocked", chapter_id))
+		var selected := chapter_id == _selected_chapter_id
+		var chapter: Variant = _progression.call("get_chapter", chapter_id)
+		var background := card.get_node_or_null("heroes_portrait_selected") as TextureRect
+		if background == null:
+			background = card.get_node_or_null("heroes_portrait_locked") as TextureRect
+		if background != null:
+			var background_asset := "heroes_portrait_locked.svg"
+			if not locked:
+				background_asset = "heroes_portrait_selected.svg" if selected else "heroes_portrait_available.svg"
+			background.texture = load("res://map_assets/ui/" + background_asset)
+			background.visible = true
+			background.modulate = Color.WHITE
+		var lock_icon := card.get_node_or_null("heroes_lock") as TextureRect
+		if lock_icon != null:
+			lock_icon.visible = locked
+		var emblem := card.get_node_or_null("chapter_esmeralda") as TextureRect
+		if emblem == null:
+			emblem = card.get_node_or_null("chapter_cristal") as TextureRect
+		if emblem == null:
+			emblem = card.get_node_or_null("chapter_cinzas") as TextureRect
+		if emblem == null:
+			emblem = card.get_node_or_null("chapter_gelo") as TextureRect
+		if emblem != null and chapter != null:
+			emblem.modulate = Color(0.47, 0.47, 0.52, 1.0) if locked else Color.WHITE
+		var badge := card.get_node_or_null("heroes_diamond") as TextureRect
+		if badge == null and not locked:
+			badge = TextureRect.new()
+			badge.name = "heroes_diamond"
+			badge.position = Vector2(card.size.x - 41.0, 8.0)
+			badge.size = Vector2(33.0, 33.0)
+			badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(badge)
+		if badge != null:
+			var complete := StringName(_progression.call("get_chapter_state", chapter_id)) == &"completed"
+			badge.texture = load("res://map_assets/icons/heroes_check.svg") if complete else load("res://map_assets/icons/heroes_diamond.svg")
+			badge.visible = not locked and (selected or complete)
+
+func _update_chapter_map() -> void:
+	var chapter: Variant = _progression.call("get_chapter", _display_chapter_id)
+	if chapter == null:
+		return
+	_chapter_number.text = "CAPÍTULO %02d" % _display_chapter_id
+	_chapter_title.text = chapter.display_name
+	_chapter_completion.text = "%d / 10 concluídas" % int(_progression.call("get_completed_phase_count", _display_chapter_id))
+	_terrain.texture = load(BIOME_ROOT + chapter.biome_asset)
+	_forest_details.visible = _display_chapter_id == 1
+	var chapter_count_background := _trail.get_node_or_null("chip_combat_2") as Control
+	if chapter_count_background != null:
+		chapter_count_background.visible = false
+
+func _update_markers() -> void:
+	for index in range(_phase_markers.size()):
+		var phase_number := index + 1
+		var marker := _phase_markers[index]
+		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
+		var state: StringName = _progression.call("get_phase_state", phase_id)
+		var is_boss := phase_number == 10
+		for marker_state in [&"done", &"current", &"locked", &"boss"]:
+			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
+			if marker_node != null:
+				marker_node.visible = marker_state == &"boss" if is_boss else marker_state == state
+				if marker_node.visible and marker_state in [&"done", &"current", &"locked", &"boss"]:
+					marker_node.texture = load(PHASE_MARKER_ROOT + String(marker_state) + ".svg")
+		var completed_check := marker.get_node_or_null("heroes_check") as TextureRect
+		if completed_check != null:
+			completed_check.visible = state == &"completed" and not is_boss
+		var current_diamond := marker.get_node_or_null("heroes_diamond") as TextureRect
+		if current_diamond != null:
+			current_diamond.visible = state == &"current" and not is_boss
+		var boss_icon := marker.get_node_or_null("map_boss") as TextureRect
+		if boss_icon != null:
+			boss_icon.visible = is_boss
+		var lock_icon := marker.get_node_or_null("heroes_lock") as TextureRect
+		if lock_icon != null:
+			lock_icon.visible = state == &"locked"
+
+func _update_phase_panel() -> void:
+	var phase: Variant = _progression.call("get_phase", _selected_phase_id)
+	if phase == null:
+		return
+	var phase_state: StringName = _progression.call("get_phase_state", _selected_phase_id)
+	_panel_type.text = "FASE"
+	_panel_status.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_panel_id.text = String(_selected_phase_id)
+	_panel_badge.texture = load("res://map_assets/icons/heroes_diamond.svg")
+	_panel_badge.visible = true
+	_panel_waves.text = "%d ondas" % int(phase.wave_count)
+	_difficulty.visible = phase_state != &"locked"
+	_difficulty.call("set_phase_id", _selected_phase_id)
+	_phase_button_enabled = phase_state != &"locked"
+	_start_icon.visible = _phase_button_enabled
+	_start_label.visible = true
+	match phase_state:
+		&"completed":
+			_panel_title.text = "Fase concluída"
+			_panel_status.text = "Disponível para revisitar."
+			_start_label.text = "REVISITAR FASE"
+		&"current":
+			_panel_title.text = "Fase atual"
+			_panel_status.text = "Progresso em andamento."
+			_start_label.text = "CONTINUAR FASE" if _manager.call("get_active_phase_id") == _selected_phase_id and bool(_manager.call("is_battle_active")) else "INICIAR FASE"
+		_:
+			_panel_title.text = "Fase bloqueada"
+			_panel_status.text = "Conclua a fase anterior para desbloquear."
+			_start_label.text = "BLOQUEADA"
+	if bool(phase.is_boss):
+		_panel_title.text = "Batalha contra o chefe"
+		_panel_badge.texture = load("res://map_assets/icons/map_boss.svg")
+		_panel_status.text = "Fase de chefe do capítulo."
+		if phase_state == &"current":
+			_start_label.text = "INICIAR CHEFE"
+
+func _show_locked_chapter() -> void:
+	var chapter: Variant = _progression.call("get_chapter", _selected_chapter_id)
+	if chapter == null:
+		return
+	_panel_type.text = "CAPÍTULO"
+	_panel_id.text = "%02d" % _selected_chapter_id
+	_panel_title.text = chapter.display_name
+	_panel_status.text = _progression.call("get_chapter_requirement", _selected_chapter_id)
+	_panel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_waves.text = "BLOQUEADO"
+	_panel_badge.texture = load("res://map_assets/chapters/" + chapter.emblem_asset)
+	_panel_badge.visible = true
+	_difficulty.visible = false
+	_start_icon.visible = false
+	_start_label.visible = true
+	_start_label.text = "CAPÍTULO BLOQUEADO"
+	_phase_button_enabled = false
+
+func _request_start_phase() -> void:
+	if _locked_chapter_view or not _phase_button_enabled:
+		return
+	var difficulty_id: StringName = _difficulty.call("get_selected_difficulty")
+	if not bool(_progression.call("can_start_phase", _selected_phase_id)):
+		return
+	if not bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
+		return
+	var active_phase_id := StringName(_manager.call("get_active_phase_id"))
+	var active_difficulty_id := StringName(_manager.call("get_active_difficulty_id"))
+	if bool(_manager.call("is_battle_active")) and (
+		active_phase_id != _selected_phase_id or active_difficulty_id != difficulty_id
+	):
+		_pending_phase_id = _selected_phase_id
+		_pending_difficulty_id = difficulty_id
+		_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar %s. Os itens e a experiência já ganhos serão mantidos." % String(_selected_phase_id)
+		_confirmation.popup_centered(Vector2i(620, 260))
+		return
+	_start_phase(_selected_phase_id, difficulty_id)
+
+func _confirm_start_phase() -> void:
+	if _pending_phase_id.is_empty():
+		return
+	_start_phase(_pending_phase_id, _pending_difficulty_id, true)
+	_pending_phase_id = &""
+	_pending_difficulty_id = &""
+
+func _start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> void:
+	if not bool(_manager.call("start_phase", phase_id, difficulty_id, replacement_confirmed)):
+		return
+	get_tree().change_scene_to_file(ADVENTURE_SCENE_PATH)
+
+func _on_difficulty_selected(_difficulty_id: StringName) -> void:
+	_update_phase_panel()
+
+func _on_progression_changed() -> void:
+	_update_screen()
+
+

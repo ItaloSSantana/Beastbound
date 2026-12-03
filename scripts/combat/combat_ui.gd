@@ -437,7 +437,8 @@ func show_battle_end(victory: bool, wave_number: int) -> void:
 	var party_name_list := " e ".join(PackedStringArray(_party_names))
 	if party_name_list.is_empty():
 		party_name_list = "A equipe"
-	detail.text = "A equipe venceu as 30 ondas." if victory else "A equipe (%s) foi derrotada na onda %d." % [party_name_list, wave_number]
+	var total_waves := int(get_node("/root/GameManager").call("get_total_waves"))
+	detail.text = "A equipe venceu as %d ondas." % total_waves if victory else "A equipe (%s) foi derrotada na onda %d." % [party_name_list, wave_number]
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	detail.custom_minimum_size = Vector2(0.0, 56.0)
@@ -472,7 +473,7 @@ func reset_for_new_battle() -> void:
 	_clear_wave_summary()
 	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
-	update_wave(0, 30)
+	update_wave(0, int(get_node("/root/GameManager").call("get_total_waves")))
 	for sprite in _sprites.values():
 		var sprite_control := sprite as TextureRect
 		if not is_instance_valid(sprite_control):
@@ -612,3 +613,4 @@ func _clear_end_screen() -> void:
 
 func _on_restart_pressed() -> void:
 	restart_requested.emit()
+

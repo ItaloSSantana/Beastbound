@@ -5,13 +5,13 @@ const HEROES_SCENE_PATH := "res://Heroes.tscn"
 const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 
 const NAVIGATION_TARGETS := {
-	&"adventure": {"node": "Aba_Aventura", "scene": COMBAT_SCENE_PATH},
-	&"heroes": {"node": "Aba_Herois", "scene": HEROES_SCENE_PATH},
-	&"equipment": {"node": "Aba_Equipamentos", "scene": EQUIPMENT_SCENE_PATH},
+	&"adventure": {"nodes": ["Aba_Aventura", "Aventura"], "scene": COMBAT_SCENE_PATH},
+	&"heroes": {"nodes": ["Aba_Herois", "Herois"], "scene": HEROES_SCENE_PATH},
+	&"equipment": {"nodes": ["Aba_Equipamentos", "Equipamentos"], "scene": EQUIPMENT_SCENE_PATH},
 }
 const INERT_NAVIGATION_TABS := {
-	&"missions": "Aba_Missoes",
-	&"shop": "Aba_Loja",
+	&"missions": ["Aba_Missoes", "Missoes"],
+	&"shop": ["Aba_Loja", "Loja"],
 }
 
 var _tabs: Dictionary = {}
@@ -30,13 +30,20 @@ func _ready() -> void:
 		return
 	for target_variant in NAVIGATION_TARGETS:
 		var target: Dictionary = NAVIGATION_TARGETS[target_variant]
-		var tab := navigation.get_node_or_null(str(target["node"])) as Control
+		var tab := _find_first_tab(navigation, target["nodes"])
 		if tab != null:
 			_tabs[StringName(target_variant)] = tab
 	for tab_id_variant in INERT_NAVIGATION_TABS:
-		var tab := navigation.get_node_or_null(str(INERT_NAVIGATION_TABS[tab_id_variant])) as Control
+		var tab := _find_first_tab(navigation, INERT_NAVIGATION_TABS[tab_id_variant])
 		if tab != null:
 			_tabs[StringName(tab_id_variant)] = tab
+
+func _find_first_tab(navigation: Control, names: Array) -> Control:
+	for node_name in names:
+		var tab := navigation.get_node_or_null(str(node_name)) as Control
+		if tab != null:
+			return tab
+	return null
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -59,12 +66,17 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 		}
 		if _press_feedback != null:
 			_press_feedback.call("press", tab, pointer_id, Vector2(0.97, 0.97))
+		var viewport_on_press := get_viewport()
+		if viewport_on_press != null:
+			viewport_on_press.set_input_as_handled()
 		return
 
 	if not _pressed_tabs.has(pointer_id):
 		return
 	_release_pointer(pointer_id, point)
-
+	var viewport_on_release := get_viewport()
+	if viewport_on_release != null:
+		viewport_on_release.set_input_as_handled()
 
 func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var pressed: Dictionary = _pressed_tabs[pointer_id]
@@ -76,7 +88,6 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var pressed_rect: Rect2 = pressed.get("pressed_rect", Rect2())
 	if started_tab == &"" or not pressed_rect.has_point(point):
 		return
-
 	activate_tab(started_tab)
 
 func _cancel_pressed_tabs() -> void:
@@ -101,3 +112,4 @@ func _tab_at(point: Vector2) -> StringName:
 		if tab.get_global_rect().has_point(point):
 			return StringName(tab_id_variant)
 	return &""
+

@@ -71,15 +71,45 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 
 	match StringName(target.get("kind", &"")):
 		&"hero":
-			_roster.call("select_hero", target.get("id", &""))
+			_select_hero_if_needed(StringName(target.get("id", &"")))
+		&"team_slot":
+			_select_team_slot(target)
 		&"action":
 			_apply_action()
+
+func _select_hero_if_needed(hero_id: StringName) -> void:
+	if hero_id == _roster.call("get_selected_hero_id"):
+		return
+	_roster.call("select_hero", hero_id)
+
+func _select_team_slot(target: Dictionary) -> void:
+	var slot_index := int(target.get("slot_index", -1))
+	var team_ids: Array = _roster.call("get_team_ids")
+	if slot_index < 0 or slot_index >= team_ids.size():
+		return
+
+	var hero_id: StringName = StringName(target.get("id", &""))
+	if team_ids[slot_index] != hero_id:
+		return
+	_select_hero_if_needed(hero_id)
 
 func _target_at(point: Vector2) -> Dictionary:
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
 		if portrait.get_global_rect().has_point(point):
 			return {"kind": &"hero", "id": hero_id, "node": portrait}
+
+	var team_ids: Array = _roster.call("get_team_ids")
+	for slot_index in range(mini(TEAM_SLOT_PATHS.size(), team_ids.size())):
+		var slot := get_node(TEAM_SLOT_PATHS[slot_index]) as Control
+		if slot.get_global_rect().has_point(point):
+			return {
+				"kind": &"team_slot",
+				"id": team_ids[slot_index],
+				"slot_index": slot_index,
+				"node": slot,
+			}
+
 	if _action_button.get_global_rect().has_point(point):
 		return {"kind": &"action", "node": _action_button}
 	return {}

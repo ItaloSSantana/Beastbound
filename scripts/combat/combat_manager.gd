@@ -20,6 +20,7 @@ const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 var _hero_roster: Node
 var _wave_manager: Node
 var _reward_manager: Node
+var _map_progression: Node
 var _encounter_timer: Timer
 var _victory_exit_timer: Timer
 
@@ -36,12 +37,17 @@ var _repeat_enabled := false
 var _formation_change_pending := false
 var _victory_resolving := false
 var _battle_generation := 0
+var _active_phase_id: StringName = &"1-3"
+var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_hero_roster = get_node("/root/HeroRoster")
 	_reward_manager = get_node("/root/RewardManager")
+	_map_progression = get_node("/root/MapProgression")
+	_active_phase_id = StringName(_map_progression.call("get_current_phase_id"))
+	_active_difficulty_id = StringName(_map_progression.call("get_selected_difficulty", _active_phase_id))
 	_wave_manager = Node.new()
 	_wave_manager.name = "WaveManager"
 	_wave_manager.set_script(WaveManagerScript)
@@ -85,7 +91,13 @@ func get_current_wave() -> int:
 	return int(_wave_manager.get("current_wave"))
 
 func get_total_waves() -> int:
-	return int(_wave_manager.get("MAX_WAVES"))
+	return int(_wave_manager.call("get_total_waves"))
+
+func get_active_phase_id() -> StringName:
+	return _active_phase_id
+
+func get_active_difficulty_id() -> StringName:
+	return _active_difficulty_id
 
 func is_battle_active() -> bool:
 	return _battle_active
@@ -109,6 +121,8 @@ func get_battle_state() -> Dictionary:
 		"battle_active": _battle_active,
 		"wave_number": get_current_wave(),
 		"total_waves": get_total_waves(),
+		"phase_id": _active_phase_id,
+		"difficulty_id": _active_difficulty_id,
 		"is_paused": _is_paused,
 		"repeat_enabled": _repeat_enabled,
 		"transition_pending": bool(_wave_manager.call("is_transition_pending")),
@@ -160,6 +174,24 @@ func restart_battle() -> void:
 		return
 	_start_new_battle(true)
 
+func start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> bool:
+	if not bool(_map_progression.call("can_start_phase", phase_id)):
+		return false
+	if not bool(_map_progression.call("is_difficulty_unlocked", difficulty_id)):
+		return false
+	if not bool(_map_progression.call("select_difficulty", phase_id, difficulty_id)):
+		return false
+	if _battle_active and phase_id == _active_phase_id and difficulty_id == _active_difficulty_id:
+		return true
+	if _battle_active and not replacement_confirmed:
+		return false
+	var active_wave := int(_reward_manager.call("get_active_wave"))
+	if active_wave > 0:
+		_reward_manager.call("complete_wave", active_wave)
+	_active_phase_id = phase_id
+	_active_difficulty_id = difficulty_id
+	_start_new_battle(true)
+	return true
 func _start_new_battle(restore_health: bool) -> void:
 	_battle_generation += 1
 	_battle_active = true
@@ -179,6 +211,9 @@ func _start_new_battle(restore_health: bool) -> void:
 			hero.current_hp = hero.max_hp
 		_units_by_id[hero.id] = hero
 
+	var phase_data: Variant = _map_progression.call("get_phase", _active_phase_id)
+	var phase_wave_count := 15 if phase_data == null else int(phase_data.wave_count)
+	_wave_manager.call("configure", phase_wave_count)
 	_reward_manager.call("begin_run")
 	_wave_manager.call("begin_run")
 	_wave_manager.call("set_paused", _is_paused)
@@ -394,6 +429,8 @@ func _finish_battle(victory: bool) -> void:
 func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
+	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
+		_map_progression.call("complete_phase", _active_phase_id)
 	if _repeat_enabled:
 		automatic_restart_started.emit(&"campaign")
 		_start_new_battle(true)
@@ -430,3 +467,4 @@ func _same_team(first: Array[StringName], second: Array[StringName]) -> bool:
 		if first[index] != second[index]:
 			return false
 	return true
+
