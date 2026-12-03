@@ -6,3 +6,7 @@ Esta pasta é a referência central de arquitetura e comportamento do protótipo
 
 - [Mapa e progressão da campanha](SYSTEMS/MAP.md): tela, estados, catálogo, dificuldade, integração com o combate e limites atuais.
 - Para a relação com XP de heróis, consulte também [Progressão](SYSTEMS/PROGRESSION.md); para as rotas de cena, consulte [Interface e navegação](SYSTEMS/UI_AND_NAVIGATION.md).
+
+## Desenvolvimento assistido pelo Codex
+
+- [Fluxo multiagente e responsabilidades](AGENT_WORKFLOW.md): uso dos agentes especialistas e regras de delegação.
