@@ -4,12 +4,15 @@ const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
 const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
+const BUTTON_PRESS_SCALE := Vector2(0.93, 0.93)
+const PRESS_DURATION := 0.07
+const RELEASE_DURATION := 0.13
 
 @onready var _pause_icon: TextureRect = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon
 @onready var _pause_label: Label = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel
-@onready var _pause_button: Control = $ContentMargin/ButtonRow/Pausa
+@onready var _pause_button: Button = $ContentMargin/ButtonRow/Pausa
 @onready var _pause_selected_chip: TextureRect = $ContentMargin/ButtonRow/Pausa/PauseSelectedChip
-@onready var _repeat_button: Control = $ContentMargin/ButtonRow/RepetirCombate
+@onready var _repeat_button: Button = $ContentMargin/ButtonRow/RepetirCombate
 @onready var _repeat_selected_chip: TextureRect = $ContentMargin/ButtonRow/RepetirCombate/RepeatSelectedChip
 @onready var _repeat_icon: TextureRect = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatIcon
 @onready var _repeat_label: Label = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel
@@ -21,6 +24,12 @@ var _pending_paused := false
 var _pending_repeat := false
 
 func _ready() -> void:
+	_pause_button.button_down.connect(_on_pause_button_down)
+	_pause_button.button_up.connect(_on_pause_button_up)
+	_pause_button.pressed.connect(_on_pause_button_pressed)
+	_repeat_button.button_down.connect(_on_repeat_button_down)
+	_repeat_button.button_up.connect(_on_repeat_button_up)
+	_repeat_button.pressed.connect(_on_repeat_button_pressed)
 	_controls_ready = true
 	if _has_pending_state:
 		set_control_state(_pending_paused, _pending_repeat)
@@ -28,6 +37,28 @@ func _ready() -> void:
 	var manager := get_node_or_null("/root/GameManager") as Node
 	if manager != null:
 		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
+
+func _on_pause_button_down() -> void:
+	animate_button_scale(_pause_button, BUTTON_PRESS_SCALE, PRESS_DURATION)
+
+func _on_pause_button_up() -> void:
+	animate_button_scale(_pause_button, Vector2.ONE, RELEASE_DURATION)
+
+func _on_pause_button_pressed() -> void:
+	var manager := get_node_or_null("/root/GameManager") as Node
+	if manager != null:
+		manager.call("toggle_pause")
+
+func _on_repeat_button_down() -> void:
+	animate_button_scale(_repeat_button, BUTTON_PRESS_SCALE, PRESS_DURATION)
+
+func _on_repeat_button_up() -> void:
+	animate_button_scale(_repeat_button, Vector2.ONE, RELEASE_DURATION)
+
+func _on_repeat_button_pressed() -> void:
+	var manager := get_node_or_null("/root/GameManager") as Node
+	if manager != null:
+		manager.call("toggle_repeat")
 
 func animate_button_scale(button: Control, destination: Vector2, duration: float) -> void:
 	if button != _pause_button and button != _repeat_button:

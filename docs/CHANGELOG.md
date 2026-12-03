@@ -5,6 +5,8 @@
 - O componente CombatControlBar passou a destacar de forma persistente a pausa e a repetição ativa, mantendo o ícone de loop visível em ambos os estados.
 - Os botões PAUSE e REPETIR agora delegam a microanimação de pressão ao componente, com retorno suave à escala original.
 - Adicionado teste dedicado para estados, pressão, soltura, legibilidade e capturas gráficas da barra.
+- Corrigida a interação real: PAUSE e REPETIR usam botões nativos independentes; os eventos de mouse/toque não dependem do hit-test manual de `ui_microanimations.gd`.
+- Atualizado o teste dedicado para enviar eventos pelo viewport e verificar ações isoladas de pausa e repetição.
 
 ## 2026-12-03 — Documentação técnica e funcional
 

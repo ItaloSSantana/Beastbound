@@ -46,12 +46,14 @@ layout_mode = 2
 theme_override_constants/separation = 6
 mouse_filter = 2
 
-[node name="Pausa" type="Control" parent="ContentMargin/ButtonRow"]
+[node name="Pausa" type="Button" parent="ContentMargin/ButtonRow"]
 custom_minimum_size = Vector2(160, 60)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-mouse_filter = 2
+focus_mode = 0
+mouse_filter = 0
+flat = true
 
 [node name="PauseSelectedChip" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa"]
 visible = false
@@ -108,12 +110,14 @@ layout_mode = 2
 mouse_filter = 2
 color = Color(0.5, 0.396, 0.514, 0.58)
 
-[node name="RepetirCombate" type="Control" parent="ContentMargin/ButtonRow"]
+[node name="RepetirCombate" type="Button" parent="ContentMargin/ButtonRow"]
 custom_minimum_size = Vector2(160, 60)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-mouse_filter = 2
+focus_mode = 0
+mouse_filter = 0
+flat = true
 
 [node name="RepeatSelectedChip" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate"]
 visible = false

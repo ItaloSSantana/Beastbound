@@ -24,6 +24,8 @@ Execute a verificação dedicada da barra com:
 
     godot --headless --path . --script res://tests/test_combat_control_bar_feedback.gd
 
-O teste percorre PAUSE, RETOMAR, REPETIR ligado e desligado; verifica a escala durante e após o toque, o destaque persistente, os ícones, o texto `REPETIR - ON` e seu encaixe no botão. Em execução com renderer gráfico, também salva capturas dos estados em `work/combat_control_bar_*.png`; no modo headless, as verificações de estado e escala continuam ativas e as capturas são ignoradas.
+O teste injeta eventos `InputEventMouseButton` e `InputEventScreenTouch` pelo viewport, percorrendo o roteamento nativo dos botões PAUSE e REPETIR. Ele verifica a escala durante e após a pressão, as ações independentes, o destaque persistente, os ícones, o texto `REPETIR - ON` e seu encaixe no botão. Em execução com renderer gráfico, também salva capturas dos estados em `work/combat_control_bar_*.png`; no modo headless, as verificações de entrada e estado continuam ativas e as capturas são ignoradas.
 
-Validado com Godot 4.7.2: o teste dedicado terminou com zero falhas nos modos headless e gráfico; `tests/test_map_integration.gd` terminou com zero falhas em modo headless. As capturas gráficas dos estados da barra foram revisadas.
+O hit-test manual anterior mascarava o problema porque o teste chamava seu método interno diretamente e não exercitava a entrega real de eventos aos controles. O teste agora usa eventos no viewport, verificando a ativação dos sinais dos próprios botões.
+
+Validado com Godot 4.7.2: o teste dedicado terminou com zero falhas nos modos headless e gráfico; `tests/test_map_integration.gd` terminou com zero falhas em modo headless. As capturas de pausa e repetição ativa foram revisadas.

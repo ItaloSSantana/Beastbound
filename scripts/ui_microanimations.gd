@@ -1,7 +1,6 @@
 extends Node
 
 const BUTTON_PRESS_SCALE := Vector2(0.96, 0.96)
-const COMBAT_CONTROL_PRESS_SCALE := Vector2(0.93, 0.93)
 const SKILL_PRESS_SCALE := Vector2(0.975, 0.975)
 const NAV_PRESS_SCALE := Vector2(0.97, 0.97)
 const HIGHLIGHT_PULSE_SCALE := Vector2(1.025, 1.025)
@@ -18,9 +17,6 @@ const MAP_BUTTON_PRESSED_TEXTURE = preload("res://map_assets/ui/button_map_press
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node("Navegacao") as Control
-@onready var _combat_control_bar: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles") as Control
-@onready var _pause_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/Pausa") as Control
-@onready var _repeat_control: Control = _root.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/RepetirCombate") as Control
 @onready var _map_button: TextureRect = _root.get_node("Combate/Botao_Mapa") as TextureRect
 
 var _navigation_items: Array[Control] = []
@@ -58,8 +54,6 @@ func _ready() -> void:
 
 	_interactive_targets.append_array(_navigation_items)
 	_interactive_targets.append_array(_skill_slots)
-	_interactive_targets.append(_pause_control)
-	_interactive_targets.append(_repeat_control)
 	_interactive_targets.append(_map_button)
 	for target in _interactive_targets:
 		target.pivot_offset = target.size * 0.5
@@ -79,7 +73,7 @@ func _notification(what: int) -> void:
 		for pressed in _pressed_by_pointer.values():
 			var target := pressed["target"] as Control
 			if is_instance_valid(target):
-				_animate_target_scale(target, Vector2.ONE, RELEASE_DURATION)
+				_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
 		_pressed_by_pointer.clear()
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
@@ -94,7 +88,7 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			"target": target,
 			"rect": target.get_global_rect(),
 		}
-		_animate_target_scale(target, _pressed_scale_for(target), PRESS_DURATION)
+		_animate_scale(target, _pressed_scale_for(target), PRESS_DURATION)
 		if target == _map_button:
 			_map_button.texture = MAP_BUTTON_PRESSED_TEXTURE
 		var viewport_on_press := get_viewport()
@@ -113,16 +107,10 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var target := pressed["target"] as Control
 	if not is_instance_valid(target):
 		return
-	_animate_target_scale(target, Vector2.ONE, RELEASE_DURATION)
+	_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
 	if target == _map_button:
 		_map_button.texture = MAP_BUTTON_DEFAULT_TEXTURE
 	var pressed_rect: Rect2 = pressed["rect"]
-	if pressed_rect.has_point(point) and target == _pause_control:
-		get_node("/root/GameManager").call("toggle_pause")
-		return
-	if pressed_rect.has_point(point) and target == _repeat_control:
-		get_node("/root/GameManager").call("toggle_repeat")
-		return
 	if pressed_rect.has_point(point) and target == _map_button:
 		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 		return
@@ -136,7 +124,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		_select_navigation(target)
 func _find_target_at(point: Vector2) -> Control:
 	# Prioritize the small controls before broader navigation areas if the layout ever overlaps.
-	for target in [_pause_control, _repeat_control, _map_button]:
+	for target in [_map_button]:
 		if target.get_global_rect().has_point(point):
 			return target
 	for target in _skill_slots:
@@ -152,15 +140,7 @@ func _pressed_scale_for(target: Control) -> Vector2:
 		return NAV_PRESS_SCALE
 	if _skill_slots.has(target):
 		return SKILL_PRESS_SCALE
-	if target == _pause_control or target == _repeat_control:
-		return COMBAT_CONTROL_PRESS_SCALE
 	return BUTTON_PRESS_SCALE
-
-func _animate_target_scale(target: Control, destination: Vector2, duration: float) -> void:
-	if target == _pause_control or target == _repeat_control:
-		_combat_control_bar.call("animate_button_scale", target, destination, duration)
-		return
-	_animate_scale(target, destination, duration)
 
 func _animate_scale(target: Control, destination: Vector2, duration: float) -> void:
 	_kill_tween(target)

@@ -23,9 +23,8 @@ func _run() -> void:
 		return
 
 	var bar := adventure.get_node("Combate/Indicadores_do_Combate/Controles") as Control
-	var micro := adventure.get_node("Microanimacoes_UI") as Node
-	var pause_button := bar.get_node("ContentMargin/ButtonRow/Pausa") as Control
-	var repeat_button := bar.get_node("ContentMargin/ButtonRow/RepetirCombate") as Control
+	var pause_button := bar.get_node("ContentMargin/ButtonRow/Pausa") as Button
+	var repeat_button := bar.get_node("ContentMargin/ButtonRow/RepetirCombate") as Button
 	var pause_chip := bar.get_node("ContentMargin/ButtonRow/Pausa/PauseSelectedChip") as TextureRect
 	var repeat_chip := bar.get_node("ContentMargin/ButtonRow/RepetirCombate/RepeatSelectedChip") as TextureRect
 	var pause_icon := bar.get_node("ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon") as TextureRect
@@ -38,13 +37,12 @@ func _run() -> void:
 	_check(repeat_icon.visible and repeat_icon.texture != null, "ícone de loop aparece com a repetição desligada")
 	_capture("normal")
 
-	var point := pause_button.get_global_rect().get_center()
-	micro.call("_handle_pointer", "pause_feedback_test", point, true)
+	_send_mouse_button(pause_button, true)
 	await create_timer(PRESS_DURATION).timeout
 	_check(pause_button.scale.x < 1.0 and pause_button.scale.y < 1.0, "PAUSE encolhe suavemente enquanto é pressionado")
 	_check(pause_button.scale.distance_to(PRESS_SCALE) < 0.015, "PAUSE completa a escala curta de pressão")
 	_capture("pause_pressed")
-	micro.call("_handle_pointer", "pause_feedback_test", point, false)
+	_send_mouse_button(pause_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(pause_button.scale.distance_to(Vector2.ONE) < 0.01, "PAUSE retorna à escala original ao soltar")
 	_check(bool(manager.call("is_paused")), "toque pausa o combate pelo fluxo existente")
@@ -53,22 +51,20 @@ func _run() -> void:
 	await process_frame
 	_capture("paused")
 
-	point = pause_button.get_global_rect().get_center()
-	micro.call("_handle_pointer", "pause_feedback_test", point, true)
+	_send_screen_touch(pause_button, true)
 	await create_timer(PRESS_DURATION).timeout
 	_check(pause_button.scale.x < 1.0, "RETOMAR usa a mesma animação de pressão")
-	micro.call("_handle_pointer", "pause_feedback_test", point, false)
+	_send_screen_touch(pause_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(not bool(manager.call("is_paused")), "segundo toque retoma o combate")
 	_check(pause_button.scale.distance_to(Vector2.ONE) < 0.01, "RETOMAR também restaura o tamanho do botão")
 	_check(not pause_chip.visible and pause_label.text == "PAUSE", "combate em execução restaura a aparência normal")
 
-	point = repeat_button.get_global_rect().get_center()
-	micro.call("_handle_pointer", "repeat_feedback_test", point, true)
+	_send_mouse_button(repeat_button, true)
 	await create_timer(PRESS_DURATION).timeout
 	_check(repeat_button.scale.x < 1.0 and repeat_button.scale.y < 1.0, "REPETIR encolhe ao receber o toque")
 	_capture("repeat_pressed")
-	micro.call("_handle_pointer", "repeat_feedback_test", point, false)
+	_send_mouse_button(repeat_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(repeat_button.scale.distance_to(Vector2.ONE) < 0.01, "REPETIR retorna à escala original ao soltar")
 	_check(bool(manager.call("is_repeat_enabled")), "toque ativa repetição pelo fluxo existente")
@@ -79,11 +75,10 @@ func _run() -> void:
 	await process_frame
 	_capture("repeat_on")
 
-	point = repeat_button.get_global_rect().get_center()
-	micro.call("_handle_pointer", "repeat_feedback_test", point, true)
+	_send_mouse_button(repeat_button, true)
 	await create_timer(PRESS_DURATION).timeout
 	_check(repeat_button.scale.x < 1.0, "desativar repetição usa a mesma animação de pressão")
-	micro.call("_handle_pointer", "repeat_feedback_test", point, false)
+	_send_mouse_button(repeat_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(not bool(manager.call("is_repeat_enabled")), "segundo toque desativa repetição")
 	_check(repeat_button.scale.distance_to(Vector2.ONE) < 0.01, "REPETIR desligado restaura o tamanho original")
@@ -93,6 +88,21 @@ func _run() -> void:
 	_capture("repeat_off")
 
 	_finish(manager)
+
+func _send_mouse_button(button: Control, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = button.get_global_rect().get_center()
+	event.global_position = event.position
+	root.push_input(event, true)
+
+func _send_screen_touch(button: Control, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = 0
+	event.pressed = pressed
+	event.position = button.get_global_rect().get_center()
+	root.push_input(event, true)
 
 func _switch_scene(path: String) -> Node:
 	if current_scene != null and is_instance_valid(current_scene):
