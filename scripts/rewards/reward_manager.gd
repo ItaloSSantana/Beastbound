@@ -4,8 +4,10 @@ signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
 signal wave_summary_ready(summary: Dictionary)
 signal currency_changed(balance: int)
 signal inventory_changed(item_id: StringName, quantity: int)
+signal item_lock_changed(item_id: StringName, is_locked: bool)
 
 const STARTING_CURRENCY := 12450
+const INVENTORY_CAPACITY := 40
 const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 
@@ -14,6 +16,7 @@ const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 var _rng := RandomNumberGenerator.new()
 var _currency_balance := STARTING_CURRENCY
 var _inventory: Dictionary = {}
+var _locked_items: Dictionary = {}
 var _processed_enemy_rewards: Dictionary = {}
 var _finalized_waves: Dictionary = {}
 var _run_id := 0
@@ -222,6 +225,50 @@ func get_currency_balance() -> int:
 
 func get_inventory() -> Dictionary:
 	return _inventory.duplicate(true)
+
+func get_item_quantity(item_id: StringName) -> int:
+	return int(_inventory.get(item_id, 0))
+
+func get_inventory_capacity() -> int:
+	return INVENTORY_CAPACITY
+
+func get_inventory_used_slots() -> int:
+	var used_slots := 0
+	for quantity_variant in _inventory.values():
+		if int(quantity_variant) > 0:
+			used_slots += 1
+	return used_slots
+
+func is_item_locked(item_id: StringName) -> bool:
+	return bool(_locked_items.get(item_id, false))
+
+func set_item_locked(item_id: StringName, is_locked: bool) -> bool:
+	if get_item_quantity(item_id) <= 0 or not ItemCatalogScript.has_item(item_id):
+		return false
+	if is_item_locked(item_id) == is_locked:
+		return true
+	_locked_items[item_id] = is_locked
+	item_lock_changed.emit(item_id, is_locked)
+	return true
+
+func toggle_item_lock(item_id: StringName) -> bool:
+	if get_item_quantity(item_id) <= 0:
+		return false
+	return set_item_locked(item_id, not is_item_locked(item_id))
+
+func discard_item(item_id: StringName, quantity: int = 1) -> bool:
+	if quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
+		return false
+	var current_quantity := get_item_quantity(item_id)
+	if current_quantity < quantity:
+		return false
+	var remaining_quantity := current_quantity - quantity
+	if remaining_quantity == 0:
+		_inventory.erase(item_id)
+	else:
+		_inventory[item_id] = remaining_quantity
+	inventory_changed.emit(item_id, remaining_quantity)
+	return true
 
 func get_last_wave_summary() -> Dictionary:
 	return _last_wave_summary.duplicate(true)

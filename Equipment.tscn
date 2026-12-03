@@ -1,0 +1,1323 @@
+[gd_scene load_steps=57 format=3]
+
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/panel_player_info.svg" id="1_panel_player_info"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/avatar_domador.svg" id="2_avatar_domador"]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="3_Outfit"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/chip_level.svg" id="4_chip_level"]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Exo2-Bold.ttf" id="5_Oxanium"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/icon_experience.svg" id="6_icon_experience"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/bar_track.svg" id="7_bar_track"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/bar_xp_fill.svg" id="8_bar_xp_fill"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/chip_currency.svg" id="9_chip_currency"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/icon_gold.svg" id="10_icon_gold"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/icon_crystal.svg" id="11_icon_crystal"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/backgrounds/heroes_screen.svg" id="12_heroes_screen"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_title_badge.svg" id="13_heroes_title_badge"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/navigation/nav_equipment.svg" id="14_nav_equipment"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_heading_rule.svg" id="15_heroes_heading_rule"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_portrait_selected.svg" id="16_heroes_portrait_selected"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_tigran.svg" id="17_placeholder_tigran"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/heroes_diamond.svg" id="18_heroes_diamond"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_portrait_available.svg" id="19_heroes_portrait_available"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_fyra.svg" id="20_placeholder_fyra"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_portrait_locked.svg" id="21_heroes_portrait_locked"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_luma.svg" id="22_placeholder_luma"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/heroes_lock.svg" id="23_heroes_lock"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_brutus.svg" id="24_placeholder_brutus"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_niko.svg" id="25_placeholder_niko"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_small_panel.svg" id="26_heroes_small_panel"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_focus_panel.svg" id="27_heroes_focus_panel"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/backgrounds/equipment_workshop.svg" id="28_equipment_workshop"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/backgrounds/equipment_workshop_trim.svg" id="29_equipment_workshop_trim"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/portraits/sprite_shadow.svg" id="30_sprite_shadow"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/slot_unequipped.svg" id="31_slot_unequipped"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/equipment/slot_socket.svg" id="32_slot_socket"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/inventory/slot_occupied.svg" id="33_slot_occupied"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/inventory/quantity_chip.svg" id="34_quantity_chip"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/inventory/slot_empty.svg" id="35_slot_empty"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/heroes_action_add.svg" id="36_heroes_action_add"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/icons/crafting_combine.svg" id="37_crafting_combine"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/panel_navigation.svg" id="38_panel_navigation"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/navigation/nav_adventure.svg" id="39_nav_adventure"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/navigation/nav_heroes.svg" id="40_nav_heroes"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/nav_selected.svg" id="41_nav_selected"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/navigation/nav_missions.svg" id="42_nav_missions"]
+[ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/navigation/nav_shop.svg" id="43_nav_shop"]
+
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="46_nunito_extra"]
+[ext_resource type="Script" path="res://scripts/ui/equipment_controller.gd" id="44_equipment_controller"]
+[ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="45_scene_navigation"]
+[sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
+base_font = ExtResource("46_nunito_extra")
+[sub_resource type="FontVariation" id="FontVariation_Oxanium_800_0"]
+base_font = ExtResource("5_Oxanium")
+[sub_resource type="FontVariation" id="FontVariation_Oxanium_800_1"]
+base_font = ExtResource("5_Oxanium")
+spacing_glyph = 1
+[sub_resource type="FontVariation" id="FontVariation_Outfit_700_2"]
+base_font = ExtResource("3_Outfit")
+spacing_glyph = 2
+[sub_resource type="FontVariation" id="FontVariation_Outfit_800_3"]
+base_font = ExtResource("46_nunito_extra")
+spacing_glyph = 3
+[sub_resource type="FontVariation" id="FontVariation_Outfit_800_2"]
+base_font = ExtResource("46_nunito_extra")
+spacing_glyph = 2
+[sub_resource type="FontVariation" id="FontVariation_Outfit_700_3"]
+base_font = ExtResource("3_Outfit")
+spacing_glyph = 3
+[sub_resource type="FontVariation" id="FontVariation_Outfit_700_0"]
+base_font = ExtResource("3_Outfit")
+[sub_resource type="FontVariation" id="FontVariation_Outfit_600_0"]
+base_font = ExtResource("3_Outfit")
+[sub_resource type="FontVariation" id="FontVariation_Oxanium_800_4"]
+base_font = ExtResource("5_Oxanium")
+spacing_glyph = 4
+[node name="Equipment_Mobile_1080x1920" type="Control"]
+mouse_filter = 2
+custom_minimum_size = Vector2(1080, 1920)
+layout_mode = 0
+clip_contents = true
+script = ExtResource("44_equipment_controller")
+offset_right = 1080
+offset_bottom = 1920
+
+[node name="Fundo_Base" type="ColorRect" parent="."]
+mouse_filter = 2
+offset_right = 1080
+offset_bottom = 1920
+color = Color(0.145098, 0.105882, 0.196078, 1)
+
+[node name="Cabecalho" type="Control" parent="."]
+mouse_filter = 2
+offset_right = 1080
+offset_bottom = 154.421875
+
+[node name="panel_player_info" type="TextureRect" parent="Cabecalho"]
+mouse_filter = 2
+offset_right = 1080
+offset_bottom = 154.421875
+texture = ExtResource("1_panel_player_info")
+expand_mode = 1
+
+[node name="Perfil" type="Control" parent="Cabecalho"]
+mouse_filter = 2
+offset_left = 37.796875
+offset_top = 22.671875
+offset_right = 657.6875
+offset_bottom = 131.75
+
+[node name="avatar_domador" type="TextureRect" parent="Cabecalho/Perfil"]
+mouse_filter = 2
+offset_right = 109.078125
+offset_bottom = 109.078125
+texture = ExtResource("2_avatar_domador")
+expand_mode = 1
+
+[node name="Domador" type="Label" parent="Cabecalho/Perfil"]
+mouse_filter = 2
+offset_left = 130.671875
+offset_top = 7.890625
+offset_right = 304.171875
+offset_bottom = 56.890625
+theme_override_colors/font_color = Color(1, 0.941176, 0.913725, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_font_sizes/font_size = 39
+text = "Domador"
+vertical_alignment = 1
+
+[node name="chip_level" type="TextureRect" parent="Cabecalho/Perfil"]
+mouse_filter = 2
+offset_left = 363
+offset_top = 16.3125
+offset_right = 454.671875
+offset_bottom = 50.109375
+texture = ExtResource("4_chip_level")
+expand_mode = 1
+
+[node name="NV_12" type="Label" parent="Cabecalho/Perfil"]
+mouse_filter = 2
+offset_left = 374.328125
+offset_top = 21.78125
+offset_right = 443.34375
+offset_bottom = 44.78125
+theme_override_colors/font_color = Color(0.956863, 0.784314, 0.913725, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 23
+text = "NV. 12"
+vertical_alignment = 1
+
+[node name="Experiencia" type="Control" parent="Cabecalho/Perfil"]
+mouse_filter = 2
+offset_left = 130.671875
+offset_top = 67.328125
+offset_right = 454.671875
+offset_bottom = 99.1875
+
+[node name="icon_experience" type="TextureRect" parent="Cabecalho/Perfil/Experiencia"]
+mouse_filter = 2
+offset_right = 31.859375
+offset_bottom = 31.859375
+texture = ExtResource("6_icon_experience")
+expand_mode = 1
+
+[node name="Barra_XP" type="Control" parent="Cabecalho/Perfil/Experiencia"]
+mouse_filter = 2
+offset_left = 42.65625
+offset_top = 9.171875
+offset_right = 324
+offset_bottom = 22.671875
+
+[node name="bar_track" type="TextureRect" parent="Cabecalho/Perfil/Experiencia/Barra_XP"]
+mouse_filter = 2
+offset_right = 281.34375
+offset_bottom = 13.5
+texture = ExtResource("7_bar_track")
+expand_mode = 1
+
+[node name="bar_xp_fill" type="TextureRect" parent="Cabecalho/Perfil/Experiencia/Barra_XP"]
+mouse_filter = 2
+offset_right = 180.046875
+offset_bottom = 13.5
+texture = ExtResource("8_bar_xp_fill")
+expand_mode = 1
+
+[node name="Recursos" type="Control" parent="Cabecalho"]
+mouse_filter = 2
+offset_left = 683.59375
+offset_top = 38.328125
+offset_right = 1042.203125
+offset_bottom = 116.078125
+
+[node name="Moedas" type="Control" parent="Cabecalho/Recursos"]
+mouse_filter = 2
+offset_right = 196.140625
+offset_bottom = 77.75
+
+[node name="chip_currency" type="TextureRect" parent="Cabecalho/Recursos/Moedas"]
+mouse_filter = 2
+offset_right = 196.140625
+offset_bottom = 77.75
+texture = ExtResource("9_chip_currency")
+expand_mode = 1
+
+[node name="icon_gold" type="TextureRect" parent="Cabecalho/Recursos/Moedas"]
+mouse_filter = 2
+offset_left = 8.625
+offset_top = 12.6875
+offset_right = 61
+offset_bottom = 65.0625
+texture = ExtResource("10_icon_gold")
+expand_mode = 1
+
+[node name="12_450" type="Label" parent="Cabecalho/Recursos/Moedas"]
+mouse_filter = 2
+offset_left = 70.71875
+offset_top = 21.59375
+offset_right = 180.484375
+offset_bottom = 55.59375
+theme_override_colors/font_color = Color(0.964706, 0.835294, 0.615686, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 35
+text = "12.450"
+vertical_alignment = 1
+
+[node name="Cristais" type="Control" parent="Cabecalho/Recursos"]
+mouse_filter = 2
+offset_left = 212.328125
+offset_right = 358.609375
+offset_bottom = 77.75
+
+[node name="chip_currency" type="TextureRect" parent="Cabecalho/Recursos/Cristais"]
+mouse_filter = 2
+offset_right = 146.28125
+offset_bottom = 77.75
+texture = ExtResource("9_chip_currency")
+expand_mode = 1
+
+[node name="icon_crystal" type="TextureRect" parent="Cabecalho/Recursos/Cristais"]
+mouse_filter = 2
+offset_left = 8.625
+offset_top = 12.6875
+offset_right = 61
+offset_bottom = 65.0625
+texture = ExtResource("11_icon_crystal")
+expand_mode = 1
+
+[node name="240" type="Label" parent="Cabecalho/Recursos/Cristais"]
+mouse_filter = 2
+offset_left = 70.71875
+offset_top = 21.59375
+offset_right = 130.625
+offset_bottom = 55.59375
+theme_override_colors/font_color = Color(0.905882, 0.768627, 0.992157, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 35
+text = "240"
+vertical_alignment = 1
+
+[node name="Conteudo" type="Control" parent="."]
+mouse_filter = 2
+offset_top = 154.421875
+offset_right = 1080
+offset_bottom = 1731.015625
+
+[node name="heroes_screen" type="TextureRect" parent="Conteudo"]
+mouse_filter = 2
+offset_right = 1080
+offset_bottom = 1576.59375
+texture = ExtResource("12_heroes_screen")
+expand_mode = 1
+
+[node name="Titulo_Equipamentos" type="Control" parent="Conteudo"]
+mouse_filter = 2
+offset_left = 37.796875
+offset_top = 15.984375
+offset_right = 1042.203125
+offset_bottom = 91.984375
+
+[node name="Emblema" type="Control" parent="Conteudo/Titulo_Equipamentos"]
+mouse_filter = 2
+offset_right = 76
+offset_bottom = 76
+
+[node name="heroes_title_badge" type="TextureRect" parent="Conteudo/Titulo_Equipamentos/Emblema"]
+mouse_filter = 2
+offset_right = 76
+offset_bottom = 76
+texture = ExtResource("13_heroes_title_badge")
+expand_mode = 1
+
+[node name="nav_equipment" type="TextureRect" parent="Conteudo/Titulo_Equipamentos/Emblema"]
+mouse_filter = 2
+offset_left = 10
+offset_top = 10
+offset_right = 66
+offset_bottom = 66
+texture = ExtResource("14_nav_equipment")
+expand_mode = 1
+
+[node name="Equipamentos" type="Label" parent="Conteudo/Titulo_Equipamentos"]
+mouse_filter = 2
+offset_left = 95.984375
+offset_top = 12.984375
+offset_right = 535.28125
+offset_bottom = 66.984375
+theme_override_colors/font_color = Color(1, 0.941176, 0.941176, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_1")
+theme_override_font_sizes/font_size = 54
+text = "EQUIPAMENTOS"
+vertical_alignment = 1
+
+[node name="heroes_heading_rule" type="TextureRect" parent="Conteudo/Titulo_Equipamentos"]
+mouse_filter = 2
+offset_left = 555.265625
+offset_top = 35.5
+offset_right = 1004.40625
+offset_bottom = 40.5
+texture = ExtResource("15_heroes_heading_rule")
+expand_mode = 1
+
+[node name="Selecao_Do_Heroi" type="Control" parent="Conteudo"]
+mouse_filter = 2
+offset_left = 37.796875
+offset_top = 113.984375
+offset_right = 1042.203125
+offset_bottom = 338.953125
+
+[node name="Retrato_Tigran" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_right = 188.875
+offset_bottom = 142.984375
+
+[node name="heroes_portrait_selected" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Tigran"]
+mouse_filter = 2
+offset_right = 188.875
+offset_bottom = 142.984375
+texture = ExtResource("16_heroes_portrait_selected")
+expand_mode = 1
+
+[node name="placeholder_tigran" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Tigran"]
+mouse_filter = 2
+offset_left = 56.9375
+offset_top = 18.03125
+offset_right = 131.921875
+offset_bottom = 93.015625
+texture_filter = 1
+texture = ExtResource("17_placeholder_tigran")
+expand_mode = 1
+
+[node name="heroes_diamond" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Tigran"]
+mouse_filter = 2
+offset_left = 147.890625
+offset_top = 10
+offset_right = 176.890625
+offset_bottom = 39
+texture = ExtResource("18_heroes_diamond")
+expand_mode = 1
+
+[node name="Tigran" type="Label" parent="Conteudo/Selecao_Do_Heroi/Retrato_Tigran"]
+mouse_filter = 2
+offset_left = 51.484375
+offset_top = 102
+offset_right = 137.375
+offset_bottom = 130
+theme_override_colors/font_color = Color(1, 0.882353, 0.670588, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Tigran"
+vertical_alignment = 1
+
+[node name="Retrato_Fyra" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_left = 203.875
+offset_right = 392.75
+offset_bottom = 142.984375
+
+[node name="heroes_portrait_available" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Fyra"]
+mouse_filter = 2
+offset_right = 188.875
+offset_bottom = 142.984375
+texture = ExtResource("19_heroes_portrait_available")
+expand_mode = 1
+
+[node name="placeholder_fyra" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Fyra"]
+mouse_filter = 2
+offset_left = 56.9375
+offset_top = 18.03125
+offset_right = 131.921875
+offset_bottom = 93.015625
+texture_filter = 1
+texture = ExtResource("20_placeholder_fyra")
+expand_mode = 1
+
+[node name="Fyra" type="Label" parent="Conteudo/Selecao_Do_Heroi/Retrato_Fyra"]
+mouse_filter = 2
+offset_left = 64.640625
+offset_top = 102
+offset_right = 124.234375
+offset_bottom = 130
+theme_override_colors/font_color = Color(0.941176, 0.858824, 0.917647, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Fyra"
+vertical_alignment = 1
+
+[node name="Retrato_Luma" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_left = 407.75
+offset_right = 596.640625
+offset_bottom = 142.984375
+
+[node name="heroes_portrait_locked" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Luma"]
+mouse_filter = 2
+offset_right = 188.890625
+offset_bottom = 142.984375
+texture = ExtResource("21_heroes_portrait_locked")
+expand_mode = 1
+
+[node name="placeholder_luma" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Luma"]
+mouse_filter = 2
+offset_left = 56.953125
+offset_top = 18.03125
+offset_right = 131.9375
+offset_bottom = 93.015625
+texture_filter = 1
+modulate = Color(1, 1, 1, 0.45)
+texture = ExtResource("22_placeholder_luma")
+expand_mode = 1
+
+[node name="heroes_lock" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Luma"]
+mouse_filter = 2
+offset_left = 147.90625
+offset_top = 10
+offset_right = 176.90625
+offset_bottom = 39
+texture = ExtResource("23_heroes_lock")
+expand_mode = 1
+
+[node name="Luma" type="Label" parent="Conteudo/Selecao_Do_Heroi/Retrato_Luma"]
+mouse_filter = 2
+offset_left = 57.84375
+offset_top = 102
+offset_right = 131.03125
+offset_bottom = 130
+theme_override_colors/font_color = Color(0.831373, 0.74902, 0.843137, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Luma"
+vertical_alignment = 1
+
+[node name="Retrato_Brutus" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_left = 611.640625
+offset_right = 800.515625
+offset_bottom = 142.984375
+
+[node name="heroes_portrait_locked" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Brutus"]
+mouse_filter = 2
+offset_right = 188.875
+offset_bottom = 142.984375
+texture = ExtResource("21_heroes_portrait_locked")
+expand_mode = 1
+
+[node name="placeholder_brutus" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Brutus"]
+mouse_filter = 2
+offset_left = 56.9375
+offset_top = 18.03125
+offset_right = 131.921875
+offset_bottom = 93.015625
+texture_filter = 1
+modulate = Color(1, 1, 1, 0.45)
+texture = ExtResource("24_placeholder_brutus")
+expand_mode = 1
+
+[node name="heroes_lock" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Brutus"]
+mouse_filter = 2
+offset_left = 147.890625
+offset_top = 10
+offset_right = 176.890625
+offset_bottom = 39
+texture = ExtResource("23_heroes_lock")
+expand_mode = 1
+
+[node name="Brutus" type="Label" parent="Conteudo/Selecao_Do_Heroi/Retrato_Brutus"]
+mouse_filter = 2
+offset_left = 49.3125
+offset_top = 102
+offset_right = 139.546875
+offset_bottom = 130
+theme_override_colors/font_color = Color(0.831373, 0.74902, 0.843137, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Brutus"
+vertical_alignment = 1
+
+[node name="Retrato_Niko" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_left = 815.515625
+offset_right = 1004.40625
+offset_bottom = 142.984375
+
+[node name="heroes_portrait_locked" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Niko"]
+mouse_filter = 2
+offset_right = 188.890625
+offset_bottom = 142.984375
+texture = ExtResource("21_heroes_portrait_locked")
+expand_mode = 1
+
+[node name="placeholder_niko" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Niko"]
+mouse_filter = 2
+offset_left = 56.953125
+offset_top = 18.03125
+offset_right = 131.9375
+offset_bottom = 93.015625
+texture_filter = 1
+modulate = Color(1, 1, 1, 0.45)
+texture = ExtResource("25_placeholder_niko")
+expand_mode = 1
+
+[node name="heroes_lock" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Retrato_Niko"]
+mouse_filter = 2
+offset_left = 147.90625
+offset_top = 10
+offset_right = 176.90625
+offset_bottom = 39
+texture = ExtResource("23_heroes_lock")
+expand_mode = 1
+
+[node name="Niko" type="Label" parent="Conteudo/Selecao_Do_Heroi/Retrato_Niko"]
+mouse_filter = 2
+offset_left = 62.921875
+offset_top = 102
+offset_right = 125.953125
+offset_bottom = 130
+theme_override_colors/font_color = Color(0.831373, 0.74902, 0.843137, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Niko"
+vertical_alignment = 1
+
+[node name="Identidade" type="Control" parent="Conteudo/Selecao_Do_Heroi"]
+mouse_filter = 2
+offset_top = 155.96875
+offset_right = 1004.40625
+offset_bottom = 224.96875
+
+[node name="heroes_small_panel" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_right = 1004.40625
+offset_bottom = 69
+texture = ExtResource("26_heroes_small_panel")
+expand_mode = 1
+
+[node name="heroes_diamond" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_left = 22
+offset_top = 22
+offset_right = 46.984375
+offset_bottom = 46.984375
+texture = ExtResource("18_heroes_diamond")
+expand_mode = 1
+
+[node name="Tigran" type="Label" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_left = 58.96875
+offset_top = 16.5
+offset_right = 201.375
+offset_bottom = 52.5
+theme_override_colors/font_color = Color(1, 0.878431, 0.658824, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_1")
+theme_override_font_sizes/font_size = 36
+text = "TIGRAN"
+vertical_alignment = 1
+
+[node name="Guerreiro" type="Label" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_left = 675.390625
+offset_top = 18.5
+offset_right = 835.359375
+offset_bottom = 49.5
+theme_override_colors/font_color = Color(0.878431, 0.788235, 0.878431, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_2")
+theme_override_font_sizes/font_size = 25
+text = "GUERREIRO"
+vertical_alignment = 1
+
+[node name="heroes_diamond_2" type="TextureRect" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_left = 851.34375
+offset_top = 27
+offset_right = 866.34375
+offset_bottom = 42
+texture = ExtResource("18_heroes_diamond")
+expand_mode = 1
+
+[node name="Nivel_1" type="Label" parent="Conteudo/Selecao_Do_Heroi/Identidade"]
+mouse_filter = 2
+offset_left = 882.328125
+offset_top = 18.5
+offset_right = 982.40625
+offset_bottom = 49.5
+theme_override_colors/font_color = Color(0.878431, 0.788235, 0.878431, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_2")
+theme_override_font_sizes/font_size = 25
+text = "NÍVEL 1"
+vertical_alignment = 1
+
+[node name="Equipamento_Do_Heroi" type="Control" parent="Conteudo"]
+mouse_filter = 2
+offset_left = 37.796875
+offset_top = 360.953125
+offset_right = 1042.203125
+offset_bottom = 977.71875
+
+[node name="heroes_focus_panel" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi"]
+mouse_filter = 2
+offset_right = 1004.40625
+offset_bottom = 616.765625
+texture = ExtResource("27_heroes_focus_panel")
+expand_mode = 1
+
+[node name="Titulo" type="Control" parent="Conteudo/Equipamento_Do_Heroi"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 24.984375
+offset_right = 979.421875
+offset_bottom = 59.96875
+
+[node name="Equipamento_do_heroi" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Titulo"]
+mouse_filter = 2
+offset_top = -2.5625
+offset_right = 449.75
+offset_bottom = 36.4375
+theme_override_colors/font_color = Color(0.945098, 0.870588, 0.933333, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_3")
+theme_override_font_sizes/font_size = 31
+text = "EQUIPAMENTO DO HERÓI"
+vertical_alignment = 1
+
+[node name="heroes_heading_rule" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Titulo"]
+mouse_filter = 2
+offset_left = 471.75
+offset_top = 14.984375
+offset_right = 954.4375
+offset_bottom = 19.984375
+texture = ExtResource("15_heroes_heading_rule")
+expand_mode = 1
+
+[node name="Oficina" type="Control" parent="Conteudo/Equipamento_Do_Heroi"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 76.953125
+offset_right = 979.421875
+offset_bottom = 418.8125
+
+[node name="equipment_workshop" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Oficina"]
+mouse_filter = 2
+offset_right = 954.4375
+offset_bottom = 341.859375
+texture_filter = 1
+texture = ExtResource("28_equipment_workshop")
+expand_mode = 1
+
+[node name="equipment_workshop_trim" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Oficina"]
+mouse_filter = 2
+offset_right = 954.4375
+offset_bottom = 341.859375
+texture_filter = 1
+texture = ExtResource("29_equipment_workshop_trim")
+expand_mode = 1
+
+[node name="sprite_shadow" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Oficina"]
+mouse_filter = 2
+offset_left = 349.726562
+offset_top = 258.140625
+offset_right = 604.710938
+offset_bottom = 321.875
+texture_filter = 1
+texture = ExtResource("30_sprite_shadow")
+expand_mode = 1
+
+[node name="placeholder_tigran" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Oficina"]
+mouse_filter = 2
+offset_left = 358.726562
+offset_top = 77.875
+offset_right = 595.710938
+offset_bottom = 314.859375
+texture_filter = 1
+texture = ExtResource("17_placeholder_tigran")
+expand_mode = 1
+
+[node name="Slots_De_Equipamento" type="Control" parent="Conteudo/Equipamento_Do_Heroi"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 435.796875
+offset_right = 979.421875
+offset_bottom = 591.78125
+
+[node name="Arma" type="Control" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+
+[node name="slot_unequipped" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("31_slot_unequipped")
+expand_mode = 1
+
+[node name="Arma" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma"]
+mouse_filter = 2
+offset_left = 109.90625
+offset_top = 20.53125
+offset_right = 198.234375
+offset_bottom = 54.53125
+theme_override_colors/font_color = Color(0.956863, 0.870588, 0.921569, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_2")
+theme_override_font_sizes/font_size = 27
+text = "ARMA"
+vertical_alignment = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma"]
+mouse_filter = 2
+offset_left = 128.578125
+offset_top = 60.203125
+offset_right = 179.5625
+offset_bottom = 99.84375
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma"]
+mouse_filter = 2
+offset_left = 112.765625
+offset_top = 105.828125
+offset_right = 195.359375
+offset_bottom = 134.828125
+theme_override_colors/font_color = Color(0.768627, 0.670588, 0.784314, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_3")
+theme_override_font_sizes/font_size = 23
+text = "VAZIO"
+vertical_alignment = 1
+
+[node name="Armadura" type="Control" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento"]
+mouse_filter = 2
+offset_left = 323.140625
+offset_right = 631.28125
+offset_bottom = 155.984375
+
+[node name="slot_unequipped" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Armadura"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("31_slot_unequipped")
+expand_mode = 1
+
+[node name="Armadura" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Armadura"]
+mouse_filter = 2
+offset_left = 67.921875
+offset_top = 20.53125
+offset_right = 240.21875
+offset_bottom = 54.53125
+theme_override_colors/font_color = Color(0.956863, 0.870588, 0.921569, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_2")
+theme_override_font_sizes/font_size = 27
+text = "ARMADURA"
+vertical_alignment = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Armadura"]
+mouse_filter = 2
+offset_left = 128.578125
+offset_top = 60.203125
+offset_right = 179.5625
+offset_bottom = 99.84375
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Armadura"]
+mouse_filter = 2
+offset_left = 112.765625
+offset_top = 105.828125
+offset_right = 195.359375
+offset_bottom = 134.828125
+theme_override_colors/font_color = Color(0.768627, 0.670588, 0.784314, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_3")
+theme_override_font_sizes/font_size = 23
+text = "VAZIO"
+vertical_alignment = 1
+
+[node name="Acessorio" type="Control" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento"]
+mouse_filter = 2
+offset_left = 646.28125
+offset_right = 954.4375
+offset_bottom = 155.984375
+
+[node name="slot_unequipped" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Acessorio"]
+mouse_filter = 2
+offset_right = 308.15625
+offset_bottom = 155.984375
+texture = ExtResource("31_slot_unequipped")
+expand_mode = 1
+
+[node name="Acessorio" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Acessorio"]
+mouse_filter = 2
+offset_left = 67.84375
+offset_top = 20.53125
+offset_right = 240.296875
+offset_bottom = 54.53125
+theme_override_colors/font_color = Color(0.956863, 0.870588, 0.921569, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_2")
+theme_override_font_sizes/font_size = 27
+text = "ACESSÓRIO"
+vertical_alignment = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Acessorio"]
+mouse_filter = 2
+offset_left = 128.578125
+offset_top = 60.203125
+offset_right = 179.5625
+offset_bottom = 99.84375
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Acessorio"]
+mouse_filter = 2
+offset_left = 112.78125
+offset_top = 105.828125
+offset_right = 195.375
+offset_bottom = 134.828125
+theme_override_colors/font_color = Color(0.768627, 0.670588, 0.784314, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_3")
+theme_override_font_sizes/font_size = 23
+text = "VAZIO"
+vertical_alignment = 1
+
+[node name="Meu_Inventario" type="Control" parent="Conteudo"]
+mouse_filter = 2
+offset_left = 37.796875
+offset_top = 999.71875
+offset_right = 1042.203125
+offset_bottom = 1552.609375
+
+[node name="heroes_small_panel" type="TextureRect" parent="Conteudo/Meu_Inventario"]
+mouse_filter = 2
+offset_right = 1004.40625
+offset_bottom = 552.890625
+texture = ExtResource("26_heroes_small_panel")
+expand_mode = 1
+
+[node name="Titulo" type="Control" parent="Conteudo/Meu_Inventario"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 24.984375
+offset_right = 979.421875
+offset_bottom = 59.96875
+
+[node name="Meu_inventario" type="Label" parent="Conteudo/Meu_Inventario/Titulo"]
+mouse_filter = 2
+offset_top = -2.5625
+offset_right = 309.953125
+offset_bottom = 36.4375
+theme_override_colors/font_color = Color(0.945098, 0.870588, 0.933333, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_3")
+theme_override_font_sizes/font_size = 31
+text = "MEU INVENTÁRIO"
+vertical_alignment = 1
+
+[node name="heroes_heading_rule" type="TextureRect" parent="Conteudo/Meu_Inventario/Titulo"]
+mouse_filter = 2
+offset_left = 331.953125
+offset_top = 14.984375
+offset_right = 954.4375
+offset_bottom = 19.984375
+texture = ExtResource("15_heroes_heading_rule")
+expand_mode = 1
+
+[node name="Grade_De_Inventario" type="Control" parent="Conteudo/Meu_Inventario"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 76.953125
+offset_right = 979.421875
+offset_bottom = 403.921875
+
+[node name="Gelatina_de_Slime" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+
+[node name="slot_occupied" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Gelatina_de_Slime"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("33_slot_occupied")
+expand_mode = 1
+
+[node name="Gelatina_de_Slime" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Gelatina_de_Slime"]
+mouse_filter = 2
+offset_left = 19
+offset_top = 15.984375
+offset_right = 289.140625
+offset_bottom = 84.796875
+theme_override_colors/font_color = Color(0.968627, 0.901961, 0.941176, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_0")
+theme_override_font_sizes/font_size = 31
+text = "Gelatina de\nSlime"
+vertical_alignment = 1
+
+[node name="Quantidade" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Gelatina_de_Slime"]
+mouse_filter = 2
+offset_left = 224.140625
+offset_top = 109.015625
+offset_right = 289.140625
+offset_bottom = 144
+
+[node name="quantity_chip" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Gelatina_de_Slime/Quantidade"]
+mouse_filter = 2
+offset_right = 65
+offset_bottom = 34.984375
+texture = ExtResource("34_quantity_chip")
+expand_mode = 1
+
+[node name="2" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Gelatina_de_Slime/Quantidade"]
+mouse_filter = 2
+offset_left = 17.46875
+offset_top = 5.984375
+offset_right = 47.53125
+offset_bottom = 31.984375
+theme_override_colors/font_color = Color(1, 0.87451, 0.666667, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 26
+text = "×2"
+vertical_alignment = 1
+
+[node name="Esporo_de_Cogumelo" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_left = 323.140625
+offset_right = 631.28125
+offset_bottom = 155.984375
+
+[node name="slot_occupied" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Esporo_de_Cogumelo"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("33_slot_occupied")
+expand_mode = 1
+
+[node name="Esporo_de_Cogumelo" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Esporo_de_Cogumelo"]
+mouse_filter = 2
+offset_left = 19
+offset_top = 15.984375
+offset_right = 289.140625
+offset_bottom = 84.796875
+theme_override_colors/font_color = Color(0.968627, 0.901961, 0.941176, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_700_0")
+theme_override_font_sizes/font_size = 31
+text = "Esporo de\nCogumelo"
+vertical_alignment = 1
+
+[node name="Quantidade" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Esporo_de_Cogumelo"]
+mouse_filter = 2
+offset_left = 224.140625
+offset_top = 109.015625
+offset_right = 289.140625
+offset_bottom = 144
+
+[node name="quantity_chip" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Esporo_de_Cogumelo/Quantidade"]
+mouse_filter = 2
+offset_right = 65
+offset_bottom = 34.984375
+texture = ExtResource("34_quantity_chip")
+expand_mode = 1
+
+[node name="2" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Esporo_de_Cogumelo/Quantidade"]
+mouse_filter = 2
+offset_left = 17.46875
+offset_top = 5.984375
+offset_right = 47.53125
+offset_bottom = 31.984375
+theme_override_colors/font_color = Color(1, 0.87451, 0.666667, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_0")
+theme_override_font_sizes/font_size = 26
+text = "×2"
+vertical_alignment = 1
+
+[node name="Espaco_Vazio_3" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_left = 646.28125
+offset_right = 954.4375
+offset_bottom = 155.984375
+
+[node name="slot_empty" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_3"]
+mouse_filter = 2
+offset_right = 308.15625
+offset_bottom = 155.984375
+texture = ExtResource("35_slot_empty")
+expand_mode = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_3"]
+mouse_filter = 2
+offset_left = 137.078125
+offset_top = 46.28125
+offset_right = 171.078125
+offset_bottom = 72.71875
+modulate = Color(1, 1, 1, 0.72)
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_3"]
+mouse_filter = 2
+offset_left = 123.0625
+offset_top = 78.703125
+offset_right = 185.09375
+offset_bottom = 109.703125
+theme_override_colors/font_color = Color(0.737255, 0.631373, 0.764706, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 25
+text = "Vazio"
+vertical_alignment = 1
+
+[node name="Espaco_Vazio_4" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_top = 170.984375
+offset_right = 308.140625
+offset_bottom = 326.96875
+
+[node name="slot_empty" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_4"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("35_slot_empty")
+expand_mode = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_4"]
+mouse_filter = 2
+offset_left = 137.0625
+offset_top = 46.28125
+offset_right = 171.0625
+offset_bottom = 72.71875
+modulate = Color(1, 1, 1, 0.72)
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_4"]
+mouse_filter = 2
+offset_left = 123.046875
+offset_top = 78.703125
+offset_right = 185.078125
+offset_bottom = 109.703125
+theme_override_colors/font_color = Color(0.737255, 0.631373, 0.764706, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 25
+text = "Vazio"
+vertical_alignment = 1
+
+[node name="Espaco_Vazio_5" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_left = 323.140625
+offset_top = 170.984375
+offset_right = 631.28125
+offset_bottom = 326.96875
+
+[node name="slot_empty" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_5"]
+mouse_filter = 2
+offset_right = 308.140625
+offset_bottom = 155.984375
+texture = ExtResource("35_slot_empty")
+expand_mode = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_5"]
+mouse_filter = 2
+offset_left = 137.0625
+offset_top = 46.28125
+offset_right = 171.0625
+offset_bottom = 72.71875
+modulate = Color(1, 1, 1, 0.72)
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_5"]
+mouse_filter = 2
+offset_left = 123.046875
+offset_top = 78.703125
+offset_right = 185.078125
+offset_bottom = 109.703125
+theme_override_colors/font_color = Color(0.737255, 0.631373, 0.764706, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 25
+text = "Vazio"
+vertical_alignment = 1
+
+[node name="Espaco_Vazio_6" type="Control" parent="Conteudo/Meu_Inventario/Grade_De_Inventario"]
+mouse_filter = 2
+offset_left = 646.28125
+offset_top = 170.984375
+offset_right = 954.4375
+offset_bottom = 326.96875
+
+[node name="slot_empty" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_6"]
+mouse_filter = 2
+offset_right = 308.15625
+offset_bottom = 155.984375
+texture = ExtResource("35_slot_empty")
+expand_mode = 1
+
+[node name="slot_socket" type="TextureRect" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_6"]
+mouse_filter = 2
+offset_left = 137.078125
+offset_top = 46.28125
+offset_right = 171.078125
+offset_bottom = 72.71875
+modulate = Color(1, 1, 1, 0.72)
+texture = ExtResource("32_slot_socket")
+expand_mode = 1
+
+[node name="Vazio" type="Label" parent="Conteudo/Meu_Inventario/Grade_De_Inventario/Espaco_Vazio_6"]
+mouse_filter = 2
+offset_left = 123.0625
+offset_top = 78.703125
+offset_right = 185.09375
+offset_bottom = 109.703125
+theme_override_colors/font_color = Color(0.737255, 0.631373, 0.764706, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 25
+text = "Vazio"
+vertical_alignment = 1
+
+[node name="Crafting" type="Control" parent="Conteudo/Meu_Inventario"]
+mouse_filter = 2
+offset_left = 24.984375
+offset_top = 423.90625
+offset_right = 979.421875
+offset_bottom = 527.90625
+
+[node name="heroes_action_add" type="TextureRect" parent="Conteudo/Meu_Inventario/Crafting"]
+mouse_filter = 2
+offset_right = 954.4375
+offset_bottom = 104
+texture = ExtResource("36_heroes_action_add")
+expand_mode = 1
+
+[node name="crafting_combine" type="TextureRect" parent="Conteudo/Meu_Inventario/Crafting"]
+mouse_filter = 2
+offset_left = 345.78125
+offset_top = 27
+offset_right = 395.78125
+offset_bottom = 77
+texture = ExtResource("37_crafting_combine")
+expand_mode = 1
+
+[node name="Crafting" type="Label" parent="Conteudo/Meu_Inventario/Crafting"]
+mouse_filter = 2
+offset_left = 410.78125
+offset_top = 35
+offset_right = 608.640625
+offset_bottom = 69
+theme_override_colors/font_color = Color(1, 0.898039, 0.694118, 1)
+theme_override_fonts/font = SubResource("FontVariation_Oxanium_800_4")
+theme_override_font_sizes/font_size = 34
+text = "CRAFTING"
+vertical_alignment = 1
+
+[node name="Navegacao" type="Control" parent="."]
+mouse_filter = 2
+offset_top = 1731.015625
+offset_right = 1080
+offset_bottom = 1920
+
+[node name="panel_navigation" type="TextureRect" parent="Navegacao"]
+mouse_filter = 2
+offset_right = 1080
+offset_bottom = 188.984375
+texture = ExtResource("38_panel_navigation")
+expand_mode = 1
+
+[node name="Aba_Aventura" type="Control" parent="Navegacao"]
+mouse_filter = 2
+offset_left = 27.53125
+offset_top = 16.734375
+offset_right = 226.296875
+offset_bottom = 166.3125
+
+[node name="nav_adventure" type="TextureRect" parent="Navegacao/Aba_Aventura"]
+mouse_filter = 2
+offset_left = 52.40625
+offset_top = 10.203125
+offset_right = 146.359375
+offset_bottom = 104.15625
+texture = ExtResource("39_nav_adventure")
+expand_mode = 1
+
+[node name="Aventura" type="Label" parent="Navegacao/Aba_Aventura"]
+mouse_filter = 2
+offset_left = 42.09375
+offset_top = 105.3125
+offset_right = 156.65625
+offset_bottom = 140.3125
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 28
+text = "Aventura"
+vertical_alignment = 1
+
+[node name="Aba_Herois" type="Control" parent="Navegacao"]
+mouse_filter = 2
+offset_left = 234.0625
+offset_top = 16.734375
+offset_right = 432.84375
+offset_bottom = 166.3125
+
+[node name="nav_heroes" type="TextureRect" parent="Navegacao/Aba_Herois"]
+mouse_filter = 2
+offset_left = 52.40625
+offset_top = 10.203125
+offset_right = 146.359375
+offset_bottom = 104.15625
+texture = ExtResource("40_nav_heroes")
+expand_mode = 1
+
+[node name="Herois" type="Label" parent="Navegacao/Aba_Herois"]
+mouse_filter = 2
+offset_left = 59.109375
+offset_top = 105.3125
+offset_right = 139.65625
+offset_bottom = 140.3125
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 28
+text = "Heróis"
+vertical_alignment = 1
+
+[node name="Aba_Equipamentos" type="Control" parent="Navegacao"]
+mouse_filter = 2
+offset_left = 440.609375
+offset_top = 16.734375
+offset_right = 639.375
+offset_bottom = 166.3125
+
+[node name="nav_selected" type="TextureRect" parent="Navegacao/Aba_Equipamentos"]
+mouse_filter = 2
+offset_right = 198.765625
+offset_bottom = 149.578125
+texture = ExtResource("41_nav_selected")
+expand_mode = 1
+
+[node name="nav_equipment" type="TextureRect" parent="Navegacao/Aba_Equipamentos"]
+mouse_filter = 2
+offset_left = 52.40625
+offset_top = 10.203125
+offset_right = 146.359375
+offset_bottom = 104.15625
+texture = ExtResource("14_nav_equipment")
+expand_mode = 1
+
+[node name="Equipamentos" type="Label" parent="Navegacao/Aba_Equipamentos"]
+mouse_filter = 2
+offset_left = 6.8125
+offset_top = 105.3125
+offset_right = 191.9375
+offset_bottom = 140.3125
+theme_override_colors/font_color = Color(1, 0.886275, 0.682353, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_800_0")
+theme_override_font_sizes/font_size = 28
+text = "Equipamentos"
+vertical_alignment = 1
+
+[node name="Aba_Missoes" type="Control" parent="Navegacao"]
+mouse_filter = 2
+offset_left = 647.140625
+offset_top = 16.734375
+offset_right = 845.921875
+offset_bottom = 166.3125
+
+[node name="nav_missions" type="TextureRect" parent="Navegacao/Aba_Missoes"]
+mouse_filter = 2
+offset_left = 52.40625
+offset_top = 10.203125
+offset_right = 146.359375
+offset_bottom = 104.15625
+texture = ExtResource("42_nav_missions")
+expand_mode = 1
+
+[node name="Missoes" type="Label" parent="Navegacao/Aba_Missoes"]
+mouse_filter = 2
+offset_left = 50.65625
+offset_top = 105.3125
+offset_right = 148.125
+offset_bottom = 140.3125
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 28
+text = "Missões"
+vertical_alignment = 1
+
+[node name="Aba_Loja" type="Control" parent="Navegacao"]
+mouse_filter = 2
+offset_left = 853.6875
+offset_top = 16.734375
+offset_right = 1052.453125
+offset_bottom = 166.3125
+
+[node name="nav_shop" type="TextureRect" parent="Navegacao/Aba_Loja"]
+mouse_filter = 2
+offset_left = 52.40625
+offset_top = 10.203125
+offset_right = 146.359375
+offset_bottom = 104.15625
+texture = ExtResource("43_nav_shop")
+expand_mode = 1
+
+[node name="Loja" type="Label" parent="Navegacao/Aba_Loja"]
+mouse_filter = 2
+offset_left = 72.421875
+offset_top = 105.3125
+offset_right = 126.328125
+offset_bottom = 140.3125
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
+theme_override_fonts/font = SubResource("FontVariation_Outfit_600_0")
+theme_override_font_sizes/font_size = 28
+text = "Loja"
+vertical_alignment = 1
+
+[node name="Navegacao_Telas" type="Node" parent="."]
+script = ExtResource("45_scene_navigation")

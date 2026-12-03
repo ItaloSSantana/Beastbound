@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 240 72" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="wall" x2="0%" y2="100%"><stop stop-color="#352946"/><stop offset="1" stop-color="#66536b"/></linearGradient>
+    <linearGradient id="dusk" x2="0%" y2="100%"><stop stop-color="#826f92"/><stop offset=".68" stop-color="#c69b9e"/><stop offset="1" stop-color="#edbb96"/></linearGradient>
+  </defs>
+  <g id="masonry">
+    <path d="M0 0h240v57H0z" fill="url(#wall)"/>
+    <path d="M0 9h86v1H0zm159 0h81v1h-81zM0 23h80v2H0zm160 0h80v2h-80zM0 39h80v2H0zm160 0h80v2h-80zM0 55h240v2H0zM17 10h2v13h-2zm37 0h2v13h-2zm137 0h2v13h-2zm27 0h2v13h-2zM6 25h2v14H6zm28 0h2v14h-2zm165 0h2v14h-2zm33 0h2v14h-2zM19 41h2v14h-2zm38 0h2v14h-2zm128 0h2v14h-2zm34 0h2v14h-2z" fill="#382d48" opacity=".65"/>
+    <path d="M22 13h19v2H22zm171 0h17v2h-17zM8 28h13v2H8zm31 0h22v2H39zm165 0h17v2h-17zM23 44h24v2H23zm165 0h18v2h-18zm34 2h10v2h-10z" fill="#9e7790" opacity=".2"/>
+    <path d="M0 0h66v3H53v3H37v3H22v5H9v8H0zM240 0h-66v3h14v3h16v3h14v5h13v8h9z" fill="#27263d"/>
+    <path d="M0 3h42v3H26v4H13v7H7v11H0zm240 0h-42v3h16v4h13v7h6v11h7z" fill="#3a3850"/>
+  </g>
+  <g id="arch">
+    <path d="M73 57V29h4V19h7v-8h10V5h12V2h28v3h12v6h10v8h7v10h4v28z" fill="#32263e"/>
+    <path d="M77 57V30h4v-9h7v-8h10V8h11V5h22v3h11v5h10v8h7v9h4v27z" fill="#796075"/>
+    <path d="M85 57V32h4v-9h7v-7h10v-4h28v4h10v7h7v9h4v25z" fill="#4b3955"/>
+    <path d="M89 57V33h4v-8h7v-7h9v-4h22v4h9v7h7v8h4v24z" fill="url(#dusk)"/>
+    <path d="M89 44h9v-4h11v5h16v-4h10v-4h8v4h8v16H89z" fill="#8f778c"/>
+    <path d="M89 50h12v-5h9v4h16v-3h13v-3h12v14H89z" fill="#696b83"/>
+    <path d="M117 14h6v43h-6zM90 34h60v5H90z" fill="#614e6c"/>
+    <path d="M119 14h2v43h-2zM91 34h58v1H91z" fill="#a18494"/>
+    <path d="M77 36h8v2h-8zm0 12h8v2h-8zm8-30h8v2h-8zm14-9h6v3h-6zm44 1h6v3h-6zm7 9h7v2h-7zm5 18h8v2h-8zm0 11h8v2h-8z" fill="#513e56"/>
+    <path d="M113 4h14v3h-14zM79 31h5v3h-5zm77 0h5v3h-5z" fill="#aa7b88"/>
+  </g>
+  <g id="stone_floor">
+    <path d="M0 57h240v15H0z" fill="#41374e"/>
+    <path d="M0 58h240v2H0zm13 6h33v1H13zm167 0h42v1h-42zM0 69h67v1H0zm172 0h68v1h-68z" fill="#70566e"/>
+    <path d="M88 59h64v2h10v3h6v4h-10v2H82v-2H72v-4h6v-3h10z" fill="#876d7d"/>
+    <path d="M90 59h60v2h10v3h-11v2H91v-2H80v-3h10z" fill="#aa8990"/>
+    <path d="M96 60h48v2H96zm-11 4h12v1H85zm58 0h12v1h-12z" fill="#d0a493"/>
+  </g>
+</svg>

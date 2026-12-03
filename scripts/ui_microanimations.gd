@@ -10,6 +10,7 @@ const NAV_TRANSITION_DURATION := 0.18
 const SELECTED_LABEL_COLOR := Color(1.0, 0.886275, 0.682353, 1.0)
 const IDLE_LABEL_COLOR := Color(0.803922, 0.705882, 0.831373, 1.0)
 const HEROES_SCENE_PATH := "res://Heroes.tscn"
+const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node("Navegacao") as Control
@@ -86,11 +87,15 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			"rect": target.get_global_rect(),
 		}
 		_animate_scale(target, _pressed_scale_for(target), PRESS_DURATION)
-		get_viewport().set_input_as_handled()
+		var viewport_on_press := get_viewport()
+		if viewport_on_press != null:
+			viewport_on_press.set_input_as_handled()
 	else:
 		if _pressed_by_pointer.has(pointer_id):
 			_release_pointer(pointer_id, point)
-			get_viewport().set_input_as_handled()
+			var viewport_on_release := get_viewport()
+			if viewport_on_release != null:
+				viewport_on_release.set_input_as_handled()
 
 func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var pressed: Dictionary = _pressed_by_pointer[pointer_id]
@@ -103,6 +108,9 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	if _navigation_items.has(target) and pressed_rect.has_point(point):
 		if target == _navigation_items[1]:
 			get_tree().change_scene_to_file(HEROES_SCENE_PATH)
+			return
+		if target == _navigation_items[2]:
+			get_tree().change_scene_to_file(EQUIPMENT_SCENE_PATH)
 			return
 		_select_navigation(target)
 
