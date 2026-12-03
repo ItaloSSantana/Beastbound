@@ -1,4 +1,4 @@
-[gd_scene load_steps=57 format=3]
+[gd_scene load_steps=58 format=3]
 
 [ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/panel_player_info.svg" id="1_panel_player_info"]
 [ext_resource type="Texture2D" path="res://equipment_ui_assets/equipment_screen/ui/avatar_domador.svg" id="2_avatar_domador"]
@@ -47,6 +47,7 @@
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="46_nunito_extra"]
 [ext_resource type="Script" path="res://scripts/ui/equipment_controller.gd" id="44_equipment_controller"]
 [ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="45_scene_navigation"]
+[ext_resource type="Script" path="res://scripts/ui/press_feedback.gd" id="47_press_feedback"]
 [sub_resource type="FontVariation" id="FontVariation_Outfit_800_0"]
 base_font = ExtResource("46_nunito_extra")
 [sub_resource type="FontVariation" id="FontVariation_Oxanium_800_0"]
@@ -81,6 +82,9 @@ clip_contents = true
 script = ExtResource("44_equipment_controller")
 offset_right = 1080
 offset_bottom = 1920
+
+[node name="PressFeedback" type="Node" parent="."]
+script = ExtResource("47_press_feedback")
 
 [node name="Fundo_Base" type="ColorRect" parent="."]
 mouse_filter = 2

@@ -9,6 +9,7 @@ const PORTRAIT_NAMES := {
 	&"niko": "Retrato_Niko",
 }
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
+const InventoryDemoDataScript = preload("res://scripts/ui/inventory_demo_data.gd")
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRABOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const EMPTY_SLOT_TEXTURE = preload("res://equipment_ui_assets/equipment_screen/inventory/slot_empty.svg")
@@ -25,18 +26,25 @@ const EXPANDED_SCENE_PATH := "res://InventoryExpanded.tscn"
 
 var _hero_roster: Node
 var _reward_manager: Node
+var _press_feedback: Node
+var _demo_enabled := false
 var _compact_slots: Array[Dictionary] = []
 var _pressed_targets: Dictionary = {}
 
 func _ready() -> void:
 	_hero_roster = get_node("/root/HeroRoster")
 	_reward_manager = get_node("/root/RewardManager")
+	_press_feedback = get_node("PressFeedback")
+	_demo_enabled = InventoryDemoDataScript.is_enabled()
+	get_tree().root.focus_exited.connect(_cancel_pressed_targets)
+	tree_exiting.connect(_cancel_pressed_targets)
 	_hero_roster.selected_hero_changed.connect(_refresh_selected_hero)
 	_reward_manager.currency_changed.connect(_refresh_currency)
 	_reward_manager.inventory_changed.connect(_on_inventory_changed)
 	_reward_manager.item_lock_changed.connect(_on_item_lock_changed)
 	_build_compact_slots()
 	_create_expand_button()
+	_create_demo_badge()
 	_refresh_selected_hero(StringName(_hero_roster.call("get_selected_hero_id")))
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 	_refresh_inventory()
@@ -51,16 +59,33 @@ func _input(event: InputEvent) -> void:
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
 	if is_pressed:
-		_pressed_targets[pointer_id] = _target_at(point)
+		if _pressed_targets.has(pointer_id):
+			_release_pointer(pointer_id, Vector2(-INF, -INF))
+		var target := _target_at(point)
+		if target.is_empty():
+			return
+		var target_node := target.get("node") as Control
+		if not is_instance_valid(target_node):
+			return
+		target["pressed_rect"] = target_node.get_global_rect()
+		_pressed_targets[pointer_id] = target
+		_press_feedback.call("press", target_node, pointer_id)
 		return
 	if not _pressed_targets.has(pointer_id):
 		return
+	_release_pointer(pointer_id, point)
+
+func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var target: Dictionary = _pressed_targets[pointer_id]
 	_pressed_targets.erase(pointer_id)
+	var target_node := target.get("node") as Control
+	if is_instance_valid(target_node):
+		_press_feedback.call("release", target_node, pointer_id)
 	if target.is_empty() or not _target_contains(target, point):
 		return
-	if StringName(target.get("kind", &"")) == &"hero":
-		_hero_roster.call("select_hero", StringName(target.get("hero_id", &"")))
+	match StringName(target.get("kind", &"")):
+		&"hero":
+			_hero_roster.call("select_hero", StringName(target.get("hero_id", &"")))
 
 func open_expanded_inventory() -> void:
 	get_tree().change_scene_to_file(EXPANDED_SCENE_PATH)
@@ -71,11 +96,40 @@ func _target_at(point: Vector2) -> Dictionary:
 		var portrait := get_node_or_null(portrait_path) as Control
 		if portrait != null and portrait.get_global_rect().has_point(point):
 			return {"kind": &"hero", "hero_id": hero_id, "node": portrait}
+	for slot_path in [
+		"Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma",
+		"Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Armadura",
+		"Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Acessorio",
+	]:
+		var equipment_slot := get_node_or_null(slot_path) as Control
+		if equipment_slot != null and equipment_slot.get_global_rect().has_point(point):
+			return {"kind": &"equipment_slot", "node": equipment_slot}
+	var expand_button := get_node_or_null("Conteudo/Meu_Inventario/Titulo/ExpandInventoryButton") as Control
+	if expand_button != null and expand_button.get_global_rect().has_point(point):
+		return {"kind": &"expand", "node": expand_button}
+	for slot_view in _compact_slots:
+		var slot := slot_view["root"] as Control
+		if slot.get_global_rect().has_point(point):
+			return {"kind": &"inventory_slot", "node": slot}
+	var crafting := get_node_or_null("Conteudo/Meu_Inventario/Crafting") as Control
+	if crafting != null and crafting.get_global_rect().has_point(point):
+		return {"kind": &"crafting", "node": crafting}
 	return {}
 
 func _target_contains(target: Dictionary, point: Vector2) -> bool:
+	if target.has("pressed_rect"):
+		var pressed_rect: Rect2 = target["pressed_rect"]
+		return pressed_rect.has_point(point)
 	var target_node := target.get("node") as Control
 	return is_instance_valid(target_node) and target_node.get_global_rect().has_point(point)
+
+func _cancel_pressed_targets() -> void:
+	for target_variant in _pressed_targets.values():
+		var target: Dictionary = target_variant
+		var target_node := target.get("node") as Control
+		if is_instance_valid(target_node):
+			_press_feedback.call("cancel", target_node)
+	_pressed_targets.clear()
 
 func _refresh_selected_hero(hero_id: StringName) -> void:
 	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
@@ -241,32 +295,50 @@ func _create_slot_view(slot: Control, compact: bool) -> Dictionary:
 func _refresh_inventory() -> void:
 	if _reward_manager == null:
 		return
-	var inventory: Dictionary = _reward_manager.call("get_inventory")
-	var occupied_ids: Array[StringName] = []
-	for item_id in ItemCatalogScript.get_item_ids():
-		if int(inventory.get(item_id, 0)) > 0:
-			occupied_ids.append(item_id)
+	var entries := _get_display_entries()
 	for index in range(_compact_slots.size()):
-		var item_id := occupied_ids[index] if index < occupied_ids.size() else &""
-		_render_slot(_compact_slots[index], item_id, int(inventory.get(item_id, 0)))
+		var entry: Dictionary = entries[index] if index < entries.size() else {}
+		_render_slot(_compact_slots[index], entry)
 
-func _render_slot(slot_view: Dictionary, item_id: StringName, quantity: int) -> void:
+func _get_display_entries() -> Array[Dictionary]:
+	if _demo_enabled:
+		return InventoryDemoDataScript.get_entries()
+	var entries: Array[Dictionary] = []
+	var inventory: Dictionary = _reward_manager.call("get_inventory")
+	for item_id in ItemCatalogScript.get_item_ids():
+		var quantity := int(inventory.get(item_id, 0))
+		if quantity <= 0:
+			continue
+		var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
+		entries.append({
+			"item_id": item_id,
+			"display_name": item.display_name if item != null else String(item_id),
+			"quantity": quantity,
+			"is_locked": bool(_reward_manager.call("is_item_locked", item_id)),
+			"is_demo_data": false,
+		})
+	return entries
+
+func _render_slot(slot_view: Dictionary, entry: Dictionary) -> void:
+	var item_id := StringName(entry.get("item_id", &""))
+	var quantity := int(entry.get("quantity", 0))
 	var occupied := item_id != &"" and quantity > 0
 	var compact := bool(slot_view["compact"])
+	slot_view["item_id"] = item_id if occupied else &""
 	(slot_view["background"] as TextureRect).texture = OCCUPIED_SLOT_TEXTURE if occupied else EMPTY_SLOT_TEXTURE
 	(slot_view["empty_marker"] as Control).visible = not occupied
 	(slot_view["empty_label"] as Control).visible = not occupied and compact
 	(slot_view["icon_frame"] as Control).visible = occupied
 	(slot_view["quantity_chip"] as Control).visible = occupied
-	(slot_view["lock_icon"] as Control).visible = occupied and bool(_reward_manager.call("is_item_locked", item_id))
+	(slot_view["lock_icon"] as Control).visible = occupied and bool(entry.get("is_locked", false))
 	var name_label := slot_view["item_name"] as Label
 	name_label.visible = occupied
 	var quantity_label := slot_view["quantity_label"] as Label
 	quantity_label.text = "×%d" % quantity
 	if not occupied:
+		name_label.text = ""
 		return
-	var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
-	name_label.text = item.display_name if item != null else String(item_id)
+	name_label.text = str(entry.get("display_name", String(item_id)))
 
 func _create_expand_button() -> void:
 	var title := get_node("Conteudo/Meu_Inventario/Titulo") as Control
@@ -286,6 +358,22 @@ func _create_expand_button() -> void:
 	button.add_theme_stylebox_override("pressed", _expand_button_style(Color(0.16, 0.12, 0.22, 1.0)))
 	button.pressed.connect(open_expanded_inventory)
 	title.add_child(button)
+
+func _create_demo_badge() -> void:
+	if not _demo_enabled:
+		return
+	var badge := Label.new()
+	badge.name = "DemoInventoryBadge"
+	badge.text = "DADOS DE TESTE"
+	badge.position = Vector2(510.0, 3.0)
+	badge.size = Vector2(260.0, 46.0)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_font_override("font", NUNITO_BOLD)
+	badge.add_theme_font_size_override("font_size", 20)
+	badge.add_theme_color_override("font_color", Color(1.0, 0.78, 0.45, 1.0))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_node("Conteudo/Meu_Inventario/Titulo").add_child(badge)
 
 func _expand_button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

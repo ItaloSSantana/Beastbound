@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="PackedScene" path="res://Equipment.tscn" id="1_Equipment_Mobile_1080x1920"]
 [ext_resource type="Texture2D" path="res://equipment_ui_assets/backgrounds/inventory_scrim.svg" id="2_inventory_scrim"]
@@ -29,6 +29,7 @@
 [ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="26_nunito_extra"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_expanded_controller.gd" id="27_inventory_controller"]
 [ext_resource type="Script" path="res://scripts/ui/scene_navigation.gd" id="28_scene_navigation"]
+[ext_resource type="Script" path="res://scripts/ui/press_feedback.gd" id="29_press_feedback"]
 [sub_resource type="FontVariation" id="FontVariation_Oxanium_800_1"]
 base_font = ExtResource("6_Oxanium")
 spacing_glyph = 1
@@ -52,6 +53,9 @@ clip_contents = true
 script = ExtResource("27_inventory_controller")
 offset_right = 1080
 offset_bottom = 1920
+
+[node name="PressFeedback" type="Node" parent="."]
+script = ExtResource("29_press_feedback")
 
 [node name="Equipamentos_Ao_Fundo" parent="." instance=ExtResource("1_Equipment_Mobile_1080x1920")]
 interactive = false

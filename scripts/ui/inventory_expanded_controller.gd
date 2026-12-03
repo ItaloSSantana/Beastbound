@@ -1,6 +1,7 @@
 extends Control
 
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
+const InventoryDemoDataScript = preload("res://scripts/ui/inventory_demo_data.gd")
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRABOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const EMPTY_SLOT_TEXTURE = preload("res://equipment_ui_assets/inventory_slots/slot_empty.svg")
@@ -12,6 +13,8 @@ const LOCK_TEXTURE = preload("res://equipment_ui_assets/icons/heroes_lock.svg")
 const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 
 var _reward_manager: Node
+var _press_feedback: Node
+var _demo_enabled := false
 var _slot_views: Array[Dictionary] = []
 var _slot_item_ids: Array[StringName] = []
 var _selected_item_id: StringName = &""
@@ -21,6 +24,10 @@ var _pressed_targets: Dictionary = {}
 
 func _ready() -> void:
 	_reward_manager = get_node("/root/RewardManager")
+	_press_feedback = get_node("PressFeedback")
+	_demo_enabled = InventoryDemoDataScript.is_enabled()
+	get_tree().root.focus_exited.connect(_cancel_pressed_targets)
+	tree_exiting.connect(_cancel_pressed_targets)
 	_disable_background_input()
 	_build_expanded_slots()
 	_reward_manager.inventory_changed.connect(_on_inventory_changed)
@@ -35,12 +42,28 @@ func _input(event: InputEvent) -> void:
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
 	if is_pressed:
-		_pressed_targets[pointer_id] = _target_at(point)
+		if _pressed_targets.has(pointer_id):
+			_release_pointer(pointer_id, Vector2(-INF, -INF))
+		var target := _target_at(point)
+		if target.is_empty():
+			return
+		var target_node := target.get("node") as Control
+		if not is_instance_valid(target_node):
+			return
+		target["pressed_rect"] = target_node.get_global_rect()
+		_pressed_targets[pointer_id] = target
+		_press_feedback.call("press", target_node, pointer_id)
 		return
 	if not _pressed_targets.has(pointer_id):
 		return
+	_release_pointer(pointer_id, point)
+
+func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	var target: Dictionary = _pressed_targets[pointer_id]
 	_pressed_targets.erase(pointer_id)
+	var target_node := target.get("node") as Control
+	if is_instance_valid(target_node):
+		_press_feedback.call("release", target_node, pointer_id)
 	if target.is_empty() or not _target_contains(target, point):
 		return
 	match StringName(target.get("kind", &"")):
@@ -56,19 +79,21 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			toggle_selected_item_lock()
 		&"details":
 			pass
+		&"category":
+			pass
 
 func close_expanded_inventory() -> void:
 	get_tree().change_scene_to_file(EQUIPMENT_SCENE_PATH)
 
 func select_item(item_id: StringName) -> bool:
-	if int(_reward_manager.call("get_item_quantity", item_id)) <= 0:
+	if _get_display_entry(item_id).is_empty():
 		return false
 	_selected_item_id = item_id
 	_refresh_inventory()
 	return true
 
 func toggle_selected_item_lock() -> bool:
-	if _selected_item_id == &"":
+	if _selected_item_id == &"" or _is_demo_item(_selected_item_id):
 		return false
 	var changed: bool = _reward_manager.call("toggle_item_lock", _selected_item_id)
 	_refresh_inventory()
@@ -76,6 +101,8 @@ func toggle_selected_item_lock() -> bool:
 
 func request_discard(item_id: StringName) -> bool:
 	if item_id == &"" or item_id != _selected_item_id:
+		return false
+	if _is_demo_item(item_id):
 		return false
 	if int(_reward_manager.call("get_item_quantity", item_id)) <= 0:
 		return false
@@ -90,7 +117,7 @@ func confirm_pending_discard() -> bool:
 	var item_id := _pending_discard_id
 	_pending_discard_id = &""
 	_close_discard_confirmation()
-	if item_id == &"" or bool(_reward_manager.call("is_item_locked", item_id)):
+	if item_id == &"" or _is_demo_item(item_id) or bool(_reward_manager.call("is_item_locked", item_id)):
 		_refresh_inventory()
 		return false
 	var discarded: bool = _reward_manager.call("discard_item", item_id, 1)
@@ -109,6 +136,10 @@ func _target_at(point: Vector2) -> Dictionary:
 	var close_button := get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Fechar") as Control
 	if close_button.get_global_rect().has_point(point):
 		return {"kind": &"close", "node": close_button}
+	for category_name in [&"Todos", &"Materiais", &"Equipamentos"]:
+		var category := get_node("Sobreposicao/Painel_Inventario/Categorias/%s" % String(category_name)) as Control
+		if category.get_global_rect().has_point(point):
+			return {"kind": &"category", "category_id": category_name, "node": category}
 	for index in range(_slot_views.size()):
 		var slot := _slot_views[index]["root"] as Control
 		if slot.get_global_rect().has_point(point) and _slot_item_ids[index] != &"":
@@ -126,8 +157,19 @@ func _target_at(point: Vector2) -> Dictionary:
 	return {}
 
 func _target_contains(target: Dictionary, point: Vector2) -> bool:
+	if target.has("pressed_rect"):
+		var pressed_rect: Rect2 = target["pressed_rect"]
+		return pressed_rect.has_point(point)
 	var target_node := target.get("node") as Control
 	return is_instance_valid(target_node) and target_node.get_global_rect().has_point(point)
+
+func _cancel_pressed_targets() -> void:
+	for target_variant in _pressed_targets.values():
+		var target: Dictionary = target_variant
+		var target_node := target.get("node") as Control
+		if is_instance_valid(target_node):
+			_press_feedback.call("cancel", target_node)
+	_pressed_targets.clear()
 
 func _build_expanded_slots() -> void:
 	var grid := get_node("Sobreposicao/Painel_Inventario/Grade_De_Itens") as Control
@@ -174,8 +216,8 @@ func _create_slot_view(slot: Control) -> Dictionary:
 	icon_frame.add_child(icon_texture)
 	var item_name := Label.new()
 	item_name.name = "ItemName"
-	item_name.position = Vector2(7.0, 77.0)
-	item_name.size = Vector2(201.0, 78.0)
+	item_name.position = Vector2(7.0, 72.0)
+	item_name.size = Vector2(201.0, slot.size.y - 73.0)
 	item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	item_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	item_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -224,23 +266,66 @@ func _create_slot_view(slot: Control) -> Dictionary:
 	}
 
 func _refresh_inventory() -> void:
-	var inventory: Dictionary = _reward_manager.call("get_inventory")
+	var entries := _get_display_entries()
 	var occupied_ids: Array[StringName] = []
-	for item_id in ItemCatalogScript.get_item_ids():
-		if int(inventory.get(item_id, 0)) > 0:
-			occupied_ids.append(item_id)
-	if _selected_item_id != &"" and int(inventory.get(_selected_item_id, 0)) <= 0:
+	for entry_variant in entries:
+		var entry: Dictionary = entry_variant
+		occupied_ids.append(StringName(entry.get("item_id", &"")))
+	if _selected_item_id != &"" and _get_display_entry(_selected_item_id).is_empty():
 		_selected_item_id = &""
 	for index in range(_slot_views.size()):
 		var item_id := occupied_ids[index] if index < occupied_ids.size() else &""
 		_slot_item_ids[index] = item_id
-		_render_slot(_slot_views[index], item_id, int(inventory.get(item_id, 0)))
-	var used_slots: int = _reward_manager.call("get_inventory_used_slots")
+		_render_slot(_slot_views[index], _get_display_entry(item_id))
+	var used_slots := entries.size() if _demo_enabled else int(_reward_manager.call("get_inventory_used_slots"))
 	var capacity: int = _reward_manager.call("get_inventory_capacity")
 	(get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Capacidade/2_40") as Label).text = "%d / %d" % [used_slots, capacity]
 	_refresh_selected_item()
 
-func _render_slot(slot_view: Dictionary, item_id: StringName, quantity: int) -> void:
+
+func _get_display_entries() -> Array[Dictionary]:
+	if _demo_enabled:
+		return InventoryDemoDataScript.get_entries()
+	var entries: Array[Dictionary] = []
+	for item_id in ItemCatalogScript.get_item_ids():
+		var quantity := int(_reward_manager.call("get_item_quantity", item_id))
+		if quantity <= 0:
+			continue
+		var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
+		entries.append({
+			"item_id": item_id,
+			"display_name": item.display_name if item != null else String(item_id),
+			"quantity": quantity,
+			"is_locked": bool(_reward_manager.call("is_item_locked", item_id)),
+			"is_demo_data": false,
+		})
+	return entries
+
+func _get_display_entry(item_id: StringName) -> Dictionary:
+	if item_id == &"":
+		return {}
+	if _demo_enabled:
+		return InventoryDemoDataScript.get_entry(item_id)
+	var quantity := int(_reward_manager.call("get_item_quantity", item_id))
+	if quantity <= 0:
+		return {}
+	var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
+	if item == null:
+		return {}
+	return {
+		"item_id": item_id,
+		"display_name": item.display_name,
+		"quantity": quantity,
+		"is_locked": bool(_reward_manager.call("is_item_locked", item_id)),
+		"is_demo_data": false,
+	}
+
+func _is_demo_item(item_id: StringName) -> bool:
+	return _demo_enabled and InventoryDemoDataScript.has_entry(item_id)
+
+func _render_slot(slot_view: Dictionary, entry: Dictionary) -> void:
+	var item_id := StringName(entry.get("item_id", &""))
+	var quantity := int(entry.get("quantity", 0))
 	var occupied := item_id != &"" and quantity > 0
 	var selected := occupied and item_id == _selected_item_id
 	(slot_view["background"] as TextureRect).texture = SELECTED_SLOT_TEXTURE if selected else OCCUPIED_SLOT_TEXTURE if occupied else EMPTY_SLOT_TEXTURE
@@ -248,13 +333,19 @@ func _render_slot(slot_view: Dictionary, item_id: StringName, quantity: int) -> 
 	(slot_view["icon_frame"] as Control).visible = occupied
 	(slot_view["item_name"] as Control).visible = occupied
 	(slot_view["quantity_chip"] as Control).visible = occupied
-	(slot_view["lock_icon"] as Control).visible = occupied and bool(_reward_manager.call("is_item_locked", item_id))
+	(slot_view["lock_icon"] as Control).visible = occupied and bool(entry.get("is_locked", false))
 	var quantity_label := slot_view["quantity_label"] as Label
 	quantity_label.text = "×%d" % quantity
 	if not occupied:
+		(slot_view["item_name"] as Label).text = ""
+		(slot_view["item_name"] as Label).add_theme_font_size_override("font_size", 21)
 		return
-	var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
-	(slot_view["item_name"] as Label).text = item.display_name if item != null else String(item_id)
+	var item_name := str(entry.get("display_name", String(item_id)))
+	(slot_view["item_name"] as Label).text = item_name
+	(slot_view["item_name"] as Label).add_theme_font_size_override(
+		"font_size",
+		18 if item_name.length() > 36 else 20 if item_name.length() > 26 else 21
+	)
 
 func _refresh_selected_item() -> void:
 	var panel := get_node("Sobreposicao/Painel_Inventario/Item_Selecionado") as Control
@@ -263,16 +354,17 @@ func _refresh_selected_item() -> void:
 	var quantity_panel := panel.get_node("Quantidade_Selecionada") as Control
 	var actions := get_node("Sobreposicao/Painel_Inventario/Acoes_Do_Item") as Control
 	if _selected_item_id == &"":
-		selected_heading.text = "INVENTÁRIO"
+		selected_heading.text = "DADOS DE TESTE" if _demo_enabled else "INVENTÁRIO"
 		selected_name.text = "Selecione um item"
 		quantity_panel.visible = false
 		actions.visible = false
 		return
-	var item := ItemCatalogScript.get_item(_selected_item_id) as ItemDefinition
-	var quantity := int(_reward_manager.call("get_item_quantity", _selected_item_id))
-	var locked := bool(_reward_manager.call("is_item_locked", _selected_item_id))
-	selected_heading.text = "ITEM BLOQUEADO" if locked else "ITEM SELECIONADO"
-	selected_name.text = item.display_name if item != null else String(_selected_item_id)
+	var entry := _get_display_entry(_selected_item_id)
+	var quantity := int(entry.get("quantity", 0))
+	var demo_item := _is_demo_item(_selected_item_id)
+	var locked := not demo_item and bool(_reward_manager.call("is_item_locked", _selected_item_id))
+	selected_heading.text = "ITEM DE TESTE" if demo_item else "ITEM BLOQUEADO" if locked else "ITEM SELECIONADO"
+	selected_name.text = str(entry.get("display_name", String(_selected_item_id)))
 	quantity_panel.visible = true
 	(quantity_panel.get_node("2") as Label).text = str(quantity)
 	(quantity_panel.get_node("unidades") as Label).text = "unidade" if quantity == 1 else "unidades"
