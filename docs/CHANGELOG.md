@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Feedback visual dos controles de combate
+
+- O componente CombatControlBar passou a destacar de forma persistente a pausa e a repetição ativa, mantendo o ícone de loop visível em ambos os estados.
+- Os botões PAUSE e REPETIR agora delegam a microanimação de pressão ao componente, com retorno suave à escala original.
+- Adicionado teste dedicado para estados, pressão, soltura, legibilidade e capturas gráficas da barra.
+
 ## 2026-12-03 — Documentação técnica e funcional
 
 - Adicionada a referência central em `docs/` após inspeção de cenas

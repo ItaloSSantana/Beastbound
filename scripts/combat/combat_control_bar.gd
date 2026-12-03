@@ -1,0 +1,64 @@
+extends Control
+
+const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
+const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
+const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
+const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
+
+@onready var _pause_icon: TextureRect = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon
+@onready var _pause_label: Label = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel
+@onready var _pause_button: Control = $ContentMargin/ButtonRow/Pausa
+@onready var _pause_selected_chip: TextureRect = $ContentMargin/ButtonRow/Pausa/PauseSelectedChip
+@onready var _repeat_button: Control = $ContentMargin/ButtonRow/RepetirCombate
+@onready var _repeat_selected_chip: TextureRect = $ContentMargin/ButtonRow/RepetirCombate/RepeatSelectedChip
+@onready var _repeat_icon: TextureRect = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatIcon
+@onready var _repeat_label: Label = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel
+
+var _button_scale_tweens: Dictionary = {}
+var _controls_ready := false
+var _has_pending_state := false
+var _pending_paused := false
+var _pending_repeat := false
+
+func _ready() -> void:
+	_controls_ready = true
+	if _has_pending_state:
+		set_control_state(_pending_paused, _pending_repeat)
+		return
+	var manager := get_node_or_null("/root/GameManager") as Node
+	if manager != null:
+		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
+
+func animate_button_scale(button: Control, destination: Vector2, duration: float) -> void:
+	if button != _pause_button and button != _repeat_button:
+		return
+	var active_tween := _button_scale_tweens.get(button) as Tween
+	if active_tween != null and active_tween.is_running():
+		active_tween.kill()
+	button.pivot_offset = button.size * 0.5
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	_button_scale_tweens[button] = tween
+	tween.tween_property(button, "scale", destination, duration)
+	tween.finished.connect(_forget_button_scale_tween.bind(button, tween))
+
+func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
+	if not _controls_ready:
+		_has_pending_state = true
+		_pending_paused = is_paused
+		_pending_repeat = repeat_enabled
+		return
+	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
+	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Color.WHITE
+	_pause_selected_chip.visible = is_paused
+	_pause_label.text = "RETOMAR" if is_paused else "PAUSE"
+	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
+	_repeat_selected_chip.visible = repeat_enabled
+	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR
+	_repeat_label.text = "REPETIR - ON" if repeat_enabled else "REPETIR"
+	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR)
+
+func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
+	if _button_scale_tweens.get(button) == tween:
+		_button_scale_tweens.erase(button)

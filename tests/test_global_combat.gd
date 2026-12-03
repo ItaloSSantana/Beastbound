@@ -108,10 +108,10 @@ func _run() -> void:
 	_check(bool(manager.call("is_paused")), "navegar não remove a pausa global")
 	_check(int(manager.call("get_current_wave")) == paused_wave, "a onda permanece congelada em Heróis")
 	var adventure_while_paused := await _switch_scene("res://Gameplay_Mobile_1080x1920.tscn")
-	var pause_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/Pausa/PauseLabel") as Label
-	var repeat_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/RepetirCombate/RepeatLabel") as Label
+	var pause_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel") as Label
+	var repeat_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel") as Label
 	_check(pause_label.text == "RETOMAR", "botão mostra Retomar quando a pausa global está ativa")
-	_check(repeat_label.text == "REPETIR · ON", "botão apresenta visualmente a repetição ativa")
+	_check(repeat_label.text == "REPETIR - ON", "botão apresenta visualmente a repetição ativa")
 	_check(
 		adventure_while_paused.find_children("*Speed*", "", true, false).is_empty(),
 		"controles de velocidade não permanecem na tela de Aventura"

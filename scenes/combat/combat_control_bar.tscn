@@ -1,0 +1,159 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/combat_control_bar.gd" id="1_bar_script"]
+[ext_resource type="Texture2D" path="res://ui/panel_combat_controls.svg" id="2_bar_panel"]
+[ext_resource type="Texture2D" path="res://controls/button_pause.svg" id="3_pause_icon"]
+[ext_resource type="Texture2D" path="res://controls/icon_resume.svg" id="4_resume_icon"]
+[ext_resource type="Texture2D" path="res://controls/icon_repeat.svg" id="5_repeat_icon"]
+[ext_resource type="Texture2D" path="res://controls/chip_speed_selected.svg" id="6_repeat_selected"]
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-ExtraBold.ttf" id="7_nunito_extra"]
+
+[sub_resource type="FontVariation" id="FontVariation_NunitoExtraBold_Spacing_1"]
+base_font = ExtResource("7_nunito_extra")
+spacing_glyph = 1
+
+[node name="CombatControlBar" type="Control"]
+custom_minimum_size = Vector2(404, 72)
+mouse_filter = 2
+script = ExtResource("1_bar_script")
+
+[node name="Panel" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bar_panel")
+expand_mode = 1
+
+[node name="ContentMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ButtonRow" type="HBoxContainer" parent="ContentMargin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Pausa" type="Control" parent="ContentMargin/ButtonRow"]
+custom_minimum_size = Vector2(160, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="PauseSelectedChip" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_repeat_selected")
+expand_mode = 1
+
+[node name="Content" type="CenterContainer" parent="ContentMargin/ButtonRow/Pausa"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PauseRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+mouse_filter = 2
+
+[node name="PauseIcon" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_pause_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PauseLabel" type="Label" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.86, 0.91, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_1")
+theme_override_font_sizes/font_size = 19
+text = "PAUSE"
+vertical_alignment = 1
+
+[node name="SeparatorMargin" type="MarginContainer" parent="ContentMargin/ButtonRow"]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_bottom = 10
+mouse_filter = 2
+
+[node name="Separator" type="ColorRect" parent="ContentMargin/ButtonRow/SeparatorMargin"]
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.5, 0.396, 0.514, 0.58)
+
+[node name="RepetirCombate" type="Control" parent="ContentMargin/ButtonRow"]
+custom_minimum_size = Vector2(160, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="RepeatSelectedChip" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_repeat_selected")
+expand_mode = 1
+
+[node name="Content" type="CenterContainer" parent="ContentMargin/ButtonRow/RepetirCombate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RepeatRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
+layout_mode = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="RepeatIcon" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_repeat_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RepeatLabel" type="Label" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.74, 0.65, 0.78, 1)
+theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_1")
+theme_override_font_sizes/font_size = 19
+text = "REPETIR"
+vertical_alignment = 1
