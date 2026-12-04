@@ -2,20 +2,20 @@
 
 ## Cenas
 
-- Aventura — Gameplay_Mobile_1080x1920.tscn.
-- Mapa — scenes/map/Map.tscn.
-- Heróis — Heroes.tscn.
-- Equipamentos — Equipment.tscn.
-- Inventário expandido — InventoryExpanded.tscn.
+- Aventura — `Gameplay_Mobile_1080x1920.tscn`.
+- Mapa — `scenes/map/Map.tscn`.
+- Heróis — `Heroes.tscn`.
+- Inventário — `Equipment.tscn` (nome de cena legado).
+- `InventoryExpanded.tscn` — tela antiga mantida no projeto, sem rota pela navegação oficial.
 
-## Rotas implementadas
+## Rotas
 
-SceneNavigation liga Aventura, Heróis e Equipamentos. O botão MAPA da Aventura abre scenes/map/Map.tscn; a navegação do Mapa permite voltar à Aventura. Abas de Missões e Loja aparecem na composição, mas não têm destino funcional configurado.
+`scripts/ui/scene_navigation.gd` é o controlador compartilhado pelas abas inferiores. Está anexado à Aventura, Heróis, Mapa e Inventário. Aventura, Heróis e Inventário têm rotas configuradas; tocar na aba da cena atual não recarrega a tela. As abas de Missões e Loja continuam visuais sem destinos implementados, pois não há cenas correspondentes integradas.
 
-A troca de cena muda a apresentação. Os Autoloads continuam vivos, então o combate e a campanha permanecem no estado global correspondente. A batalha em andamento pode continuar enquanto o jogador está no Mapa ou em outra tela, salvo se estiver pausada.
+O Inventário antes não tinha o controlador, então suas abas inferiores não abriam outra tela. As abas desenhadas na Aventura também estavam sem integração com esse controlador. As duas cenas agora usam o fluxo central e reconhecem os nomes próprios dos seus nós. A tela de Mapa e Heróis continuam usando a mesma implementação; o botão MAPA da Aventura abre `scenes/map/Map.tscn`, que também pode voltar à Aventura.
+
+Os Autoloads sobrevivem à troca de cenas. Portanto, quantidades e bloqueios do Inventário continuam no `RewardManager`, assim como o estado de combate e campanha em seus controladores globais. O Inventário atualiza os cartões ao conectar seus sinais uma única vez por instância de cena. Seleção, filtro, modo múltiplo e rolagem são transitórios e reiniciam quando a tela é reconstruída.
 
 ## Safe Area e feedback
 
-scripts/ui/ui_safe_area.gd aplica insets de Safe Area no Android. A cena da Aventura, Heróis e Mapa usam o mecanismo; Equipamentos e Inventário expandido não o referenciam.
-
-Os controles de combate e os botões de navegação têm feedback visual implementado. Os elementos dos slots de habilidade fornecem pressão visual, mas não ativam habilidades. Veja [Microanimações](MICROANIMATIONS.md) e [Combate](COMBAT.md).
+`scripts/ui_safe_area.gd` aplica insets de Safe Area no Android às cenas que o referenciam. A tela oficial de Inventário mantém o script da cena e o conteúdo atual; o modal de confirmação é centralizado sobre a viewport. Veja [Microanimações](MICROANIMATIONS.md) para o padrão de pressionamento usado pelos controles.

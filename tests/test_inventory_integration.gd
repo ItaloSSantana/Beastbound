@@ -1,258 +1,210 @@
 extends SceneTree
 
-const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
-
 var _failures := 0
+var _inventory_signal_count := 0
+
 
 func _init() -> void:
 	call_deferred("_run")
+
 
 func _run() -> void:
 	await process_frame
 	var reward_manager := root.get_node("RewardManager") as Node
 	var hero_roster := root.get_node("HeroRoster") as Node
-	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "inventário começa vazio sem dados de exemplo")
+	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "inventário começa sem dados demonstrativos")
+	reward_manager.inventory_changed.connect(_on_inventory_changed)
 
-	var gameplay_scene := load("res://Gameplay_Mobile_1080x1920.tscn") as PackedScene
-	var gameplay := gameplay_scene.instantiate()
-	root.add_child(gameplay)
-	current_scene = gameplay
-	await process_frame
-	await process_frame
-	var combat_manager := root.get_node("GameManager") as Node
-	var wave_manager := combat_manager.call("get_wave_manager") as Node
-	_check(await _wait_for_wave(wave_manager, 1, 4.0), "Aventura inicia a primeira onda antes da navegação")
-	combat_manager.call("set_paused", true)
-	var wave_before_navigation := int(wave_manager.get("current_wave"))
-	var journey_state_before_navigation := StringName(combat_manager.call("get_battle_status"))
-	var enemy_ids_before_navigation := _unit_ids(combat_manager.call("get_enemies"))
-	_tap_navigation(gameplay, "equipment")
-	var equipment_opened := await _wait_for_scene("res://Equipment.tscn", 4.0)
-	_check(equipment_opened, "aba Equipamentos abre a cena independente")
-	if not equipment_opened:
+	var packed_scene := load("res://Equipment.tscn") as PackedScene
+	_check(packed_scene != null, "cena oficial Equipment.tscn carrega")
+	if packed_scene == null:
 		_finish()
 		return
-	_check(not hero_roster.call("get_team_ids").is_empty(), "equipe preservada ao abrir Equipamentos")
-	var equipment := current_scene as Control
-	var equipment_controller := equipment as Node
-	_check(StringName(hero_roster.call("get_selected_hero_id")) == &"tigran", "herói selecionado permanece sincronizado na tela de Equipamentos")
-	_check((equipment.get_node("Conteudo/Equipamento_Do_Heroi/Slots_De_Equipamento/Arma/Vazio") as Label).text == "VAZIO", "slots de arma permanecem vazios")
-	_check((equipment_controller.get("_compact_slots") as Array).size() == 6, "inventário compacto preserva seis espaços do export")
-	_check(int(reward_manager.call("get_inventory_used_slots")) == 0, "inventário vazio não ocupa espaços")
-
-	var base_seed := _seed_for_item_quantity(reward_manager, &"slime", &"slime_jelly", 1)
-	_check(base_seed > 0, "semente controlada gera uma Gelatina de Slime")
-	if base_seed > 0:
-		_register_slime(reward_manager, hero_roster, "inventory-slime-1", base_seed)
-		var after_first: Dictionary = reward_manager.call("get_inventory")
-		_check(int(after_first.get(&"slime_jelly", 0)) == 1, "recompensa de inimigo adiciona a quantidade real ao inventário")
-		var compact_slots: Array = equipment_controller.get("_compact_slots")
-		var compact_first: Dictionary = compact_slots[0]
-		_check((compact_first["item_name"] as Label).text == "Gelatina de Slime", "inventário compacto mostra o nome do catálogo pelo ID")
-		_check((compact_first["quantity_label"] as Label).text == "×1", "inventário compacto atualiza a quantidade recebida")
-		_check((compact_first["icon_frame"] as Control).size == Vector2(64.0, 64.0), "inventário compacto reserva o mesmo placeholder quadrado")
-		_check((compact_first["item_name"] as Label).position.y >= (compact_first["icon_frame"] as Control).position.y + 64.0, "nome compacto fica abaixo da área do ícone")
-		_register_slime(reward_manager, hero_roster, "inventory-slime-2", base_seed)
-		var after_second: Dictionary = reward_manager.call("get_inventory")
-		_check(after_second.size() == 1 and int(after_second.get(&"slime_jelly", 0)) == 2, "item repetido empilha por ID sem duplicar entrada")
-		compact_slots = equipment_controller.get("_compact_slots")
-		compact_first = compact_slots[0]
-		_check((compact_first["quantity_label"] as Label).text == "×2", "interface compacta acompanha o empilhamento")
-		var mushroom_seed := _seed_for_item_quantity(reward_manager, &"mushroom", &"mushroom_spore", 1)
-		_check(mushroom_seed > 0, "semente controlada gera um Esporo de Cogumelo")
-		if mushroom_seed > 0:
-			_register_mushroom(reward_manager, hero_roster, "inventory-mushroom-1", mushroom_seed)
-			var mixed_inventory: Dictionary = reward_manager.call("get_inventory")
-			_check(mixed_inventory.size() == 2 and int(mixed_inventory.get(&"mushroom_spore", 0)) == 1, "IDs diferentes ocupam pilhas separadas")
-			compact_slots = equipment_controller.get("_compact_slots")
-			_check((compact_slots[1]["item_name"] as Label).text == "Esporo de Cogumelo", "segundo item usa o nome do catálogo pelo ID")
-			_check((compact_slots[1]["quantity_label"] as Label).text == "×1", "quantidade do esporo aparece na tela compacta")
-			_check((compact_slots[2]["empty_label"] as Control).visible, "espaços compactos além dos itens continuam vazios")
-
-	var fyra_portrait := equipment.get_node("Conteudo/Selecao_Do_Heroi/Retrato_Fyra") as Control
-	_tap_controller(equipment_controller, fyra_portrait)
-	_check(StringName(hero_roster.call("get_selected_hero_id")) == &"fyra", "seletor dos cinco heróis atualiza HeroRoster")
-	_check((equipment.get_node("Conteudo/Selecao_Do_Heroi/Identidade/Tigran") as Label).text == "FYRA", "nome e identidade acompanham o herói selecionado")
-	var expand_button := equipment.get_node("Conteudo/Meu_Inventario/Titulo/ExpandInventoryButton") as Button
-	expand_button.pressed.emit()
-	var inventory_opened := await _wait_for_scene("res://InventoryExpanded.tscn", 4.0)
-	_check(inventory_opened, "botão expande o inventário sobre a tela de Equipamentos")
-	if not inventory_opened:
-		_finish()
-		return
-	var expanded := current_scene as Control
-	var expanded_controller := expanded as Node
-	_check(expanded.get_node("Equipamentos_Ao_Fundo") != null, "inventário expandido mantém Equipamentos visível ao fundo")
-	_check((expanded.get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Capacidade/2_40") as Label).text == "2 / 40", "capacidade conta pilhas únicas, não unidades")
-	var expanded_slots: Array = expanded_controller.get("_slot_views")
-	_check(expanded_slots.size() == 16, "grade expandida apresenta os dezesseis espaços do Figma")
-	var first_expanded_slot: Dictionary = expanded_slots[0]
-	var selected_id: StringName = expanded_controller.get("_slot_item_ids")[0]
-	_check(selected_id == &"slime_jelly", "grade mantém o ID do item para ações e seleção")
-	_tap_controller(expanded_controller, first_expanded_slot["root"] as Control)
-	_check(StringName(expanded_controller.get("_selected_item_id")) == &"slime_jelly", "toque seleciona o item correto na grade")
-	_check((expanded.get_node("Sobreposicao/Painel_Inventario/Item_Selecionado/Gelatina_de_Slime") as Label).text == "Gelatina de Slime", "painel selecionado mostra o nome real do item")
-	_check((first_expanded_slot["icon_frame"] as Control).size.x == (first_expanded_slot["icon_frame"] as Control).size.y, "placeholder de ícone mantém proporção quadrada")
-	_check((first_expanded_slot["icon_frame"] as Control).size == Vector2(64.0, 64.0), "todos os itens reservam o mesmo espaço para ícone futuro")
-	var equip_action := expanded.get_node("Sobreposicao/Painel_Inventario/Acoes_Do_Item/Equipar") as Control
-	_tap_controller(expanded_controller, equip_action)
-	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "ação EQUIPAR permanece visual e não altera o inventário")
-	var details_action := expanded.get_node("Sobreposicao/Painel_Inventario/Acoes_Do_Item/Detalhes") as Control
-	_tap_controller(expanded_controller, details_action)
-	_check(expanded_controller.get("_confirmation_layer") == null, "DETALHES permanece visual sem abrir popup")
-	_check(bool(expanded_controller.call("request_discard", &"slime_jelly")), "descarte abre uma confirmação antes de remover unidades")
-	expanded_controller.call("cancel_pending_discard")
+	var inventory_scene := packed_scene.instantiate() as Control
+	root.add_child(inventory_scene)
+	current_scene = inventory_scene
 	await process_frame
-	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "cancelar confirmação preserva a quantidade")
+	await process_frame
+	var controller := inventory_scene.get_node("VisualFeedback") as Node
+	_check((controller.call("get_visible_item_ids") as Array).is_empty(), "grade não apresenta os antigos cartões estáticos")
+	_check(int((inventory_scene.get_node("Conteudo/CapacityCount") as Label).text.split("/")[0].strip_edges()) == 0, "capacidade começa com zero pilhas reais")
+	var item_viewport := inventory_scene.get_node("Conteudo/ItemViewport") as ScrollContainer
+	_check(item_viewport.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED, "grade mantém a rolagem horizontal desativada")
+	_check(item_viewport.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_NEVER, "rolagem vertical continua ativa sem barra nativa")
+	_check(inventory_scene.get_node("Conteudo/ScrollbarThumb") != null, "indicador customizado permanece na cena")
 
-	_check(bool(expanded_controller.call("request_discard", &"slime_jelly")), "descarte parcial pede confirmação")
-	_check(is_instance_valid(expanded_controller.get("_confirmation_layer")), "confirmação aparece antes de remover unidades")
-	_check(bool(expanded_controller.call("confirm_pending_discard")), "confirmação descarta uma unidade")
-	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 1, "descarte parcial atualiza quantidade centralizada")
-	_check((expanded_slots[0]["quantity_label"] as Label).text == "×1", "grade expandida reflete a quantidade restante")
-	_check(bool(expanded_controller.call("request_discard", &"slime_jelly")), "segunda ação também solicita confirmação")
-	_check(bool(expanded_controller.call("confirm_pending_discard")), "descarte remove a última unidade")
-	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 0, "item é removido quando a pilha chega a zero")
-	_check(StringName(expanded_controller.get("_selected_item_id")) == &"", "seleção é limpa quando a última unidade é removida")
-	_check((expanded.get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Capacidade/2_40") as Label).text == "1 / 40", "outra pilha permanece ao descartar a gelatina")
-	_check(StringName(expanded_controller.get("_slot_item_ids")[0]) == &"mushroom_spore", "esporo continua na grade após descartar a gelatina")
-	_check(bool(expanded_controller.call("select_item", &"mushroom_spore")), "esporo pode ser selecionado pelo ID")
-	_check(bool(expanded_controller.call("request_discard", &"mushroom_spore")), "esporo também solicita confirmação")
-	_check(bool(expanded_controller.call("confirm_pending_discard")), "descarte remove a unidade restante de esporo")
-	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "inventário exibe espaços vazios após remover todas as pilhas")
-	_check((expanded.get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Capacidade/2_40") as Label).text == "0 / 40", "capacidade volta a zero após remover todas as pilhas")
-	_check((expanded_slots[0]["empty_marker"] as Control).visible, "grade expandida restaura os espaços vazios")
+	var team_ids: Array = hero_roster.call("get_team_ids")
+	var slime_seed := _seed_for_item_quantity(reward_manager, &"slime", 1)
+	var mushroom_seed := _seed_for_item_quantity(reward_manager, &"mushroom", 1)
+	_check(slime_seed > 0 and mushroom_seed > 0, "sementes determinísticas encontram os dois drops existentes")
+	if slime_seed > 0:
+		_register_enemy(reward_manager, &"slime", "inventory-slime-a", team_ids, slime_seed)
+		await _settle_ui()
+		_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 1, "derrotar Slime encaminha Gelatina de Slime ao armazenamento oficial")
+		_check((controller.call("get_visible_item_ids") as Array).has(&"slime_jelly"), "a tela oficial cria o cartão do drop recebido")
+		var slime_card := inventory_scene.get_node_or_null("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control
+		_check(slime_card != null, "cartão utiliza o ID real do catálogo")
+		if slime_card != null:
+			_check((slime_card.get_node("Name") as Label).text == "Gelatina de Slime", "cartão mostra o nome do catálogo")
+			_check((slime_card.get_node("Quantity") as Label).text == "×1", "cartão mostra a quantidade recebida")
+			_check((slime_card.get_node("Icon") as TextureRect).texture.resource_path.ends_with("materials/slime.svg"), "cartão usa o ícone associado ao item")
+		_register_enemy(reward_manager, &"slime", "inventory-slime-b", team_ids, slime_seed)
+		_register_enemy(reward_manager, &"slime", "inventory-slime-b", team_ids, slime_seed)
+		await _settle_ui()
+		_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "itens iguais acumulam e a mesma instância de inimigo não duplica recompensa")
+		_check(_inventory_signal_count == 2, "cada drop novo emite uma alteração e uma repetição não emite outra")
+	if mushroom_seed > 0:
+		_register_enemy(reward_manager, &"mushroom", "inventory-mushroom-a", team_ids, mushroom_seed)
+		await _settle_ui()
+		var inventory: Dictionary = reward_manager.call("get_inventory")
+		_check(inventory.size() == 2 and int(inventory.get(&"mushroom_spore", 0)) == 1, "item diferente permanece em uma pilha independente")
+		_check((controller.call("get_visible_item_ids") as Array).size() == 2, "a tela acompanha mais de uma pilha")
 
-	if base_seed > 0:
-		_register_slime(reward_manager, hero_roster, "inventory-slime-3", base_seed)
-		_check(bool(expanded_controller.call("select_item", &"slime_jelly")), "item recebido novamente aparece sem reabrir a cena")
-		_check(bool(expanded_controller.call("toggle_selected_item_lock")), "bloqueio pode ser ativado para o ID selecionado")
-		_check(bool(reward_manager.call("is_item_locked", &"slime_jelly")), "RewardManager registra proteção do item")
-		_check((expanded_slots[0]["lock_icon"] as Control).visible, "grade mostra claramente o item bloqueado")
-		_check(not bool(expanded_controller.call("request_discard", &"slime_jelly")), "item bloqueado não abre confirmação de descarte")
-		_check(not bool(reward_manager.call("discard_item", &"slime_jelly", 1)), "camada central recusa descarte de item bloqueado")
-		_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 1, "tentativa protegida mantém a quantidade")
-		_check(bool(expanded_controller.call("toggle_selected_item_lock")), "bloqueio pode ser removido")
-		_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "estado desbloqueado é compartilhado entre cenas")
-		_check(bool(expanded_controller.call("request_discard", &"slime_jelly")), "item desbloqueado pode ser descartado após confirmação")
-		_check(bool(expanded_controller.call("confirm_pending_discard")), "descarte após desbloquear funciona")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/CategoryLabel3") as Control)
+	_check((controller.call("get_visible_item_ids") as Array).is_empty(), "filtro de equipamentos respeita o catálogo atual vazio")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/CategoryLabel2") as Control)
+	_check((controller.call("get_visible_item_ids") as Array).size() == 2, "filtro Materiais mostra apenas itens catalogados nessa categoria")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/CategoryLabel1") as Control)
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
+	_check(StringName(controller.call("get_selected_item_id")) == &"slime_jelly", "painel acompanha a seleção individual")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionLock") as Control)
+	await _settle_ui()
+	_check(bool(reward_manager.call("is_item_locked", &"slime_jelly")), "item bloqueado não pode ser descartado")
+	_check((inventory_scene.get_node("Conteudo/ActionLock/Caption") as Label).text == "DESBLOQUEAR", "ação reflete visualmente o estado bloqueado")
+	_check(not bool(reward_manager.call("discard_items", [&"slime_jelly"])), "descarte em lote rejeita item bloqueado")
 
-	var close_button := expanded.get_node("Sobreposicao/Painel_Inventario/Cabecalho_Inventario/Fechar") as Control
-	_tap_controller(expanded_controller, close_button)
-	_check(await _wait_for_scene("res://Equipment.tscn", 4.0), "fechar inventário retorna a Equipamentos")
-	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "inventário mantém o saldo correto ao fechar e reabrir cenas")
-	var equipment_after_close := current_scene as Control
-	var compact_empty_slots: Array = equipment_after_close.get("_compact_slots")
-	_check((compact_empty_slots[0]["empty_label"] as Control).visible, "inventário compacto também restaura todos os espaços vazios")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/SelectionButton") as Control)
+	_check(bool(controller.call("is_multi_select_enabled")), "checkbox superior ativa seleção múltipla")
+	_check((inventory_scene.get_node("Conteudo/SelectionCheckbox") as TextureRect).texture.resource_path.ends_with("checkbox_marked.svg"), "checkbox mostra o estado ativo")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionEquip") as Control)
+	var selected_ids: Array = controller.call("get_selected_item_ids")
+	_check(selected_ids.size() == 1 and selected_ids.has(&"mushroom_spore"), "Selecionar todos ignora o item bloqueado")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	_check(bool(controller.call("has_confirmation_modal")), "modal de confirmação aparece antes da remoção")
+	var cancel_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
+	_tap_control(controller, cancel_batch)
+	await _settle_ui()
+	_check(int(reward_manager.call("get_item_quantity", &"mushroom_spore")) == 1, "cancelar preserva o item selecionado")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	var confirm_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
+	_tap_control(controller, confirm_batch)
+	await _settle_ui()
+	_check(int(reward_manager.call("get_item_quantity", &"mushroom_spore")) == 0, "descarte em lote remove o esporo inteiro")
+	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "descarte em lote preserva item bloqueado")
+	_check(not bool(controller.call("is_multi_select_enabled")), "confirmar descarte encerra a seleção múltipla")
 
-	var equipment_again := current_scene as Control
-	_tap_navigation(equipment_again, "heroes")
-	_check(await _wait_for_scene("res://Heroes.tscn", 4.0), "navegação Equipamentos abre Heróis")
-	_check(StringName(hero_roster.call("get_selected_hero_id")) == &"fyra", "seleção de herói persiste ao navegar entre telas")
-	var heroes := current_scene as Control
-	_tap_navigation(heroes, "adventure")
-	_check(await _wait_for_scene("res://Gameplay_Mobile_1080x1920.tscn", 4.0), "navegação Heróis retorna para Aventura")
-	var returned_gameplay := current_scene
-	var returned_waves := combat_manager.call("get_wave_manager") as Node
-	var returned_combat := root.get_node("GameManager") as Node
-	_check(int(returned_waves.get("current_wave")) == wave_before_navigation, "abrir Equipamentos não reinicia a onda em andamento")
-	_check(_unit_ids(returned_combat.call("get_enemies")) == enemy_ids_before_navigation, "inimigos e combate permanecem no manager global")
-	_check(StringName(returned_combat.call("get_battle_status")) == journey_state_before_navigation, "estado global de caminhada ou combate permanece após navegar")
-	_check(int(reward_manager.call("get_currency_balance")) > 12450, "recompensas continuam operando durante a mesma sessão")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionLock") as Control)
+	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "item bloqueado pode ser desbloqueado")
+	await _settle_ui()
+	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "estado desbloqueado sincroniza com RewardManager")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	var cancel_single := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
+	_tap_control(controller, cancel_single)
+	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "cancelar descarte individual não muda a pilha")
+
+	await _test_navigation(controller, reward_manager)
+	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "inventário e estado da sessão sobrevivem à alternância de telas")
+
+	var current_controller := (current_scene as Control).get_node("VisualFeedback") as Node
+	var current_inventory_scene := current_scene as Control
+	_tap_control(current_controller, current_inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
+	_tap_control(current_controller, current_inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	_check(bool(current_controller.call("has_confirmation_modal")), "tela reconstruída mantém o descarte individual disponível")
+	var confirm_single := current_inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
+	_tap_control(current_controller, confirm_single)
+	await _settle_ui()
+	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 0, "pilha removida chega a zero, sem quantidade negativa")
+	_check(not bool(reward_manager.call("discard_item", &"slime_jelly", 1)), "não é possível descartar uma quantidade que não existe")
+	_check((reward_manager.call("get_inventory") as Dictionary).is_empty(), "a fonte única e a interface terminam sem divergência")
 	_finish()
 
-func _register_slime(reward_manager: Node, hero_roster: Node, enemy_key: String, seed: int) -> void:
-	var random_source := RandomNumberGenerator.new()
-	random_source.seed = seed
-	reward_manager.call(
-		"register_enemy_defeat",
-		&"slime",
-		maxi(1, int(reward_manager.get("_active_wave"))),
-		enemy_key,
-		hero_roster.call("get_team_ids"),
-		random_source
-	)
 
-func _register_mushroom(reward_manager: Node, hero_roster: Node, enemy_key: String, seed: int) -> void:
-	var random_source := RandomNumberGenerator.new()
-	random_source.seed = seed
-	reward_manager.call(
-		"register_enemy_defeat",
-		&"mushroom",
-		maxi(1, int(reward_manager.get("_active_wave"))),
-		enemy_key,
-		hero_roster.call("get_team_ids"),
-		random_source
-	)
+func _test_navigation(controller: Node, reward_manager: Node) -> void:
+	var navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
+	_check(navigation != null, "tela de Inventário integra o controlador global de navegação")
+	if navigation == null:
+		return
+	_tap_control(navigation, (current_scene as Node).get_node("Navegacao/NavTab2") as Control)
+	_check(await _wait_for_scene("res://Heroes.tscn"), "Inventário abre Heróis pela navegação inferior")
+	var heroes_navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
+	_tap_control(heroes_navigation, (current_scene as Node).get_node("Navegacao/Aba_Equipamentos") as Control)
+	_check(await _wait_for_scene("res://Equipment.tscn"), "Heróis retorna ao Inventário pela mesma navegação")
+	var first_return_controller := (current_scene as Control).get_node("VisualFeedback") as Node
+	_check(_controller_signal_connections(reward_manager, first_return_controller) == 1, "retorno conecta um único sinal de atualização do inventário")
 
-func _seed_for_item_quantity(reward_manager: Node, enemy_id: StringName, item_id: StringName, target_quantity: int) -> int:
-	for seed in range(1, 20000):
-		var random_source := RandomNumberGenerator.new()
-		random_source.seed = seed
-		var rewards: Dictionary = reward_manager.call("roll_enemy_rewards", enemy_id, 1, random_source)
+	var inventory_navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
+	_tap_control(inventory_navigation, (current_scene as Node).get_node("Navegacao/NavTab1") as Control)
+	_check(await _wait_for_scene("res://Gameplay_Mobile_1080x1920.tscn"), "Inventário retorna à Aventura pela navegação global")
+	var adventure_navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
+	_tap_control(adventure_navigation, (current_scene as Node).get_node("Navegacao/Destino_Equipamentos") as Control)
+	_check(await _wait_for_scene("res://Equipment.tscn"), "Aventura abre novamente o Inventário")
+	var returned_controller := (current_scene as Control).get_node("VisualFeedback") as Node
+	_check(_controller_signal_connections(reward_manager, returned_controller) == 1, "segunda volta não duplica conexões de sinais")
+	_check(is_instance_valid(returned_controller), "cenas são reconstruídas com um controlador de Inventário válido")
+
+
+func _controller_signal_connections(reward_manager: Node, controller: Node) -> int:
+	var count := 0
+	for connection in reward_manager.get_signal_connection_list(&"inventory_changed"):
+		var callable: Callable = connection.get("callable", Callable())
+		if callable.get_object_id() == controller.get_instance_id():
+			count += 1
+	return count
+
+
+func _register_enemy(manager: Node, enemy_id: StringName, key: String, team_ids: Array, seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	manager.call("register_enemy_defeat", enemy_id, 1, key, team_ids, rng)
+
+
+func _tap_control(controller: Node, hit: Control) -> void:
+	var point := hit.get_global_rect().get_center()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = point
+	controller.call("_input", press)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = point
+	controller.call("_input", release)
+
+
+func _seed_for_item_quantity(manager: Node, enemy_id: StringName, target_quantity: int) -> int:
+	for seed_value in range(1, 20000):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_value
+		var rewards: Dictionary = manager.call("roll_enemy_rewards", enemy_id, 1, rng)
 		var quantity := 0
 		for item_variant in rewards.get("items", []):
-			var item: Dictionary = item_variant
-			if StringName(item.get("item_id", &"")) == item_id:
-				quantity += int(item.get("quantity", 0))
+			quantity += int((item_variant as Dictionary).get("quantity", 0))
 		if quantity == target_quantity:
-			return seed
+			return seed_value
 	return -1
 
-func _tap_navigation(scene_root: Node, tab_id: StringName) -> void:
-	var tab_paths := {
-		&"adventure": "Aba_Aventura",
-		&"heroes": "Aba_Herois",
-		&"equipment": "Aba_Equipamentos",
-	}
-	if scene_root.get_node_or_null("Microanimacoes_UI") != null:
-		tab_paths = {
-			&"adventure": "Destino_Aventura",
-			&"heroes": "Destino_Herois",
-			&"equipment": "Destino_Equipamentos",
-		}
-	var tab_path := "Navegacao/%s" % str(tab_paths[tab_id])
-	if scene_root is Control and scene_root.get_node_or_null("Navegacao") == null:
-		tab_path = "Equipamentos_Ao_Fundo/%s" % tab_path
-	var tab := scene_root.get_node(tab_path) as Control
-	var navigator: Node
-	if scene_root.get_node_or_null("Navegacao_Telas") != null:
-		navigator = scene_root.get_node("Navegacao_Telas")
-	elif scene_root.get_node_or_null("Microanimacoes_UI") != null:
-		navigator = scene_root.get_node("Microanimacoes_UI")
-	else:
-		navigator = scene_root.get_node("CombatRuntime/Navegacao_Telas")
-	_tap_controller(navigator, tab)
 
-func _tap_controller(controller: Node, target: Control) -> void:
-	var point := target.get_global_rect().get_center()
-	controller.call("_handle_pointer", "test_pointer", point, true)
-	controller.call("_handle_pointer", "test_pointer", point, false)
-
-func _unit_ids(units: Array) -> Array[StringName]:
-	var ids: Array[StringName] = []
-	for unit_variant in units:
-		var unit := unit_variant as CombatantData
-		if unit != null:
-			ids.append(unit.id)
-	return ids
-
-func _wait_for_wave(wave_manager: Node, wave_number: int, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
-		if int(wave_manager.get("current_wave")) == wave_number:
-			return true
+func _wait_for_scene(scene_path: String, timeout_seconds: float = 4.0) -> bool:
+	var elapsed := 0.0
+	while elapsed < timeout_seconds:
 		await process_frame
-	return int(wave_manager.get("current_wave")) == wave_number
-
-func _wait_for_scene(scene_path: String, seconds: float) -> bool:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
 		if current_scene != null and current_scene.scene_file_path == scene_path:
 			await process_frame
 			return true
-		await process_frame
-	return current_scene != null and current_scene.scene_file_path == scene_path
+		elapsed += 0.0167
+	return false
+
+
+func _settle_ui() -> void:
+	await process_frame
+	await process_frame
+
+
+func _on_inventory_changed(_item_id: StringName, _quantity: int) -> void:
+	_inventory_signal_count += 1
+
 
 func _check(passed: bool, label: String) -> void:
 	print("%s %s" % ["PASS" if passed else "FAIL", label])
@@ -260,6 +212,7 @@ func _check(passed: bool, label: String) -> void:
 		_failures += 1
 		push_error("Teste falhou: " + label)
 
+
 func _finish() -> void:
-	print("Resumo inventário: %d falha(s)" % _failures)
+	print("Resumo: %d falha(s)" % _failures)
 	quit(1 if _failures > 0 else 0)

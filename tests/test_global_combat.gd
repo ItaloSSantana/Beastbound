@@ -53,8 +53,7 @@ func _run() -> void:
 	manager.call("_stop_all_attack_timers")
 	manager.call("_start_combat_timers")
 	var equipment_scene := await _switch_scene("res://Equipment.tscn")
-	var equipment_controller := equipment_scene as Node
-	var equipment_balance_label := equipment_scene.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
+	var equipment_controller := equipment_scene.get_node("VisualFeedback") as Node
 	_check(equipment_scene.scene_file_path == "res://Equipment.tscn", "Equipamentos abre enquanto ataques continuam")
 	_check(
 		await _wait_for_wave(wave_manager, 3, 5.0),
@@ -63,16 +62,12 @@ func _run() -> void:
 	_check(int(rewards.call("get_processed_enemy_count")) == 4, "recompensas da segunda onda são processadas uma vez")
 	_check(int(rewards.call("get_currency_balance")) > initial_currency, "saldo aumenta durante Equipamentos")
 	_check(
-		equipment_balance_label.text == str(rewards.call("format_currency", rewards.call("get_currency_balance"))),
-		"interface de Equipamentos recebe o saldo global atualizado"
-	)
-	_check(
 		int(rewards.call("get_inventory_used_slots")) > 0,
 		"item de drop pode chegar ao inventário fora da Aventura"
 	)
 	_check(
-		(equipment_controller.get("_compact_slots") as Array).size() == 6,
-		"tela de Equipamentos mantém sua grade compacta"
+		(equipment_controller.call("get_visible_item_ids") as Array).size() == int(rewards.call("get_inventory_used_slots")),
+		"tela oficial apresenta as pilhas registradas em RewardManager"
 	)
 
 	var current_wave := int(manager.call("get_current_wave"))

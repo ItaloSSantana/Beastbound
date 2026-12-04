@@ -1,19 +1,15 @@
 # Equipamentos
 
-## Tela atual
+## Estado atual
 
-Equipment.tscn usa assets da revisão local e scripts/ui/equipment_controller.gd. A tela apresenta o cabeçalho do jogador, a oficina e seis espaços visuais distribuídos em duas colunas: Capacete/Armadura, Calça/Bota, Anel/Amuleto.
+`Equipment.tscn` é a tela oficial do Inventário, apesar do nome legado do arquivo. Os slots e botões visuais de equipamento não são integração funcional: o catálogo atual contém somente dois materiais e não há estado de equipamento associado aos heróis nem atributos aplicados por itens. A ação Equipar permanece desativada.
 
-Os cartões mostram o estado vazio. Não existe estado de equipamento ligado aos heróis, nem atributos ou efeitos aplicados pela tela. Selecionar um cartão não equipa um item.
+Crafting e Detalhes também não possuem regras de gameplay conectadas e não foram implementados nesta integração. O filtro Equipamentos fica vazio até que existam definições dessa categoria no catálogo. Veja [Inventário](INVENTORY.md) para o fluxo de armazenamento e descarte.
 
-## Limites funcionais
+## Implementação antiga
 
-Inventário, seleção de herói e crafting visual têm elementos existentes, mas o código observado não implementa uma ação de crafting nem integração de itens com os slots. Não descreva os slots ou o botão como funcionalidades de jogo disponíveis.
+Os scripts e recursos da oficina anterior permanecem no projeto para preservar dependências locais. Eles não estão ligados à cena oficial. `InventoryExpanded.tscn` é uma interface de inventário legada que pode ser carregada manualmente, mas não está na navegação global e consulta o mesmo `RewardManager`; não há uma segunda fonte de armazenamento.
 
-O container antigo de equipamento permanece oculto na árvore para conservar compatibilidade com caminhos de nós. A cena não referencia o ajuste de Safe Area Android usado em Aventura, Heróis e Mapa.
+## Referências visuais
 
-## Referência visual
-
-A oficina usa revision_assets/equipment/equipment_workshop.svg e equipment_workshop_trim.svg; os ícones estão em revision_assets/equipment/icons/, e os cartões usam slot_unequipped.svg. Os seis cartões são elementos passivos, sem inventar estados de item equipado.
-
-A referência Figma Make não pôde ser acessada pelo MCP. A implementação visual se baseou no briefing e nos screenshots, HTML/CSS e SVGs fornecidos em BeastBoundAssets/Revisão. Detalhes de tela não alteram a ausência da lógica de equipamento/crafting.
+A exportação em `Beastbound_UI_Export` fornece arquivos estáticos do Figma, inclusive variações de filtro, seleção múltipla e confirmação de descarte. Não contém scripts de jogo nem cenas Godot. A implementação usa esses componentes como referência visual sem importar regras de equipamentos ou crafting.

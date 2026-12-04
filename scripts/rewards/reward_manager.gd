@@ -270,6 +270,25 @@ func discard_item(item_id: StringName, quantity: int = 1) -> bool:
 	inventory_changed.emit(item_id, remaining_quantity)
 	return true
 
+func discard_items(item_ids: Array) -> bool:
+	if item_ids.is_empty():
+		return false
+	var quantities_by_id: Dictionary = {}
+	for item_variant in item_ids:
+		var item_id := StringName(item_variant)
+		if quantities_by_id.has(item_id):
+			return false
+		var quantity := get_item_quantity(item_id)
+		if quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
+			return false
+		quantities_by_id[item_id] = quantity
+	for item_id_variant in quantities_by_id.keys():
+		var item_id := StringName(item_id_variant)
+		_inventory.erase(item_id)
+		_locked_items.erase(item_id)
+		inventory_changed.emit(item_id, 0)
+	return true
+
 func get_last_wave_summary() -> Dictionary:
 	return _last_wave_summary.duplicate(true)
 

@@ -5,13 +5,13 @@ const HEROES_SCENE_PATH := "res://Heroes.tscn"
 const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 
 const NAVIGATION_TARGETS := {
-	&"adventure": {"nodes": ["Aba_Aventura", "Aventura"], "scene": COMBAT_SCENE_PATH},
-	&"heroes": {"nodes": ["Aba_Herois", "Herois"], "scene": HEROES_SCENE_PATH},
-	&"equipment": {"nodes": ["Aba_Equipamentos", "Equipamentos"], "scene": EQUIPMENT_SCENE_PATH},
+	&"adventure": {"nodes": ["NavTab1", "Aba_Aventura", "Destino_Aventura", "Aventura"], "scene": COMBAT_SCENE_PATH},
+	&"heroes": {"nodes": ["NavTab2", "Aba_Herois", "Destino_Herois", "Herois"], "scene": HEROES_SCENE_PATH},
+	&"equipment": {"nodes": ["NavTab3", "Aba_Equipamentos", "Destino_Equipamentos", "Equipamentos"], "scene": EQUIPMENT_SCENE_PATH},
 }
 const INERT_NAVIGATION_TABS := {
-	&"missions": ["Aba_Missoes", "Missoes"],
-	&"shop": ["Aba_Loja", "Loja"],
+	&"missions": ["NavTab4", "Aba_Missoes", "Destino_Missoes", "Missoes"],
+	&"shop": ["NavTab5", "Aba_Loja", "Destino_Loja", "Loja"],
 }
 
 var _tabs: Dictionary = {}
@@ -21,6 +21,8 @@ var _press_feedback: Node
 func _ready() -> void:
 	var parent := get_parent()
 	_press_feedback = parent.get_node_or_null("PressFeedback")
+	if _press_feedback == null:
+		_press_feedback = parent.get_node_or_null("VisualFeedback/PressFeedback")
 	get_tree().root.focus_exited.connect(_cancel_pressed_tabs)
 	tree_exiting.connect(_cancel_pressed_tabs)
 	var navigation := parent.get_node_or_null("Navegacao") as Control
@@ -102,9 +104,13 @@ func activate_tab(tab_id: StringName) -> void:
 	if not NAVIGATION_TARGETS.has(tab_id):
 		return
 	var target: Dictionary = NAVIGATION_TARGETS[tab_id]
-	var error := get_tree().change_scene_to_file(str(target["scene"]))
+	var target_path := str(target["scene"])
+	var current := get_tree().current_scene
+	if current != null and current.scene_file_path == target_path:
+		return
+	var error := get_tree().change_scene_to_file(target_path)
 	if error != OK:
-		push_error("Não foi possível abrir a cena %s: %s" % [str(target["scene"]), error_string(error)])
+		push_error("Não foi possível abrir a cena %s: %s" % [target_path, error_string(error)])
 
 func _tab_at(point: Vector2) -> StringName:
 	for tab_id_variant in _tabs:

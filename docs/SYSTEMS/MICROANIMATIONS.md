@@ -8,6 +8,8 @@ PAUSE e REPETIR são botões nativos independentes. button_down e button_up acio
 
 O botão MAPA também tem feedback de pressão sobre sua composição. Abas implementadas recebem o feedback correspondente do controlador de microanimações.
 
+Na tela de Inventário exportada em `Equipment.tscn`, `inventory_visual_feedback.gd` usa `PressFeedback` para reduzir brevemente a escala dos cartões e controles registrados. A seleção mantém o contorno do cartão escolhido e atualiza os detalhes; limpar a seleção remove esse destaque. O checkbox superior troca entre os SVGs vazio e marcado sem alterar dados ou ações. O indicador customizado de rolagem acompanha o deslocamento da grade.
+
 ## Limite funcional
 
 Os slots visuais de habilidade podem encolher ao toque para confirmar a interação, mas esse feedback não ativa habilidade nem envia uma ação de combate. Interação visual não significa função de gameplay.
