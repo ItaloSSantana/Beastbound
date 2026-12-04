@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="950" viewBox="0 0 1080 950" preserveAspectRatio="none">
+  <defs><linearGradient id="paint" x2="0%" y2="100%"><stop offset="0" stop-color="#221932" stop-opacity=".431"/><stop offset=".19" stop-color="#221932" stop-opacity="0"/><stop offset=".87" stop-color="#231931" stop-opacity="0"/><stop offset="1" stop-color="#231931" stop-opacity=".443"/></linearGradient></defs>
+  <path d="M0 0h1080v950H0z" fill="url(#paint)"/>
+  <path d="M0 0h1080v1H0zm0 949h1080v1H0z" fill="#aa89a4" fill-opacity=".596"/>
+</svg>

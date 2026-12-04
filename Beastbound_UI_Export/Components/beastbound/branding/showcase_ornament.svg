@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none">
+  <g stroke="#b384aa" stroke-opacity=".22">
+    <path d="M320 21 619 320 320 619 21 320z"/>
+    <path d="M320 46 594 320 320 594 46 320z" stroke-dasharray="2 8"/>
+    <path d="M320 70 570 320 320 570 70 320z"/>
+    <circle cx="320" cy="320" r="181" stroke-opacity=".14"/>
+    <circle cx="320" cy="320" r="203" stroke-dasharray="56 7 4 7" stroke-opacity=".17"/>
+    <path d="M320 1v66m0 506v66M1 320h66m506 0h66M106 106l25 25m378 378 25 25m0-428-25 25M131 509l-25 25"/>
+  </g>
+  <g fill="#dcac98" fill-opacity=".56">
+    <path d="m320 16 5 5-5 5-5-5zm0 598 5 5-5 5-5-5zM16 320l5-5 5 5-5 5zm598 0 5-5 5 5-5 5z"/>
+    <path d="M144 80h2v14h-2zm-6 6h14v2h-14zm355 426h2v10h-2zm-4 4h10v2h-10zM86 422l4 4-4 4-4-4zm470-249 3 3-3 3-3-3zM197 544l2 2-2 2-2-2z"/>
+  </g>
+</svg>

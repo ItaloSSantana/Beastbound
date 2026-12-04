@@ -1,0 +1,669 @@
+@font-face {
+  font-family: Nunito;
+  src: url("Components/beastbound/fonts/Nunito.ttf");
+  font-weight: 200 1000;
+  font-display: block;
+}
+@font-face {
+  font-family: "Exo 2";
+  src: url("Components/beastbound/fonts/Exo2.ttf");
+  font-weight: 100 900;
+  font-display: block;
+}
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #171120;
+}
+body.bb-screen,
+body.bb-screen * {
+  animation: none !important;
+  transition: none !important;
+  cursor: default !important;
+}
+body.bb-screen {
+  background: #171120;
+}
+body.bb-screen #root,
+body.bb-screen #viewport {
+  inline-size: min(100vw, 56.25vh);
+  margin: 0 auto;
+  container-type: inline-size;
+}
+body.bb-screen .game,
+body.bb-screen .game.management-game {
+  width: 100%;
+  height: 177.777778cqw;
+  min-height: 0;
+  overflow: hidden;
+}
+body.bb-screen .game,
+body.bb-screen .inventory-frame {
+  --display: "Exo 2", Nunito, sans-serif;
+  font-family: Nunito, sans-serif;
+}
+.bb-screen :is(#root, #viewport) {
+  pointer-events: none;
+  user-select: none;
+}
+.bb-screen .navigation {
+  position: relative;
+  flex: none;
+}
+.bb-screen .player-header {
+  padding-top: 3.25cqw;
+}
+.bb-screen .navigation {
+  padding-bottom: 3.05cqw;
+}
+.bb-screen .auto,
+.bb-screen .phase-heading h2 small {
+  font-family: Nunito, sans-serif;
+}
+.bb-screen .gauge > span {
+  mask: none;
+  background: url("Components/beastbound/ui/bar_hp_fill.svg") center/100% 100%;
+}
+.bb-screen .xp-gauge > span {
+  background-image: url("Components/beastbound/ui/bar_xp_fill.svg");
+}
+.bb-screen .enemy-gauge > span {
+  background-image: url("Components/beastbound/ui/bar_enemy_fill.svg");
+}
+.bb-screen .hero-stat-attack > span {
+  background-image: url("Components/beastbound/ui/heroes_bar_atk_fill.svg");
+}
+.bb-screen .hero-stat-defense > span {
+  background-image: url("Components/beastbound/ui/heroes_bar_def_fill.svg");
+}
+.bb-screen .inventory-grid-scroll,
+.bb-screen .hero-scroll-region,
+.bb-screen .discard-list {
+  overflow: clip;
+}
+.bb-screen .inventory-catalog {
+  height: 100%;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.bb-screen .inventory-catalog :is(.catalog-item, .catalog-empty) {
+  min-height: 0;
+}
+.bb-screen .inventory-catalog .catalog-item {
+  gap: 0.5cqw;
+  padding-block: 1.1cqw;
+}
+.bb-screen .inventory-workspace {
+  gap: 1.5cqw;
+}
+.bb-screen .catalog-item-top {
+  min-height: 5.45cqw;
+}
+.bb-screen .catalog-icon {
+  width: 5.45cqw;
+  height: 5.45cqw;
+}
+.bb-screen .catalog-item strong {
+  font-size: 2.75cqw;
+  line-height: 1.06;
+}
+.bb-screen .inventory-checkbox {
+  border: 0;
+  background: url("Components/beastbound/inventory/checkbox_empty.svg") center/100% 100%;
+}
+.bb-screen .inventory-checkbox.checkbox-checked,
+.bb-screen .picker-choice[aria-pressed="true"] .inventory-checkbox {
+  border: 0;
+  background: url("Components/beastbound/inventory/checkbox_marked.svg") center/100% 100%;
+}
+.bb-screen .item-protected .inventory-checkbox {
+  border: 0;
+  background: url("Components/beastbound/inventory/checkbox_locked.svg") center/100% 100%;
+}
+.bb-screen .heroes-management .hero-scroll-region {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  align-content: start;
+}
+.bb-screen .hero-focus {
+  grid-column: 1/-1;
+}
+.bb-screen .heroes-management .hero-roster-tile {
+  min-height: 14.4cqw;
+}
+.bb-screen .heroes-management .hero-roster-sprite {
+  width: 8.4cqw;
+  height: 8.4cqw;
+}
+.bb-screen .hero-equipment-heading {
+  padding-block: 1.5cqw 1.15cqw;
+}
+.bb-screen .heroes-management .hero-loadout-stage {
+  min-height: 49cqw;
+}
+.bb-screen .hero-loadout-stage .loadout-slot {
+  min-height: 13.4cqw;
+}
+.bb-screen .heroes-management .hero-identity {
+  padding-bottom: 1.15cqw;
+}
+.bb-screen .heroes-management .hero-identity h2 {
+  font-size: 5.45cqw;
+}
+.bb-screen .hero-identity-actions .heroes-action {
+  min-height: 8.15cqw;
+}
+.bb-screen .heroes-management :is(.hero-attributes, .hero-team) {
+  padding-block: 2.5cqw;
+}
+.bb-screen .hero-attribute-list {
+  gap: 0.8cqw;
+  margin-top: 2cqw;
+}
+.bb-screen .hero-attribute > div:first-child {
+  gap: 0.35cqw;
+  font-size: 2.07cqw;
+}
+.bb-screen .hero-attribute > div:first-child img {
+  width: 2.5cqw;
+}
+.bb-screen .hero-attribute strong {
+  font-size: 2.25cqw;
+}
+.bb-screen .hero-attributes .heroes-action {
+  min-height: 6.55cqw;
+  margin-top: 1.8cqw;
+}
+.bb-screen .hero-team-count {
+  min-height: 4.5cqw;
+}
+.bb-screen .hero-team-slot {
+  min-height: 8.25cqw;
+}
+.bb-screen .hero-team-list {
+  margin-top: 2cqw;
+}
+.bb-screen:has(dialog[open])::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: url("Components/beastbound/backgrounds/modal_veil.svg") center/100% 100%;
+  pointer-events: none;
+}
+.bb-screen .prototype-dialog[open] {
+  z-index: 9;
+  overflow: clip;
+  max-height: none;
+  width: 89cqw;
+}
+.bb-screen .discard-list {
+  max-height: none;
+}
+.bb-screen .team-state .heroes-action {
+  margin-top: 2.8cqw;
+  min-height: 10.8cqw;
+}
+.bb-screen .chapter-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: clip;
+}
+.bb-screen .chapter-tab strong {
+  white-space: normal;
+}
+.bb-screen .map-content {
+  gap: 1.7cqw;
+}
+.bb-screen .map-content.examples {
+  display: flex;
+  justify-content: flex-start;
+  gap: 2.5cqw;
+}
+.bb-screen .examples .chapter-rail {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bb-screen .map-title {
+  margin-bottom: 0.35cqw;
+}
+.bb-screen .map-title h1 {
+  letter-spacing: 0.02em;
+}
+.bb-screen .trail-map {
+  min-height: 0;
+  border-color: #ae887f;
+}
+.bb-screen .phase-heading h2 small {
+  font-size: 2.45cqw !important;
+}
+.bb-screen .difficulty-trigger,
+.bb-screen .difficulty-option {
+  min-height: 6.15cqw;
+}
+.bb-screen .inventory-frame {
+  height: 177.777778cqw;
+  min-height: 0;
+}
+.bb-screen .inventory-overlay {
+  padding: 0;
+}
+.bb-screen .expanded-panel {
+  min-height: 0;
+  height: 68%;
+  width: 92.8cqw;
+}
+.bb-screen .expanded-grid {
+  min-height: 0;
+}
+
+/* Full canvases extend the designated port; the two viewer files clip it without scrolling. */
+.bb-screen[data-extent] {
+  --extra: calc(var(--extra-cqw) * 1cqw);
+  --canvas-height: 177.777778cqw;
+  --added-height: 0px;
+  --window-offset: 0px;
+}
+.bb-screen[data-window="full"] {
+  --added-height: var(--extra);
+  --canvas-height: calc(177.777778cqw + var(--extra));
+}
+body.bb-screen[data-window="full"] #root {
+  inline-size: min(100vw, var(--fitted-width));
+}
+.bb-screen[data-window="end"] {
+  --window-offset: calc(-1 * var(--extra));
+}
+.bb-screen[data-extent] .game.management-game,
+.bb-screen[data-extent] .skill-tree {
+  height: var(--canvas-height);
+}
+.bb-screen[data-extent="inventory"] .inventory-grid-scroll,
+.bb-screen[data-extent="heroes"] .hero-scroll-region {
+  position: relative;
+  padding-right: 2.25cqw;
+}
+.bb-screen[data-extent="inventory"] .inventory-catalog {
+  height: calc(100% + var(--extra) - var(--added-height));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  transform: translateY(var(--window-offset));
+}
+.bb-screen .catalog-material {
+  width: 5.75cqw;
+}
+.bb-screen[data-extent="heroes"] .hero-scroll-region {
+  display: block;
+}
+.bb-screen .hero-scroll-content {
+  display: flex;
+  height: calc(100% + var(--extra) - var(--added-height));
+  flex-direction: column;
+  gap: 1.55cqw;
+  transform: translateY(var(--window-offset));
+}
+.bb-screen .hero-scroll-content .hero-loadout-stage {
+  min-height: 52cqw;
+}
+.bb-screen .hero-scroll-content .hero-attributes {
+  padding: 2.7cqw;
+}
+.bb-screen .hero-scroll-content .hero-attribute > div:first-child,
+.bb-screen .hero-scroll-content .hero-attribute strong {
+  font-size: 2.75cqw;
+}
+.bb-screen .hero-scroll-content .hero-attribute > div:first-child img {
+  width: 3.2cqw;
+}
+.bb-screen .hero-scroll-content .hero-attributes .heroes-action {
+  min-height: 8.4cqw;
+  margin-top: 2.5cqw;
+}
+.bb-screen .hero-scroll-content .hero-team {
+  flex: 1;
+  padding: 2.7cqw;
+}
+.bb-screen .hero-scroll-content .hero-team-slot {
+  min-height: 10.4cqw;
+}
+.bb-screen .visual-scrollbar {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  width: 1.15cqw;
+  height: calc(100% - var(--added-height));
+}
+.bb-screen .scrollbar-track,
+.bb-screen .scrollbar-thumb {
+  display: block;
+  position: absolute;
+  width: 100%;
+}
+.bb-screen .scrollbar-track {
+  inset: 0;
+  height: 100%;
+}
+.bb-screen .scrollbar-thumb {
+  top: 0;
+  left: 12%;
+  width: 76%;
+  height: var(--thumb, 72%);
+}
+.bb-screen[data-extent="inventory"] .visual-scrollbar {
+  --thumb: 57%;
+}
+.bb-screen[data-extent="heroes"] .visual-scrollbar {
+  --thumb: 76%;
+}
+.bb-screen[data-window="end"] .scrollbar-thumb {
+  top: auto;
+  bottom: 0;
+}
+
+.bb-screen .skill-tree {
+  position: relative;
+  width: 100%;
+  overflow: clip;
+  color: #f6e4ee;
+  background: #2d223d;
+  font:
+    750 2.65cqw/1.25 Nunito,
+    sans-serif;
+  --display: "Exo 2", Nunito, sans-serif;
+}
+.bb-screen .skill-tree-content {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: calc(177.777778cqw + var(--extra));
+  flex-direction: column;
+  gap: 2.1cqw;
+  padding: 4.1cqw 3.7cqw 2.6cqw;
+  transform: translateY(var(--window-offset));
+}
+.bb-screen .skill-backplate,
+.bb-screen .skill-connection {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bb-screen .skill-tree :is(h1, h2, h3, strong, dd, .tree-action, .tree-detail-state, .tree-footer) {
+  font-family: var(--display);
+  font-weight: 800;
+}
+.bb-screen .tree-heading {
+  display: flex;
+  min-height: 10cqw;
+  align-items: center;
+  gap: 2.4cqw;
+}
+.bb-screen .tree-heading h1 {
+  color: #fff0eb;
+  font-size: 5.65cqw;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.bb-screen .tree-heading > div {
+  flex: 1;
+}
+.bb-screen .tree-heading > div img {
+  width: 100%;
+  height: 0.5cqw;
+  margin-top: 1cqw;
+}
+.bb-screen .tree-symbol,
+.bb-screen .tree-portrait {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 8.8cqw;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+}
+.bb-screen .tree-symbol img:not(.skill-backplate),
+.bb-screen .tree-portrait img:not(.skill-backplate) {
+  width: 53%;
+}
+.bb-screen .tree-hero,
+.bb-screen .tree-detail {
+  position: relative;
+  isolation: isolate;
+  padding: 2.25cqw;
+}
+.bb-screen .tree-hero {
+  display: flex;
+  min-height: 15.7cqw;
+  align-items: center;
+  gap: 2.1cqw;
+  margin-bottom: 0.3cqw;
+}
+.bb-screen .tree-portrait {
+  width: 11.8cqw;
+}
+.bb-screen .tree-portrait img:not(.skill-backplate) {
+  width: 76%;
+  image-rendering: pixelated;
+}
+.bb-screen .tree-hero h2,
+.bb-screen .tree-detail h2 {
+  color: #ffecce;
+  font-size: 4.6cqw;
+  line-height: 1.05;
+}
+.bb-screen .tree-overline,
+.bb-screen .tree-points span {
+  color: #e5c5db;
+  font-size: 2.12cqw;
+  font-weight: 850;
+  letter-spacing: 0.105em;
+  text-transform: uppercase;
+}
+.bb-screen .tree-points {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  margin-left: auto;
+  padding: 1.7cqw 2cqw;
+}
+.bb-screen .tree-points > img:not(.skill-backplate) {
+  width: 4.65cqw;
+}
+.bb-screen .tree-points strong,
+.bb-screen .tree-points span {
+  display: block;
+}
+.bb-screen .tree-points strong {
+  color: #f8d399;
+  font-size: 4.3cqw;
+}
+.bb-screen .tree-points span {
+  font-size: 1.75cqw;
+}
+.bb-screen .tree-board {
+  position: relative;
+  isolation: isolate;
+  height: 161.111111cqw;
+  flex: none;
+}
+.bb-screen .tree-board > h2 {
+  padding: 2.5cqw 0;
+  color: #efd3e5;
+  font-size: 2.7cqw;
+  letter-spacing: 0.13em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.bb-screen .tree-root {
+  position: absolute;
+  top: 8.16092%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.bb-screen .tree-branch h3 {
+  position: absolute;
+  isolation: isolate;
+  top: 13.25%;
+  display: flex;
+  width: 23cqw;
+  min-height: 5.75cqw;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  color: var(--branch);
+  font-size: 2.45cqw;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+}
+.bb-screen :is(.tree-branch h3, .tree-legend li) img:not(.skill-backplate) {
+  width: 2.8cqw;
+}
+.bb-screen .tree-offense {
+  --branch: #f5bd8e;
+}
+.bb-screen .tree-defense {
+  --branch: #9ddedc;
+}
+.bb-screen .tree-tactics {
+  --branch: #dec0f0;
+}
+.bb-screen .tree-node {
+  position: absolute;
+  display: grid;
+  width: 23cqw;
+  justify-items: center;
+  gap: 0.85cqw;
+  transform: translate(-50%, -5.65cqw);
+}
+.bb-screen .tree-node-medallion {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 11.3cqw;
+  aspect-ratio: 1;
+  place-items: center;
+}
+.bb-screen .tree-node-art {
+  width: 53%;
+}
+.bb-screen .tree-node-mark {
+  position: absolute;
+  top: 1.35cqw;
+  right: -0.45cqw;
+  width: 3.1cqw;
+}
+.bb-screen .tree-node-label {
+  padding: 0.45cqw 1.25cqw;
+  border: 1px solid #7e5f77;
+  border-radius: 0.75cqw;
+  color: #f1dce8;
+  background: #2d2239;
+  font-size: 2.4cqw;
+  font-weight: 850;
+  text-align: center;
+}
+.bb-screen .tree-node-selected .tree-node-label {
+  border-color: #cc9a75;
+  color: #ffe5b3;
+}
+.bb-screen .tree-node-locked .tree-node-art {
+  opacity: 0.55;
+}
+.bb-screen .tree-node-locked .tree-node-label {
+  color: #d5bfd7;
+}
+.bb-screen .tree-legend {
+  position: absolute;
+  inset: auto 5cqw 2.8cqw;
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  font-size: 2.35cqw;
+  font-weight: 800;
+}
+.bb-screen .tree-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.9cqw;
+}
+.bb-screen .tree-detail {
+  display: grid;
+  flex: 1;
+  align-content: space-between;
+  gap: 1.9cqw;
+  padding: 2.5cqw 3cqw;
+}
+.bb-screen .tree-detail header {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+.bb-screen .tree-detail .tree-symbol {
+  width: 10.6cqw;
+}
+.bb-screen .tree-detail-state {
+  position: relative;
+  isolation: isolate;
+  margin-left: auto;
+  padding: 1.15cqw 1.9cqw;
+  color: #ffe4af;
+  font-size: 2.2cqw;
+  text-transform: uppercase;
+}
+.bb-screen .tree-detail dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6cqw;
+}
+.bb-screen .tree-detail dl > div {
+  position: relative;
+  isolation: isolate;
+  padding: 1.4cqw 1.7cqw;
+}
+.bb-screen .tree-detail dt {
+  color: #d7b7d1;
+  font-size: 2.1cqw;
+  text-transform: uppercase;
+}
+.bb-screen .tree-detail dd {
+  color: #f8d299;
+  font-size: 2.75cqw;
+}
+.bb-screen .tree-detail dl > div:first-child dd {
+  color: #d3ebbb;
+}
+.bb-screen .tree-action {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 8cqw;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+  color: #ffedc3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.bb-screen .tree-action img:not(.skill-backplate) {
+  width: 3.85cqw;
+}
+.bb-screen .tree-footer {
+  color: #c4a7c7;
+  font-size: 1.9cqw;
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.bb-screen .skill-tree .visual-scrollbar {
+  --thumb: 71.43%;
+  top: 3.8cqw;
+  right: 1.65cqw;
+  height: calc(100% - var(--added-height) - 7.6cqw);
+}

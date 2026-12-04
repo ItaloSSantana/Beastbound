@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1740" viewBox="0 0 1000 1740">
+  <path d="M500 142v216Q500 504 470 504T470 650Q470 796 500 796T500 942Q500 1088 470 1088T470 1234Q470 1380 500 1380T500 1526" fill="none" stroke="#241b30" stroke-width="13"/>
+  <path d="M500 142v216Q500 504 470 504T470 650Q470 796 500 796T500 942Q500 1088 470 1088T470 1234Q470 1380 500 1380T500 1526" fill="none" stroke="#71b5bf" stroke-opacity=".48" stroke-width="5"/>
+  <path d="M500 142v216Q500 504 470 504T470 650" fill="none" stroke="#a3dcdb" stroke-width="5"/>
+</svg>

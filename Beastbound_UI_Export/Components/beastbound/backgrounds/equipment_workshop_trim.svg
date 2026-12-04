@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="288" viewBox="0 0 240 72" preserveAspectRatio="none" shape-rendering="crispEdges">
+  <g id="wall_inlays">
+    <path fill="#392f48" d="M37 10h18v25h-3v4H40v-4h-3zm148 0h18v25h-3v4h-12v-4h-3z"/>
+    <path fill="#695572" d="M39 12h14v22h-3v3h-8v-3h-3zm148 0h14v22h-3v3h-8v-3h-3z"/>
+    <path fill="#9b7583" d="M39 12h14v2H39zm148 0h14v2h-14z"/>
+    <path fill="#d4b18d" d="M45 19h2v3h3v2h-3v4h-2v-4h-3v-2h3zm148 0h2v3h3v2h-3v4h-2v-4h-3v-2h3z"/>
+  </g>
+  <g id="foliage">
+    <path fill="#35334a" d="M16 54h15v10h-3v3h-9v-3h-3zm193 0h15v10h-3v3h-9v-3h-3z"/>
+    <path fill="#8a5c74" d="M16 54h15v3h-3v7h-9v-7h-3zm193 0h15v3h-3v7h-9v-7h-3z"/>
+    <path fill="#527d75" d="M20 44h3v3h3v7h-5v-2h-4v-4h3zm8-6h3v6h-2v7h-3v-5h2zm190 6h-3v3h-3v7h5v-2h4v-4h-3zm-8-6h-3v6h2v7h3v-5h-2z"/>
+    <path fill="#89a889" d="M20 44h3v4h-3zm8-6h3v4h-3zm187 6h3v4h-3zm-8-6h3v4h-3z"/>
+    <path fill="#d58ea1" d="M27 37h5v3h-5zm179 0h5v3h-5z"/>
+  </g>
+  <path fill="#eed0a3" opacity=".7" d="M64 22h1v7h-1zm-3 3h7v1h-7zm112 7h1v7h-1zm-3 3h7v1h-7zm-107 9h2v2h-2zm115 5h2v2h-2zm-107-6h1v1h-1zm95-22h2v2h-2z"/>
+  <rect x=".5" y=".5" width="239" height="71" rx="4" fill="none" stroke="#a68182" stroke-opacity=".66"/>
+</svg>
