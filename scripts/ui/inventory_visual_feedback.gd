@@ -686,6 +686,7 @@ func _update_mode_visuals() -> void:
 		crafting_icon.hide()
 		crafting_label.hide()
 	else:
+		equip_icon.modulate.a = 0.54
 		equip_icon.show()
 		equip_tint.show()
 		equip_caption.text = "EQUIPAR"
