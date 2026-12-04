@@ -4,7 +4,7 @@
 
 - Aventura — `Gameplay_Mobile_1080x1920.tscn`.
 - Mapa — `scenes/map/Map.tscn`.
-- Heróis — `Heroes.tscn`.
+- Heróis — `Heroes.tscn`; cabeçalho, seletor e navegação são fixos, enquanto personagem/equipamentos visuais, atributos e equipe compartilham a área central rolável. A terceira aba exibe `Inventário` e continua usando o nó legado `Aba_Equipamentos` para acionar a rota existente de `Equipment.tscn`.
 - Inventário — `Equipment.tscn` (nome de cena legado).
 - `InventoryExpanded.tscn` — tela antiga mantida no projeto, sem rota pela navegação oficial.
 

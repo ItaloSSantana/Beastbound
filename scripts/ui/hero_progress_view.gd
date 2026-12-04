@@ -8,7 +8,7 @@ var _level_experience_label: Label
 var _currency_label: Label
 
 func _ready() -> void:
-	_level_experience_label = _root.get_node("Conteudo/Destaque/Identidade/Nivel_1") as Label
+	_level_experience_label = _root.get_node("Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Nivel_1") as Label
 	_currency_label = _root.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
 	if _level_experience_label != null:
 		_level_experience_label.offset_right = 996.0
