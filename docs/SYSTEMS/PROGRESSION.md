@@ -1,9 +1,19 @@
 # Progressão
 
-## Progressão realmente implementada
+A progressão tem dois eixos independentes: campanha do Mapa e evolução individual de heróis.
 
-Cada perfil tem `level` e XP acumulado. `ExperienceProgression.required_xp_for_level(level)` calcula `80 + max(0
+## Campanha
 
-## Progressão da campanha (adicionada em 2026-12-03)
+MapProgression acompanha capítulo liberado, fase atual, fases concluídas e dificuldade por fase. Em uma instalação sem arquivo salvo, o estado inicial é a fase 1-1, sem conclusão anterior. A campanha é salva em `user://map_progression.cfg`; portanto, sobrevive ao fechamento do jogo.
 
-A campanha do mapa é independente do XP individual dos heróis documentado acima. MapProgression mantém capítulo liberado, IDs de fase concluídos/atual e dificuldade por fase apenas durante a sessão. O estado inicial é 1-1/1-2 concluídas e 1-3 atual. Cada fase possui wave_count configurado (15 provisório por fase, faixa aceita 10–20); a conclusão da fase atual libera a próxima. Não há salvamento permanente, requisitos definitivos de desbloqueio ou balanceamento de ondas. Detalhes: SYSTEMS/MAP.md.
+As fases avançam em sequência. Completar a fase 10 libera o capítulo seguinte. Os totais de ondas por posição de fase são 10, 10, 10, 12, 12, 12, 15, 15, 15 e 20. Chefes e modificadores de dificuldade estão descritos em [Mapa](MAP.md) e [Combate](COMBAT.md).
+
+Normal é a dificuldade inicial disponível. Difícil e Extremo têm modificadores implementados, mas não há fluxo ativo observado para desbloqueá-los.
+
+## Heróis e XP
+
+Cada perfil guarda nível e XP acumulado. ExperienceProgression.required_xp_for_level(level) calcula a necessidade como 80 + 20 × max(0, level − 1). HeroRoster distribui XP de acordo com os resultados comunicados pelo RewardManager.
+
+O código atualiza nível e XP, mas os atributos de combate do herói não escalam com o nível no código observado. Perfis, equipe e XP permanecem em memória e não são salvos entre sessões.
+
+Consulte [Heróis e equipe](HEROES.md), [Recompensas e XP](REWARDS_AND_XP.md) e [Mapa](MAP.md).

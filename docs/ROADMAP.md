@@ -1,17 +1,27 @@
 # Roadmap e pendências
 
-Este roadmap não promete datas. Ele separa trabalho conhecido de perguntas sem decisão. “Futuro” não significa que algo esteja implementado.
+Sem datas. “Implementado” significa que existe fluxo executável no código observado; aparência de um botão ou slot não comprova sua funcionalidade.
 
-## Limites explicitamente adiados
+## Implementado
 
-Pedidos anteriores definiram como fora de escopo desta etapa:
+- Combate automático global com ondas, estados de batalha, pausa/repetição e recompensas.
+- Campanha de quatro capítulos, dez fases cada, avanço linear e salvamento local do progresso.
+- Heróis/equipe, XP por onda, catálogo de recompensas e inventário em memória.
+- Rotas funcionais entre Aventura, Mapa, Heróis e Equipamentos.
 
-- Equipar/desequipar itens e alterar atributos/combate.
-- Crafting e receitas.
-- Bônus/atributos de itens
+## Parcial ou limitado
 
-## Campanha do Mapa — estado após integração
+- Difícil/Extremo têm modificadores, mas iniciam bloqueadas e não foi encontrado fluxo ativo de desbloqueio.
+- XP eleva o nível, mas não recalcula atributos.
+- Inventário oferece recebimento, seleção, bloqueio e descarte; o limite declarado de 40 itens não é verificado ao receber loot.
+- Safe Area é consultada no Android e aplicada às cenas Aventura, Heróis e Mapa, não a Equipamentos/Inventário.
+- Missões/Loja e slots de habilidades têm elementos visuais, mas não ações conectadas.
 
-**Feito:** tela e navegação integradas; dez fases numéricas por capítulo; estado inicial e avanço linear em memória; escolha Normal e bloqueio de Difícil/Extremo; total de ondas por fase; confirmação antes de substituir combate; testes de regressão.
+## Ainda não implementado no fluxo observado
 
-**Pendente:** persistência em disco, requisitos de desbloqueio aprovados, totais/balanceamento finais por fase, inimigos/recompensas próprios da campanha, combate de chefe e caminhos visuais exportados para os capítulos 2–4. As limitações estão detalhadas em SYSTEMS/MAP.md.
+- Salvar/restaurar uma batalha em andamento e persistir equipe, perfis, XP, moedas ou inventário.
+- Equipar/desequipar itens, aplicar bônus de equipamentos, receitas e crafting.
+- Caminho de desbloqueio para Difícil/Extremo e balanceamento final.
+- Rotas de Missões e Loja e ativação de habilidades de herói.
+
+Esta lista descreve lacunas do código atual, não compromisso de produto. Design futuro deve ser aprovado antes de virar regra implementada.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-03 — Ajustes visuais da Aventura e Equipamentos
+
+- Botão MAPA usa o fundo largo, ícone dobrado e seta da revisão local, com `296 × 120` e posição inferior direita.
+- PAUSE e REPETIR mantêm suas dimensões e microanimações, agora com fundos e ícones de estado da revisão.
+- Oficina cresce para a composição revisada e mostra os seis ícones de equipamento em cartões passivos vazios.
+- Referência Figma Make indisponível pelo MCP; a pasta local `BeastBoundAssets/Revisão` forneceu screenshots, HTML/CSS e SVGs usados na implementação.
+
+## 2026-12-03 — Alinhamento dos controles de combate
+
+- PAUSE e REPETIR foram alinhados à linha de EM COMBATE/ENCONTRO, mantendo as dimensões atuais dos botões e da barra.
+- Os rótulos PAUSE e REPETIR voltaram a Nunito ExtraBold para corrigir a aparência inclinada, preservando o estilo do projeto.
+- O teste da barra agora verifica alinhamento, fonte e permanência do conteúdo dentro do botão REPETIR.
+
 ## 2026-12-03 — Feedback visual dos controles de combate
 
 - O componente CombatControlBar passou a destacar de forma persistente a pausa e a repetição ativa, mantendo o ícone de loop visível em ambos os estados.

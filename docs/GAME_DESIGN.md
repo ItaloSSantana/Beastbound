@@ -1,13 +1,23 @@
-# Game design: regras conhecidas e lacunas
+# Game design: estado observado e intenção
 
-Este arquivo separa regras executadas hoje de direção incompleta. Não há uma especificação de design separada encontrada junto ao projeto; valores abaixo vêm dos scripts/cenas.
+Este documento descreve o que o código executa hoje. Ideias de design sem uma implementação correspondente são marcadas como pendentes; não são regras ativas do jogo.
 
 ## Regras implementadas
 
-### Equipe e heróis
+- Combate automático com fases/estados, timers, ondas e composição de inimigos configurada por capítulo, fase, onda e dificuldade.
+- Quatro capítulos com dez fases cada. A conclusão de fase avança linearmente; concluir a fase 10 libera o capítulo seguinte.
+- A fase 10 tem encontro com chefe na última onda, configurado pelos catálogos de combate.
+- A campanha é salva localmente. Uma instalação sem arquivo de progresso começa em 1-1, sem fases concluídas.
+- O elenco tem cinco perfis; a equipe de combate aceita até dois heróis. Recompensas de onda distribuem XP aos participantes.
+- XP para o próximo nível segue `80 + 20 × max(0, nível − 1)`. O código atualiza nível/XP, mas não recalcula atributos por nível.
+- Inventário recebe itens e permite selecionar, bloquear e descartar. O conteúdo de equipe, perfis e inventário não é salvo entre execuções.
 
-- O elenco contém Tigran (Guerreiro)
+## Conteúdo configurado, porém incompleto
 
-## Campanha do mapa
+`CombatBalance` define de 10 a 20 ondas por índice de fase: 10, 10, 10, 12, 12, 12, 15, 15, 15 e 20. Difícil/Extremo têm modificadores codificados, mas começam bloqueadas; não foi encontrado fluxo ativo que as desbloqueie.
 
-O catálogo inicial tem quatro capítulos com dez fases numéricas cada. O estado observado no Figma é 1-1 e 1-2 concluídas, 1-3 atual e demais fases bloqueadas; só o capítulo 1 começa liberado. Fase 10 é um marcador visual de chefe. Cada fase tem um total configurável de ondas, atualmente 15 provisórias (dentro de 10–20). Difícil e Extremo aparecem bloqueadas; Normal é a única dificuldade disponível. Regras de desbloqueio e balanceamento ainda não foram definidas; ver SYSTEMS/MAP.md.
+Equipamentos, crafting, uso de itens, habilidades ativas de herói e abas Missões/Loja não têm fluxo de jogo conectado. Cartões/slots e alguns controles são apenas apresentação ou feedback.
+
+## Intenção de design
+
+Balanceamento final, progressão de atributos por nível, requisitos de dificuldade, receitas, efeitos de equipamentos e conteúdo próprio de capítulos podem ser decisões futuras. Até serem aprovadas e implementadas no código, não alteram as regras descritas acima.

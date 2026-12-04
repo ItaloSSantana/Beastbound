@@ -1,20 +1,43 @@
 # Combate
 
-## Objetivo e escopo
+## Responsabilidade e fluxo
 
-Executar o combate automático em sessão e publicar estado suficiente para UI e recompensas. Implementação principal: `scripts/combat/combat_manager.gd`; ondas em `wave_manager.gd`; unidade em `combatant_data.gd`; apresentação em `combat_scene_presenter.gd` e `combat_ui.gd`.
+GameManager (scripts/combat/combat_manager.gd) é o Autoload e autoridade da simulação. Controla estados, timers, pausa, repetição, ataques, derrotas e fim de batalha. WaveManager agenda e conclui ondas; EnemyCatalog monta inimigos; CombatBalance calcula composições e atributos; CombatantData contém regras de unidades e habilidades especiais. Presenter, jornada visual e UI refletem o estado sem criar outra simulação.
 
-## Funcionamento
+A troca entre Aventura, Mapa, Heróis e Equipamentos não destrói o Autoload. Se o combate não estiver pausado, ele pode continuar durante a navegação. Ao retornar à Aventura, o presenter sincroniza a apresentação a partir do GameManager.
 
-`GameManager` é Autoload
+## Ondas, inimigos e chefe
 
-## Controles da Aventura
+O total de ondas é escolhido pela posição da fase no capítulo: 10, 10, 10, 12, 12, 12, 15, 15, 15 e 20. CombatBalance também define papéis e escala atributos conforme capítulo, fase, onda e dificuldade.
 
-`scenes/combat/combat_control_bar.tscn` instancia o componente `CombatControlBar` em `Gameplay_Mobile_1080x1920.tscn`. Seu script, `scripts/combat/combat_control_bar.gd`, apresenta os estados globais recebidos por `combat_ui.gd` e `combat_scene_presenter.gd` e conecta a interação dos dois botões ao `GameManager`.
+A última onda da fase 10 de cada capítulo usa o chefe do capítulo. O catálogo de inimigos define esses chefes e CombatantData implementa habilidades especiais. A conclusão de ondas alimenta o fluxo de recompensas e a progressão do Mapa.
 
-- PAUSE mostra `PAUSE` e o ícone de pausa durante o combate. Quando `GameManager` informa uma pausa, o controle mostra `RETOMAR`, troca para o ícone de reprodução e mantém o fundo de destaque visível. Ao retomar, volta ao estado normal.
-- REPETIR mantém o ícone de loop nos dois estados. Quando ativa, exibe `REPETIR - ON`, muda a cor do conteúdo e mantém o fundo de destaque visível; quando desativa, restaura o texto e as cores originais.
-- PAUSE e REPETIR são nós `Button` independentes. Seus sinais nativos `button_down`, `button_up` e `pressed` iniciam a microanimação e alternam somente a ação correspondente no `GameManager`.
-- Os dois controles usam a escala curta de pressão descrita em [Microanimações](MICROANIMATIONS.md). A escala retorna a `1,0` ao soltar; ela não representa um tamanho permanente.
+## Dificuldade
 
-Os botões recebem mouse e toque pelo roteamento nativo de interface do Godot. Isso evita depender do hit-test manual central de `scripts/ui_microanimations.gd`, que não encaminhava de forma confiável o clique real até esses controles. O componente apenas solicita ao `GameManager` que alterne pausa ou repetição; as regras de combate permanecem no gerenciador.
+Normal, Difícil e Extremo têm configurações/modificadores no código de balanceamento. Normal está disponível por padrão. Difícil e Extremo começam bloqueadas; embora exista a função MapProgression.unlock_difficulty, não foi encontrado um fluxo ativo do jogo que a invoque. Portanto, seus modificadores estão implementados, mas não são acessíveis pelo fluxo padrão observado.
+
+## Pausa e repetição
+
+O componente CombatControlBar em scenes/combat/combat_control_bar.tscn apresenta o estado global e conecta botões independentes ao GameManager.
+
+- PAUSE alterna execução/pausa e muda a apresentação entre PAUSE/ícone de pausa e RETOMAR/ícone de reprodução.
+- REPETIR alterna a repetição da batalha e mostra o estado persistente REPETIR - ON, mantendo o ícone de loop visível nos dois estados.
+- Os botões usam sinais nativos independentes para pressão e ação. A microanimação retorna à escala original ao soltar.
+
+A apresentação da jornada é descrita em [Exploração](EXPLORATION.md); detalhes de feedback estão em [Microanimações](MICROANIMATIONS.md).
+
+## Equipe e recompensas
+
+A equipe de até dois heróis vem de HeroRoster. RewardManager recebe derrotas, agrega recompensas por onda, evita duplicações e distribui XP ao final da onda. Fórmulas e limitações estão em [Recompensas e XP](REWARDS_AND_XP.md).
+
+## Arquivos principais
+
+- scripts/combat/combat_manager.gd — estados e ciclo de batalha.
+- scripts/combat/wave_manager.gd — ciclo das ondas.
+- scripts/combat/combat_balance.gd — contagens, papéis, atributos e modificadores.
+- scripts/combat/enemy_catalog.gd — inimigos e chefes.
+- scripts/combat/combatant_data.gd — combate e habilidades.
+- scripts/combat/combat_scene_presenter.gd, scripts/combat/combat_ui.gd — apresentação.
+- scripts/combat/combat_control_bar.gd — controles da barra.
+
+Testes relacionados e limites de cobertura estão em [Testes](../TECHNICAL/TESTING.md).

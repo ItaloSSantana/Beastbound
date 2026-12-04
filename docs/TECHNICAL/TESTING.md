@@ -1,31 +1,32 @@
 # Testes automatizados
 
-## Formato
+Os scripts em `tests/` são testes direcionados do projeto. Para executar um, use a versão Godot 4.7.2 e o comando indicado abaixo a partir da raiz do projeto. Esta auditoria documental não executou testes do jogo; resultados registrados de execuções anteriores não são uma validação nova.
 
-Os testes em `tests/` são scripts independentes `SceneTree` com `_init()` que agenda `_run()`
+## Testes existentes
 
-## Mapa e regressão
+| Script | Escopo indicado pelo teste |
+| --- | --- |
+| `test_global_combat.gd` | Estado global do combate, navegação e reconstrução da apresentação. |
+| `test_map_integration.gd` | Integração entre Mapa, Aventura, batalha ativa e progressão. |
+| `test_map_progression.gd` | Catálogo e estado de capítulos/fases/dificuldade, incluindo leitura do progresso salvo. |
+| `test_combat_balance.gd` | Contagem/composição de ondas, modificadores, inimigos e chefes. |
+| `test_rewards.gd` / `test_rewards_integration.gd` | Cálculo e integração das recompensas. |
+| `test_inventory_integration.gd` | Fluxos de inventário. |
+| `test_equipment_finish.gd` | Composição/integração visual da oficina e navegação; não implementa equipamento de itens. |
+| `test_combat_control_bar_feedback.gd` | Estados e feedback de PAUSE/REPETIR/MAPA. |
+| `test_enemy_formation_ui.gd` | Apresentação/formação de inimigos. |
 
-Validados com Godot 4.7.2 headless:
+## Comandos
 
-    godot --headless --path . --script res://tests/test_map_progression.gd
-    godot --headless --path . --script res://tests/test_map_integration.gd
     godot --headless --path . --script res://tests/test_global_combat.gd
+    godot --headless --path . --script res://tests/test_map_integration.gd
+    godot --headless --path . --script res://tests/test_map_progression.gd
+    godot --headless --path . --script res://tests/test_combat_balance.gd
     godot --headless --path . --script res://tests/test_rewards.gd
     godot --headless --path . --script res://tests/test_rewards_integration.gd
     godot --headless --path . --script res://tests/test_inventory_integration.gd
     godot --headless --path . --script res://tests/test_equipment_finish.gd
-
-Os sete scripts terminaram com zero falhas. test_map_integration.gd também verifica que a onda avança sem pausa enquanto o mapa está aberto e que a confirmação cancelável protege a batalha ao trocar de fase.
-
-## Controles de combate
-
-Execute a verificação dedicada da barra com:
-
     godot --headless --path . --script res://tests/test_combat_control_bar_feedback.gd
+    godot --headless --path . --script res://tests/test_enemy_formation_ui.gd
 
-O teste injeta eventos `InputEventMouseButton` e `InputEventScreenTouch` pelo viewport, percorrendo o roteamento nativo dos botões PAUSE e REPETIR. Ele verifica a escala durante e após a pressão, as ações independentes, o destaque persistente, os ícones, o texto `REPETIR - ON` e seu encaixe no botão. Em execução com renderer gráfico, também salva capturas dos estados em `work/combat_control_bar_*.png`; no modo headless, as verificações de entrada e estado continuam ativas e as capturas são ignoradas.
-
-O hit-test manual anterior mascarava o problema porque o teste chamava seu método interno diretamente e não exercitava a entrega real de eventos aos controles. O teste agora usa eventos no viewport, verificando a ativação dos sinais dos próprios botões.
-
-Validado com Godot 4.7.2: o teste dedicado terminou com zero falhas nos modos headless e gráfico; `tests/test_map_integration.gd` terminou com zero falhas em modo headless. As capturas de pausa e repetição ativa foram revisadas.
+O teste da barra também pode ser executado com renderer gráfico para salvar capturas em `work/`. Confirme no relatório da execução quais testes realmente rodaram; não infira aprovação a partir desta lista.
