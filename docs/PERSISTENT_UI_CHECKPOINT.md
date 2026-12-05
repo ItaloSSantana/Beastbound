@@ -45,3 +45,7 @@ Conclusão da validação: os 12 scripts executados passaram após corrigir o ca
 ## Aprovação para integração
 
 As quatro etapas foram concluídas e os 12 scripts de validação integrada passaram. O usuário aprovou visual e funcionalmente a interface no Godot e autorizou o merge. A validação em dispositivo Android permanece pendente. A ausência de persistência entre sessões é uma limitação preexistente; o sistema funcional de equipamentos também ainda não foi implementado.
+
+## Retorno à main
+
+O merge `063bc504` integra o shell persistente. Os refinamentos locais de Heróis e o indicador de XP foram integrados em `76623e0`; a compatibilidade da navegação independente foi integrada em `54c75a3`. A inicialização do projeto, a cena independente de Heróis, os testes de navegação e Inventário e a apresentação de nível e XP foram verificados em Godot 4.7.2. As alterações locais não relacionadas foram preservadas. Teste físico em Android continua pendente.
