@@ -6,12 +6,12 @@ extends Node
 
 var _level_experience_label: Label
 var _currency_label: Label
+var _attribute_experience_label: Label
 
 func _ready() -> void:
 	_level_experience_label = _root.get_node("Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Nivel_1") as Label
 	_currency_label = _root.get_node_or_null("Cabecalho/Recursos/Moedas/12_450") as Label
-	if _level_experience_label != null:
-		_level_experience_label.offset_right = 996.0
+	_attribute_experience_label = _root.get_node("Conteudo/HeroScroll/ScrollContent/Atributos/ExperienceLabel") as Label
 	_hero_roster.connect("selected_hero_changed", Callable(self, "_refresh_hero"))
 	_hero_roster.connect("hero_progress_changed", Callable(self, "_on_hero_progress_changed"))
 	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
@@ -23,11 +23,27 @@ func _refresh_hero(hero_id: StringName) -> void:
 	if profile == null or _level_experience_label == null:
 		return
 	var required_xp := profile.experience_needed_for_next_level()
+	_attribute_experience_label.text = "XP %d/%d" % [profile.experience, required_xp]
 	_level_experience_label.text = "NÍVEL %d · XP %d/%d" % [
 		profile.level,
 		profile.experience,
 		required_xp,
 	]
+	_center_identity_meta()
+
+func _center_identity_meta() -> void:
+	var identity := _level_experience_label.get_parent() as Control
+	var class_label := identity.get_node("Guerreiro") as Label
+	var diamond := identity.get_node("heroes_diamond") as TextureRect
+	var class_width := class_label.get_theme_font("font").get_string_size(class_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, class_label.get_theme_font_size("font_size")).x
+	var level_width := _level_experience_label.get_theme_font("font").get_string_size(_level_experience_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _level_experience_label.get_theme_font_size("font_size")).x
+	var gap := 15.0
+	var start := (identity.size.x - class_width - diamond.size.x - level_width - gap * 2.0) / 2.0
+	class_label.position = Vector2(start, 78.0)
+	class_label.size.x = class_width
+	diamond.position = Vector2(start + class_width + gap, 85.0)
+	_level_experience_label.position = Vector2(diamond.position.x + diamond.size.x + gap, 78.0)
+	_level_experience_label.size.x = level_width + 4.0
 
 func _on_hero_progress_changed(hero_id: StringName) -> void:
 	if hero_id == StringName(_hero_roster.call("get_selected_hero_id")):

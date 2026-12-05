@@ -40,10 +40,11 @@ const EQUIPMENT_SLOT_ICONS := {
 }
 const SCROLL_TOP := 356.0
 const SCROLL_VIEW_HEIGHT := 1220.0
-const SCROLL_CONTENT_HEIGHT := 1567.0
+const SCROLL_CONTENT_HEIGHT := 1405.0
 const PANEL_WIDTH := 980.0
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRA_BOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const EXO_VARIABLE = preload("res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf")
 
 var _roster: Node
 var _portrait_nodes: Dictionary = {}
@@ -121,17 +122,24 @@ func _build_scroll_layout() -> void:
 	identity.position = Vector2(8.0, 662.0)
 	identity.size = Vector2(964.0, 225.0)
 	var name_label := identity.get_node("Tigran") as Label
-	name_label.position = Vector2(347.0, 8.0)
-	name_label.size = Vector2(270.0, 66.0)
+	name_label.position = Vector2(0.0, 0.0)
+	name_label.size = Vector2(964.0, 66.0)
+	var name_font := FontVariation.new()
+	name_font.base_font = EXO_VARIABLE
+	name_font.variation_opentype = {2003265652: 800}
+	name_font.spacing_glyph = 2
+	name_label.add_theme_font_override("font", name_font)
+	name_label.add_theme_font_size_override("font_size", 59)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var class_label := identity.get_node("Guerreiro") as Label
-	class_label.position = Vector2(270.0, 73.0)
+	class_label.position = Vector2(270.0, 78.0)
 	class_label.size = Vector2(215.0, 33.0)
-	(identity.get_node("heroes_diamond") as TextureRect).position = Vector2(490.0, 80.0)
+	(identity.get_node("heroes_diamond") as TextureRect).position = Vector2(490.0, 85.0)
 	var level_label := identity.get_node("Nivel_1") as Label
-	level_label.position = Vector2(520.0, 73.0)
+	level_label.position = Vector2(520.0, 78.0)
 	level_label.size = Vector2(420.0, 34.0)
 	var details := identity.get_node("Ver_Detalhes") as Control
-	details.position = Vector2(70.0, 124.0)
+	details.position = Vector2(63.0, 119.0)
 	details.size = Vector2(410.0, 88.0)
 	_resize_action(details, details.size)
 	_build_focus_header(focus)
@@ -145,10 +153,26 @@ func _build_scroll_layout() -> void:
 		card.scale.y = 0.888
 	var attributes := scroll_content.get_node("Atributos") as Control
 	attributes.position = Vector2(37.8, 910.0)
-	attributes.size = Vector2(PANEL_WIDTH, 284.4)
+	attributes.size = Vector2(PANEL_WIDTH, 238.0)
 	_resize_texture(attributes.get_node("heroes_small_panel") as TextureRect, attributes.size)
+	for index in 3:
+		var stat := attributes.get_node(["HP", "Ataque", "Defesa"][index]) as Control
+		stat.position.x = 29.0 + 307.0 * index
+		stat.scale.x = 0.97
+	var xp_icon := TextureRect.new()
+	xp_icon.texture = load("res://resources/icon_experience.svg") as Texture2D
+	xp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	xp_icon.position = Vector2(720.0, 18.0)
+	xp_icon.size = Vector2(27.0, 27.0)
+	attributes.add_child(xp_icon)
+	var xp_label := _new_label("Experiência", 27, Color(0.898, 0.792, 0.91), NUNITO_BOLD)
+	xp_label.name = "ExperienceLabel"
+	xp_label.position = Vector2(750.0, 15.0)
+	xp_label.size = Vector2(200.0, 36.0)
+	xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	attributes.add_child(xp_label)
 	var team_action := attributes.get_node("Na_Equipe") as Control
-	team_action.position = Vector2(29.0, 188.0)
+	team_action.position = Vector2(29.0, 145.0)
 	team_action.size = Vector2(922.0, 78.0)
 	for action_child in team_action.get_children():
 		if action_child is Control:
@@ -158,17 +182,19 @@ func _build_scroll_layout() -> void:
 					action_control.position = Vector2.ZERO
 					action_control.size = team_action.size
 				else:
-					action_control.position = Vector2(389.0, 18.0)
+					action_control.position = Vector2(330.0, 18.0)
 					action_control.size = Vector2(42.0, 42.0)
 			elif action_control is Label:
-				action_control.position = Vector2(419.0, 21.0)
+				action_control.position = Vector2(385.0, 21.0)
 				action_control.size = Vector2(360.0, 36.0)
 	var team := scroll_content.get_node("Minha_Equipe") as Control
-	team.position = Vector2(37.8, 1211.0)
-	team.size = Vector2(PANEL_WIDTH, 356.0)
+	team.position = Vector2(37.8, 1165.0)
+	team.size = Vector2(PANEL_WIDTH, 240.0)
 	_resize_texture(team.get_node("heroes_small_panel") as TextureRect, team.size)
+	(team.get_node("Ocupacao") as Control).position.x = 693.0
 	for team_slot_name in ["Equipe_Tigran", "Equipe_Fyra"]:
-		(team.get_node(team_slot_name) as Control).position.y = 177.0
+		(team.get_node(team_slot_name) as Control).position.y = 95.0
+	(team.get_node("Equipe_Fyra") as Control).position.x = 486.0
 	var nav_label := content.get_node_or_null("../Navegacao/Aba_Equipamentos/Equipamentos") as Label
 	if nav_label != null:
 		nav_label.text = "Inventário"
@@ -195,7 +221,11 @@ func _resize_action(action: Control, target_size: Vector2) -> void:
 				control.size = Vector2(target_size.x - 98.0, 38.0)
 
 func _build_focus_header(focus: Control) -> void:
-	var heading := _new_label("Personagem e equipamentos", 28, Color(0.95, 0.87, 0.93), NUNITO_EXTRA_BOLD)
+	var heading := _new_label("PERSONAGEM E EQUIPAMENTOS", 28, Color(1.0, 0.84, 0.62), NUNITO_EXTRA_BOLD)
+	var heading_font := FontVariation.new()
+	heading_font.base_font = NUNITO_EXTRA_BOLD
+	heading_font.spacing_glyph = 2
+	heading.add_theme_font_override("font", heading_font)
 	heading.position = Vector2(27.0, 12.0)
 	heading.size = Vector2(590.0, 40.0)
 	focus.add_child(heading)
@@ -204,7 +234,13 @@ func _build_focus_header(focus: Control) -> void:
 	subtitle.size = Vector2(360.0, 34.0)
 	focus.add_child(subtitle)
 	var equipment_action := _make_action_button("Ver equipamentos", "res://Beastbound_UI_Export/Components/beastbound/icons/heroes_details.svg")
-	equipment_action.position = Vector2(680.0, 12.0)
+	(equipment_action.get_child(1) as Control).visible = false
+	var equipment_label := equipment_action.get_child(2) as Label
+	equipment_label.position = Vector2(8.0, 18.0)
+	equipment_label.size = Vector2(276.0, 38.0)
+	equipment_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	equipment_label.add_theme_font_size_override("font_size", 23)
+	equipment_action.position = Vector2(670.0, 17.0)
 	equipment_action.size = Vector2(292.0, 74.0)
 	focus.add_child(equipment_action)
 
@@ -232,16 +268,21 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		panel.add_child(background)
 		var icon := TextureRect.new()
 		icon.texture = load(EQUIPMENT_SLOT_ICONS[String(slot["name"])]) as Texture2D
-		icon.position = Vector2(14.0, 13.0)
-		icon.size = Vector2(54.0, 54.0)
+		icon.position = Vector2(88.5, 5.0)
+		icon.size = Vector2(67.0, 67.0)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		panel.add_child(icon)
-		var title := _new_label(String(slot["name"]), 22, Color(0.95, 0.87, 0.93), NUNITO_EXTRA_BOLD)
+		var slot_font := FontVariation.new()
+		slot_font.base_font = EXO_VARIABLE
+		slot_font.variation_opentype = {2003265652: 800}
+		var title := _new_label(String(slot["name"]), 30, Color(0.973, 0.89, 0.925), slot_font)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.position = Vector2(16.0, 72.0)
 		title.size = Vector2(212.0, 30.0)
 		panel.add_child(title)
-		var status := _new_label("Vazio · Escolher", 18, Color(0.75, 0.67, 0.79), NUNITO_BOLD)
+		var status := _new_label("Vazio · Escolher", 24, Color(0.808, 0.722, 0.839), NUNITO_EXTRA_BOLD)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		status.position = Vector2(16.0, 103.0)
 		status.size = Vector2(212.0, 27.0)
 		panel.add_child(status)
@@ -250,7 +291,7 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 func _build_skills_button(identity: Control) -> void:
 	var button := _make_action_button("HABILIDADES", "res://Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tree.svg")
 	button.name = "SkillsVisualOnly"
-	button.position = Vector2(520.0, 124.0)
+	button.position = Vector2(490.3, 119.0)
 	button.size = Vector2(410.0, 88.0)
 	identity.add_child(button)
 
@@ -265,14 +306,18 @@ func _make_action_button(label_text: String, icon_path: String) -> Control:
 	button.add_child(background)
 	var icon := TextureRect.new()
 	icon.texture = load(icon_path) as Texture2D
-	icon.position = Vector2(26.0, 22.0)
-	icon.size = Vector2(42.0, 42.0)
+	icon.position = Vector2(38.0, 20.0)
+	icon.size = Vector2(47.5, 47.5)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	button.add_child(icon)
-	var label := _new_label(label_text, 25, Color(1.0, 0.88, 0.69), NUNITO_EXTRA_BOLD)
-	label.position = Vector2(82.0, 25.0)
-	label.size = Vector2(310.0, 38.0)
+	var label := _new_label(label_text, 29, Color(1.0, 0.88, 0.69), NUNITO_EXTRA_BOLD)
+	var action_font := FontVariation.new()
+	action_font.base_font = NUNITO_EXTRA_BOLD
+	action_font.spacing_glyph = 3
+	label.add_theme_font_override("font", action_font)
+	label.position = Vector2(98.0, 25.0)
+	label.size = Vector2(294.0, 38.0)
 	button.add_child(label)
 	return button
 
