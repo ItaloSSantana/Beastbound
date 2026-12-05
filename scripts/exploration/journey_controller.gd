@@ -28,6 +28,8 @@ var current_state: StringName = WALKING
 var _background_layers: Array[Dictionary] = []
 var _actor_anchors: Dictionary = {}
 var _sprite_anchors: Dictionary = {}
+var _original_actor_positions: Dictionary = {}
+var _original_sprite_positions: Dictionary = {}
 var _hero_ids: Array[StringName] = []
 var _enemy_ids: Array[StringName] = []
 var _walk_progress := 0.0
@@ -287,10 +289,14 @@ func _cache_actor_anchors() -> void:
 	for actor_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko", &"slime", &"mushroom"]:
 		var actor_root := _actor_root(actor_id)
 		if actor_root != null:
-			_actor_anchors[actor_id] = actor_root.position
+			if not _original_actor_positions.has(actor_root):
+				_original_actor_positions[actor_root] = actor_root.position
+			_actor_anchors[actor_id] = _original_actor_positions[actor_root]
 		var sprite := _actor_sprite(actor_id)
 		if sprite != null:
-			_sprite_anchors[actor_id] = sprite.position
+			if not _original_sprite_positions.has(sprite):
+				_original_sprite_positions[sprite] = sprite.position
+			_sprite_anchors[actor_id] = _original_sprite_positions[sprite]
 
 func _reset_actor_positions() -> void:
 	for actor_id in _actor_anchors:
