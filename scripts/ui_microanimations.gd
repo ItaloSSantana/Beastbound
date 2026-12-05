@@ -10,7 +10,6 @@ const NAV_TRANSITION_DURATION := 0.18
 const SELECTED_LABEL_COLOR := Color(1.0, 0.886275, 0.682353, 1.0)
 const IDLE_LABEL_COLOR := Color(0.803922, 0.705882, 0.831373, 1.0)
 const HEROES_SCENE_PATH := "res://Heroes.tscn"
-const EQUIPMENT_SCENE_PATH := "res://Equipment.tscn"
 const MAP_SCENE_PATH := "res://scenes/map/Map.tscn"
 const MAP_BUTTON_DEFAULT_TEXTURE = preload("res://map_assets/ui/button_map.svg")
 const MAP_BUTTON_PRESSED_TEXTURE = preload("res://map_assets/ui/button_map_pressed.svg")
@@ -137,7 +136,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 			get_tree().change_scene_to_file(HEROES_SCENE_PATH)
 			return
 		if target == _navigation_items[2]:
-			get_tree().change_scene_to_file(EQUIPMENT_SCENE_PATH)
+			_root.get_node("Navegacao_Telas").call("activate_tab", &"equipment")
 			return
 		_select_navigation(target)
 func _find_target_at(point: Vector2) -> Control:
