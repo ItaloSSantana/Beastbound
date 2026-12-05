@@ -57,7 +57,8 @@ func navigate(route: StringName) -> void:
 		local_nav.free()
 	var local_controller := screen.get_node_or_null("Navegacao_Telas")
 	if local_controller != null:
-		local_controller.process_mode = Node.PROCESS_MODE_DISABLED
+		screen.remove_child(local_controller)
+		local_controller.free()
 	$ScreenContainer.add_child(screen)
 	active_tab = route
 	_update_selected()

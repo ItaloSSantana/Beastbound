@@ -30,14 +30,15 @@ func run_checks() -> void:
 	var roster := root.get_node("HeroRoster")
 	manager.call("set_paused", true)
 	rewards.set("_currency_balance", 12457)
+	rewards.emit_signal("currency_changed", 12457)
 	var coins: int = rewards.call("get_currency_balance")
 	shell.call("navigate", &"heroes")
 	await process_frame
-	var hero_label := shell.get("screen").get_node("Cabecalho/Recursos/Moedas/12_450") as Label
+	var hero_label := shell.get("global_header").get_node("GoldAmount") as Label
 	check(hero_label.text == rewards.call("format_currency", coins), "saldo real em Heróis pausado")
 	shell.call("navigate", &"equipment")
 	await process_frame
-	var inventory_label := shell.get("screen").get_node("Cabecalho/GoldAmount") as Label
+	var inventory_label := shell.get("global_header").get_node("GoldAmount") as Label
 	print("SALDO real=%s herois=%s inventario=%s" % [coins, hero_label.text if is_instance_valid(hero_label) else "tela liberada", inventory_label.text])
 	var inventory: Dictionary = rewards.get("_inventory")
 	inventory[&"slime_jelly"] = 2

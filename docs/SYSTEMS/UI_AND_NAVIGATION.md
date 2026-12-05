@@ -12,6 +12,8 @@
 
 O shell `Main.tscn` mantém uma barra inferior e um cabeçalho globais nas três telas principais; o cabeçalho usa os recursos visuais do Inventário e atualiza moedas pelo sinal de `RewardManager`. O Mapa conserva seu cabeçalho local. Avatar, nome, nível, XP do jogador e gemas preservam os valores de apresentação existentes, sem um sistema global funcional correspondente. A aprovação visual manual da etapa 2 permanece pendente.
 
+As rotas do shell carregam cenas sob demanda, sem cache de instâncias: a tela anterior é removida e liberada, inclusive seus sinais e animações vinculados a nós. Cada instância migrada tem removidos cabeçalho, barra e controlador locais substituídos; o Mapa mantém o cabeçalho próprio. Para adicionar uma tela, registre sua cena em `ROUTES`, defina a aba ativa em `_update_selected` e mantenha seu conteúdo independente da navegação local. O combate e as recompensas permanecem nos autoloads.
+
 `scripts/ui/scene_navigation.gd` é o controlador compartilhado pelas abas inferiores. Está anexado à Aventura, Heróis, Mapa e Inventário. Aventura, Heróis e Inventário têm rotas configuradas; tocar na aba da cena atual não recarrega a tela. As abas de Missões e Loja continuam visuais sem destinos implementados, pois não há cenas correspondentes integradas.
 
 O Inventário antes não tinha o controlador, então suas abas inferiores não abriam outra tela. As abas desenhadas na Aventura também estavam sem integração com esse controlador. As duas cenas agora usam o fluxo central e reconhecem os nomes próprios dos seus nós. A tela de Mapa e Heróis continuam usando a mesma implementação; o botão MAPA da Aventura abre `scenes/map/Map.tscn`, que também pode voltar à Aventura.
