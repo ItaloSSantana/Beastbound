@@ -447,7 +447,10 @@ func _confirm_start_phase() -> void:
 func _start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> void:
 	if not bool(_manager.call("start_phase", phase_id, difficulty_id, replacement_confirmed)):
 		return
-	get_tree().change_scene_to_file(ADVENTURE_SCENE_PATH)
+	if get_tree().current_scene != null and get_tree().current_scene.has_method("navigate"):
+		get_tree().current_scene.call("navigate", &"adventure")
+	else:
+		get_tree().change_scene_to_file(ADVENTURE_SCENE_PATH)
 
 func _on_difficulty_selected(_difficulty_id: StringName) -> void:
 	_update_phase_panel()

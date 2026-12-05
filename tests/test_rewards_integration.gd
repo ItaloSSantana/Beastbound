@@ -52,7 +52,7 @@ func _run() -> void:
 	current_scene = null
 	await process_frame
 	var heroes := await _switch_scene("res://Heroes.tscn")
-	var xp_label := heroes.get_node("Conteudo/Destaque/Identidade/Nivel_1") as Label
+	var xp_label := heroes.get_node("Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Nivel_1") as Label
 	var heroes_gold_label := heroes.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
 	_check(xp_label.text.contains("XP "), "tela Heróis mostra nível e progresso de XP do perfil")
 	_check(

@@ -89,6 +89,11 @@ func apply_safe_area_insets(top_inset: float, bottom_inset: float) -> void:
 	)
 	_apply_section_insets(_skills, "skills", Vector2(0.0, -safe_bottom), Vector2.ZERO)
 	_apply_section_insets(_navigation, "navigation", Vector2(0.0, -safe_bottom), Vector2.ZERO)
+	var shell := get_tree().current_scene
+	if shell != null and shell.has_method("apply_navigation_safe_inset"):
+		shell.call("apply_navigation_safe_inset", safe_bottom)
+	if shell != null and shell.has_method("apply_header_safe_inset"):
+		shell.call("apply_header_safe_inset", safe_top)
 
 func _apply_section_insets(
 	section: Control,

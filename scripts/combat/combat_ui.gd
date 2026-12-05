@@ -36,7 +36,7 @@ func _ready() -> void:
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
-	_currency_label = _root.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
+	_currency_label = _root.get_node_or_null("Cabecalho/Recursos/Moedas/12_450") as Label
 	_combat_control_bar = _root.get_node("Combate/Indicadores_do_Combate/Controles")
 	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
 	_reward_manager.connect("enemy_rewards_awarded", Callable(self, "show_enemy_reward"))

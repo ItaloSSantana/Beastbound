@@ -27,6 +27,8 @@ func _ready() -> void:
 	tree_exiting.connect(_cancel_pressed_tabs)
 	var navigation := parent.get_node_or_null("Navegacao") as Control
 	if navigation == null:
+		navigation = parent.get_node_or_null("GlobalTabBar") as Control
+	if navigation == null:
 		navigation = parent.get_node_or_null("Equipamentos_Ao_Fundo/Navegacao") as Control
 	if navigation == null:
 		return
@@ -54,6 +56,9 @@ func _input(event: InputEvent) -> void:
 		_handle_pointer("touch_%d" % event.index, event.position, event.pressed)
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
+	if get_parent().has_method("navigation_blocked") and get_parent().call("navigation_blocked"):
+		_cancel_pressed_tabs()
+		return
 	if is_pressed:
 		if _pressed_tabs.has(pointer_id):
 			_release_pointer(pointer_id, Vector2(-INF, -INF))
@@ -105,6 +110,9 @@ func activate_tab(tab_id: StringName) -> void:
 		return
 	var target: Dictionary = NAVIGATION_TARGETS[tab_id]
 	var target_path := str(target["scene"])
+	if get_parent().has_method("navigate"):
+		get_parent().call("navigate", tab_id)
+		return
 	var current := get_tree().current_scene
 	if current != null and current.scene_file_path == target_path:
 		return
