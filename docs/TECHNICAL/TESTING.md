@@ -12,7 +12,7 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
 | `test_combat_balance.gd` | Contagem/composição de ondas, modificadores, inimigos e chefes. |
 | `test_rewards.gd` / `test_rewards_integration.gd` | Cálculo e integração das recompensas. |
 | `test_inventory_integration.gd` | Drops, armazenamento, apresentação, ações e rotas da tela oficial de Inventário. |
-| `test_equipment_finish.gd` | Composição visual dos componentes de equipamento; não valida equipar itens. |
+| `test_equipment_finish.gd` | Inventário oficial, itens reais, seleção, navegação e microanimações; confirma que Equipar permanece desativado. A antiga grade compacta e seus dados demonstrativos deixaram de integrar a tela oficial. |
 | `test_combat_control_bar_feedback.gd` | Estados e feedback de PAUSE/REPETIR/MAPA. |
 | `test_enemy_formation_ui.gd` | Apresentação/formação de inimigos. |
 
