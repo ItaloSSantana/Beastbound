@@ -169,8 +169,9 @@ func _build_scroll_layout() -> void:
 	_resize_texture(team.get_node("heroes_small_panel") as TextureRect, team.size)
 	for team_slot_name in ["Equipe_Tigran", "Equipe_Fyra"]:
 		(team.get_node(team_slot_name) as Control).position.y = 177.0
-	var nav_label := content.get_node("../Navegacao/Aba_Equipamentos/Equipamentos") as Label
-	nav_label.text = "Inventário"
+	var nav_label := content.get_node_or_null("../Navegacao/Aba_Equipamentos/Equipamentos") as Label
+	if nav_label != null:
+		nav_label.text = "Inventário"
 	_build_custom_scrollbar(content)
 	call_deferred("_update_scroll_thumb")
 

@@ -1,0 +1,72 @@
+extends SceneTree
+
+var failures := 0
+
+func _check(condition: bool) -> void:
+	if not condition:
+		failures += 1
+		push_error("Persistent shell check failed")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
+	root.add_child(shell)
+	current_scene = shell
+	await process_frame
+	var bar := shell.get("tab_bar") as Control
+	var manager := root.get_node("GameManager")
+	manager.call("set_paused", true)
+	manager.call("set_repeat_enabled", true)
+	var wave: int = manager.call("get_current_wave")
+	for route in [&"heroes", &"equipment", &"map", &"adventure", &"heroes", &"equipment"]:
+		shell.call("navigate", route)
+		await process_frame
+		_check(shell.get("active_tab") == route)
+		_check(shell.get("tab_bar") == bar)
+		_check(manager.call("is_paused"))
+		_check(manager.call("is_repeat_enabled"))
+		_check(manager.call("get_current_wave") == wave)
+	var old_screen: Node = shell.get("screen")
+	shell.call("navigate", &"equipment")
+	_check(shell.get("screen") == old_screen)
+	for entry in [[1, &"adventure"], [2, &"heroes"], [3, &"equipment"]]:
+		var tab := bar.get_node("NavTab%d" % entry[0]) as Control
+		var point := root.get_screen_transform() * tab.get_global_rect().get_center()
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.position = point
+		press.pressed = true
+		Input.parse_input_event(press)
+		await process_frame
+		var release := InputEventMouseButton.new()
+		release.button_index = MOUSE_BUTTON_LEFT
+		release.position = point
+		Input.parse_input_event(release)
+		await process_frame
+		_check(shell.get("active_tab") == entry[1])
+	print("PASS: clicks on three navigation tabs")
+	var touch_tab := bar.get_node("NavTab2") as Control
+	var touch_point := root.get_screen_transform() * touch_tab.get_global_rect().get_center()
+	var touch := InputEventScreenTouch.new()
+	touch.index = 1
+	touch.position = touch_point
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	await process_frame
+	var touch_release := InputEventScreenTouch.new()
+	touch_release.index = 1
+	touch_release.position = touch_point
+	Input.parse_input_event(touch_release)
+	await process_frame
+	_check(shell.get("active_tab") == &"heroes")
+	shell.call("apply_navigation_safe_inset", 42.0)
+	_check(is_equal_approx(bar.position.y, 1678.8))
+	for route in [&"adventure", &"heroes", &"equipment", &"map"]:
+		shell.call("navigate", route)
+		await process_frame
+		_check(shell.get("screen").get_node_or_null("Navegacao") == null)
+	print("CHECK: touch, safe inset, no local navigation")
+	print("PASS: persistent shell, repeated routes, pause, repeat and current wave")
+	quit(1 if failures > 0 else 0)

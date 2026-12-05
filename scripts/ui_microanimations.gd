@@ -16,7 +16,7 @@ const MAP_BUTTON_DEFAULT_TEXTURE = preload("res://map_assets/ui/button_map.svg")
 const MAP_BUTTON_PRESSED_TEXTURE = preload("res://map_assets/ui/button_map_pressed.svg")
 
 @onready var _root: Control = get_parent() as Control
-@onready var _navigation: Control = _root.get_node("Navegacao") as Control
+@onready var _navigation: Control = _root.get_node_or_null("Navegacao") as Control
 @onready var _map_button: TextureRect = _root.get_node("Combate/Botao_Mapa") as TextureRect
 
 var _navigation_items: Array[Control] = []
@@ -29,6 +29,9 @@ var _selected_navigation: Control
 var _selection_highlight: TextureRect
 
 func _ready() -> void:
+	if _navigation == null:
+		_initialize_content_feedback()
+		return
 	_navigation_items = [
 		_navigation.get_node("Destino_Aventura") as Control,
 		_navigation.get_node("Destino_Herois") as Control,
@@ -61,6 +64,18 @@ func _ready() -> void:
 
 	_prepare_navigation_highlight()
 	_apply_navigation_label_colors()
+
+func _initialize_content_feedback() -> void:
+	_skill_slots = [
+		_root.get_node("Habilidades/Painel_Habilidades/Habilidades_do_Heroi_Tigran/Habilidade_Rasgar/Espaco_da_Habilidade") as Control,
+		_root.get_node("Habilidades/Painel_Habilidades/Habilidades_do_Heroi_Tigran/Habilidade_Baluarte/Espaco_da_Habilidade") as Control,
+		_root.get_node("Habilidades/Painel_Habilidades/Habilidades_do_Heroi_Fyra/Habilidade_Brasa/Espaco_da_Habilidade") as Control,
+		_root.get_node("Habilidades/Painel_Habilidades/Habilidades_do_Heroi_Fyra/Habilidade_Faisca/Espaco_da_Habilidade") as Control,
+	]
+	_interactive_targets.append_array(_skill_slots)
+	_interactive_targets.append(_map_button)
+	for target in _interactive_targets:
+		target.pivot_offset = target.size * 0.5
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -112,6 +127,9 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		_map_button.texture = MAP_BUTTON_DEFAULT_TEXTURE
 	var pressed_rect: Rect2 = pressed["rect"]
 	if pressed_rect.has_point(point) and target == _map_button:
+		if get_tree().current_scene != null and get_tree().current_scene.has_method("navigate"):
+			get_tree().current_scene.call("navigate", &"map")
+			return
 		get_tree().change_scene_to_file(MAP_SCENE_PATH)
 		return
 	if _navigation_items.has(target) and pressed_rect.has_point(point):
@@ -131,7 +149,7 @@ func _find_target_at(point: Vector2) -> Control:
 		if target.get_global_rect().has_point(point):
 			return target
 	for target in _navigation_items:
-		if target.get_global_rect().has_point(point):
+		if target.is_visible_in_tree() and target.get_global_rect().has_point(point):
 			return target
 	return null
 
