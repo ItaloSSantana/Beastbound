@@ -92,6 +92,8 @@ func apply_safe_area_insets(top_inset: float, bottom_inset: float) -> void:
 	var shell := get_tree().current_scene
 	if shell != null and shell.has_method("apply_navigation_safe_inset"):
 		shell.call("apply_navigation_safe_inset", safe_bottom)
+	if shell != null and shell.has_method("apply_header_safe_inset"):
+		shell.call("apply_header_safe_inset", safe_top)
 
 func _apply_section_insets(
 	section: Control,

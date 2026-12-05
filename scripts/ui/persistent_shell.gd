@@ -10,9 +10,16 @@ var active_tab: StringName = &""
 var screen: Node
 var tab_bar: Control
 var marker: TextureRect
+var global_header: Control
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
+	global_header = source.get_node("Cabecalho").duplicate() as Control
+	global_header.name = "GlobalHeader"
+	add_child(global_header)
+	var rewards := get_node("/root/RewardManager")
+	rewards.currency_changed.connect(_refresh_currency)
+	_refresh_currency(rewards.get_currency_balance())
 	tab_bar = source.get_node("Navegacao").duplicate() as Control
 	tab_bar.name = "GlobalTabBar"
 	add_child(tab_bar)
@@ -38,6 +45,12 @@ func navigate(route: StringName) -> void:
 		$ScreenContainer.remove_child(screen)
 		screen.queue_free()
 	screen = next
+	if route != &"map":
+		var local_header := screen.get_node_or_null("Cabecalho") as Control
+		if local_header != null:
+			screen.remove_child(local_header)
+			local_header.free()
+	global_header.visible = route != &"map"
 	var local_nav := screen.get_node_or_null("Navegacao") as Control
 	if local_nav != null:
 		screen.remove_child(local_nav)
@@ -69,3 +82,10 @@ func navigation_blocked() -> bool:
 func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	if is_instance_valid(tab_bar):
 		tab_bar.position.y = 1720.8 - maxf(0.0, bottom_inset)
+
+func _refresh_currency(balance: int) -> void:
+	(global_header.get_node("GoldAmount") as Label).text = get_node("/root/RewardManager").format_currency(balance)
+
+func apply_header_safe_inset(top_inset: float) -> void:
+	if is_instance_valid(global_header):
+		global_header.position.y = maxf(0.0, top_inset)
