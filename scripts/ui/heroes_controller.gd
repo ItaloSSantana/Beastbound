@@ -408,6 +408,9 @@ func _drag_scroll(pointer_y: float) -> void:
 		)
 	_scroll_drag_y = pointer_y
 	if _pointer_dragged:
+		for target: Dictionary in _pressed_targets.values():
+			if target.get("kind") == &"details":
+				_details_press_feedback(target.get("node"), false)
 		_pressed_targets.clear()
 		get_viewport().set_input_as_handled()
 
@@ -415,12 +418,16 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 	if is_pressed:
 		_pointer_dragged = false
 		_pressed_targets[pointer_id] = _target_at(point)
+		if _pressed_targets[pointer_id].get("kind") == &"details":
+			_details_press_feedback(_pressed_targets[pointer_id].get("node"), true)
 		return
 	if not _pressed_targets.has(pointer_id):
 		return
 
 	var target: Dictionary = _pressed_targets[pointer_id]
 	_pressed_targets.erase(pointer_id)
+	if target.get("kind") == &"details":
+		_details_press_feedback(target.get("node"), false)
 	if _pointer_dragged or target.is_empty() or not _target_contains(target, point):
 		return
 
@@ -431,6 +438,19 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_select_team_slot(target)
 		&"action":
 			_apply_action()
+		&"details":
+			_open_details()
+
+var _details_feedback_tween: Tween
+func _details_press_feedback(target: Control, pressed: bool) -> void:
+	if not is_instance_valid(target):
+		return
+	if _details_feedback_tween != null and _details_feedback_tween.is_valid():
+		_details_feedback_tween.kill()
+	target.pivot_offset = target.size * 0.5
+	_details_feedback_tween = create_tween().bind_node(target)
+	_details_feedback_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_details_feedback_tween.tween_property(target, "scale", Vector2(0.97, 0.97) if pressed else Vector2.ONE, 0.07 if pressed else 0.13)
 
 func _select_hero_if_needed(hero_id: StringName) -> void:
 	if hero_id == _roster.call("get_selected_hero_id"):
@@ -449,6 +469,9 @@ func _select_team_slot(target: Dictionary) -> void:
 	_select_hero_if_needed(hero_id)
 
 func _target_at(point: Vector2) -> Dictionary:
+	var details := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Ver_Detalhes") as Control
+	if _scroll_container.get_global_rect().has_point(point) and details.get_global_rect().has_point(point):
+		return {"kind": &"details", "node": details}
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
 		if portrait.get_global_rect().has_point(point):
@@ -468,6 +491,17 @@ func _target_at(point: Vector2) -> Dictionary:
 	if _action_button.get_global_rect().has_point(point):
 		return {"kind": &"action", "node": _action_button}
 	return {}
+
+func _open_details() -> void:
+	var shell := get_tree().current_scene
+	if shell == null or shell.get_node_or_null("HeroDetailsModal") != null:
+		return
+	var modal := (load("res://scenes/hero_details/hero_details.tscn") as PackedScene).instantiate() as Control
+	modal.name = "HeroDetailsModal"
+	modal.z_index = 100
+	set_process_input(false)
+	modal.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
+	shell.add_child(modal)
 
 func _target_contains(target: Dictionary, point: Vector2) -> bool:
 	var target_node := target.get("node") as Control

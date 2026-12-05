@@ -75,6 +75,8 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Color(0.803922, 0.705882, 0.831373))
 
 func navigation_blocked() -> bool:
+	if get_node_or_null("HeroDetailsModal") != null:
+		return true
 	if screen == null:
 		return false
 	var feedback := screen.get_node_or_null("VisualFeedback")

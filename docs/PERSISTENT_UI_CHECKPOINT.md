@@ -49,3 +49,9 @@ As quatro etapas foram concluídas e os 12 scripts de validação integrada pass
 ## Retorno à main
 
 O merge `063bc504` integra o shell persistente. Os refinamentos locais de Heróis e o indicador de XP foram integrados em `76623e0`; a compatibilidade da navegação independente foi integrada em `54c75a3`. A inicialização do projeto, a cena independente de Heróis, os testes de navegação e Inventário e a apresentação de nível e XP foram verificados em Godot 4.7.2. As alterações locais não relacionadas foram preservadas. Teste físico em Android continua pendente.
+
+## Detalhes do herói — aprovado
+
+Na branch `feature/hero-details-ui`, a cena de Detalhes do Herói foi integrada ao botão Ver detalhes com modal, bloqueio de navegação, rolagem, categorias e popup demonstrativo. Foram implementadas microanimações, feedbacks de toque e seis estados estáticos. O usuário aprovou visualmente a interface e as microanimações.
+
+O teste focado passou, incluindo interações rápidas e os seis estados; o fluxo gráfico foi testado com cliques, rolagem e retorno ao Inventário. A referência React não foi renderizada por falta de dependências. Os valores continuam demonstrativos: atributos, dano e resistências reais não foram integrados. A validação em dispositivo Android permanece pendente.
