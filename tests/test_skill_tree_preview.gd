@@ -80,9 +80,12 @@ func run_test() -> void:
 	check(actions.get("selected_id") == "brutal", "pinça não seleciona um nó")
 	actions.call("center_map")
 	await create_timer(0.25).timeout
-	check(actions.get("chart_position") == Vector2.ZERO and is_equal_approx(actions.get("zoom"), 1.0), "centralização restaura enquadramento")
+	var expected_center: Vector2 = actions.call("_bounded_position", Vector2.ZERO, 1.0)
+	check((actions.get("chart_position") as Vector2).is_equal_approx(expected_center) and is_equal_approx(actions.get("zoom"), 1.0), "centralização restaura enquadramento")
 	actions.call("select_node", "brutal-force")
 	check(actions.get("selected_id") == "brutal-force", "seleção de modificador")
+	if actions.get("sheet_open"):
+		actions.call("toggle_sheet")
 	actions.call("toggle_sheet")
 	await process_frame
 	await process_frame

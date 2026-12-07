@@ -10,6 +10,8 @@ A comparação visual foi realizada nas capturas `skill-atlas-godot-0.png` e `sk
 
 `tests/test_skill_tree_preview.gd` valida abertura, retorno, seleção, disponibilidade dos 12 estados, topologia e manutenção da referência ao combate global. O fluxo de navegação pelo botão HABILIDADES foi verificado graficamente; a interface e suas interações foram aprovadas pelo usuário. A validação em dispositivo Android físico permanece pendente. A interface não implementa pontos, regras de combate, redefinição real ou persistência.
 
+Após integração à main, a inicialização headless e os testes `test_skill_tree_preview`, `test_skill_tree_bounds`, `test_skill_detail_scroll`, `test_skill_tree_initial_panel`, `test_skill_tree_loadout` e `test_hero_details_modal` passaram no Godot 4.7.2. O teste de prévia foi atualizado para os limites de centralização e o estado inicial do painel aprovados.
+
 ## Interações de exploração visual
 
 `skill_tree_interactions.gd` adiciona arraste com mouse/toque, pinça, roda do mouse, controles de zoom (1,0× a 2,2×) e centralização. A transformação é aplicada apenas ao mapa recortado, mantendo cabeçalho e controles fixos. Toque curto seleciona um nó; arrastes e pinças não selecionam. A seleção atualiza o painel demonstrativo e preserva o enquadramento. O painel pode ser expandido ou recolhido; os popups de substituição, redefinição, informação e legenda bloqueiam o mapa. Botões e transições usam Tweens curtos, sem alterar os dados de jogo.

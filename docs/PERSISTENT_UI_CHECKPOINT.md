@@ -59,3 +59,5 @@ O teste focado passou, incluindo interações rápidas e os seis estados; o flux
 ## Árvore de habilidades — aprovada
 
 Interface e interações aprovadas manualmente pelo usuário: 28 nós principais, origem e oito modificadores; navegação no shell, seleção, arraste, zoom, limites, painel rolável e popups. Dois espaços por herói começam vazios e permitem equipar, remover ou substituir habilidades disponíveis. A escolha existe apenas em memória durante a sessão; disponibilidade usa dados demonstrativos, sem persistência nem integração com o combate. Os atalhos temporários foram removidos; os estados permanecem disponíveis para testes e no Inspector. A validação em dispositivo Android físico permanece pendente. Detalhes e testes constam em `skill_tree_ui/README.md`.
+
+Integrada à main por fast-forward. Inicialização headless e seis testes focados da árvore e dos detalhes do herói passaram no Godot 4.7.2; o teste de prévia foi atualizado para os limites e o painel aprovados.
