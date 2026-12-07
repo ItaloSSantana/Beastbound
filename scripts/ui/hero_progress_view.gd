@@ -23,12 +23,11 @@ func _refresh_hero(hero_id: StringName) -> void:
 	if profile == null or _level_experience_label == null:
 		return
 	var required_xp := profile.experience_needed_for_next_level()
-	_attribute_experience_label.text = "XP %d/%d" % [profile.experience, required_xp]
-	_level_experience_label.text = "NÍVEL %d · XP %d/%d" % [
-		profile.level,
-		profile.experience,
-		required_xp,
-	]
+	_attribute_experience_label.text = "Experiência · %d / %d" % [profile.experience, required_xp]
+	_level_experience_label.text = "NÍVEL %d" % profile.level
+	var fill := _root.get_node_or_null("Conteudo/HeroScroll/ScrollContent/Atributos/ExperienceTrackA31/ExperienceFillA31") as Control
+	if fill != null:
+		fill.size.x = 961.2 * clampf(float(profile.experience) / float(maxi(required_xp, 1)), 0.0, 1.0)
 	_center_identity_meta()
 
 func _center_identity_meta() -> void:
@@ -38,11 +37,11 @@ func _center_identity_meta() -> void:
 	var class_width := class_label.get_theme_font("font").get_string_size(class_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, class_label.get_theme_font_size("font_size")).x
 	var level_width := _level_experience_label.get_theme_font("font").get_string_size(_level_experience_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _level_experience_label.get_theme_font_size("font_size")).x
 	var gap := 15.0
-	var start := (identity.size.x - class_width - diamond.size.x - level_width - gap * 2.0) / 2.0
-	class_label.position = Vector2(start, 78.0)
+	var start := 0.0
+	class_label.position = Vector2(start, 0.0)
 	class_label.size.x = class_width
-	diamond.position = Vector2(start + class_width + gap, 85.0)
-	_level_experience_label.position = Vector2(diamond.position.x + diamond.size.x + gap, 78.0)
+	diamond.position = Vector2(start + class_width + gap, 0.0)
+	_level_experience_label.position = Vector2(start + class_width + gap, 0.0)
 	_level_experience_label.size.x = level_width + 4.0
 
 func _on_hero_progress_changed(hero_id: StringName) -> void:

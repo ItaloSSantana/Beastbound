@@ -87,3 +87,23 @@ Layout normal aprovado pelo usuário. Feedback de toque reutiliza `press_feedbac
 O usuário aprovou manualmente a A2 completa, incluindo layout, fidelidade, interações e microanimações. O modo padrão usa dados reais; prévias são isoladas no Inspector. Os testes anteriores de integração (48 verificações) e os testes focados passaram; `press_feedback.gd` foi reutilizado. Recursos adicionados não dependem da exportação Figma. Permanecem pendentes a validação física em Android e a confirmação de exclusão da referência do pacote Android; equipamentos, persistência e outras mecânicas futuras não foram implementados. Próxima etapa: A3 — Heróis, apenas após nova instrução.
 
 Consolidação autorizada pelo usuário: alterações anteriores interdependentes do controlador, modal de descarte, seleção múltipla e `Equipment.tscn` integram a versão validada da A2. O catálogo de ícones e o teste de integração correspondentes à versão testada também são incluídos; alterações da tela de Heróis permanecem locais.
+
+## A3 — Heróis, aprovação visual pendente
+
+Os oito espaços locais anteriores foram reorganizados de acordo com a referência; as prévias isoladas de vazio, raridades, aprimoramento/bloqueio e arma de duas mãos usam recursos oficiais. A ficha, o sprite e a navegação atuais permanecem preservados; a composição geral ainda difere da nova referência. Testes focados de cinco modos, equipe, detalhes e árvore de habilidades passaram. Três capturas gráficas geradas. Android físico e exclusão da referência do pacote continuam pendentes. Sem commit; não iniciar A4.
+
+## A3.1 — composição de Heróis
+
+Seletor compacto, painel integrado de personagem/slots/atributos/XP e gerenciamento de equipe reorganizados pela referência. O botão de equipe abre a ação existente para o herói selecionado; as prévias continuam isoladas. Quadros HTML originais comparados graficamente a duas capturas Godot em 1080×1920. Testes focados de seleção, equipe, detalhes, habilidades e prévias passaram. Existem diferenças visuais de acabamento e fonte; aprovação visual, validação Android e exclusão da referência do pacote pendentes. Sem commit; não iniciar A4.
+
+## A3.2 — refinamento visual
+
+Painéis com nove regiões do asset oficial, cards de atributos e tipografia dos controles ajustados; barra de XP conferida vazia e parcialmente preenchida em sessão isolada. Verificação localizada passou e uma captura final foi gerada. Aprovação visual, Android físico e exclusão da referência do pacote continuam pendentes; sem commit.
+
+Revisão adicional: ícones de equipamentos, retratos e grupos de botão alinhados pelas áreas visíveis dos assets e dimensões exportadas; uma validação gráfica localizada foi realizada. Aprovação visual pendente.
+
+Complemento A3.2: seletor ampliado em 10% e integrante selecionado destacado na equipe por moldura, losango e nome dourados. Testes isolados passaram para Tigran, Fyra, herói fora da equipe, posição dos painéis e XP vazio/parcial. Duas capturas foram geradas; a prévia com 100 XP é temporária. Sem commit; aprovação visual e validação Android pendentes.
+
+## A3.3 — em andamento
+
+Feedback compartilhado de pressão, transições de cor e entrada/saída dos destaques implementados na tela de Heróis; arrasto acumulado cancela a pressão. Testes focados de pressão/liberação, trocas rápidas, término dos Tweens, equipe, arrasto, navegação, detalhes, habilidades e cinco prévias passaram. Aprovação manual e Android físico pendentes; sem commit.

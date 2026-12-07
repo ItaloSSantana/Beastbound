@@ -46,6 +46,32 @@ A partir dos retângulos e estilos do quadro `itens-inventario.json`, foram ajus
 
 ## Roadmap visual
 
+### A3 — Heróis, aguardando aprovação
+
+A tela existente usa oito espaços nas posições derivadas de `Layout/ItemEquipment/itens-slots-vazios.json`: capacete, armadura, calça e bota à esquerda; arma principal, mão secundária, anel e amuleto à direita. O trabalho anterior de oito espaços foi reaproveitado e reorganizado; sprite, pedestal, identidade, atributos, equipe e navegação foram preservados. `HeroSelectionController` oferece no Inspector `equipment_preview`: dados reais (padrão), vazios, raridades, aprimorados/bloqueados e arma de duas mãos. `equipment_preview_enhancement` permite visualizar +1 a +15. As prévias são apenas visuais e não alteram equipe, atributos, inventário, combate nem recompensas.
+
+Foram copiados somente `equipment_ui_assets/equipment/slot_equipped.svg` e `slot_selected.svg`; os espaços vazios, ícones de equipamento, cadeado, armas e seis molduras reutilizam assets oficiais existentes. A prévia de proteção usa um ícone de cadeado sobre o equipamento; a mão secundária indisponível apresenta um cadeado central e a mensagem de arma de duas mãos. A posição e o tamanho dos slots seguem o JSON; o sprite e a ficha atuais foram preservados, de modo que a composição geral não é uma reprodução integral da nova tela Figma. Comparação realizada com coordenadas e estilos da exportação; três capturas Godot geradas. Testes focados de cinco modos, seleção e equipe passaram, assim como testes de detalhes e da árvore de habilidades. Aprovação visual, validação física Android e confirmação de exclusão da referência do pacote continuam pendentes.
+
+### A3.1 — composição de Heróis, aguardando aprovação
+
+O seletor foi compactado; o painel de personagem reúne cenário, oito slots, ficha, botões, três cartões de atributos e experiência. A área de equipe permanece visível em 1080×1920; o botão de gerenciamento abre a ação existente de adicionar/remover para o herói selecionado. O subtítulo acompanha o herói e a barra utiliza XP real. `scripts/ui/heroes_controller.gd` reorganiza os nós existentes; `scripts/ui/hero_progress_view.gd` apresenta a experiência real. Painéis, ícones e barras reutilizam assets oficiais, sem copiar novos arquivos nesta etapa. As prévias da A3 permanecem isoladas.
+
+Foram renderizados os quadros HTML originais e comparados com duas capturas Godot na resolução de referência. Permanecem diferenças de acabamento, fonte e elementos demonstrativos, além da diferença proposital dos valores reais. Testes focados de seleção, abertura e ação da equipe, visibilidade do painel, cinco prévias, detalhes e habilidades passaram; o teste de habilidades confirmou a continuidade do combate. Aprovação visual, teste Android físico e exclusão da referência do pacote permanecem pendentes. Não há sistema funcional de equipamentos ou persistência.
+
+Um teste adicional em sessão isolada confirmou que o ganho real de XP atualiza o texto e o preenchimento da barra.
+
+### A3.2 — refinamento, aguardando aprovação
+
+Painéis ornamentais reutilizam o SVG oficial com nove regiões; cartões de atributos seguem cores, bordas e raios do CSS exportado. Subtítulo, botões e gerenciamento de equipe receberam ajustes tipográficos; a barra usa os mesmos SVGs oficiais já existentes. Uma sessão gráfica isolada confirmou a barra vazia e com 100/300 XP; a captura final mostra o estado parcialmente preenchido. Verificação focada de painéis, cartões e atualização de XP passou. Nenhuma regra ou dado persistente foi alterado. Aprovação visual e Android físico permanecem pendentes.
+
+Revisão adicional A3.2: ícones dos slots, retratos e botões foram centralizados usando os limites não transparentes dos SVGs e as áreas medidas na exportação. O filtro nearest preserva a nitidez; proporções originais e dimensões dos painéis foram mantidas. Captura gráfica localizada realizada; aprovação visual pendente.
+
+Complemento A3.2: seletor superior ampliado em 10%, sem deslocar o painel principal. O integrante selecionado na equipe recebe moldura e losango dos assets oficiais e nome dourado; nenhum é destacado quando o herói selecionado não pertence à equipe. Teste isolado verificou Tigran, Fyra, herói fora da equipe, visibilidade dos painéis e barra de XP vazia/preenchida. Duas capturas 1080×1920 foram geradas; na captura com raridades, 100 XP são apenas de uma sessão isolada. Aprovação visual, Android físico e confirmação da exclusão da referência do pacote permanecem pendentes.
+
+### A3.3 — aguardando aprovação manual
+
+O controlador de Heróis reutiliza `press_feedback.gd` para retratos, slots e botões, cancela a pressão durante arrasto acumulado e bloqueia o slot secundário indisponível. Molduras do seletor e indicadores inferiores usam transições curtas; a cor dos nomes acompanha a seleção, e a moldura e o losango inferiores desaparecem suavemente. Tweens anteriores são cancelados por alvo. Testes focados passaram para pressão/liberação, trocas rápidas dos cinco heróis, término dos Tweens, seleção dentro e fora da equipe, arrasto, navegação, modal de detalhes, árvore de habilidades e cinco prévias. A validação manual das animações e em Android físico permanece pendente.
+
 ### A2.2 — refinamento aguardando aprovação
 
 Os traços nos cartões vinham do SVG `slot_occupied`: o fundo utiliza agora outro asset oficial, sem os traços, preservando as molduras de raridade. A categoria foi afastada da borda, o trilho de rolagem recebeu recuo, o painel inferior usa nove regiões do mesmo SVG ornamental e o botão Equipar desabilitado usa o mesmo fundo discreto das demais ações. A altura das quatro ações foi ajustada aos 99,4 px do JSON exportado. Uma captura gráfica e uma verificação localizada de dimensões, barra e estado do botão foram realizadas; aprovação visual pendente.

@@ -1,5 +1,8 @@
 extends Node
 
+@export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
+@export_range(1, 15) var equipment_preview_enhancement: int = 15
+
 const HERO_IDS: Array[StringName] = [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]
 const PORTRAIT_NAMES := {
 	&"tigran": "Retrato_Tigran",
@@ -37,11 +40,13 @@ const EQUIPMENT_SLOT_ICONS := {
 	"Armadura": "res://inventory_ui/Components/beastbound/equipment/icons/armor.svg",
 	"Bota": "res://inventory_ui/Components/beastbound/equipment/icons/boots.svg",
 	"Amuleto": "res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg",
+	"Arma principal": "res://inventory_ui/Components/beastbound/item_system/icons/sword.svg",
+	"Mão secundária": "res://inventory_ui/Components/beastbound/item_system/icons/shield.svg",
 }
-const SCROLL_TOP := 356.0
-const SCROLL_VIEW_HEIGHT := 1220.0
-const SCROLL_CONTENT_HEIGHT := 1405.0
-const PANEL_WIDTH := 980.0
+const SCROLL_TOP := 309.5
+const SCROLL_VIEW_HEIGHT := 1257.0
+const SCROLL_CONTENT_HEIGHT := 1231.6
+const PANEL_WIDTH := 1004.4
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRA_BOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const EXO_VARIABLE = preload("res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf")
@@ -58,10 +63,18 @@ var _scroll_thumb: TextureRect
 var _scroll_track: TextureRect
 var _scroll_drag_id := ""
 var _scroll_drag_y := 0.0
+var _scroll_drag_origin := 0.0
 var _pointer_dragged := false
+var _team_manage_button: Control
+var _press_feedback: Node
+var _selection_tweens: Dictionary = {}
 
 func _ready() -> void:
 	_build_scroll_layout()
+	_press_feedback = preload("res://scripts/ui/press_feedback.gd").new()
+	add_child(_press_feedback)
+	get_tree().root.focus_exited.connect(_cancel_hero_presses)
+	tree_exiting.connect(_cancel_hero_presses)
 	_roster = get_node("/root/HeroRoster")
 	_action_button = get_node("../Conteudo/HeroScroll/ScrollContent/Atributos/Na_Equipe") as Control
 	_action_background = _action_button.get_node("heroes_action_active") as TextureRect
@@ -160,6 +173,7 @@ func _build_scroll_layout() -> void:
 		stat.position.x = 29.0 + 307.0 * index
 		stat.scale.x = 0.97
 	var xp_icon := TextureRect.new()
+	xp_icon.name = "ExperienceIconA31"
 	xp_icon.texture = load("res://resources/icon_experience.svg") as Texture2D
 	xp_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	xp_icon.position = Vector2(720.0, 18.0)
@@ -199,7 +213,289 @@ func _build_scroll_layout() -> void:
 	if nav_label != null:
 		nav_label.text = "Inventário"
 	_build_custom_scrollbar(content)
+	_apply_a31_layout(content, scroll_content)
 	call_deferred("_update_scroll_thumb")
+
+
+func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
+	var roster := content.get_node("Escolha_Seu_Heroi") as Control
+	roster.position = Vector2(37.8, 127.4)
+	roster.size = Vector2(1004.4, 178.8)
+	(roster.get_node("Escolha_seu_heroi") as Control).hide()
+	(roster.get_node("heroes_heading_rule") as Control).hide()
+	var roster_panel := NinePatchRect.new()
+	roster_panel.texture = load("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg") as Texture2D
+	roster_panel.patch_margin_left = 40
+	roster_panel.patch_margin_right = 40
+	roster_panel.patch_margin_top = 40
+	roster_panel.patch_margin_bottom = 40
+	roster_panel.size = roster.size
+	roster_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	roster.add_child(roster_panel)
+	roster.move_child(roster_panel, 0)
+	for index in HERO_IDS.size():
+		var id := HERO_IDS[index]
+		var card := roster.get_node(PORTRAIT_NAMES[id]) as Control
+		card.scale = Vector2.ONE
+		card.position = Vector2(28.1 + 193.95 * index, 24.3)
+		card.size = Vector2(172.4, 130.3)
+		var frame := card.get_child(0) as Control
+		frame.position = Vector2(21.4, 0.0)
+		frame.size = Vector2(129.6, 95.0)
+		for child in card.get_children():
+			if child is TextureRect and String(child.name).begins_with("placeholder_"):
+				_set_ink_centered(child as TextureRect, Rect2(40.0, 1.5, 92.0, 92.0))
+			elif child is Label:
+				child.visible = String(child.name).to_lower() == String(id)
+				if child.visible:
+					child.position = Vector2(0.0, 99.4)
+					child.size = Vector2(172.4, 31.0)
+					child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			elif child is TextureRect and child.name in ["heroes_diamond", "heroes_lock"]:
+				child.position = Vector2(128.0, 3.0)
+	var focus := scroll_content.get_node("Destaque") as Control
+	focus.size = Vector2(1004.4, 1027.1)
+	(focus.get_node("heroes_focus_panel") as Control).hide()
+	_add_a32_panel(focus, focus.size)
+	var subtitle := focus.get_node("EquipmentSubtitle") as Label
+	subtitle.position = Vector2(21.6, 55.4)
+	subtitle.size = Vector2(500.0, 46.0)
+	subtitle.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+	subtitle.add_theme_font_size_override("font_size", 33)
+	subtitle.add_theme_color_override("font_color", Color("fae9f0"))
+	var sanctuary := focus.get_node("Santuario") as Control
+	sanctuary.position = Vector2(8.0, 146.5)
+	sanctuary.size = Vector2(988.4, 562.0)
+	for part in ["heroes_sanctuary", "heroes_sanctuary_trim"]:
+		_resize_texture(sanctuary.get_node(part) as TextureRect, sanctuary.size)
+	(sanctuary.get_node("Selecionado") as Control).hide()
+	var sprite := sanctuary.get_node("placeholder_tigran") as TextureRect
+	sprite.position = Vector2(282.7, 18.5)
+	sprite.size = Vector2(422.9, 505.9)
+	var identity := focus.get_node("Identidade") as Control
+	identity.position = Vector2(21.6, 716.3)
+	identity.size = Vector2(961.2, 87.2)
+	var hero_name := identity.get_node("Tigran") as Label
+	hero_name.position = Vector2(0, 31.1)
+	hero_name.size = Vector2(337.4, 56.2)
+	hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	(identity.get_node("heroes_diamond") as Control).hide()
+	var details := identity.get_node("Ver_Detalhes") as Control
+	details.position = Vector2(356.4, 0.4)
+	details.size = Vector2(295.4, 86.4)
+	_resize_action(details, details.size)
+	(details.get_node("heroes_action_details") as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
+	var details_label := details.get_node("Ver_detalhes") as Label
+	details_label.position = Vector2(72, 24)
+	details_label.size = Vector2(215, 38)
+	details_label.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+	details_label.add_theme_font_size_override("font_size", 25)
+	var skills := identity.get_node("SkillsVisualOnly") as Control
+	skills.position = Vector2(665.8, 0.4)
+	skills.size = Vector2(295.4, 86.4)
+	(skills.get_child(1) as Control).position = Vector2(18, 21)
+	(skills.get_child(2) as Control).position = Vector2(69, 24)
+	(skills.get_child(2) as Control).size = Vector2(220, 38)
+	(skills.get_child(0) as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
+	(skills.get_child(2) as Label).add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+	(skills.get_child(2) as Label).add_theme_font_size_override("font_size", 25)
+	var equipment_button := focus.get_node("EquipmentAction") as Control
+	equipment_button.position = Vector2(604.7, 21.6)
+	equipment_button.size = Vector2(378.1, 86.4)
+	(equipment_button.get_child(0) as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
+	(equipment_button.get_child(1) as Control).show()
+	(equipment_button.get_child(1) as TextureRect).texture = load("res://inventory_ui/Components/beastbound/icons/inventory_equip.svg") as Texture2D
+	(equipment_button.get_child(1) as Control).position = Vector2(20, 22)
+	(equipment_button.get_child(1) as Control).size = Vector2(42, 42)
+	var equipment_caption := equipment_button.get_child(2) as Label
+	equipment_caption.text = "VER EQUIPAMENTOS"
+	equipment_caption.position = Vector2(70, 22)
+	equipment_caption.size = Vector2(300, 42)
+	var action_font := FontVariation.new()
+	action_font.base_font = EXO_VARIABLE
+	action_font.variation_opentype = {2003265652: 800}
+	equipment_caption.add_theme_font_override("font", action_font)
+	equipment_caption.add_theme_font_size_override("font_size", 30)
+	_center_action_contents(details, details.get_node("heroes_details") as TextureRect, details_label)
+	_center_action_contents(skills, skills.get_child(1) as TextureRect, skills.get_child(2) as Label)
+	_center_action_contents(equipment_button, equipment_button.get_child(1) as TextureRect, equipment_caption)
+	var attributes := scroll_content.get_node("Atributos") as Control
+	attributes.position = Vector2(37.8, 820.3)
+	attributes.size = Vector2(1004.4, 185.0)
+	attributes.z_index = 1
+	(attributes.get_node("heroes_small_panel") as Control).hide()
+	(attributes.get_node("Atributos") as Control).hide()
+	(attributes.get_node("ExperienceIconA31") as Control).hide()
+	for index in 3:
+		var stat := attributes.get_node(["HP", "Ataque", "Defesa"][index]) as Control
+		stat.position = Vector2(21.6 + 325.1 * index, 0)
+		stat.scale = Vector2.ONE
+		stat.size = Vector2(311, 108.1)
+		var bg := Panel.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.145098, 0.105882, 0.196078, 0.75)
+		style.border_color = Color("6f5270")
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(11)
+		bg.add_theme_stylebox_override("panel", style)
+		bg.size = stat.size
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stat.add_child(bg)
+		stat.move_child(bg, 0)
+		(stat.get_node("Barra") as Control).hide()
+		(stat.get_child(1) as Control).hide()
+		var stat_label := stat.get_node(["HP", "Ataque", "Defesa"][index]) as Label
+		stat_label.text = ["Vida", "Ataque", "Defesa"][index]
+		stat_label.position = Vector2(13, 11.8)
+		stat_label.size = Vector2(285, 33)
+		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stat_label.add_theme_font_size_override("font_size", 28)
+		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
+		var value := stat.get_node(["120", "24", "16"][index]) as Label
+		value.position = Vector2(13, 51.8)
+		value.size = Vector2(285, 44.5)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_color_override("font_color", Color("ffe4b4"))
+		value.add_theme_font_override("font", action_font)
+		value.add_theme_font_size_override("font_size", 42)
+	var xp := attributes.get_node("ExperienceLabel") as Label
+	xp.position = Vector2(21.6, 124.7)
+	xp.size = Vector2(961.2, 32)
+	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	xp.add_theme_font_size_override("font_size", 26)
+	xp.add_theme_color_override("font_color", Color("ceb8d6"))
+	var xp_track := TextureRect.new()
+	xp_track.name = "ExperienceTrackA31"
+	xp_track.texture = load("res://ui/bar_track.svg") as Texture2D
+	xp_track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	xp_track.position = Vector2(21.6, 164.0)
+	xp_track.size = Vector2(961.2, 21)
+	attributes.add_child(xp_track)
+	var xp_fill := TextureRect.new()
+	xp_fill.name = "ExperienceFillA31"
+	xp_fill.texture = load("res://ui/bar_xp_fill.svg") as Texture2D
+	xp_fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	xp_fill.size = Vector2(0, 21)
+	xp_track.add_child(xp_fill)
+	var team_action := attributes.get_node("Na_Equipe") as Control
+	team_action.position = Vector2(648.2, 303.6)
+	team_action.size = Vector2(334.6, 86.4)
+	(team_action.get_node("heroes_action_active") as Control).size = team_action.size
+	(team_action.get_node("heroes_check") as Control).position = Vector2(22, 22)
+	var team_action_label := team_action.get_node("Na_equipe") as Label
+	team_action_label.position = Vector2(70, 20)
+	team_action_label.size = Vector2(255, 45)
+	team_action_label.add_theme_font_size_override("font_size", 24)
+	team_action.hide()
+	var team := scroll_content.get_node("Minha_Equipe") as Control
+	team.position = Vector2(37.8, 1046.5)
+	team.size = Vector2(1004.4, 185.5)
+	(team.get_node("heroes_small_panel") as Control).hide()
+	_add_a32_panel(team, team.size)
+	(team.get_node("Minha_equipe") as Label).text = "Gerenciamento da equipe"
+	(team.get_node("Minha_equipe") as Control).size.x = 640
+	(team.get_node("Minha_equipe") as Label).add_theme_font_override("font", action_font)
+	(team.get_node("Minha_equipe") as Label).add_theme_font_size_override("font_size", 41)
+	(team.get_node("Lutam_na_aba_Aventura") as Control).hide()
+	(team.get_node("Ocupacao") as Control).position = Vector2(845, 20)
+	(team.get_node("Ocupacao/heroes_team_count") as Control).hide()
+	(team.get_node("Ocupacao/Personagens") as Control).hide()
+	var team_count := team.get_node("Ocupacao/2_2") as Label
+	team_count.position = Vector2(0, 0)
+	team_count.size = Vector2(140, 40)
+	team_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for index in 2:
+		var team_slot := team.get_node(["Equipe_Tigran", "Equipe_Fyra"][index]) as Control
+		team_slot.position = Vector2(21.6 + 188.6 * index, 91.0)
+		team_slot.size = Vector2(167, 57.2)
+		var selected_frame := NinePatchRect.new()
+		selected_frame.name = "SelectedMemberFrame"
+		selected_frame.texture = SELECTED_FRAME
+		selected_frame.patch_margin_left = 14
+		selected_frame.patch_margin_right = 14
+		selected_frame.patch_margin_top = 14
+		selected_frame.patch_margin_bottom = 14
+		selected_frame.size = team_slot.size
+		selected_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		selected_frame.hide()
+		team_slot.add_child(selected_frame)
+		team_slot.move_child(selected_frame, 0)
+		var diamond := TextureRect.new()
+		diamond.name = "SelectedMemberDiamond"
+		diamond.texture = load("res://icons/heroes_diamond.svg") as Texture2D
+		diamond.position = Vector2(149, 1)
+		diamond.size = Vector2(16, 16)
+		diamond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		diamond.hide()
+		team_slot.add_child(diamond)
+		(team_slot.get_node("heroes_team_slot") as Control).hide()
+		(team_slot.get_node("indicator_auto") as Control).hide()
+		(team_slot.get_node("Ativo") as Control).hide()
+		for child in team_slot.get_children():
+			if child is TextureRect and String(child.name).begins_with("placeholder_"):
+				_set_ink_centered(child as TextureRect, Rect2(0, 0, 57.2, 57.2))
+			elif child is Label and child.name != "Ativo":
+				child.position = Vector2(63, 12)
+				child.size = Vector2(104, 34)
+	_team_manage_button = _make_action_button("GERENCIAR EQUIPE", "res://icons/heroes_plus.svg")
+	_team_manage_button.position = Vector2(648.2, 77.5)
+	_team_manage_button.size = Vector2(334.6, 86.4)
+	(_team_manage_button.get_child(1) as Control).hide()
+	(_team_manage_button.get_child(0) as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
+	var manage_label := _team_manage_button.get_child(2) as Label
+	manage_label.position = Vector2(0, 22)
+	manage_label.size = Vector2(334.6, 42)
+	manage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	manage_label.add_theme_font_size_override("font_size", 30)
+	manage_label.add_theme_font_override("font", action_font)
+	team.add_child(_team_manage_button)
+
+
+func _add_a32_panel(parent: Control, dimensions: Vector2) -> void:
+	var panel := NinePatchRect.new()
+	panel.name = "A32Panel"
+	panel.texture = load("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg") as Texture2D
+	panel.patch_margin_left = 40
+	panel.patch_margin_right = 40
+	panel.patch_margin_top = 40
+	panel.patch_margin_bottom = 40
+	panel.size = dimensions
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(panel)
+	parent.move_child(panel, 0)
+
+
+func _set_ink_centered(rect: TextureRect, area: Rect2) -> void:
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.position = area.position
+	rect.size = area.size
+	if rect.texture == null:
+		return
+	var bitmap := rect.texture.get_image()
+	if bitmap == null or bitmap.is_empty():
+		return
+	var ink := bitmap.get_used_rect()
+	if ink.size == Vector2i.ZERO:
+		return
+	var original := Vector2(bitmap.get_size())
+	var factor := minf(area.size.x / original.x, area.size.y / original.y)
+	var ink_center := Vector2(ink.position) + Vector2(ink.size) * 0.5
+	rect.position += (original * 0.5 - ink_center) * factor
+
+
+func _center_action_contents(button: Control, icon: TextureRect, label: Label) -> void:
+	var text_width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+	var icon_size := 42.1
+	var gap := 13.5
+	text_width = minf(text_width + 2.0, button.size.x - icon_size - gap - 12.0)
+	var left := (button.size.x - icon_size - gap - text_width) * 0.5
+	_set_ink_centered(icon, Rect2(left, (button.size.y - icon_size) * 0.5, icon_size, icon_size))
+	label.position = Vector2(left + icon_size + gap, (button.size.y - 42.0) * 0.5)
+	label.size = Vector2(text_width, 42.0)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _resize_texture(texture_rect: TextureRect, target_size: Vector2) -> void:
 	texture_rect.position = Vector2.ZERO
@@ -229,11 +525,13 @@ func _build_focus_header(focus: Control) -> void:
 	heading.position = Vector2(27.0, 12.0)
 	heading.size = Vector2(590.0, 40.0)
 	focus.add_child(heading)
-	var subtitle := _new_label("Seis slots por herói", 23, Color(0.77, 0.68, 0.80), NUNITO_BOLD)
+	var subtitle := _new_label("Oito slots por herói", 23, Color(0.77, 0.68, 0.80), NUNITO_BOLD)
+	subtitle.name = "EquipmentSubtitle"
 	subtitle.position = Vector2(27.0, 48.0)
 	subtitle.size = Vector2(360.0, 34.0)
 	focus.add_child(subtitle)
 	var equipment_action := _make_action_button("Ver equipamentos", "res://Beastbound_UI_Export/Components/beastbound/icons/heroes_details.svg")
+	equipment_action.name = "EquipmentAction"
 	(equipment_action.get_child(1) as Control).visible = false
 	var equipment_label := equipment_action.get_child(2) as Label
 	equipment_label.position = Vector2(8.0, 18.0)
@@ -246,47 +544,98 @@ func _build_focus_header(focus: Control) -> void:
 
 func _build_equipment_slots(sanctuary: Control) -> void:
 	var slots := [
-		{"name": "Capacete", "position": Vector2(16.0, 52.0)},
-		{"name": "Calça", "position": Vector2(16.0, 208.0)},
-		{"name": "Anel", "position": Vector2(16.0, 364.0)},
-		{"name": "Armadura", "position": Vector2(704.0, 52.0)},
-		{"name": "Bota", "position": Vector2(704.0, 208.0)},
-		{"name": "Amuleto", "position": Vector2(704.0, 364.0)},
+		{"name": "Capacete", "position": Vector2(24.4, -11.0)},
+		{"name": "Arma principal", "position": Vector2(719.7, -11.0)},
+		{"name": "Armadura", "position": Vector2(24.4, 129.8)},
+		{"name": "Mão secundária", "position": Vector2(719.7, 129.8)},
+		{"name": "Calça", "position": Vector2(24.4, 270.5)},
+		{"name": "Anel", "position": Vector2(719.7, 270.5)},
+		{"name": "Bota", "position": Vector2(24.4, 411.3)},
+		{"name": "Amuleto", "position": Vector2(719.7, 411.3)},
 	]
-	for slot_variant in slots:
+	var rarity_ids := ["common", "rare", "uncommon", "epic", "legendary", "mythic", "rare", "epic"]
+	var rarity_names := ["Comum", "Raro", "Incomum", "Épico", "Lendário", "Mítico", "Raro", "Épico"]
+	var rarity_colors := [Color("c6bfcb"), Color("9dcbf3"), Color("a8d7a2"), Color("d4a4f2"), Color("f2d3a0"), Color("f39b9d"), Color("9dcbf3"), Color("d4a4f2")]
+	for index in slots.size():
+		var slot_variant: Variant = slots[index]
 		var slot: Dictionary = slot_variant
+		var filled := equipment_preview >= 2
+		var unavailable := equipment_preview == 4 and index == 3
+		var selected := equipment_preview == 3 and index == 1
+		var rarity_index := 5 if equipment_preview == 4 and index == 1 else index
 		var panel := Control.new()
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
 		panel.position = slot["position"]
-		panel.size = Vector2(244.0, 145.0)
+		panel.size = Vector2(244.3, 131.0)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var background := TextureRect.new()
-		background.texture = EMPTY_SLOT_TEXTURE
+		background.texture = _equipment_svg("res://equipment_ui_assets/equipment/slot_%s.svg" % ("selected" if selected else "equipped" if filled and not unavailable else "unequipped"))
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		background.stretch_mode = TextureRect.STRETCH_SCALE
 		panel.add_child(background)
+		if filled and not unavailable:
+			var frame := TextureRect.new()
+			frame.name = "RarityFrame"
+			frame.texture = _equipment_svg("res://inventory_ui/Components/beastbound/item_system/frames/%s.svg" % rarity_ids[rarity_index])
+			frame.position = Vector2.ZERO
+			frame.size = panel.size
+			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(frame)
 		var icon := TextureRect.new()
-		icon.texture = load(EQUIPMENT_SLOT_ICONS[String(slot["name"])]) as Texture2D
-		icon.position = Vector2(88.5, 5.0)
-		icon.size = Vector2(67.0, 67.0)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var icon_path: String = EQUIPMENT_SLOT_ICONS[String(slot["name"])]
+		if unavailable:
+			icon.texture = load("res://icons/heroes_lock.svg") as Texture2D
+		elif equipment_preview == 4 and index == 1:
+			icon.texture = _equipment_svg("res://inventory_ui/Components/beastbound/item_system/icons/axe.svg")
+		elif slot["name"] in ["Arma principal", "Mão secundária"]:
+			var image := Image.new()
+			if image.load_svg_from_string(FileAccess.get_file_as_string(icon_path)) == OK:
+				icon.texture = ImageTexture.create_from_image(image)
+		else:
+			icon.texture = load(icon_path) as Texture2D
+		_set_ink_centered(icon, Rect2(97.85, 11.5, 48.6, 48.6))
 		panel.add_child(icon)
 		var slot_font := FontVariation.new()
 		slot_font.base_font = EXO_VARIABLE
 		slot_font.variation_opentype = {2003265652: 800}
-		var title := _new_label(String(slot["name"]), 30, Color(0.973, 0.89, 0.925), slot_font)
+		var title := _new_label(String(slot["name"]), 27 if slot["name"] in ["Arma principal", "Mão secundária"] else 29, Color(0.973, 0.89, 0.925), slot_font)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.position = Vector2(16.0, 72.0)
-		title.size = Vector2(212.0, 30.0)
+		title.position = Vector2(5.0, 68.9)
+		title.size = Vector2(234.3, 31.0)
 		panel.add_child(title)
-		var status := _new_label("Vazio · Escolher", 24, Color(0.808, 0.722, 0.839), NUNITO_EXTRA_BOLD)
+		var status_text := "Slot vazio"
+		if unavailable:
+			status_text = "Arma de duas mãos"
+		elif filled:
+			status_text = rarity_names[rarity_index]
+			if equipment_preview == 3 or (equipment_preview == 4 and index == 1):
+				status_text += " +%d" % (equipment_preview_enhancement if index == 1 else index + 1)
+		var status_color: Color = Color("ffb7be") if unavailable else rarity_colors[rarity_index] if filled else Color(0.808, 0.722, 0.839)
+		var status := _new_label(status_text, 22 if unavailable else 25, status_color, NUNITO_EXTRA_BOLD)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		status.position = Vector2(16.0, 103.0)
-		status.size = Vector2(212.0, 27.0)
+		status.position = Vector2(5.0, 100.2)
+		status.size = Vector2(234.3, 27.0)
 		panel.add_child(status)
+		if equipment_preview == 3 and index == 2:
+			var locked := TextureRect.new()
+			locked.name = "ProtectionLock"
+			locked.texture = load("res://icons/heroes_lock.svg") as Texture2D
+			locked.position = Vector2(205.0, 8.0)
+			locked.size = Vector2(31.3, 31.3)
+			locked.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			locked.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			panel.add_child(locked)
 		sanctuary.add_child(panel)
+
+
+func _equipment_svg(path: String) -> Texture2D:
+	var image := Image.new()
+	if image.load_svg_from_string(FileAccess.get_file_as_string(path)) != OK:
+		push_error("Não foi possível carregar o asset de equipamento: " + path)
+		return null
+	return ImageTexture.create_from_image(image)
 
 func _build_skills_button(identity: Control) -> void:
 	var button := _make_action_button("HABILIDADES", "res://Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tree.svg")
@@ -372,6 +721,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and _scroll_container.get_global_rect().has_point(event.position):
 			_scroll_drag_id = "mouse"
 			_scroll_drag_y = event.position.y
+			_scroll_drag_origin = event.position.y
 			_pointer_dragged = false
 		elif not event.pressed and _scroll_drag_id == "mouse":
 			_scroll_drag_id = ""
@@ -389,6 +739,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and _scroll_container.get_global_rect().has_point(event.position):
 			_scroll_drag_id = "touch_%d" % event.index
 			_scroll_drag_y = event.position.y
+			_scroll_drag_origin = event.position.y
 			_pointer_dragged = false
 		elif not event.pressed and _scroll_drag_id == "touch_%d" % event.index:
 			_scroll_drag_id = ""
@@ -399,7 +750,7 @@ func _input(event: InputEvent) -> void:
 func _drag_scroll(pointer_y: float) -> void:
 	var delta_y := pointer_y - _scroll_drag_y
 	if absf(delta_y) > 1.0:
-		_pointer_dragged = _pointer_dragged or absf(pointer_y - _scroll_drag_y) > 12.0
+		_pointer_dragged = _pointer_dragged or absf(pointer_y - _scroll_drag_origin) > 12.0
 		var bar := _scroll_container.get_v_scroll_bar()
 		_scroll_container.scroll_vertical = clampi(
 			_scroll_container.scroll_vertical - roundi(delta_y),
@@ -409,25 +760,32 @@ func _drag_scroll(pointer_y: float) -> void:
 	_scroll_drag_y = pointer_y
 	if _pointer_dragged:
 		for target: Dictionary in _pressed_targets.values():
-			if target.get("kind") == &"details":
-				_details_press_feedback(target.get("node"), false)
+			var node := target.get("node") as Control
+			if is_instance_valid(node):
+				_press_feedback.call("cancel", node)
 		_pressed_targets.clear()
 		get_viewport().set_input_as_handled()
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
 	if is_pressed:
+		if _pressed_targets.has(pointer_id):
+			var old := _pressed_targets[pointer_id].get("node") as Control
+			if is_instance_valid(old):
+				_press_feedback.call("cancel", old)
 		_pointer_dragged = false
 		_pressed_targets[pointer_id] = _target_at(point)
-		if _pressed_targets[pointer_id].get("kind") == &"details":
-			_details_press_feedback(_pressed_targets[pointer_id].get("node"), true)
+		var node := _pressed_targets[pointer_id].get("node") as Control
+		if is_instance_valid(node):
+			_press_feedback.call("press", node, pointer_id)
 		return
 	if not _pressed_targets.has(pointer_id):
 		return
 
 	var target: Dictionary = _pressed_targets[pointer_id]
 	_pressed_targets.erase(pointer_id)
-	if target.get("kind") == &"details":
-		_details_press_feedback(target.get("node"), false)
+	var node := target.get("node") as Control
+	if is_instance_valid(node):
+		_press_feedback.call("release", node, pointer_id)
 	if _pointer_dragged or target.is_empty() or not _target_contains(target, point):
 		return
 
@@ -438,21 +796,75 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_select_team_slot(target)
 		&"action":
 			_apply_action()
+			_action_button.hide()
+			_team_manage_button.show()
+		&"manage_team":
+			_team_manage_button.hide()
+			_action_button.show()
 		&"details":
 			_open_details()
 		&"skills":
 			_open_skills()
 
-var _details_feedback_tween: Tween
-func _details_press_feedback(target: Control, pressed: bool) -> void:
-	if not is_instance_valid(target):
+func _cancel_hero_presses() -> void:
+	for target: Dictionary in _pressed_targets.values():
+		var node := target.get("node") as Control
+		if is_instance_valid(node) and is_instance_valid(_press_feedback):
+			_press_feedback.call("cancel", node)
+	_pressed_targets.clear()
+
+
+func _fade_selection(node: Control) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
-	if _details_feedback_tween != null and _details_feedback_tween.is_valid():
-		_details_feedback_tween.kill()
-	target.pivot_offset = target.size * 0.5
-	_details_feedback_tween = create_tween().bind_node(target)
-	_details_feedback_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_details_feedback_tween.tween_property(target, "scale", Vector2(0.97, 0.97) if pressed else Vector2.ONE, 0.07 if pressed else 0.13)
+	var id := node.get_instance_id()
+	var previous := _selection_tweens.get(id) as Tween
+	if previous != null and previous.is_valid():
+		previous.kill()
+	node.modulate.a = 0.65
+	var tween := create_tween().bind_node(node).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_selection_tweens[id] = tween
+	tween.tween_property(node, "modulate:a", 1.0, 0.15)
+	tween.finished.connect(func() -> void: _selection_tweens.erase(id))
+
+
+func _transition_highlight(node: Control, selected: bool, immediate: bool) -> void:
+	var id := node.get_instance_id()
+	var previous := _selection_tweens.get(id) as Tween
+	if previous != null and previous.is_valid():
+		previous.kill()
+	_selection_tweens.erase(id)
+	if immediate:
+		node.visible = selected
+		node.modulate.a = 1.0 if selected else 0.0
+		return
+	if selected and not node.visible:
+		node.modulate.a = 0.0
+	node.show()
+	var tween := create_tween().bind_node(node).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_selection_tweens[id] = tween
+	tween.tween_property(node, "modulate:a", 1.0 if selected else 0.0, 0.15)
+	tween.finished.connect(func() -> void:
+		_selection_tweens.erase(id)
+		if is_instance_valid(node) and not selected:
+			node.hide()
+	)
+
+
+func _transition_label(label: Label, color: Color, immediate: bool) -> void:
+	var id := label.get_instance_id()
+	var previous := _selection_tweens.get(id) as Tween
+	if previous != null and previous.is_valid():
+		previous.kill()
+	_selection_tweens.erase(id)
+	if immediate:
+		label.add_theme_color_override("font_color", color)
+		return
+	var start := label.get_theme_color("font_color")
+	var tween := create_tween().bind_node(label).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_selection_tweens[id] = tween
+	tween.tween_method(func(value: Color) -> void: label.add_theme_color_override("font_color", value), start, color, 0.15)
+	tween.finished.connect(func() -> void: _selection_tweens.erase(id))
 
 func _select_hero_if_needed(hero_id: StringName) -> void:
 	if hero_id == _roster.call("get_selected_hero_id"):
@@ -471,6 +883,15 @@ func _select_team_slot(target: Dictionary) -> void:
 	_select_hero_if_needed(hero_id)
 
 func _target_at(point: Vector2) -> Dictionary:
+	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
+	if _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
+		return {"kind": &"visual_only", "node": equipment}
+	var sanctuary := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
+	for child in sanctuary.get_children():
+		if child is Control and String(child.name).begins_with("Slot_") and child.get_global_rect().has_point(point) and _scroll_container.get_global_rect().has_point(point):
+			if equipment_preview == 4 and child.name == "Slot_Mão_secundária":
+				return {}
+			return {"kind": &"visual_only", "node": child}
 	var details := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Ver_Detalhes") as Control
 	if _scroll_container.get_global_rect().has_point(point) and details.get_global_rect().has_point(point):
 		return {"kind": &"details", "node": details}
@@ -479,7 +900,7 @@ func _target_at(point: Vector2) -> Dictionary:
 		return {"kind": &"skills", "node": skills}
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
-		if portrait.get_global_rect().has_point(point):
+		if portrait.get_global_rect().has_point(point) and bool(_roster.call("is_unlocked", hero_id)):
 			return {"kind": &"hero", "id": hero_id, "node": portrait}
 
 	var team_ids: Array = _roster.call("get_team_ids")
@@ -493,7 +914,9 @@ func _target_at(point: Vector2) -> Dictionary:
 				"node": slot,
 			}
 
-	if _action_button.get_global_rect().has_point(point):
+	if is_instance_valid(_team_manage_button) and _team_manage_button.is_visible_in_tree() and _team_manage_button.get_global_rect().has_point(point):
+		return {"kind": &"manage_team", "node": _team_manage_button}
+	if _action_button.is_visible_in_tree() and _action_button.get_global_rect().has_point(point) and StringName(_roster.call("get_action_state", _roster.call("get_selected_hero_id"))) not in [&"full", &"locked"]:
 		return {"kind": &"action", "node": _action_button}
 	return {}
 
@@ -550,9 +973,10 @@ func _refresh_selection() -> void:
 		return
 
 	var focus := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque")
+	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name
 	var focus_portrait := focus.get_node("Santuario/placeholder_tigran") as TextureRect
 	focus_portrait.texture = _portrait_texture(hero_id)
-	(focus.get_node("Identidade/Tigran") as Label).text = profile.display_name.to_upper()
+	(focus.get_node("Identidade/Tigran") as Label).text = profile.display_name
 	(focus.get_node("Identidade/Guerreiro") as Label).text = profile.hero_class.to_upper()
 	(focus.get_node("Identidade/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
 
@@ -571,6 +995,9 @@ func _refresh_selection() -> void:
 		var lock_icon := portrait.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = not unlocked
+		var diamond := portrait.get_node_or_null("heroes_diamond") as Control
+		if diamond != null:
+			diamond.visible = unlocked and portrait_id == hero_id
 
 		var placeholder: TextureRect
 		for child in portrait.get_children():
@@ -582,13 +1009,20 @@ func _refresh_selection() -> void:
 
 		if unlocked:
 			frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME
+			var changed := bool(portrait.get_meta("last_selected", portrait_id == hero_id)) != (portrait_id == hero_id)
+			if changed:
+				_fade_selection(frame)
+			for child in portrait.get_children():
+				if child is Label and child.visible:
+					_transition_label(child, ADD_COLOR if portrait_id == hero_id else Color(0.913725, 0.835294, 0.905882), not changed)
 		else:
 			frame.texture = LOCKED_FRAME
+		portrait.set_meta("last_selected", portrait_id == hero_id)
 
 func _refresh_team() -> void:
 	var team_ids: Array = _roster.call("get_team_ids")
 	var count_label := get_node("../Conteudo/HeroScroll/ScrollContent/Minha_Equipe/Ocupacao/2_2") as Label
-	count_label.text = "%d/%d" % [team_ids.size(), _roster.call("get_max_team_size")]
+	count_label.text = "%d/%d ativos" % [team_ids.size(), _roster.call("get_max_team_size")]
 
 	for slot_index in TEAM_SLOT_PATHS.size():
 		var slot := get_node(TEAM_SLOT_PATHS[slot_index]) as Control
@@ -604,18 +1038,30 @@ func _refresh_team() -> void:
 				break
 		var indicator := slot.get_node("indicator_auto") as TextureRect
 		var status := slot.get_node("Ativo") as Label
+		var selected_frame := slot.get_node("SelectedMemberFrame") as Control
+		var selected_diamond := slot.get_node("SelectedMemberDiamond") as Control
 
 		if slot_index < team_ids.size():
 			var member_id: StringName = team_ids[slot_index]
 			var profile := _roster.call("get_profile", member_id) as HeroProfile
 			if profile != null:
+				var selected := member_id == StringName(_roster.call("get_selected_hero_id"))
+				var changed := bool(slot.get_meta("last_selected", selected)) != selected
+				if changed or not slot.has_meta("last_selected"):
+					_transition_highlight(selected_frame, selected, not changed)
+					_transition_highlight(selected_diamond, selected, not changed)
+				slot.set_meta("last_selected", selected)
 				portrait.texture = _portrait_texture(member_id)
+				_set_ink_centered(portrait, Rect2(0, 0, 57.2, 57.2))
 				portrait.visible = true
 				name_label.text = profile.display_name
+				_transition_label(name_label, ADD_COLOR if selected else Color(0.984314, 0.905882, 0.921569), not changed)
 				name_label.visible = true
-				indicator.visible = true
-				status.visible = true
+				indicator.visible = false
+				status.visible = false
 		else:
+			selected_frame.hide()
+			selected_diamond.hide()
 			portrait.visible = false
 			name_label.text = ""
 			name_label.visible = false
