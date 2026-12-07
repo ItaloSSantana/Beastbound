@@ -803,6 +803,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_action_button.show()
 		&"details":
 			_open_details()
+		&"equipment_details":
+			_open_equipment_preview(int(target.get("slot_index", 0)))
 		&"skills":
 			_open_skills()
 
@@ -891,6 +893,8 @@ func _target_at(point: Vector2) -> Dictionary:
 		if child is Control and String(child.name).begins_with("Slot_") and child.get_global_rect().has_point(point) and _scroll_container.get_global_rect().has_point(point):
 			if equipment_preview == 4 and child.name == "Slot_Mão_secundária":
 				return {}
+			if equipment_preview >= 2:
+				return {"kind": &"equipment_details", "node": child, "slot_index": sanctuary.get_children().find(child)}
 			return {"kind": &"visual_only", "node": child}
 	var details := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Ver_Detalhes") as Control
 	if _scroll_container.get_global_rect().has_point(point) and details.get_global_rect().has_point(point):
@@ -930,6 +934,23 @@ func _open_details() -> void:
 	set_process_input(false)
 	modal.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(modal)
+
+func _open_equipment_preview(slot_index: int) -> void:
+	var shell := get_tree().current_scene
+	if shell == null or shell.get_node_or_null("HeroEquipmentDetailsPreview") != null:
+		return
+	var preview := (load("res://item_details_ui/item_details_preview.tscn") as PackedScene).instantiate() as Control
+	preview.name = "HeroEquipmentDetailsPreview"
+	preview.z_index = 100
+	preview.set("estado", clampi(slot_index, 0, 8))
+	set_process_input(false)
+	preview.close_requested.connect(func() -> void:
+		if is_instance_valid(preview):
+			preview.queue_free()
+		if is_instance_valid(self):
+			set_process_input(true)
+	)
+	shell.add_child(preview)
 
 func _open_skills() -> void:
 	var shell := get_tree().current_scene

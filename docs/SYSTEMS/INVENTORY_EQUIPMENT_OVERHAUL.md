@@ -101,3 +101,5 @@ Por autorização do usuário, a consolidação incorpora as alterações anteri
 - A11 — Integração visual e navegação.
 
 As funcionalidades reais, persistência e integração com sistemas de jogo pertencem a etapas futuras.
+
+A4 aprovada manualmente: 13 prévias de detalhes, dimensões padronizadas e rolagem nativa. A prévia do inventário permanece ativada temporariamente. Pendentes Android físico, exclusão da referência do pacote e funcionalidades reais de equipamentos e persistência.

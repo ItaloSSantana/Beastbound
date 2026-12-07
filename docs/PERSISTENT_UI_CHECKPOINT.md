@@ -107,3 +107,5 @@ Complemento A3.2: seletor ampliado em 10% e integrante selecionado destacado na 
 ## A3.3 — em andamento
 
 Feedback compartilhado de pressão, transições de cor e entrada/saída dos destaques implementados na tela de Heróis; arrasto acumulado cancela a pressão. Testes focados de pressão/liberação, trocas rápidas, término dos Tweens, equipe, arrasto, navegação, detalhes, habilidades e cinco prévias passaram. Aprovação manual e Android físico pendentes; sem commit.
+
+A4 aprovada manualmente: modais de detalhes, prévias, integração demonstrativa e rolagem. Permanecem pendentes Android físico, exclusão da referência do pacote e os sistemas reais de equipamentos e persistência.

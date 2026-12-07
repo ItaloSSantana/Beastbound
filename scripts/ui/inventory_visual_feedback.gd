@@ -505,10 +505,15 @@ func _activate_target(target: Dictionary) -> void:
 				toggle_multi_select()
 			else:
 				toggle_selected_lock()
-		"details", "crafting":
+		"details":
+			_open_item_preview()
+		"crafting":
 			pass
 		"modal_cancel":
-			cancel_pending_discard()
+			if _confirmation_overlay != null and _confirmation_overlay.has_method("close_modal"):
+				_confirmation_overlay.call("close_modal")
+			else:
+				cancel_pending_discard()
 		"modal_confirm":
 			confirm_pending_discard()
 
@@ -558,6 +563,10 @@ func _refresh_inventory() -> void:
 				var path := ("res://inventory_ui/Components/beastbound/equipment/icons/%s.svg" if i < 2 else "res://inventory_ui/Components/beastbound/item_system/icons/%s.svg") % icons[i]
 				var definition := ItemDefinition.new(preview_id, names[i], "", "equipment", path)
 				_inventory_items.append({"id": preview_id, "quantity": 1, "definition": definition, "rarity": rarities[i], "enhancement": i * 2})
+			for material_id in [&"slime_jelly", &"mushroom_spore"]:
+				var material := ItemCatalogScript.get_item(material_id) as ItemDefinition
+				if material != null:
+					_inventory_items.append({"id": material_id, "quantity": 5, "definition": material, "demo_state": 9 if material_id == &"slime_jelly" else 10})
 	var catalog_order: Array[StringName] = ItemCatalogScript.get_item_ids()
 	_inventory_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return catalog_order.find(StringName(a["id"])) < catalog_order.find(StringName(b["id"]))
@@ -585,6 +594,40 @@ func _refresh_inventory() -> void:
 	_refresh_selected_details()
 	call_deferred("_restore_scroll_position", previous_scroll)
 	call_deferred("_sync_scroll_indicator")
+
+
+func _open_item_preview() -> void:
+	if preview_mode == 0 or _confirmation_overlay != null:
+		return
+	var state := -1
+	for item in _inventory_items:
+		if item["id"] == _selected_item_id:
+			state = int(item.get("demo_state", String(_selected_item_id).trim_prefix("preview_").to_int()))
+			break
+	if state < 0:
+		return
+	var scene := load("res://item_details_ui/item_details_preview.tscn") as PackedScene
+	var preview := scene.instantiate() as Control
+	preview.set("estado", state)
+	preview.name = "InventoryItemDetailsPreview"
+	preview.z_index = 100
+	preview.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirmation_overlay = preview
+	_confirmation_panel = preview
+	_screen.add_child(preview)
+	preview.close_requested.connect(_close_confirmation_overlay)
+	var preview_files: Array = preload("res://item_details_ui/item_details_preview.gd").FILES
+	var layout: Dictionary = preview.call("_read_json", "res://item_details_ui/data/" + preview_files[state] + ".json")
+	var preview_elements: Dictionary = preview.get("elements")
+	for entry in layout.get("texts", []):
+		if String(entry.get("text", "")) != "Fechar":
+			continue
+		var hit := preview_elements.get(int(entry.get("parent", -1))) as Control
+		if hit == null:
+			continue
+		if String(hit.get_meta("figma_name", "")) == "sr-only":
+			hit = hit.get_parent() as Control
+		_register_target(hit, [hit], "modal_cancel")
 
 
 func _rebuild_cards() -> void:
@@ -1006,7 +1049,7 @@ func _close_confirmation_overlay() -> void:
 		if String(_targets[target_index].get("kind", "")).begins_with("modal_"):
 			_targets.remove_at(target_index)
 	if is_instance_valid(_confirmation_overlay):
-		_screen.remove_child(_confirmation_overlay)
+		_confirmation_overlay.hide()
 		_confirmation_overlay.queue_free()
 	_confirmation_overlay = null
 	_confirmation_panel = null
