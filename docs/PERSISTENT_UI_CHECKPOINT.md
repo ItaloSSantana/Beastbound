@@ -65,3 +65,25 @@ Integrada à main por fast-forward. Inicialização headless e seis testes focad
 ## Reformulação de inventário e equipamentos — A1
 
 Preparação na branch `feature/inventory-equipment-overhaul`: referências indexadas e 13 SVGs necessários à futura reformulação inicial copiados para `inventory_ui/`. Nenhuma tela ou regra alterada nesta etapa. O índice atual possui 80 estados. A exportação Figma continua dentro da raiz e seu isolamento do editor e de um futuro pacote Android ainda precisa ser configurado sem modificá-la. Consulte `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`; próxima etapa, A2, somente após nova instrução.
+
+## A2 — em andamento
+
+Referência HTML renderizada e coordenadas do JSON comparadas em 1080×1920; composição de capacidade, atalhos, filtros, grade e Forja no controlador existente, com prévia isolada dos estados vazio, raridades e cheio no Inspector. Integração do inventário passou com 48 verificações; teste dos modos confirmou que a prévia não altera o inventário real. Os controles novos são apenas visuais. `.gdignore` local protege a referência da varredura do editor; exportação Android e aprovação visual manual permanecem pendentes. As diferenças visuais e demais limitações estão em `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`. O controlador contém alterações locais anteriores misturadas à A2, que precisam ser preservadas ao preparar o commit.
+
+## A2.1 — correção visual
+
+Ajustados capacidade, barra com SVGs oficiais, ícone de expansão, botões com conteúdo centralizado, categorias, quantidade de materiais e ações horizontais. Comparação em 1080×1920 e duas capturas com prévia de raridades geradas; integração do inventário e isolamento das prévias aprovados. O descarte múltiplo existente permanece no lugar de venda/desmontagem ainda não implementadas. Aprovação visual e validação Android pendentes; sem commit.
+
+## A2.2 — refinamento visual
+
+Removidos os traços de fundo dos cartões mediante reutilização de outro SVG oficial, ajustados rodapé das categorias, recuo do trilho, painel inferior e estado desabilitado do Equipar. Uma captura gráfica e verificação localizada passaram; aprovação visual pendente. Sem commit.
+
+## A2.3 — interações do inventário
+
+Layout normal aprovado pelo usuário. Feedback de toque reutiliza `press_feedback.gd`; transições de categoria, seleção e painel usam Tweens curtos canceláveis. Arrasto cancela pressão e o modal restringe os alvos de entrada. Integração (48 verificações) e teste focado de interações e navegação passaram; detalhes em `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`. Aprovação manual das interações e teste em Android pendentes. Sem commit.
+
+## A2.4 — aprovação manual
+
+O usuário aprovou manualmente a A2 completa, incluindo layout, fidelidade, interações e microanimações. O modo padrão usa dados reais; prévias são isoladas no Inspector. Os testes anteriores de integração (48 verificações) e os testes focados passaram; `press_feedback.gd` foi reutilizado. Recursos adicionados não dependem da exportação Figma. Permanecem pendentes a validação física em Android e a confirmação de exclusão da referência do pacote Android; equipamentos, persistência e outras mecânicas futuras não foram implementados. Próxima etapa: A3 — Heróis, apenas após nova instrução.
+
+Consolidação autorizada pelo usuário: alterações anteriores interdependentes do controlador, modal de descarte, seleção múltipla e `Equipment.tscn` integram a versão validada da A2. O catálogo de ícones e o teste de integração correspondentes à versão testada também são incluídos; alterações da tela de Heróis permanecem locais.

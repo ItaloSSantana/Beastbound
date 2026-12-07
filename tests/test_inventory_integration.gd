@@ -75,17 +75,17 @@ func _run() -> void:
 
 	_tap_control(controller, inventory_scene.get_node("Conteudo/SelectionButton") as Control)
 	_check(bool(controller.call("is_multi_select_enabled")), "checkbox superior ativa seleção múltipla")
-	_check((inventory_scene.get_node("Conteudo/SelectionCheckbox") as TextureRect).texture.resource_path.ends_with("checkbox_marked.svg"), "checkbox mostra o estado ativo")
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionEquip") as Control)
+	_check((inventory_scene.get_node("Conteudo/BulkPanel") as Control).visible and not (inventory_scene.get_node("Conteudo/SelectionButton") as Control).visible, "painel múltiplo substitui botão superior")
+	_tap_control(controller, inventory_scene.get_node("Conteudo/BulkPanel/SelectAll") as Control)
 	var selected_ids: Array = controller.call("get_selected_item_ids")
 	_check(selected_ids.size() == 1 and selected_ids.has(&"mushroom_spore"), "Selecionar todos ignora o item bloqueado")
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	_tap_control(controller, inventory_scene.get_node("Conteudo/BulkPanel/Discard") as Control)
 	_check(bool(controller.call("has_confirmation_modal")), "modal de confirmação aparece antes da remoção")
 	var cancel_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
 	_tap_control(controller, cancel_batch)
 	await _settle_ui()
 	_check(int(reward_manager.call("get_item_quantity", &"mushroom_spore")) == 1, "cancelar preserva o item selecionado")
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	_tap_control(controller, inventory_scene.get_node("Conteudo/BulkPanel/Discard") as Control)
 	var confirm_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
 	_tap_control(controller, confirm_batch)
 	await _settle_ui()
@@ -133,15 +133,31 @@ func _test_navigation(controller: Node, reward_manager: Node) -> void:
 	var first_return_controller := (current_scene as Control).get_node("VisualFeedback") as Node
 	_check(_controller_signal_connections(reward_manager, first_return_controller) == 1, "retorno conecta um único sinal de atualização do inventário")
 
-	var inventory_navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
-	_tap_control(inventory_navigation, (current_scene as Node).get_node("Navegacao/NavTab1") as Control)
+	var adventure_tab := current_scene.get_node("Navegacao/NavTab1") as Control
+	_dispatch_navigation_input(adventure_tab, false)
 	_check(await _wait_for_scene("res://Gameplay_Mobile_1080x1920.tscn"), "Inventário retorna à Aventura pela navegação global")
-	var adventure_navigation := (current_scene as Node).get_node("Navegacao_Telas") as Node
-	_tap_control(adventure_navigation, (current_scene as Node).get_node("Navegacao/Destino_Equipamentos") as Control)
-	_check(await _wait_for_scene("res://Equipment.tscn"), "Aventura abre novamente o Inventário")
+	var inventory_tab := current_scene.get_node("Navegacao/Destino_Equipamentos") as Control
+	_dispatch_navigation_input(inventory_tab, true)
+	_check(await _wait_for_scene("res://Equipment.tscn"), "A aba Equipamentos da Aventura abre o inventário principal por toque")
 	var returned_controller := (current_scene as Control).get_node("VisualFeedback") as Node
 	_check(_controller_signal_connections(reward_manager, returned_controller) == 1, "segunda volta não duplica conexões de sinais")
 	_check(is_instance_valid(returned_controller), "cenas são reconstruídas com um controlador de Inventário válido")
+
+
+func _dispatch_navigation_input(tab: Control, touch: bool) -> void:
+	var point := tab.get_global_rect().get_center()
+	for pressed: bool in [true, false]:
+		if touch:
+			var event := InputEventScreenTouch.new()
+			event.position = point
+			event.pressed = pressed
+			root.push_input(event, true)
+		else:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.position = point
+			event.pressed = pressed
+			root.push_input(event, true)
 
 
 func _controller_signal_connections(reward_manager: Node, controller: Node) -> int:

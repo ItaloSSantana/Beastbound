@@ -6,13 +6,13 @@ const ITEM_DEFINITIONS := {
 		"name": "Gelatina de Slime",
 		"description": "Uma gelatina translúcida deixada por um Slime.",
 		"category": "materials",
-		"icon": "res://inventory_ui/Components/beastbound/materials/slime.svg",
+		"icon": "res://Beastbound_UI_Export/Components/beastbound/materials/slime.svg",
 	},
 	&"mushroom_spore": {
 		"name": "Esporo de Cogumelo",
 		"description": "Um esporo brilhante deixado por um Cogumelo.",
 		"category": "materials",
-		"icon": "res://inventory_ui/Components/beastbound/materials/spore.svg",
+		"icon": "res://Beastbound_UI_Export/Components/beastbound/materials/spore.svg",
 	},
 }
 

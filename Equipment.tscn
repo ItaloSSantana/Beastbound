@@ -1,102 +1,102 @@
-[gd_scene load_steps=62 format=3]
+[gd_scene load_steps=64 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="r1"]
 
-[ext_resource type="FontFile" path="res://inventory_ui/Components/beastbound/fonts/Nunito.ttf" id="r2"]
+[ext_resource type="FontFile" path="res://Beastbound_UI_Export/Components/beastbound/fonts/Nunito.ttf" id="r2"]
 
-[ext_resource type="FontFile" path="res://inventory_ui/Components/beastbound/fonts/Exo2.ttf" id="r3"]
+[ext_resource type="FontFile" path="res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf" id="r3"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_player_info.svg" id="r4"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/panel_player_info.svg" id="r4"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/avatar_domador.svg" id="r5"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/avatar_domador.svg" id="r5"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/chip_level.svg" id="r6"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/chip_level.svg" id="r6"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_experience.svg" id="r7"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_experience.svg" id="r7"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/bar_track.svg" id="r8"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/bar_track.svg" id="r8"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/bar_xp_fill.svg" id="r9"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/bar_xp_fill.svg" id="r9"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/chip_currency.svg" id="r10"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/chip_currency.svg" id="r10"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_gold.svg" id="r11"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_gold.svg" id="r11"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_crystal.svg" id="r12"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_crystal.svg" id="r12"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_equipment.svg" id="r15"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_equipment.svg" id="r15"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg" id="r17"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/panel_expanded.svg" id="r17"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_action_add.svg" id="r18"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_action_add.svg" id="r18"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/checkbox_empty.svg" id="r19"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_empty.svg" id="r19"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/category_track.svg" id="r20"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/category_track.svg" id="r20"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/category_current.svg" id="r21"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/category_current.svg" id="r21"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory_slots/slot_selected.svg" id="r22"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory_slots/slot_selected.svg" id="r22"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/slime.svg" id="r23"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/slime.svg" id="r23"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/quantity_chip.svg" id="r24"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/quantity_chip.svg" id="r24"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/slot_occupied.svg" id="r25"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/slot_occupied.svg" id="r25"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/spore.svg" id="r26"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/spore.svg" id="r26"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/helmet.svg" id="r27"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/helmet.svg" id="r27"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/inventory_equip_armor.svg" id="r28"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/armor.svg" id="r29"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/armor.svg" id="r29"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/pants.svg" id="r30"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/pants.svg" id="r30"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/boots.svg" id="r31"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/boots.svg" id="r31"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/ring.svg" id="r32"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/ring.svg" id="r32"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg" id="r33"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/amulet.svg" id="r33"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_lock.svg" id="r34"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/heroes_lock.svg" id="r34"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/root.svg" id="r35"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/root.svg" id="r35"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/quartz.svg" id="r36"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/quartz.svg" id="r36"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/scrollbars/track.svg" id="r37"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/scrollbars/track.svg" id="r37"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/scrollbars/thumb.svg" id="r38"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/scrollbars/thumb.svg" id="r38"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/panel_selected_item.svg" id="r39"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/panel_selected_item.svg" id="r39"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg" id="r40"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory_actions/button_secondary.svg" id="r40"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/inventory_discard.svg" id="r41"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg" id="r41"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_details.svg" id="r42"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/heroes_details.svg" id="r42"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/crafting_combine.svg" id="r43"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_navigation.svg" id="r44"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/panel_navigation.svg" id="r44"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_adventure.svg" id="r45"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_adventure.svg" id="r45"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_heroes.svg" id="r46"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_heroes.svg" id="r46"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/nav_selected.svg" id="r47"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/nav_selected.svg" id="r47"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_missions.svg" id="r48"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_missions.svg" id="r48"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_shop.svg" id="r49"]
+[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_shop.svg" id="r49"]
 
 [ext_resource type="Script" path="res://scripts/ui/inventory_visual_feedback.gd" id="r50"]
 
@@ -106,32 +106,42 @@
 
 [sub_resource type="FontVariation" id="Nunito600"]
 base_font = ExtResource("r2")
-variation_opentype = {"wght": 600}
+variation_opentype = {2003265652: 600}
 
 [sub_resource type="FontVariation" id="Nunito700"]
 base_font = ExtResource("r2")
-variation_opentype = {"wght": 700}
+variation_opentype = {2003265652: 700}
 
 [sub_resource type="FontVariation" id="Nunito800"]
 base_font = ExtResource("r2")
-variation_opentype = {"wght": 800}
+variation_opentype = {2003265652: 800}
 
 [sub_resource type="FontVariation" id="Nunito850"]
 base_font = ExtResource("r2")
-variation_opentype = {"wght": 850}
+variation_opentype = {2003265652: 850}
 
 [sub_resource type="FontVariation" id="Exo700"]
 base_font = ExtResource("r3")
-variation_opentype = {"wght": 700}
+variation_opentype = {2003265652: 700}
 
 [sub_resource type="FontVariation" id="Exo800"]
 base_font = ExtResource("r3")
-variation_opentype = {"wght": 800}
+variation_opentype = {2003265652: 800}
+
+[sub_resource type="FontVariation" id="Exo800Spacing1"]
+base_font = ExtResource("r3")
+variation_opentype = {2003265652: 800}
+spacing_glyph = 1
+
+[sub_resource type="FontVariation" id="Exo800Spacing4"]
+base_font = ExtResource("r3")
+variation_opentype = {2003265652: 800}
+spacing_glyph = 4
 
 [sub_resource type="FontVariation" id="Exo800Spaced"]
 base_font = ExtResource("r3")
-variation_opentype = {"wght": 800}
-spacing_glyph = 2
+variation_opentype = {2003265652: 800}
+spacing_glyph = 3
 
 [sub_resource type="FontVariation" id="CraftingExo800Spaced"]
 base_font = ExtResource("r3")
@@ -140,7 +150,7 @@ spacing_glyph = 3
 
 [sub_resource type="FontVariation" id="Exo900"]
 base_font = ExtResource("r3")
-variation_opentype = {"wght": 900}
+variation_opentype = {2003265652: 900}
 
 [node name="Equipment_Mobile_1080x1920" type="Control"]
 custom_minimum_size = Vector2(1080, 1920)
@@ -213,7 +223,7 @@ offset_top = 39.9
 offset_right = 386.5
 offset_bottom = 91.9
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
+theme_override_colors/font_color = Color(1, 0.941176, 0.913725, 1)
 theme_override_fonts/font = SubResource("Nunito800")
 theme_override_font_sizes/font_size = 39
 text = "Domador"
@@ -240,7 +250,7 @@ offset_bottom = 85.19999999999999
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.956863, 0.784314, 0.913725, 1)
 theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 23
 text = "NV. 12"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -304,7 +314,7 @@ offset_right = 859.7
 offset_bottom = 106.9
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.964706, 0.835294, 0.615686, 1)
-theme_override_fonts/font = SubResource("Exo700")
+theme_override_fonts/font = SubResource("Exo900")
 theme_override_font_sizes/font_size = 35
 text = "12.450"
 horizontal_alignment = 1
@@ -339,7 +349,7 @@ offset_right = 1026.6
 offset_bottom = 106.9
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.905882, 0.768627, 0.992157, 1)
-theme_override_fonts/font = SubResource("Exo700")
+theme_override_fonts/font = SubResource("Exo900")
 theme_override_font_sizes/font_size = 35
 text = "240"
 horizontal_alignment = 1
@@ -384,8 +394,8 @@ offset_top = 19.099999999999994
 offset_right = 479.70000000000005
 offset_bottom = 86.1
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
-theme_override_fonts/font = SubResource("Exo800")
+theme_override_colors/font_color = Color(1, 0.941176, 0.941176, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
 theme_override_font_sizes/font_size = 56
 text = "INVENTÁRIO"
 horizontal_alignment = 0
@@ -420,7 +430,7 @@ offset_right = 423.3
 offset_bottom = 176.29999999999995
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.960784, 0.823529, 0.6, 1)
-theme_override_fonts/font = SubResource("Exo800Spaced")
+theme_override_fonts/font = SubResource("Exo800Spacing4")
 theme_override_font_sizes/font_size = 29
 text = "MEU INVENTÁRIO"
 horizontal_alignment = 0
@@ -434,7 +444,7 @@ offset_top = 184.39999999999998
 offset_right = 166.8
 offset_bottom = 219.39999999999998
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
+theme_override_colors/font_color = Color(0.972549, 0.878431, 0.913725, 1)
 theme_override_fonts/font = SubResource("Exo900")
 theme_override_font_sizes/font_size = 29
 text = "28 / 40"
@@ -485,8 +495,8 @@ offset_right = 1001
 offset_bottom = 231.7
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.894118, 0.705882, 1)
-theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 29
+theme_override_fonts/font = SubResource("Exo800Spacing1")
+theme_override_font_sizes/font_size = 30
 text = "SELECIONAR"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -519,9 +529,9 @@ offset_top = 254.89999999999998
 offset_right = 379.2
 offset_bottom = 334.79999999999995
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.960784, 0.823529, 0.6, 1)
-theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.878431, 0.662745, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
+theme_override_font_sizes/font_size = 28
 text = "TODOS"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -534,9 +544,9 @@ offset_top = 254.89999999999998
 offset_right = 693.65
 offset_bottom = 334.79999999999995
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
-theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.862745, 0.772549, 0.87451, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
+theme_override_font_sizes/font_size = 28
 text = "MATERIAIS"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -549,9 +559,9 @@ offset_top = 254.89999999999998
 offset_right = 1008.1
 offset_bottom = 334.79999999999995
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
-theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.862745, 0.772549, 0.87451, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
+theme_override_font_sizes/font_size = 28
 text = "EQUIPAMENTOS"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -571,7 +581,7 @@ clip_contents = true
 
 [node name="ItemGrid" type="Control" parent="Conteudo/ItemViewport"]
 layout_mode = 2
-custom_minimum_size = Vector2(950.4, 1385.1)
+custom_minimum_size = Vector2(926.1, 1385.1)
 size_flags_horizontal = 1
 size_flags_vertical = 1
 mouse_filter = 2
@@ -612,16 +622,16 @@ layout_mode = 0
 offset_left = 15.7
 offset_top = 76.1
 offset_right = 205.79999999999998
-offset_bottom = 139.1
+offset_bottom = 144.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.898039, 0.709804, 1)
+theme_override_colors/font_color = Color(0.972549, 0.901961, 0.933333, 1)
 theme_override_fonts/font = SubResource("Nunito850")
 theme_override_font_sizes/font_size = 30
 text = "Gelatina de Slime"
 horizontal_alignment = 0
 vertical_alignment = 0
 autowrap_mode = 2
-clip_text = true
+clip_text = false
 
 [node name="QuantityChip" type="TextureRect" parent="Conteudo/ItemViewport/ItemGrid/ItemCard01"]
 layout_mode = 0
@@ -640,7 +650,7 @@ offset_top = 144.3
 offset_right = 205.8
 offset_bottom = 176.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.960784, 0.823529, 0.6, 1)
+theme_override_colors/font_color = Color(0.956863, 0.815686, 0.603922, 1)
 theme_override_fonts/font = SubResource("Exo800")
 theme_override_font_sizes/font_size = 24
 text = "×2"
@@ -700,7 +710,7 @@ offset_top = 1220.2
 offset_right = 761.3
 offset_bottom = 1266.2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
+theme_override_colors/font_color = Color(1, 0.941176, 0.913725, 1)
 theme_override_fonts/font = SubResource("Exo800")
 theme_override_font_sizes/font_size = 41
 text = "Gelatina de Slime"
@@ -717,7 +727,7 @@ offset_bottom = 1244.7
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.87451, 0.647059, 1)
 theme_override_fonts/font = SubResource("Exo800")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 26
 text = "2 unidades"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -734,6 +744,7 @@ clip_contents = true
 
 [node name="Background" type="TextureRect" parent="Conteudo/ActionEquip"]
 layout_mode = 0
+modulate = Color(1, 1, 1, 0.54)
 offset_left = 0
 offset_top = 0
 offset_right = 228.7
@@ -743,6 +754,7 @@ texture = ExtResource("r18")
 expand_mode = 1
 
 [node name="DisabledTint" type="ColorRect" parent="Conteudo/ActionEquip"]
+visible = false
 layout_mode = 0
 offset_left = 0
 offset_top = 0
@@ -770,7 +782,7 @@ offset_right = 223.7
 offset_bottom = 98
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.890196, 0.843137, 0.901961, 1)
-theme_override_fonts/font = SubResource("Exo800")
+theme_override_fonts/font = SubResource("Exo800Spacing1")
 theme_override_font_sizes/font_size = 24
 text = "EQUIPAR"
 horizontal_alignment = 1
@@ -814,8 +826,8 @@ offset_top = 66
 offset_right = 223.7
 offset_bottom = 98
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
-theme_override_fonts/font = SubResource("Exo800")
+theme_override_colors/font_color = Color(1, 0.854902, 0.882353, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
 theme_override_font_sizes/font_size = 24
 text = "DESCARTAR"
 horizontal_alignment = 1
@@ -859,8 +871,8 @@ offset_top = 66
 offset_right = 223.7
 offset_bottom = 98
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
-theme_override_fonts/font = SubResource("Exo800")
+theme_override_colors/font_color = Color(0.960784, 0.87451, 0.921569, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
 theme_override_font_sizes/font_size = 24
 text = "BLOQUEAR"
 horizontal_alignment = 1
@@ -904,8 +916,8 @@ offset_top = 66
 offset_right = 223.7
 offset_bottom = 98
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.980392, 0.913725, 0.941176, 1)
-theme_override_fonts/font = SubResource("Exo800")
+theme_override_colors/font_color = Color(0.960784, 0.87451, 0.921569, 1)
+theme_override_fonts/font = SubResource("Exo800Spacing1")
 theme_override_font_sizes/font_size = 24
 text = "DETALHES"
 horizontal_alignment = 1
@@ -984,7 +996,7 @@ offset_top = 106.3
 offset_right = 198.8
 offset_bottom = 144.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
 theme_override_fonts/font = SubResource("Nunito600")
 theme_override_font_sizes/font_size = 28
 text = "Aventura"
@@ -1018,7 +1030,7 @@ offset_top = 106.3
 offset_right = 198.8
 offset_bottom = 144.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
 theme_override_fonts/font = SubResource("Nunito600")
 theme_override_font_sizes/font_size = 28
 text = "Heróis"
@@ -1096,7 +1108,7 @@ offset_top = 106.3
 offset_right = 198.8
 offset_bottom = 144.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
 theme_override_fonts/font = SubResource("Nunito600")
 theme_override_font_sizes/font_size = 28
 text = "Missões"
@@ -1130,7 +1142,7 @@ offset_top = 106.3
 offset_right = 198.8
 offset_bottom = 144.3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.807843, 0.721569, 0.839216, 1)
+theme_override_colors/font_color = Color(0.803922, 0.705882, 0.831373, 1)
 theme_override_fonts/font = SubResource("Nunito600")
 theme_override_font_sizes/font_size = 28
 text = "Loja"

@@ -1,20 +1,31 @@
 extends Node
 
+@export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
+
 const PRESS_SCALE := Vector2(0.96, 0.96)
+const VISUAL_TRANSITION := 0.15
 const CLICK_DRAG_DEADZONE := 16.0
-const CARD_WIDTH := 221.4
-const CARD_HEIGHT := 186.3
-const CARD_STEP_X := 234.9
-const CARD_STEP_Y := 199.8
-const GRID_WIDTH := 950.4
-const CHECKBOX_EMPTY_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/checkbox_empty.svg")
-const CHECKBOX_MARKED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/checkbox_marked.svg")
-const LOCK_TEXTURE := preload("res://inventory_ui/Components/beastbound/icons/heroes_lock.svg")
-const SLOT_OCCUPIED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/slot_occupied.svg")
-const SLOT_SELECTED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory_slots/slot_selected.svg")
-const CATEGORY_SELECTED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/category_current.svg")
-const MODAL_PANEL_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
-const MODAL_BUTTON_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg")
+const CARD_WIDTH := 224.0
+const CARD_HEIGHT := 214.0
+const MULTI_CARD_HEIGHT := 214.0
+const CARD_GAP_X := 13.5
+const CARD_GAP_Y := 13.5
+const CARD_STEP_X := CARD_WIDTH + CARD_GAP_X
+const CARD_STEP_Y := CARD_HEIGHT + CARD_GAP_Y
+const MULTI_CARD_STEP_Y := MULTI_CARD_HEIGHT + CARD_GAP_Y
+const GRID_WIDTH := 938.0
+const ITEM_NAME_COLOR := Color(0.972549, 0.901961, 0.933333, 1.0)
+const SELECTED_ITEM_NAME_COLOR := Color(1.0, 0.898039, 0.709804, 1.0)
+const FILTER_SELECTED_COLOR := Color(1.0, 0.878431, 0.662745, 1.0)
+const FILTER_IDLE_COLOR := Color(0.862745, 0.772549, 0.87451, 1.0)
+const CHECKBOX_EMPTY_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_empty.svg")
+const CHECKBOX_MARKED_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_marked.svg")
+const LOCK_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/icons/heroes_lock.svg")
+const SLOT_OCCUPIED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg")
+const SLOT_SELECTED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/category_current.svg")
+const CATEGORY_SELECTED_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/category_current.svg")
+const MODAL_PANEL_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/panel_expanded.svg")
+const MODAL_BUTTON_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory_actions/button_secondary.svg")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 
 @onready var _screen: Control = get_parent() as Control
@@ -48,18 +59,28 @@ var _refresh_queued := false
 var _confirmation_overlay: Control
 var _confirmation_panel: Control
 var _confirmation_items: Array[Dictionary] = []
+var _bulk_panel: Control
+var _bulk_hint: Control
+var _bulk_checkbox: TextureRect
+var _bulk_count: Label
+var _bulk_discard: Control
+var _capacity_fill: TextureRect
+var _category_tween: Tween
+var _visual_tweens: Dictionary = {}
 
 
 func _ready() -> void:
 	_reward_manager = get_node("/root/RewardManager")
-	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
-	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
+	_font_exo = load("res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf") as Font
+	_font_nunito = load("res://Beastbound_UI_Export/Components/beastbound/fonts/Nunito.ttf") as Font
 	_card_template = _item_grid.get_node_or_null("ItemCard01") as Control
 	if _card_template == null:
 		push_error("A cena de Inventário não contém o cartão visual ItemCard01.")
 		return
 	_card_template.visible = false
 	_card_template.size = Vector2(CARD_WIDTH, CARD_HEIGHT)
+	_create_bulk_controls()
+	_build_overhaul_layout()
 	_register_base_targets()
 	_connect_reward_signals()
 	_refresh_inventory()
@@ -78,6 +99,217 @@ func _ready() -> void:
 	tree_exiting.connect(_close_confirmation_overlay)
 
 
+func _build_overhaul_layout() -> void:
+	# O espaçamento horizontal e as alturas dos controles seguem item-equipment.css
+	# (container de 1080 px, 2 cqw de margem interna e 1,3 cqw de intervalo).
+	var content := _screen.get_node("Conteudo") as Control
+	_panel_title.position = Vector2(59.4, 141.0)
+	_capacity_count.position = Vector2(59.4, 172.0)
+	_capacity_count.size = Vector2(175.0, 50.5)
+	_capacity_count.add_theme_font_size_override("font_size", 46)
+	_capacity_text.position = Vector2(232.0, 180.0)
+	_capacity_text.size = Vector2(260.0, 40.0)
+	_capacity_text.add_theme_font_size_override("font_size", 30)
+	var track := TextureRect.new()
+	track.name = "CapacityTrackA2"
+	track.position = Vector2(59.4, 240.3)
+	track.size = Vector2(961.2, 21.06)
+	track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	track.texture = load("res://inventory_ui/Components/beastbound/ui/bar_track.svg") as Texture2D
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(track)
+	_capacity_fill = TextureRect.new()
+	_capacity_fill.name = "Fill"
+	_capacity_fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_capacity_fill.texture = load("res://inventory_ui/Components/beastbound/ui/bar_xp_fill.svg") as Texture2D
+	_capacity_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(_capacity_fill)
+	_add_bulk_label(content, "Capacidade atual do inventário", Vector2(59.4, 280.0), Vector2(700.0, 34.0), 25, Color(0.77, 0.68, 0.80), false)
+	_add_a2_action(content, "Expandir inventário", Vector2(572.3, 136.6), Vector2(448.3, 90.18), "expand")
+	_add_a2_action(content, "Reserva", Vector2(59.4, 321.5), Vector2(311.0, 90.18), "reserve")
+	_add_a2_action(content, "Loot automático", Vector2(384.5, 321.5), Vector2(311.0, 90.18), "loot")
+	var selection_button := content.get_node("SelectionButton") as Control
+	selection_button.position = Vector2(709.5, 321.5)
+	selection_button.size = Vector2(308.2, 90.18)
+	_selection_checkbox.position = Vector2(731.0, 343.5)
+	_selection_label.position = Vector2(786.0, 321.5)
+	_selection_label.size = Vector2(226.0, 90.18)
+	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
+		var category := content.get_node(name) as Control
+		category.position.y = 424.5
+		category.size.y = 75.6
+	var categories := [["CategoryLabel1", "Todos", 59.4, 251.8], ["CategoryLabel2", "Materiais", 324.2, 307.0], ["CategoryLabel3", "Equipamentos", 644.1, 376.5]]
+	for entry in categories:
+		var label := content.get_node(entry[0]) as Label
+		label.text = entry[1]
+		label.position.x = entry[2]
+		label.size.x = entry[3]
+		label.add_theme_font_size_override("font_size", 30)
+	_add_a2_action(content, "Filtros", Vector2(59.4, 512.8), Vector2(473.6, 90.18), "filter")
+	_add_a2_action(content, "Ordenação", Vector2(547.0, 512.8), Vector2(473.6, 90.18), "sort")
+	_bulk_hint.position.y = 605.0
+	_bulk_panel.position.y = 1269.4
+	(_screen.get_node("Conteudo/CraftingLabel") as Label).text = "FORJA"
+	(_screen.get_node("Conteudo/CraftingIcon") as TextureRect).texture = _a2_icon("anvil")
+	var panel := content.get_node("InventoryPanel") as Control
+	panel.size.y = 1074.0
+	var footer := NinePatchRect.new()
+	footer.name = "A2FooterPanel"
+	footer.texture = MODAL_PANEL_TEXTURE
+	footer.patch_margin_left = 40
+	footer.patch_margin_right = 40
+	footer.patch_margin_top = 40
+	footer.patch_margin_bottom = 40
+	footer.position = Vector2(37.8, 1215.0)
+	footer.size = Vector2(1004.4, 310.0)
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(footer)
+	content.move_child(footer, panel.get_index() + 1)
+	_selected_item_name.position = Vector2(59.4, 1235.6)
+	_selected_item_name.size = Vector2(700.0, 48.0)
+	_selected_quantity.position = Vector2(800.0, 1235.6)
+	_selected_quantity.size = Vector2(220.0, 48.0)
+	for action_name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
+		var action := content.get_node(action_name) as Control
+		action.position.y = 1294.8
+		action.size.y = 99.4
+		(action.get_node("Background") as Control).size.y = 99.4
+		var action_icon := action.get_node("Icon") as Control
+		var caption := action.get_node("Caption") as Label
+		action_icon.position = Vector2(18.0, 28.7)
+		action_icon.size = Vector2(42.0, 42.0)
+		caption.position = Vector2(62.0, 18.7)
+		caption.size = Vector2(160.0, 62.0)
+		caption.add_theme_font_size_override("font_size", 25)
+	var forge_icon := content.get_node("CraftingIcon") as Control
+	forge_icon.position.x = 464.0
+	var forge_label := content.get_node("CraftingLabel") as Label
+	forge_label.position.x = 515.0
+	forge_label.size.x = 150.0
+	# O cartão mantém os nós e os eventos existentes, com a composição centralizada do Figma.
+	var icon := _card_template.get_node("Icon") as Control
+	icon.position = Vector2(80.4, 42.9)
+	icon.size = Vector2(63.2, 63.2)
+	var item_name := _card_template.get_node("Name") as Label
+	item_name.position = Vector2(9.0, 106.0)
+	item_name.size = Vector2(CARD_WIDTH - 18.0, 76.0)
+	item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	item_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	item_name.add_theme_font_size_override("font_size", 27)
+	item_name.add_theme_constant_override("line_spacing", -7)
+	(_card_template.get_node("QuantityChip") as Control).visible = false
+	var quantity := _card_template.get_node("Quantity") as Label
+	quantity.position = Vector2(9.0, 175.0)
+	quantity.size = Vector2(CARD_WIDTH - 18.0, 26.0)
+	quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var material_category := _add_bulk_label(_card_template, "Material ·", Vector2(20.0, 175.0), Vector2(118.0, 26.0), 24, Color(0.77, 0.68, 0.80), true)
+	material_category.name = "MaterialCategory"
+	material_category.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+func _a2_icon(icon_name: String) -> Texture2D:
+	var image := Image.new()
+	var path := "res://inventory_ui/Components/beastbound/item_system/icons/%s.svg" % icon_name
+	if image.load_svg_from_string(FileAccess.get_file_as_string(path)) != OK:
+		push_error("Não foi possível carregar o ícone: " + path)
+		return null
+	return ImageTexture.create_from_image(image)
+
+
+func _add_a2_action(parent: Control, caption: String, pos: Vector2, dimensions: Vector2, icon_name: String = "") -> void:
+	var button := Control.new()
+	button.name = "A2_" + caption.replace(" ", "_")
+	button.position = pos
+	button.size = dimensions
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_bulk_texture(button, MODAL_BUTTON_TEXTURE, Vector2.ZERO, dimensions)
+	var label_text := "LOOT\nAUTOMÁTICO" if icon_name == "loot" else caption.to_upper()
+	var font_size := 30
+	var label := _add_bulk_label(button, label_text, Vector2.ZERO, dimensions, font_size, Color(0.961, 0.875, 0.922), true)
+	var text_width := 0.0
+	for line in label_text.split("\n"):
+		text_width = maxf(text_width, label.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	text_width = minf(text_width + 12.0, dimensions.x - (72.0 if not icon_name.is_empty() else 16.0))
+	var group_width := text_width + (55.5 if not icon_name.is_empty() else 0.0)
+	var group_x := (dimensions.x - group_width) * 0.5
+	if not icon_name.is_empty():
+		_add_bulk_texture(button, _a2_icon(icon_name), Vector2(group_x, 24.0), Vector2(42.0, 42.0))
+	label.position.x = group_x + (55.5 if not icon_name.is_empty() else 0.0)
+	label.size.x = text_width
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	parent.add_child(button)
+
+
+func _create_bulk_controls() -> void:
+	var content := _screen.get_node("Conteudo") as Control
+	_bulk_hint = Control.new()
+	_bulk_hint.name = "BulkHint"
+	_bulk_hint.position = Vector2(64.8, 338.2)
+	_bulk_hint.size = Vector2(950.4, 40.0)
+	content.add_child(_bulk_hint)
+	_add_bulk_texture(_bulk_hint, LOCK_TEXTURE, Vector2(0, 1), Vector2(32.4, 32.4))
+	_add_bulk_label(_bulk_hint, "Itens bloqueados e equipados não entram no descarte.", Vector2(44, 0), Vector2(900, 40), 28, Color(0.847, 0.753, 0.875), false)
+	_bulk_panel = Control.new()
+	_bulk_panel.name = "BulkPanel"
+	_bulk_panel.position = Vector2(64.8, 1269.4)
+	_bulk_panel.size = Vector2(950.4, 235.9)
+	content.add_child(_bulk_panel)
+	_add_bulk_texture(_bulk_panel, preload("res://Beastbound_UI_Export/Components/beastbound/ui/heroes_small_panel.svg"), Vector2.ZERO, _bulk_panel.size)
+	var select := Control.new()
+	select.name = "SelectAll"
+	select.position = Vector2(25.9, 18.9)
+	select.size = Vector2(400, 82.6)
+	_bulk_panel.add_child(select)
+	_bulk_checkbox = _add_bulk_texture(select, CHECKBOX_EMPTY_TEXTURE, Vector2(0, 18.6), Vector2(45.4, 45.4))
+	_add_bulk_label(select, "Selecionar todos", Vector2(57, 0), Vector2(340, 82.6), 28, Color(0.961, 0.827, 0.635), false)
+	_bulk_count = _add_bulk_label(_bulk_panel, "0 itens selecionados", Vector2(520, 18.9), Vector2(390, 82.6), 28, Color(0.863, 0.761, 0.855), false)
+	_bulk_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var cancel := _make_bulk_button("Cancel", "CANCELAR", Vector2(18.9, 111.2), Vector2(313.8, 105.8))
+	_bulk_panel.add_child(cancel)
+	_bulk_discard = _make_bulk_button("Discard", "DESCARTAR\nSELECIONADOS", Vector2(345.7, 111.2), Vector2(585.8, 105.8))
+	_bulk_panel.add_child(_bulk_discard)
+	_add_bulk_texture(_bulk_discard, preload("res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg"), Vector2(57.5, 31.9), Vector2(42.1, 42.1))
+
+
+func _add_bulk_texture(parent: Control, texture: Texture2D, pos: Vector2, dimensions: Vector2) -> TextureRect:
+	var node := TextureRect.new()
+	node.position = pos
+	node.size = dimensions
+	node.texture = texture
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(node)
+	return node
+
+
+func _add_bulk_label(parent: Control, value: String, pos: Vector2, dimensions: Vector2, font_size: int, color: Color, exo: bool) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.position = pos
+	label.size = dimensions
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var font := FontVariation.new()
+	font.base_font = _font_exo if exo else _font_nunito
+	font.variation_opentype = {2003265652: 800}
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+
+func _make_bulk_button(node_name: String, value: String, pos: Vector2, dimensions: Vector2) -> Control:
+	var button := Control.new()
+	button.name = node_name
+	button.position = pos
+	button.size = dimensions
+	_add_bulk_texture(button, MODAL_BUTTON_TEXTURE, Vector2.ZERO, dimensions)
+	var label := _add_bulk_label(button, value, Vector2.ZERO, dimensions, 30, Color(0.961, 0.875, 0.922), true)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return button
+
+
 func _connect_reward_signals() -> void:
 	if not _reward_manager.inventory_changed.is_connected(_on_inventory_changed):
 		_reward_manager.inventory_changed.connect(_on_inventory_changed)
@@ -86,6 +318,8 @@ func _connect_reward_signals() -> void:
 
 
 func _register_base_targets() -> void:
+	for action_name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
+		_register_named_group("Conteudo/" + action_name, ["Conteudo/" + action_name], "visual_only")
 	_register_named_group(
 		"Conteudo/SelectionButton",
 		["Conteudo/SelectionButton", "Conteudo/SelectionCheckbox", "Conteudo/SelectionLabel"],
@@ -94,7 +328,9 @@ func _register_base_targets() -> void:
 	_register_named_group("Conteudo/CategoryLabel1", ["Conteudo/CategorySelected", "Conteudo/CategoryLabel1"], "filter_all")
 	_register_named_group("Conteudo/CategoryLabel2", ["Conteudo/CategoryLabel2"], "filter_materials")
 	_register_named_group("Conteudo/CategoryLabel3", ["Conteudo/CategoryLabel3"], "filter_equipment")
-	_register_named_group("Conteudo/ActionEquip", ["Conteudo/ActionEquip"], "select_all")
+	_register_named_group("Conteudo/BulkPanel/SelectAll", ["Conteudo/BulkPanel/SelectAll"], "select_all")
+	_register_named_group("Conteudo/BulkPanel/Cancel", ["Conteudo/BulkPanel/Cancel"], "bulk_cancel")
+	_register_named_group("Conteudo/BulkPanel/Discard", ["Conteudo/BulkPanel/Discard"], "bulk_discard")
 	_register_named_group("Conteudo/ActionDiscard", ["Conteudo/ActionDiscard"], "discard")
 	_register_named_group("Conteudo/ActionLock", ["Conteudo/ActionLock"], "lock")
 	_register_named_group("Conteudo/ActionDetails", ["Conteudo/ActionDetails"], "details")
@@ -183,6 +419,10 @@ func _mark_pointer_as_drag(pointer_id: String, point: Vector2) -> void:
 		return
 	pointer_state["dragged"] = true
 	_pressed_by_pointer[pointer_id] = pointer_state
+	for visual_variant in pointer_state["target"]["visuals"]:
+		var visual := visual_variant as Control
+		if is_instance_valid(visual):
+			_press_feedback.call("cancel", visual)
 
 
 func _release_pointer(pointer_id: String, activate: bool, point: Vector2 = Vector2.ZERO) -> void:
@@ -209,7 +449,18 @@ func _target_at(point: Vector2) -> Dictionary:
 	for index in range(_targets.size() - 1, -1, -1):
 		var target: Dictionary = _targets[index]
 		var hit := target["hit"] as Control
-		if not is_instance_valid(hit) or not hit.visible:
+		if not is_instance_valid(hit) or not hit.is_visible_in_tree():
+			continue
+		var kind := String(target.get("kind", ""))
+		if _confirmation_overlay != null and not kind.begins_with("modal_"):
+			continue
+		if kind in ["discard", "lock", "details"] and _selected_item_id == &"":
+			continue
+		if kind == "discard" and _is_selected_item_locked():
+			continue
+		if preview_mode != 0 and kind in ["discard", "lock", "bulk_discard"]:
+			continue
+		if String(target.get("kind", "")) == "bulk_discard" and _selected_item_ids.is_empty():
 			continue
 		if String(target.get("kind", "")) == "select_all" and not _multi_select:
 			continue
@@ -227,6 +478,8 @@ func _visible_hit_rect(target: Dictionary) -> Rect2:
 
 
 func _activate_target(target: Dictionary) -> void:
+	if preview_mode != 0 and String(target.get("kind", "")) in ["discard", "bulk_discard", "lock", "modal_confirm"]:
+		return
 	match String(target.get("kind", "")):
 		"item":
 			select_item(StringName(target.get("item_id", &"")))
@@ -241,6 +494,10 @@ func _activate_target(target: Dictionary) -> void:
 		"select_all":
 			if _multi_select:
 				select_all_visible()
+		"bulk_cancel":
+			toggle_multi_select()
+		"bulk_discard":
+			request_discard_selected()
 		"discard":
 			request_discard_selected()
 		"lock":
@@ -290,8 +547,20 @@ func _refresh_inventory() -> void:
 		if definition == null:
 			continue
 		_inventory_items.append({"id": item_id, "quantity": quantity, "definition": definition})
+	if preview_mode != 0:
+		_inventory_items.clear()
+		if preview_mode != 2:
+			var rarities := ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
+			var names := ["Elmo de Bronze", "Armadura", "Espada de Ferro", "Lâmina de Geada", "Lâmina Ancestral", "Machado do Eclipse"]
+			var icons := ["helmet", "armor", "sword", "sword", "sword", "axe"]
+			for i in rarities.size():
+				var preview_id := StringName("preview_%d" % i)
+				var path := ("res://inventory_ui/Components/beastbound/equipment/icons/%s.svg" if i < 2 else "res://inventory_ui/Components/beastbound/item_system/icons/%s.svg") % icons[i]
+				var definition := ItemDefinition.new(preview_id, names[i], "", "equipment", path)
+				_inventory_items.append({"id": preview_id, "quantity": 1, "definition": definition, "rarity": rarities[i], "enhancement": i * 2})
+	var catalog_order: Array[StringName] = ItemCatalogScript.get_item_ids()
 	_inventory_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return String(a["definition"].display_name).naturalnocasecmp_to(String(b["definition"].display_name)) < 0
+		return catalog_order.find(StringName(a["id"])) < catalog_order.find(StringName(b["id"]))
 	)
 
 	var available_ids: Dictionary = {}
@@ -303,8 +572,14 @@ func _refresh_inventory() -> void:
 	if not available_ids.has(_selected_item_id):
 		_selected_item_id = &""
 
-	_capacity_count.text = "%d / %d" % [int(_reward_manager.call("get_inventory_used_slots")), int(_reward_manager.call("get_inventory_capacity"))]
+	_capacity_count.text = "%d / %d" % [int(_reward_manager.call("get_inventory_used_slots")), int(_reward_manager.call("get_inventory_capacity"))] if preview_mode == 0 else ("100 / 100" if preview_mode == 3 else "%d / 100" % _inventory_items.size())
 	_capacity_text.text = "espaços ocupados"
+	var capacity := int(_reward_manager.call("get_inventory_capacity"))
+	var used := int(_reward_manager.call("get_inventory_used_slots"))
+	if preview_mode != 0:
+		capacity = 100
+		used = 100 if preview_mode == 3 else _inventory_items.size()
+	_capacity_fill.size = Vector2(961.2 * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 21.06)
 	_rebuild_cards()
 	_update_mode_visuals()
 	_refresh_selected_details()
@@ -322,6 +597,8 @@ func _rebuild_cards() -> void:
 			child.queue_free()
 	_card_by_item_id.clear()
 	_card_template.visible = false
+	var card_height := MULTI_CARD_HEIGHT if _multi_select else CARD_HEIGHT
+	var card_step_y := MULTI_CARD_STEP_Y if _multi_select else CARD_STEP_Y
 
 	var visible_items: Array[Dictionary] = []
 	for item in _inventory_items:
@@ -337,23 +614,53 @@ func _rebuild_cards() -> void:
 			card = _card_template.duplicate() as Control
 			_item_grid.add_child(card)
 		card.visible = true
+		for stale_name in ["PreviewRarity", "PreviewEnhancement"]:
+			var stale := card.get_node_or_null(stale_name)
+			if stale != null:
+				card.remove_child(stale)
+				stale.queue_free()
 		card.name = "ItemCard_%s" % String(item["id"])
-		card.position = Vector2(float(index % 4) * CARD_STEP_X, float(index / 4) * CARD_STEP_Y)
-		card.size = Vector2(CARD_WIDTH, CARD_HEIGHT)
+		card.position = Vector2(float(index % 4) * CARD_STEP_X, float(index / 4) * card_step_y)
+		card.size = Vector2(CARD_WIDTH, card_height)
 		card.set_meta("item_id", item["id"])
 		var definition: ItemDefinition = item["definition"]
 		var icon := card.get_node("Icon") as TextureRect
-		icon.texture = load(definition.icon_path) as Texture2D
+		icon.texture = _a2_icon(String(definition.icon_path.get_file().get_basename())) if item.has("rarity") and "/item_system/" in definition.icon_path else load(definition.icon_path) as Texture2D
 		(card.get_node("Name") as Label).text = definition.display_name
 		(card.get_node("Quantity") as Label).text = "×%d" % int(item["quantity"])
+		var category_label := card.get_node("MaterialCategory") as Label
+		category_label.visible = not item.has("rarity") and String(definition.category) == "materials"
+		var quantity_label := card.get_node("Quantity") as Label
+		quantity_label.position.x = 137.0 if category_label.visible else 9.0
+		quantity_label.size.x = 77.0 if category_label.visible else CARD_WIDTH - 18.0
+		quantity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if category_label.visible else HORIZONTAL_ALIGNMENT_CENTER
 		var slot := card.get_node("Slot") as TextureRect
+		slot.size = Vector2(CARD_WIDTH, card_height)
 		slot.texture = SLOT_SELECTED_TEXTURE if item["id"] == _selected_item_id else SLOT_OCCUPIED_TEXTURE
+		if item.has("rarity"):
+			var frame := TextureRect.new()
+			frame.name = "PreviewRarity"
+			var frame_image := Image.new()
+			var frame_path := "res://inventory_ui/Components/beastbound/item_system/frames/%s.svg" % item["rarity"]
+			if frame_image.load_svg_from_string(FileAccess.get_file_as_string(frame_path)) == OK:
+				frame.texture = ImageTexture.create_from_image(frame_image)
+			frame.size = Vector2(CARD_WIDTH, card_height)
+			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card.add_child(frame)
+			card.move_child(frame, 1)
+			var boost := _add_bulk_label(card, "+%d" % int(item["enhancement"]), Vector2(10.0, 3.0), Vector2(70.0, 35.0), 26, FILTER_SELECTED_COLOR, true)
+			boost.name = "PreviewEnhancement"
+			boost.visible = int(item["enhancement"]) > 0
+			var rarity_names := {"common": "Comum", "uncommon": "Incomum", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "mythic": "Mítico"}
+			(card.get_node("Quantity") as Label).text = rarity_names[item["rarity"]]
 		_add_card_state_icons(card, item["id"])
 		_card_by_item_id[item["id"]] = card
 		_register_target(card, [card], "item", {"item_id": item["id"]})
 
 	var rows := ceili(float(visible_items.size()) / 4.0)
-	var desired_height := maxf(_item_viewport.size.y, float(rows) * CARD_STEP_Y + (CARD_HEIGHT - 13.5 if rows > 0 else 0.0))
+	var content_gaps := maxi(rows - 1, 0)
+	var desired_height := maxf(_item_viewport.size.y, float(rows) * card_height + float(content_gaps) * CARD_GAP_Y)
 	_item_grid.custom_minimum_size = Vector2(GRID_WIDTH, desired_height)
 	_item_grid.size = _item_grid.custom_minimum_size
 	if visible_items.is_empty():
@@ -414,7 +721,7 @@ func set_filter(filter_id: String) -> void:
 	_active_filter = filter_id
 	_item_viewport.scroll_vertical = 0
 	_rebuild_cards()
-	_update_filter_visuals()
+	_update_filter_visuals(true)
 	_refresh_selected_details()
 	_sync_scroll_indicator()
 
@@ -450,6 +757,11 @@ func toggle_multi_select() -> void:
 	_rebuild_cards()
 	_update_mode_visuals()
 	_refresh_selected_details()
+	if _multi_select:
+		_animate_appearance(_bulk_panel)
+	else:
+		for name in ["SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
+			_animate_appearance(_screen.get_node("Conteudo/" + name) as Control)
 
 
 func select_all_visible() -> void:
@@ -533,7 +845,20 @@ func _create_confirmation_overlay() -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_confirmation_overlay.add_child(scrim)
 
-	var panel_size := Vector2(minf(viewport_size.x - 96.0, 900.0), 700.0)
+	var panel_width := minf(viewport_size.x - 96.0, 960.0)
+	var name_width := maxf(40.0, panel_width - 250.0)
+	var name_font := FontVariation.new()
+	name_font.base_font = _font_nunito
+	name_font.variation_opentype = {2003265652: 800}
+	var row_heights: Array[float] = []
+	for item in _confirmation_items:
+		var text_size := name_font.get_multiline_string_size(String(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, name_width, 30, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND)
+		row_heights.append(maxf(65.0, text_size.y + 18.0))
+	var desired_list_height := 0.0
+	for index in range(mini(row_heights.size(), 5)):
+		desired_list_height += row_heights[index]
+	var list_height := minf(desired_list_height, maxf(0.0, viewport_size.y - 651.0))
+	var panel_size := Vector2(panel_width, 555.0 + list_height)
 	_confirmation_panel = TextureRect.new()
 	_confirmation_panel.name = "ConfirmationPanel"
 	_confirmation_panel.texture = MODAL_PANEL_TEXTURE
@@ -543,45 +868,73 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.size = panel_size
 	_confirmation_overlay.add_child(_confirmation_panel)
 
-	var title := _new_modal_label("Confirmar descarte", 36, Color(1.0, 0.86, 0.61, 1.0), true)
-	title.position = Vector2(54.0, 48.0)
-	title.size = Vector2(panel_size.x - 108.0, 64.0)
-	_confirmation_panel.add_child(title)
-
-	var quantity_total := 0
-	for item in _confirmation_items:
-		quantity_total += int(item["quantity"])
-	var question_text := "Descartar %d item(ns) e %d unidades?" % [_confirmation_items.size(), quantity_total]
-	var question := _new_modal_label(question_text, 29, Color(0.96, 0.91, 0.94, 1.0), false)
-	question.position = Vector2(54.0, 128.0)
-	question.size = Vector2(panel_size.x - 108.0, 56.0)
-	_confirmation_panel.add_child(question)
-
-	var list_text := ""
-	var visible_count := mini(_confirmation_items.size(), 7)
-	for index in range(visible_count):
+	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 29, Color(1, 0.83, 0.55), true)
+	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 56, Color(1, 0.94, 0.91), true)
+	_add_confirmation_button("×", "modal_cancel", Vector2(panel_size.x - 112, 34), Vector2(72, 72), false)
+	var summary := TextureRect.new()
+	summary.texture = preload("res://Beastbound_UI_Export/Components/beastbound/ui/heroes_small_panel.svg")
+	summary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	summary.position = Vector2(40, 145)
+	summary.size = Vector2(panel_size.x - 80, 140)
+	_confirmation_panel.add_child(summary)
+	_add_bulk_texture(summary, preload("res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg"), Vector2(30, 45), Vector2(45, 45))
+	var count := _confirmation_items.size()
+	_add_bulk_label(summary, "%d %s selecionado%s" % [count, "item" if count == 1 else "itens", "" if count == 1 else "s"], Vector2(105, 20), Vector2(panel_size.x - 220, 50), 38, Color(1, 0.83, 0.55), true)
+	_add_bulk_label(summary, "Revise os espaços que serão descartados.", Vector2(105, 73), Vector2(panel_size.x - 220, 45), 28, Color(0.9, 0.83, 0.91), false)
+	var list := ScrollContainer.new()
+	list.name = "ItemList"
+	list.position = Vector2(40, 305)
+	list.size = Vector2(panel_size.x - 80, list_height)
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_confirmation_panel.add_child(list)
+	var rows := VBoxContainer.new()
+	rows.custom_minimum_size.x = panel_size.x - 110
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 0)
+	list.add_child(rows)
+	for index in range(_confirmation_items.size()):
 		var item: Dictionary = _confirmation_items[index]
-		list_text += "• %s  ×%d" % [String(item["name"]), int(item["quantity"])]
-		if index < visible_count - 1:
-			list_text += "\n"
-	if _confirmation_items.size() > visible_count:
-		list_text += "\n+ %d outros itens" % (_confirmation_items.size() - visible_count)
-	var item_list := _new_modal_label(list_text, 27, Color(0.92, 0.86, 0.93, 1.0), false)
-	item_list.position = Vector2(70.0, 210.0)
-	item_list.size = Vector2(panel_size.x - 140.0, 340.0)
-	item_list.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	item_list.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirmation_panel.add_child(item_list)
+		var row_box := VBoxContainer.new()
+		row_box.add_theme_constant_override("separation", 0)
+		rows.add_child(row_box)
+		var row := HBoxContainer.new()
+		row.custom_minimum_size.y = row_heights[index] - 1.0
+		row.add_theme_constant_override("separation", 10)
+		row_box.add_child(row)
+		var name_label := _new_modal_label(String(item["name"]), 30, Color(1, 0.92, 0.94), false)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.custom_minimum_size.x = name_width
+		row.add_child(name_label)
+		var amount := _new_modal_label("×%d" % int(item["quantity"]), 30, Color(1, 0.83, 0.55), true)
+		amount.custom_minimum_size.x = 100
+		amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(amount)
+		if index < _confirmation_items.size() - 1:
+			var divider := ColorRect.new()
+			divider.custom_minimum_size.y = 1
+			divider.color = Color(0.68, 0.53, 0.67, 0.35)
+			row_box.add_child(divider)
+	_modal_text("Esta ação é permanente e não poderá ser desfeita.", Vector2(40, 320 + list_height), Vector2(panel_size.x - 80, 60), 28, Color(0.9, 0.83, 0.91), false)
+	var button_y := panel_size.y - 135.0
+	var usable := panel_size.x - 100.0
+	_add_confirmation_button("CANCELAR", "modal_cancel", Vector2(40, button_y), Vector2(usable * 0.34, 95), false)
+	_add_confirmation_button("CONFIRMAR DESCARTE", "modal_confirm", Vector2(50 + usable * 0.34, button_y), Vector2(usable * 0.66, 95), true)
 
-	var button_y := panel_size.y - 142.0
-	var button_width := (panel_size.x - 156.0) * 0.5
-	_add_confirmation_button("Cancelar", "modal_cancel", Vector2(52.0, button_y), Vector2(button_width, 92.0), false)
-	_add_confirmation_button("Confirmar descarte", "modal_confirm", Vector2(104.0 + button_width, button_y), Vector2(button_width, 92.0), true)
+
+func _modal_text(value: String, pos: Vector2, dimensions: Vector2, font_size: int, color: Color, exo: bool) -> void:
+	var label := _new_modal_label(value, font_size, color, exo)
+	label.position = pos
+	label.size = dimensions
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_confirmation_panel.add_child(label)
 
 
 func _add_confirmation_button(label_text: String, kind: String, button_position: Vector2, button_size: Vector2, highlighted: bool) -> void:
 	var button := Control.new()
-	button.name = "ConfirmButton" if kind == "modal_confirm" else "CancelButton"
+	button.name = "ConfirmButton" if kind == "modal_confirm" else ("CloseButton" if label_text == "×" else "CancelButton")
 	button.position = button_position
 	button.size = button_size
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -590,8 +943,6 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	background.texture = MODAL_BUTTON_TEXTURE
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if highlighted:
-		background.modulate = Color(1.0, 0.79, 0.55, 1.0)
 	button.add_child(background)
 	var label := _new_modal_label(label_text, 24, Color(1.0, 0.89, 0.7, 1.0), true)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -608,7 +959,10 @@ func _new_modal_label(text_value: String, font_size: int, color: Color, use_exo:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_override("font", _font_exo if use_exo else _font_nunito)
+	var weighted := FontVariation.new()
+	weighted.base_font = _font_exo if use_exo else _font_nunito
+	weighted.variation_opentype = {2003265652: 800}
+	label.add_theme_font_override("font", weighted)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
@@ -617,6 +971,10 @@ func _new_modal_label(text_value: String, font_size: int, color: Color, use_exo:
 func confirm_pending_discard() -> bool:
 	if _confirmation_overlay == null or _confirmation_items.is_empty():
 		return false
+	for entry in _confirmation_items:
+		var id := StringName(entry["id"])
+		if bool(_reward_manager.call("is_item_locked", id)) or int(_reward_manager.call("get_item_quantity", id)) != int(entry["quantity"]):
+			return false
 	var success := false
 	if _multi_select:
 		var ids: Array[StringName] = []
@@ -656,10 +1014,21 @@ func _close_confirmation_overlay() -> void:
 
 
 func _update_mode_visuals() -> void:
-	_selection_checkbox.texture = CHECKBOX_MARKED_TEXTURE if _multi_select else CHECKBOX_EMPTY_TEXTURE
+	_selection_checkbox.texture = CHECKBOX_EMPTY_TEXTURE
 	_panel_title.text = "SELEÇÃO MÚLTIPLA" if _multi_select else "MEU INVENTÁRIO"
-	_selection_label.text = "CANCELAR" if _multi_select else "SELECIONAR"
+	_selection_label.text = "SELECIONAR"
+	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
+		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select
+	(_screen.get_node("Conteudo/SelectedPanel") as Control).hide()
+	_selected_caption.hide()
+	_bulk_panel.visible = _multi_select
+	_bulk_hint.visible = _multi_select
+	_item_viewport.offset_top = 645.0 if _multi_select else 615.7
+	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1188.0
+	_scroll_track.position.y = _item_viewport.position.y + 8.0
+	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	var equip_action := _screen.get_node("Conteudo/ActionEquip") as Control
+	var equip_background := equip_action.get_node("Background") as Control
 	var equip_icon := equip_action.get_node("Icon") as Control
 	var equip_tint := equip_action.get_node("DisabledTint") as Control
 	var equip_caption := equip_action.get_node("Caption") as Label
@@ -670,33 +1039,17 @@ func _update_mode_visuals() -> void:
 	var crafting_button := _screen.get_node("Conteudo/CraftingButton") as Control
 	var crafting_icon := _screen.get_node("Conteudo/CraftingIcon") as Control
 	var crafting_label := _screen.get_node("Conteudo/CraftingLabel") as Control
-	if _multi_select:
-		equip_icon.hide()
-		equip_tint.hide()
-		equip_caption.text = "SELECIONAR TODOS"
-		equip_caption.add_theme_font_size_override("font_size", 21)
-		equip_caption.position.y = 25.0
-		equip_caption.size.y = 66.0
-		lock_icon.hide()
-		lock_caption.text = "CANCELAR"
-		lock_caption.position.y = 31.0
-		lock_caption.size.y = 54.0
-		details_action.hide()
-		crafting_button.hide()
-		crafting_icon.hide()
-		crafting_label.hide()
-	else:
-		equip_icon.modulate.a = 0.54
+	if not _multi_select:
+		(equip_background as TextureRect).texture = MODAL_BUTTON_TEXTURE
+		equip_background.modulate.a = 1.0
+		equip_icon.modulate.a = 1.0
+		equip_action.modulate.a = 0.54
 		equip_icon.show()
-		equip_tint.show()
+		equip_tint.hide()
 		equip_caption.text = "EQUIPAR"
-		equip_caption.add_theme_font_size_override("font_size", 24)
-		equip_caption.position.y = 66.0
-		equip_caption.size.y = 32.0
+		equip_caption.add_theme_font_size_override("font_size", 25)
 		lock_icon.show()
 		lock_caption.text = "DESBLOQUEAR" if _is_selected_item_locked() else "BLOQUEAR"
-		lock_caption.position.y = 66.0
-		lock_caption.size.y = 32.0
 		details_action.show()
 		crafting_button.show()
 		crafting_icon.show()
@@ -709,18 +1062,26 @@ func _is_selected_item_locked() -> bool:
 	return _selected_item_id != &"" and bool(_reward_manager.call("is_item_locked", _selected_item_id))
 
 
-func _update_filter_visuals() -> void:
+func _update_filter_visuals(animate: bool = false) -> void:
 	var category_data := {
-		"all": {"path": "Conteudo/CategoryLabel1", "x": 71.8},
-		"materials": {"path": "Conteudo/CategoryLabel2", "x": 386.25},
-		"equipment": {"path": "Conteudo/CategoryLabel3", "x": 700.7},
+		"all": {"path": "Conteudo/CategoryLabel1", "x": 59.4, "width": 251.8},
+		"materials": {"path": "Conteudo/CategoryLabel2", "x": 324.2, "width": 307.0},
+		"equipment": {"path": "Conteudo/CategoryLabel3", "x": 644.1, "width": 376.5},
 	}
 	var selected: Dictionary = category_data[_active_filter]
 	var selector := _screen.get_node("Conteudo/CategorySelected") as Control
-	selector.position.x = float(selected["x"])
+	if _category_tween != null and _category_tween.is_valid():
+		_category_tween.kill()
+	if animate and is_inside_tree():
+		_category_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_category_tween.tween_property(selector, "position:x", float(selected["x"]), VISUAL_TRANSITION)
+		_category_tween.tween_property(selector, "size:x", float(selected["width"]), VISUAL_TRANSITION)
+	else:
+		selector.position.x = float(selected["x"])
+		selector.size.x = float(selected["width"])
 	for key in category_data:
 		var label := _screen.get_node(str(category_data[key]["path"])) as Label
-		label.add_theme_color_override("font_color", Color(0.9608, 0.8235, 0.6, 1.0) if key == _active_filter else Color(0.8078, 0.7216, 0.8392, 1.0))
+		label.add_theme_color_override("font_color", FILTER_SELECTED_COLOR if key == _active_filter else FILTER_IDLE_COLOR)
 
 
 func _apply_card_states() -> void:
@@ -728,24 +1089,85 @@ func _apply_card_states() -> void:
 		var item_id := StringName(item_id_variant)
 		var card := _card_by_item_id[item_id] as Control
 		var slot := card.get_node("Slot") as TextureRect
-		slot.texture = SLOT_SELECTED_TEXTURE if (not _multi_select and item_id == _selected_item_id) else SLOT_OCCUPIED_TEXTURE
+		var is_single_selected := not _multi_select and item_id == _selected_item_id
+		var state_key := "%s:%s" % [is_single_selected, _multi_select and _selected_item_ids.has(item_id)]
+		var previous_state := String(card.get_meta("visual_selection", state_key))
+		card.set_meta("visual_selection", state_key)
+		slot.texture = SLOT_SELECTED_TEXTURE if is_single_selected else SLOT_OCCUPIED_TEXTURE
+		var name_label := card.get_node("Name") as Label
+		name_label.add_theme_color_override("font_color", SELECTED_ITEM_NAME_COLOR if is_single_selected else ITEM_NAME_COLOR)
 		_add_card_state_icons(card, item_id)
+		if previous_state != state_key:
+			_animate_appearance(slot)
+			var checkbox := card.get_node_or_null("MultiCheckbox") as Control
+			if checkbox != null:
+				_animate_appearance(checkbox)
 	_refresh_selected_details()
+
+
+func _animate_appearance(target: Control) -> void:
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		return
+	var id := target.get_instance_id()
+	if not target.has_meta("transition_cleanup_registered"):
+		target.set_meta("transition_cleanup_registered", true)
+		target.tree_exiting.connect(func() -> void:
+			var active := _visual_tweens.get(id) as Tween
+			if active != null and active.is_valid():
+				active.kill()
+			_visual_tweens.erase(id)
+		, CONNECT_ONE_SHOT)
+	var previous := _visual_tweens.get(id) as Tween
+	if previous != null and previous.is_valid():
+		previous.kill()
+	var original_alpha := target.modulate.a
+	if target.has_meta("transition_alpha"):
+		original_alpha = float(target.get_meta("transition_alpha"))
+	target.set_meta("transition_alpha", original_alpha)
+	target.modulate.a = original_alpha * 0.65
+	var tween := create_tween().bind_node(target).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_visual_tweens[id] = tween
+	tween.tween_property(target, "modulate:a", original_alpha, VISUAL_TRANSITION)
+	tween.finished.connect(func() -> void:
+		_visual_tweens.erase(id)
+		if is_instance_valid(target):
+			target.remove_meta("transition_alpha")
+	)
 
 
 func _refresh_selected_details() -> void:
 	if _multi_select:
 		var selected_count := _selected_item_ids.size()
-		var eligible_count := _eligible_visible_ids().size()
-		_selected_caption.text = "ITENS SELECIONADOS"
-		_selected_item_name.text = "%d item(ns)" % selected_count
-		_selected_quantity.text = "%d disponíveis" % eligible_count
+		_bulk_count.text = "%d %s selecionados" % [selected_count, "item" if selected_count == 1 else "itens"]
+		var eligible := _eligible_visible_ids()
+		var all_selected := not eligible.is_empty()
+		for item_id in eligible:
+			if not _selected_item_ids.has(item_id):
+				all_selected = false
+				break
+		_bulk_checkbox.texture = CHECKBOX_MARKED_TEXTURE if all_selected else CHECKBOX_EMPTY_TEXTURE
+		_bulk_discard.modulate.a = 1.0 if selected_count > 0 else 0.54
 		return
 	_selected_caption.text = "ITEM SELECIONADO"
+	for action_name in ["ActionDiscard", "ActionLock", "ActionDetails"]:
+		var action := _screen.get_node("Conteudo/" + action_name) as Control
+		var tween := _visual_tweens.get(action.get_instance_id()) as Tween
+		if tween != null and tween.is_valid():
+			tween.kill()
+		_visual_tweens.erase(action.get_instance_id())
+		if action.has_meta("transition_alpha"):
+			action.remove_meta("transition_alpha")
+		action.modulate.a = 0.54 if _selected_item_id == &"" else 1.0
 	if _selected_item_id == &"":
-		_selected_item_name.text = "Selecione um item"
-		_selected_quantity.text = ""
+		_selected_item_name.text = "Nenhum item selecionado"
+		_selected_quantity.text = "Selecione na grade"
 		return
+	if preview_mode != 0:
+		for preview_item in _inventory_items:
+			if preview_item["id"] == _selected_item_id:
+				_selected_item_name.text = (preview_item["definition"] as ItemDefinition).display_name
+				_selected_quantity.text = "Prévia"
+				return
 	var definition := ItemCatalogScript.get_item(_selected_item_id) as ItemDefinition
 	var quantity := int(_reward_manager.call("get_item_quantity", _selected_item_id))
 	if definition == null or quantity <= 0:
