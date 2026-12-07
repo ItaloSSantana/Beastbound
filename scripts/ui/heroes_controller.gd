@@ -440,6 +440,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_apply_action()
 		&"details":
 			_open_details()
+		&"skills":
+			_open_skills()
 
 var _details_feedback_tween: Tween
 func _details_press_feedback(target: Control, pressed: bool) -> void:
@@ -472,6 +474,9 @@ func _target_at(point: Vector2) -> Dictionary:
 	var details := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Ver_Detalhes") as Control
 	if _scroll_container.get_global_rect().has_point(point) and details.get_global_rect().has_point(point):
 		return {"kind": &"details", "node": details}
+	var skills := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/SkillsVisualOnly") as Control
+	if _scroll_container.get_global_rect().has_point(point) and skills.get_global_rect().has_point(point):
+		return {"kind": &"skills", "node": skills}
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
 		if portrait.get_global_rect().has_point(point):
@@ -502,6 +507,17 @@ func _open_details() -> void:
 	set_process_input(false)
 	modal.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(modal)
+
+func _open_skills() -> void:
+	var shell := get_tree().current_scene
+	if shell == null or shell.get_node_or_null("SkillTreePreview") != null:
+		return
+	var preview := (load("res://skill_tree_ui/skill_tree_preview.tscn") as PackedScene).instantiate() as Control
+	preview.name = "SkillTreePreview"
+	preview.z_index = 100
+	set_process_input(false)
+	preview.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
+	shell.add_child(preview)
 
 func _target_contains(target: Dictionary, point: Vector2) -> bool:
 	var target_node := target.get("node") as Control

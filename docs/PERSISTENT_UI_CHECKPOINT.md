@@ -55,3 +55,7 @@ O merge `063bc504` integra o shell persistente. Os refinamentos locais de Herói
 Na branch `feature/hero-details-ui`, a cena de Detalhes do Herói foi integrada ao botão Ver detalhes com modal, bloqueio de navegação, rolagem, categorias e popup demonstrativo. Foram implementadas microanimações, feedbacks de toque e seis estados estáticos. O usuário aprovou visualmente a interface e as microanimações.
 
 O teste focado passou, incluindo interações rápidas e os seis estados; o fluxo gráfico foi testado com cliques, rolagem e retorno ao Inventário. A referência React não foi renderizada por falta de dependências. Os valores continuam demonstrativos: atributos, dano e resistências reais não foram integrados. A validação em dispositivo Android permanece pendente.
+
+## Árvore de habilidades — aprovada
+
+Interface e interações aprovadas manualmente pelo usuário: 28 nós principais, origem e oito modificadores; navegação no shell, seleção, arraste, zoom, limites, painel rolável e popups. Dois espaços por herói começam vazios e permitem equipar, remover ou substituir habilidades disponíveis. A escolha existe apenas em memória durante a sessão; disponibilidade usa dados demonstrativos, sem persistência nem integração com o combate. Os atalhos temporários foram removidos; os estados permanecem disponíveis para testes e no Inspector. A validação em dispositivo Android físico permanece pendente. Detalhes e testes constam em `skill_tree_ui/README.md`.

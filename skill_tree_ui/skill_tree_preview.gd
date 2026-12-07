@@ -1,0 +1,224 @@
+@tool
+extends Control
+
+@export_enum("Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada") var estado: int = 0:
+	set(value):
+		estado = clampi(value, 0, 11)
+		if is_node_ready():
+			call_deferred("_build_layout")
+
+const EXO := preload("res://fonts/typography_test/Exo2-Bold.ttf")
+const NUNITO := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const STATES := ["Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada"]
+const FILES := ["arvore-tigran", "arvore-atributo", "arvore-passiva", "arvore-equipada", "arvore-desbloqueada", "arvore-modificador", "arvore-bloqueada", "arvore-suprema", "arvore-substituicao", "arvore-redefinicao", "arvore-pendentes", "arvore-aproximada"]
+const ASSETS := "res://skill_tree_ui/figma/"
+var nodes: Array = []
+var modifiers: Array = []
+var elements: Dictionary = {}
+var textures: Dictionary = {}
+var layout_root: Control
+var exo_reference: FontFile
+var nunito_reference: FontFile
+var interactions: Node
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	exo_reference = FontFile.new()
+	nunito_reference = FontFile.new()
+	exo_reference.load_dynamic_font(ASSETS + "Exo2.ttf")
+	nunito_reference.load_dynamic_font(ASSETS + "Nunito.ttf")
+	var topology: Dictionary = _read_json(ASSETS + "atlas-topology.json")
+	nodes = topology.get("skills", [])
+	modifiers = topology.get("modifiers", [])
+	var initial_skill := ""
+	if not Engine.is_editor_hint() and estado == 0:
+		initial_skill = _first_active_skill(nodes)
+		if not initial_skill.is_empty():
+			estado = 3 if initial_skill == "brutal" else 4 if initial_skill == "rush" else 6
+	_build_layout()
+	if not Engine.is_editor_hint():
+		interactions = preload("res://skill_tree_ui/skill_tree_interactions.gd").new()
+		interactions.name = "Interactions"
+		add_child(interactions)
+		interactions.set("selected_id", initial_skill if estado == 0 or not initial_skill.is_empty() else "brutal")
+		interactions.set("sheet_open", not initial_skill.is_empty())
+		interactions.call("bind_layout")
+		var back := Button.new()
+		back.name = "BackButton"
+		back.flat = true
+		back.position = Vector2(38, 37)
+		back.size = Vector2(72, 72)
+		back.pressed.connect(queue_free)
+		add_child(back)
+		back.button_down.connect(func() -> void: interactions.call("back_feedback", true))
+		back.button_up.connect(func() -> void: interactions.call("back_feedback", false))
+
+func _first_active_skill(skills: Array) -> String:
+	var first_available := ""
+	var first_equipped := ""
+	var first_slot := 2147483647
+	for raw in skills:
+		if raw is not Dictionary or raw.get("kind") != "active" or raw.get("state") == "locked":
+			continue
+		var skill_id := str(raw.get("id", ""))
+		if skill_id.is_empty():
+			continue
+		if first_available.is_empty():
+			first_available = skill_id
+		var equipped: String = str(raw.get("equipped", ""))
+		if equipped.is_valid_int() and int(equipped) < first_slot:
+			first_equipped = skill_id
+			first_slot = int(equipped)
+	return first_equipped if not first_equipped.is_empty() else first_available
+
+func _read_json(path: String) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+func _build_layout() -> void:
+	if is_instance_valid(layout_root):
+		remove_child(layout_root)
+		layout_root.queue_free()
+	layout_root = Control.new()
+	layout_root.name = "FigmaLayout"
+	layout_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layout_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layout_root)
+	move_child(layout_root, 0)
+	elements.clear()
+	var data: Dictionary = _read_json(ASSETS + FILES[estado] + ".json")
+	for raw in data.get("placements", []):
+		_add_element(raw)
+	for raw in data.get("texts", []):
+		_add_text(raw)
+	if is_instance_valid(interactions):
+		interactions.call("bind_layout")
+
+func _add_element(data: Dictionary) -> void:
+	var id: int = int(data.id)
+	var parent_data: Variant = data.get("parent")
+	var parent: Control = elements.get(int(parent_data)) if parent_data != null else layout_root
+	if parent == null:
+		return
+	var rect := _rect(data.get("rect", {}))
+	var control: Control
+	if data.get("kind") == "texture":
+		var image := TextureRect.new()
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_SCALE
+		image.texture = _texture(str(data.get("asset", "")))
+		control = image
+	else:
+		var panel := Panel.new()
+		var panel_style := _style(data.get("style", {}), rect.size)
+		if data.get("name") == "atlas-node-fill" and data.get("style", {}).get("borderRadius") == "0px":
+			var fill := Polygon2D.new()
+			fill.color = panel_style.bg_color
+			panel_style.bg_color = Color.TRANSPARENT
+			var w := rect.size.x
+			var h := rect.size.y
+			fill.polygon = PackedVector2Array([Vector2(w * 0.5, 0), Vector2(w, h * 0.5), Vector2(w * 0.5, h), Vector2(0, h * 0.5)]) if w < 55 else PackedVector2Array([Vector2(w * 0.5, 0), Vector2(w, h * 0.25), Vector2(w, h * 0.75), Vector2(w * 0.5, h), Vector2(0, h * 0.75), Vector2(0, h * 0.25)])
+			panel.add_child(fill)
+		panel.add_theme_stylebox_override("panel", panel_style)
+		control = panel
+	control.name = "Element%d" % id
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.clip_contents = str(data.get("style", {}).get("overflow", "visible")) in ["hidden", "clip"]
+	control.position = rect.position - parent.get_meta("figma_origin", Vector2.ZERO)
+	control.size = rect.size
+	control.set_meta("figma_origin", rect.position)
+	control.set_meta("figma_name", str(data.get("name", "")))
+	control.set_meta("figma_state", data.get("state", {}))
+	control.set_meta("figma_asset", str(data.get("asset", "")))
+	parent.add_child(control)
+	var background: String = str(data.get("style", {}).get("backgroundImage", ""))
+	if background.begins_with("url("):
+		var background_image := TextureRect.new()
+		background_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		background_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		background_image.texture = _texture(background.get_slice('"', 1))
+		background_image.size = rect.size
+		control.add_child(background_image)
+	elements[id] = control
+
+func _add_text(data: Dictionary) -> void:
+	var parent: Control = elements.get(int(data.get("parent", -1)))
+	var lines: Array = data.get("lines", [])
+	if parent == null or lines.is_empty():
+		return
+	var line := _rect(lines[0])
+	var style: Dictionary = data.get("style", {})
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.position = line.position - parent.get_meta("figma_origin", Vector2.ZERO)
+	var text_width := line.size.x
+	var text_bottom := line.end.y
+	for line_data in lines:
+		var current := _rect(line_data)
+		text_width = maxf(text_width, current.size.x)
+		text_bottom = maxf(text_bottom, current.end.y)
+	label.size = Vector2(maxf(text_width + 8.0, 1.0), maxf(text_bottom - line.position.y + 4.0, 1.0))
+	if lines.size() > 1:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	var value := str(data.get("text", ""))
+	label.text = value.to_upper() if style.get("textTransform") == "uppercase" else value
+	label.set_meta("figma_text", value)
+	var font := FontVariation.new()
+	font.base_font = exo_reference if str(style.get("fontFamily", "")).contains("Exo 2") else nunito_reference
+	font.variation_opentype = {2003265652: _number(style.get("fontWeight", "750"))}
+	font.spacing_glyph = roundi(_number(style.get("letterSpacing", "0")))
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", maxi(1, roundi(_number(style.get("fontSize", "24")))))
+	label.add_theme_color_override("font_color", _color(str(style.get("color", "rgb(255,255,255)"))))
+	if lines.size() == 1:
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+
+func _style(css: Dictionary, dimensions: Vector2) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = _color(str(css.get("backgroundColor", "transparent")))
+	var background := str(css.get("backgroundImage", ""))
+	if background.begins_with("radial-gradient") or background.begins_with("linear-gradient"):
+		box.bg_color = _color(background)
+	box.border_color = _color(str(css.get("border", "transparent")))
+	box.set_border_width_all(maxi(0, roundi(_number(css.get("border", "0")))))
+	var radius := str(css.get("borderRadius", "0"))
+	box.set_corner_radius_all(roundi(minf(dimensions.x, dimensions.y) * 0.5) if radius.ends_with("%") else maxi(0, roundi(_number(radius))))
+	return box
+
+func _number(value: Variant) -> float:
+	return float(str(value).trim_suffix("px").get_slice(" ", 0))
+
+func _color(css: String) -> Color:
+	if not css.contains("rgb"):
+		return Color.TRANSPARENT
+	var color_part := css.substr(css.find("rgb"))
+	var parts := color_part.get_slice("(", 1).get_slice(")", 0).split(",")
+	if parts.size() < 3:
+		return Color.TRANSPARENT
+	return Color(float(parts[0]) / 255.0, float(parts[1]) / 255.0, float(parts[2]) / 255.0, float(parts[3]) if parts.size() > 3 else 1.0)
+
+func _rect(value: Dictionary) -> Rect2:
+	return Rect2(float(value.get("x", 0)), float(value.get("y", 0)), float(value.get("width", 0)), float(value.get("height", 0)))
+
+func _texture(asset: String) -> Texture2D:
+	if asset.is_empty():
+		return null
+	if textures.has(asset):
+		return textures[asset]
+	var path := ASSETS + asset
+	if asset.ends_with("skill_atlas/ornaments/atlas_grid.svg"):
+		# Godot não renderiza o elemento SVG <pattern>; a cópia raster mantém o asset original.
+		path = ASSETS + "Components/beastbound/skill_atlas/ornaments/atlas_grid_godot.png"
+	var texture: Texture2D
+	if path.ends_with(".svg"):
+		var image := Image.new()
+		if image.load_svg_from_string(FileAccess.get_file_as_string(path), 1.0) == OK:
+			texture = ImageTexture.create_from_image(image)
+	else:
+		var image := Image.load_from_file(path)
+		if image != null:
+			texture = ImageTexture.create_from_image(image)
+	textures[asset] = texture
+	return texture

@@ -1,0 +1,674 @@
+{
+  "size": {
+    "width": 1000,
+    "height": 1120
+  },
+  "origin": {
+    "id": "origin",
+    "x": 500,
+    "y": 64
+  },
+  "categoryCounts": {
+    "basic": 8,
+    "passive": 7,
+    "active": 4,
+    "conditional": 3,
+    "affinity": 3,
+    "ultimate": 3
+  },
+  "mainNodeCount": 28,
+  "skills": [
+    {
+      "id": "force",
+      "name": "Força",
+      "kind": "basic",
+      "path": "offense",
+      "x": 208,
+      "y": 190,
+      "icon": "Components/beastbound/skill_atlas/icons/fist.svg",
+      "state": "learned",
+      "level": "1/5"
+    },
+    {
+      "id": "edge",
+      "name": "Fio da lâmina",
+      "kind": "basic",
+      "path": "offense",
+      "x": 211,
+      "y": 278,
+      "icon": "Components/beastbound/skill_atlas/icons/blade.svg",
+      "state": "learned",
+      "level": "1/5"
+    },
+    {
+      "id": "brutal",
+      "name": "Golpe brutal",
+      "kind": "active",
+      "path": "offense",
+      "x": 207,
+      "y": 395,
+      "icon": "Components/beastbound/skill_atlas/icons/brutal.svg",
+      "state": "learned",
+      "level": "2/5",
+      "equipped": "1"
+    },
+    {
+      "id": "focus",
+      "name": "Ímpeto preciso",
+      "kind": "passive",
+      "path": "offense",
+      "x": 224,
+      "y": 530,
+      "icon": "Components/beastbound/skill_atlas/icons/target.svg",
+      "state": "available"
+    },
+    {
+      "id": "frenzy",
+      "name": "Frenesi",
+      "kind": "conditional",
+      "path": "offense",
+      "x": 191,
+      "y": 635,
+      "icon": "Components/beastbound/skill_atlas/icons/flare.svg",
+      "state": "locked"
+    },
+    {
+      "id": "blood",
+      "name": "Lâmina sanguinária",
+      "kind": "active",
+      "path": "offense",
+      "x": 199,
+      "y": 765,
+      "icon": "Components/beastbound/skill_atlas/icons/blood.svg",
+      "state": "locked",
+      "level": "0/5"
+    },
+    {
+      "id": "duelist",
+      "name": "Veterano de duelo",
+      "kind": "passive",
+      "path": "offense",
+      "x": 230,
+      "y": 917,
+      "icon": "Components/beastbound/skill_atlas/icons/blade.svg",
+      "state": "locked"
+    },
+    {
+      "id": "king",
+      "name": "Coroa do predador",
+      "kind": "ultimate",
+      "path": "offense",
+      "x": 198,
+      "y": 1044,
+      "icon": "Components/beastbound/skill_atlas/icons/crown.svg",
+      "state": "locked"
+    },
+    {
+      "id": "vigor",
+      "name": "Vigor",
+      "kind": "basic",
+      "path": "defense",
+      "x": 500,
+      "y": 190,
+      "icon": "Components/beastbound/skill_atlas/icons/heart.svg",
+      "state": "learned",
+      "level": "2/5"
+    },
+    {
+      "id": "armor",
+      "name": "Armadura",
+      "kind": "basic",
+      "path": "defense",
+      "x": 502,
+      "y": 291,
+      "icon": "Components/beastbound/skill_atlas/icons/shield.svg",
+      "state": "learned",
+      "level": "1/5"
+    },
+    {
+      "id": "balance",
+      "name": "Equilíbrio",
+      "kind": "basic",
+      "path": "defense",
+      "x": 518,
+      "y": 395,
+      "icon": "Components/beastbound/skill_atlas/icons/rock.svg",
+      "state": "locked",
+      "level": "0/5"
+    },
+    {
+      "id": "skin",
+      "name": "Pele de pedra",
+      "kind": "passive",
+      "path": "defense",
+      "x": 498,
+      "y": 500,
+      "icon": "Components/beastbound/skill_atlas/icons/rock.svg",
+      "state": "available"
+    },
+    {
+      "id": "quake",
+      "name": "Impacto sísmico",
+      "kind": "active",
+      "path": "defense",
+      "x": 506,
+      "y": 631,
+      "icon": "Components/beastbound/skill_atlas/icons/quake.svg",
+      "state": "learned",
+      "level": "1/5",
+      "equipped": "2"
+    },
+    {
+      "id": "guard",
+      "name": "Guarda firme",
+      "kind": "passive",
+      "path": "defense",
+      "x": 501,
+      "y": 774,
+      "icon": "Components/beastbound/skill_atlas/icons/shield.svg",
+      "state": "locked"
+    },
+    {
+      "id": "last",
+      "name": "Último bastião",
+      "kind": "conditional",
+      "path": "defense",
+      "x": 518,
+      "y": 875,
+      "icon": "Components/beastbound/skill_atlas/icons/fort.svg",
+      "state": "locked"
+    },
+    {
+      "id": "bastion",
+      "name": "Escudo de rocha",
+      "kind": "passive",
+      "path": "defense",
+      "x": 505,
+      "y": 964,
+      "icon": "Components/beastbound/skill_atlas/icons/shield.svg",
+      "state": "locked"
+    },
+    {
+      "id": "wall",
+      "name": "Muralha ancestral",
+      "kind": "ultimate",
+      "path": "defense",
+      "x": 506,
+      "y": 1060,
+      "icon": "Components/beastbound/skill_atlas/icons/fort.svg",
+      "state": "locked"
+    },
+    {
+      "id": "step",
+      "name": "Passo leve",
+      "kind": "basic",
+      "path": "utility",
+      "x": 796,
+      "y": 200,
+      "icon": "Components/beastbound/skill_atlas/icons/wind.svg",
+      "state": "maxed",
+      "level": "1/1"
+    },
+    {
+      "id": "energy",
+      "name": "Energia",
+      "kind": "basic",
+      "path": "utility",
+      "x": 812,
+      "y": 305,
+      "icon": "Components/beastbound/skill_atlas/icons/spark.svg",
+      "state": "learned",
+      "level": "1/5"
+    },
+    {
+      "id": "rush",
+      "name": "Investida bestial",
+      "kind": "active",
+      "path": "utility",
+      "x": 786,
+      "y": 454,
+      "icon": "Components/beastbound/skill_atlas/icons/rush.svg",
+      "state": "learned",
+      "level": "1/5"
+    },
+    {
+      "id": "breath",
+      "name": "Fôlego",
+      "kind": "basic",
+      "path": "utility",
+      "x": 796,
+      "y": 592,
+      "icon": "Components/beastbound/skill_atlas/icons/leaf.svg",
+      "state": "locked",
+      "level": "0/5"
+    },
+    {
+      "id": "trail",
+      "name": "Trilha veloz",
+      "kind": "passive",
+      "path": "utility",
+      "x": 804,
+      "y": 696,
+      "icon": "Components/beastbound/skill_atlas/icons/wind.svg",
+      "state": "available"
+    },
+    {
+      "id": "hunt",
+      "name": "Farol de caça",
+      "kind": "conditional",
+      "path": "utility",
+      "x": 825,
+      "y": 817,
+      "icon": "Components/beastbound/skill_atlas/icons/eye.svg",
+      "state": "locked"
+    },
+    {
+      "id": "roots",
+      "name": "Raízes antigas",
+      "kind": "passive",
+      "path": "utility",
+      "x": 792,
+      "y": 921,
+      "icon": "Components/beastbound/skill_atlas/icons/leaf.svg",
+      "state": "locked"
+    },
+    {
+      "id": "wild",
+      "name": "Pacto selvagem",
+      "kind": "ultimate",
+      "path": "utility",
+      "x": 804,
+      "y": 1038,
+      "icon": "Components/beastbound/skill_atlas/icons/wild.svg",
+      "state": "available"
+    },
+    {
+      "id": "steel",
+      "name": "Vínculo de aço",
+      "kind": "affinity",
+      "path": "bridge",
+      "x": 352,
+      "y": 237,
+      "icon": "Components/beastbound/skill_atlas/icons/link.svg",
+      "state": "available"
+    },
+    {
+      "id": "rhythm",
+      "name": "Ritmo de caça",
+      "kind": "affinity",
+      "path": "bridge",
+      "x": 655,
+      "y": 742,
+      "icon": "Components/beastbound/skill_atlas/icons/link.svg",
+      "state": "available"
+    },
+    {
+      "id": "accord",
+      "name": "Acordo primal",
+      "kind": "affinity",
+      "path": "bridge",
+      "x": 355,
+      "y": 854,
+      "icon": "Components/beastbound/skill_atlas/icons/link.svg",
+      "state": "locked"
+    }
+  ],
+  "connections": [
+    {
+      "from": "origin",
+      "to": "force",
+      "path": "offense",
+      "lit": true,
+      "d": "M500 64 C500 127 208 127 208 190"
+    },
+    {
+      "from": "force",
+      "to": "edge",
+      "path": "offense",
+      "lit": true,
+      "d": "M208 190 C208 234 211 234 211 278"
+    },
+    {
+      "from": "edge",
+      "to": "brutal",
+      "path": "offense",
+      "lit": true,
+      "d": "M211 278 C211 336.5 207 336.5 207 395"
+    },
+    {
+      "from": "brutal",
+      "to": "focus",
+      "path": "offense",
+      "lit": false,
+      "d": "M207 395 C207 462.5 224 462.5 224 530"
+    },
+    {
+      "from": "focus",
+      "to": "frenzy",
+      "path": "offense",
+      "lit": false,
+      "d": "M224 530 C224 582.5 191 582.5 191 635"
+    },
+    {
+      "from": "frenzy",
+      "to": "blood",
+      "path": "offense",
+      "lit": false,
+      "d": "M191 635 C191 700 199 700 199 765"
+    },
+    {
+      "from": "blood",
+      "to": "duelist",
+      "path": "offense",
+      "lit": false,
+      "d": "M199 765 C199 841 230 841 230 917"
+    },
+    {
+      "from": "duelist",
+      "to": "king",
+      "path": "offense",
+      "lit": false,
+      "d": "M230 917 C230 980.5 198 980.5 198 1044"
+    },
+    {
+      "from": "origin",
+      "to": "vigor",
+      "path": "defense",
+      "lit": true,
+      "d": "M500 64 C500 127 500 127 500 190"
+    },
+    {
+      "from": "vigor",
+      "to": "armor",
+      "path": "defense",
+      "lit": true,
+      "d": "M500 190 C500 240.5 502 240.5 502 291"
+    },
+    {
+      "from": "armor",
+      "to": "balance",
+      "path": "defense",
+      "lit": false,
+      "d": "M502 291 C502 343 518 343 518 395"
+    },
+    {
+      "from": "armor",
+      "to": "skin",
+      "path": "defense",
+      "lit": false,
+      "d": "M502 291 C502 395.5 498 395.5 498 500"
+    },
+    {
+      "from": "balance",
+      "to": "skin",
+      "path": "defense",
+      "lit": false,
+      "d": "M518 395 C518 447.5 498 447.5 498 500"
+    },
+    {
+      "from": "skin",
+      "to": "quake",
+      "path": "defense",
+      "lit": true,
+      "d": "M498 500 C498 565.5 506 565.5 506 631"
+    },
+    {
+      "from": "quake",
+      "to": "guard",
+      "path": "defense",
+      "lit": false,
+      "d": "M506 631 C506 702.5 501 702.5 501 774"
+    },
+    {
+      "from": "guard",
+      "to": "last",
+      "path": "defense",
+      "lit": false,
+      "d": "M501 774 C501 824.5 518 824.5 518 875"
+    },
+    {
+      "from": "last",
+      "to": "bastion",
+      "path": "defense",
+      "lit": false,
+      "d": "M518 875 C518 919.5 505 919.5 505 964"
+    },
+    {
+      "from": "bastion",
+      "to": "wall",
+      "path": "defense",
+      "lit": false,
+      "d": "M505 964 C505 1012 506 1012 506 1060"
+    },
+    {
+      "from": "origin",
+      "to": "step",
+      "path": "utility",
+      "lit": true,
+      "d": "M500 64 C500 132 796 132 796 200"
+    },
+    {
+      "from": "step",
+      "to": "energy",
+      "path": "utility",
+      "lit": true,
+      "d": "M796 200 C796 252.5 812 252.5 812 305"
+    },
+    {
+      "from": "energy",
+      "to": "rush",
+      "path": "utility",
+      "lit": true,
+      "d": "M812 305 C812 379.5 786 379.5 786 454"
+    },
+    {
+      "from": "rush",
+      "to": "breath",
+      "path": "utility",
+      "lit": false,
+      "d": "M786 454 C786 523 796 523 796 592"
+    },
+    {
+      "from": "breath",
+      "to": "trail",
+      "path": "utility",
+      "lit": false,
+      "d": "M796 592 C796 644 804 644 804 696"
+    },
+    {
+      "from": "trail",
+      "to": "hunt",
+      "path": "utility",
+      "lit": false,
+      "d": "M804 696 C804 756.5 825 756.5 825 817"
+    },
+    {
+      "from": "hunt",
+      "to": "roots",
+      "path": "utility",
+      "lit": false,
+      "d": "M825 817 C825 869 792 869 792 921"
+    },
+    {
+      "from": "roots",
+      "to": "wild",
+      "path": "utility",
+      "lit": false,
+      "d": "M792 921 C792 979.5 804 979.5 804 1038"
+    },
+    {
+      "from": "force",
+      "to": "steel",
+      "path": "bridge",
+      "lit": false,
+      "d": "M208 190 L352 237"
+    },
+    {
+      "from": "steel",
+      "to": "armor",
+      "path": "bridge",
+      "lit": false,
+      "d": "M352 237 L502 291"
+    },
+    {
+      "from": "quake",
+      "to": "rhythm",
+      "path": "bridge",
+      "lit": false,
+      "d": "M506 631 L655 742"
+    },
+    {
+      "from": "rhythm",
+      "to": "hunt",
+      "path": "bridge",
+      "lit": false,
+      "d": "M655 742 L825 817"
+    },
+    {
+      "from": "blood",
+      "to": "accord",
+      "path": "bridge",
+      "lit": false,
+      "d": "M199 765 L355 854"
+    },
+    {
+      "from": "accord",
+      "to": "last",
+      "path": "bridge",
+      "lit": false,
+      "d": "M355 854 L518 875"
+    }
+  ],
+  "modifiers": [
+    {
+      "id": "brutal-force",
+      "name": "Força brutal",
+      "parent": "brutal",
+      "kind": "modifier",
+      "path": "offense",
+      "x": 105,
+      "y": 379,
+      "icon": "Components/beastbound/skill_atlas/icons/fist.svg",
+      "state": "available"
+    },
+    {
+      "id": "double",
+      "name": "Golpe duplo",
+      "parent": "brutal",
+      "kind": "modifier",
+      "path": "offense",
+      "x": 309,
+      "y": 404,
+      "icon": "Components/beastbound/skill_atlas/icons/double.svg",
+      "state": "locked"
+    },
+    {
+      "id": "bleed",
+      "name": "Hemorragia",
+      "parent": "blood",
+      "kind": "modifier",
+      "path": "offense",
+      "x": 99,
+      "y": 751,
+      "icon": "Components/beastbound/skill_atlas/icons/drop.svg",
+      "state": "locked"
+    },
+    {
+      "id": "long-bleed",
+      "name": "Sangramento prolongado",
+      "parent": "blood",
+      "kind": "modifier",
+      "path": "offense",
+      "x": 303,
+      "y": 777,
+      "icon": "Components/beastbound/skill_atlas/icons/hourglass.svg",
+      "state": "locked"
+    },
+    {
+      "id": "area",
+      "name": "Área ampliada",
+      "parent": "quake",
+      "kind": "modifier",
+      "path": "defense",
+      "x": 404,
+      "y": 637,
+      "icon": "Components/beastbound/skill_atlas/icons/ripple.svg",
+      "state": "available"
+    },
+    {
+      "id": "stun",
+      "name": "Impacto atordoante",
+      "parent": "quake",
+      "kind": "modifier",
+      "path": "defense",
+      "x": 609,
+      "y": 617,
+      "icon": "Components/beastbound/skill_atlas/icons/spark.svg",
+      "state": "locked"
+    },
+    {
+      "id": "quick",
+      "name": "Investida rápida",
+      "parent": "rush",
+      "kind": "modifier",
+      "path": "utility",
+      "x": 683,
+      "y": 439,
+      "icon": "Components/beastbound/skill_atlas/icons/wind.svg",
+      "state": "available"
+    },
+    {
+      "id": "break",
+      "name": "Quebra de defesa",
+      "parent": "rush",
+      "kind": "modifier",
+      "path": "utility",
+      "x": 889,
+      "y": 462,
+      "icon": "Components/beastbound/skill_atlas/icons/crack.svg",
+      "state": "locked"
+    }
+  ],
+  "modifierConnections": [
+    {
+      "from": "brutal",
+      "to": "brutal-force",
+      "d": "M207 395 L105 379"
+    },
+    {
+      "from": "brutal",
+      "to": "double",
+      "d": "M207 395 L309 404"
+    },
+    {
+      "from": "blood",
+      "to": "bleed",
+      "d": "M199 765 L99 751"
+    },
+    {
+      "from": "blood",
+      "to": "long-bleed",
+      "d": "M199 765 L303 777"
+    },
+    {
+      "from": "quake",
+      "to": "area",
+      "d": "M506 631 L404 637"
+    },
+    {
+      "from": "quake",
+      "to": "stun",
+      "d": "M506 631 L609 617"
+    },
+    {
+      "from": "rush",
+      "to": "quick",
+      "d": "M786 454 L683 439"
+    },
+    {
+      "from": "rush",
+      "to": "break",
+      "d": "M786 454 L889 462"
+    }
+  ]
+}

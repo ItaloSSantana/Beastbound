@@ -77,6 +77,8 @@ func _update_selected() -> void:
 func navigation_blocked() -> bool:
 	if get_node_or_null("HeroDetailsModal") != null:
 		return true
+	if get_node_or_null("SkillTreePreview") != null:
+		return true
 	if screen == null:
 		return false
 	var feedback := screen.get_node_or_null("VisualFeedback")
