@@ -292,18 +292,12 @@ func _add_bulk_texture(parent: Control, texture: Texture2D, pos: Vector2, dimens
 
 
 func _add_bulk_label(parent: Control, value: String, pos: Vector2, dimensions: Vector2, font_size: int, color: Color, exo: bool) -> Label:
-	var label := Label.new()
-	label.text = value
-	label.position = pos
-	label.size = dimensions
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var font := FontVariation.new()
 	font.base_font = _font_exo if exo else _font_nunito
 	font.variation_opentype = {2003265652: 800}
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
+	var label := ModernDesign.make_label(value, font, font_size, color)
+	label.position = pos
+	label.size = dimensions
 	parent.add_child(label)
 	return label
 
@@ -1007,18 +1001,12 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 
 
 func _new_modal_label(text_value: String, font_size: int, color: Color, use_exo: bool) -> Label:
-	var label := Label.new()
-	label.text = text_value
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var weighted := FontVariation.new()
 	weighted.base_font = _font_exo if use_exo else _font_nunito
 	weighted.variation_opentype = {2003265652: 800}
-	label.add_theme_font_override("font", weighted)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
+	var label := ModernDesign.make_label(text_value, weighted, font_size, color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 
