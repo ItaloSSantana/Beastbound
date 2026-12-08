@@ -907,20 +907,7 @@ func _open_discard_confirmation(item_ids: Array[StringName]) -> bool:
 
 func _create_confirmation_overlay() -> void:
 	var viewport_size := _screen.get_viewport_rect().size
-	_confirmation_overlay = Control.new()
-	_confirmation_overlay.name = "InventoryDiscardConfirmation"
-	_confirmation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirmation_overlay.z_index = 100
-	_screen.add_child(_confirmation_overlay)
-
-	var scrim := ColorRect.new()
-	scrim.name = "Scrim"
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.05, 0.025, 0.075, 0.84)
-	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirmation_overlay.add_child(scrim)
-
+	_confirmation_overlay = _mount_modal_overlay("InventoryDiscardConfirmation", 0.84)
 	var panel_width := minf(viewport_size.x - 96.0, 960.0)
 	var name_width := maxf(40.0, panel_width - 250.0)
 	var name_font := FontVariation.new()
@@ -1521,16 +1508,7 @@ func _open_management_sheet() -> void:
 	if _confirmation_overlay != null:
 		return
 	var viewport_size := _screen.get_viewport_rect().size
-	_confirmation_overlay = Control.new()
-	_confirmation_overlay.name = "InventoryManagementSheet"
-	_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirmation_overlay.z_index = 100
-	_screen.add_child(_confirmation_overlay)
-	_confirmation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var scrim := ColorRect.new()
-	scrim.color = Color(0.05, 0.025, 0.075, 0.72)
-	_confirmation_overlay.add_child(scrim)
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirmation_overlay = _mount_modal_overlay("InventoryManagementSheet", 0.72)
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var height := 690.0
 	_confirmation_panel = Panel.new()
@@ -1667,3 +1645,13 @@ func _open_item_sheet() -> void:
 	call_deferred("_sync_scroll_indicator")
 	panel.modulate.a = 0.0
 	create_tween().tween_property(panel, "modulate:a", 1.0, 0.18)
+
+
+func _mount_modal_overlay(overlay_name: String, opacity: float) -> Control:
+	var overlay := preload("res://ui/components/modern/ModalOverlay.tscn").instantiate() as Control
+	overlay.name = overlay_name
+	_screen.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := overlay.get_node("Scrim") as ColorRect
+	scrim.color.a = opacity
+	return overlay
