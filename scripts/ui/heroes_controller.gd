@@ -591,14 +591,8 @@ func _make_action_button(label_text: String, icon_path: String) -> Control:
 	return button
 
 func _new_label(label_text: String, font_size: int, color: Color, font: Font) -> Label:
-	var label := Label.new()
-	label.text = label_text
-	label.add_theme_font_override("font", font)
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+	return ModernDesign.make_label(label_text, font, font_size, color)
+
 
 func _build_custom_scrollbar(parent: Control) -> void:
 	_scroll_track = TextureRect.new()
