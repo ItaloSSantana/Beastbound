@@ -419,6 +419,7 @@ func _native_sheet(target: Control) -> void:
 			child.hide()
 		elif role == "atlas-sheet-heading":
 			Design.rpg_frame(child, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			for tile in child.get_children():
 				if tile is Panel:
@@ -456,3 +457,58 @@ func _native_talent(node: Control) -> void:
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
 			child.scale = Vector2.ONE * (1.12 if node.size.x >= 95.0 else 1.03)
+
+# The heading owns its proportions; exported semantic nodes remain addressable.
+func _native_sheet_heading(heading: Control) -> void:
+	var icon: Control
+	var title: Control
+	var status: Control
+	var chevron: Control
+	for child in heading.get_children():
+		if child is not Control:
+			continue
+		var role := str(child.get_meta("figma_name", ""))
+		if role.begins_with("atlas-mini-node"):
+			icon = child
+		elif role == "div":
+			title = child
+		elif role == "atlas-sheet-status":
+			status = child
+		elif role == "atlas-chevron":
+			chevron = child
+	if icon == null or title == null or status == null or chevron == null:
+		return
+	var h := heading.size.y
+	var w := heading.size.x
+	var icon_side := minf(h - 12.0, 72.0)
+	_place_heading_part(icon, Rect2(12, (h - icon_side) * 0.5, icon_side, icon_side))
+	_place_heading_part(status, Rect2(w - 230, (h - 56) * 0.5, 150, 56))
+	_place_heading_part(chevron, Rect2(w - 62, (h - 42) * 0.5, 42, 42))
+	_place_heading_part(title, Rect2(icon_side + 28, 5, w - icon_side - 270, h - 10))
+	for child in title.get_children():
+		if child is not Control:
+			continue
+		var role := str(child.get_meta("figma_name", ""))
+		if role == "revision-overline":
+			child.position = Vector2.ZERO
+			child.size = Vector2(title.size.x, 26)
+		elif role == "atlas-sheet-title":
+			child.position = Vector2(0, 27)
+			child.size = Vector2(title.size.x, title.size.y - 27)
+		for label in child.find_children("*", "Label", true, false):
+			label.position = Vector2.ZERO
+			label.size = child.size
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+func _place_heading_part(part: Control, bounds: Rect2) -> void:
+	var old_size := part.size
+	part.position = bounds.position
+	part.size = bounds.size
+	var origin: Vector2 = part.get_parent().get_meta("figma_origin", Vector2.ZERO)
+	part.set_meta("figma_origin", origin + bounds.position)
+	if str(part.get_meta("figma_name", "")).begins_with("atlas-mini-node"):
+		for child in part.get_children():
+			if child is TextureRect and old_size.x > 0 and old_size.y > 0:
+				child.position *= bounds.size / old_size
+				child.size *= bounds.size / old_size
+				child.pivot_offset = child.size * 0.5
