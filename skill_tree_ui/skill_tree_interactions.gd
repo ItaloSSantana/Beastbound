@@ -183,7 +183,7 @@ func _configure_sheet_scroll() -> void:
 	for section in sheet_sections:
 		var original_height := section.size.y
 		section.reparent(stack, false)
-		section.custom_minimum_size.y = original_height
+		section.custom_minimum_size = Vector2(0, original_height)
 		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		section.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var labels := description.find_children("*", "Label", true, false)
@@ -467,8 +467,8 @@ func _handle_sheet_input(event: InputEvent) -> bool:
 func _sheet_contains(point: Vector2) -> bool:
 	if not is_instance_valid(sheet_scroll):
 		return false
-	var origin: Vector2 = sheet.get_meta("figma_origin", Vector2.ZERO)
-	return Rect2(origin + sheet_scroll.position, sheet_scroll.size).has_point(point)
+	var relative := preview.get_global_transform().affine_inverse() * sheet_scroll.get_global_transform()
+	return (relative * Rect2(Vector2.ZERO, sheet_scroll.size)).has_point(point)
 
 func _inside_map(point: Vector2) -> bool:
 	if not is_instance_valid(map_window):
@@ -602,7 +602,7 @@ func _cancel_motion() -> void:
 		zoom = chart.scale.x
 
 func _select_at(point: Vector2) -> void:
-	var local := (point - Vector2(map_window.get_meta("figma_origin", Vector2.ZERO)) - chart_base_position - chart_position) / zoom
+	var local := chart.get_global_transform().affine_inverse() * (preview.get_global_transform() * point)
 	var best := ""
 	var distance := 65.0 / zoom
 	for id in interactive_nodes:
