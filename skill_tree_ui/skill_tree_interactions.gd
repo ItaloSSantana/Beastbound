@@ -63,6 +63,7 @@ func bind_layout() -> void:
 		preview = get_parent() as Control
 	for control in controls:
 		if is_instance_valid(control):
+			control.hide()
 			control.queue_free()
 	controls.clear()
 	interactive_nodes.clear()
@@ -172,24 +173,29 @@ func _configure_sheet_scroll() -> void:
 	sheet_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	sheet_scroll.follow_focus = true
 	sheet.add_child(sheet_scroll)
-	sheet_body = Control.new()
-	sheet_body.name = "Content"
-	sheet_body.mouse_filter = Control.MOUSE_FILTER_PASS
-	sheet_body.custom_minimum_size.x = sheet_scroll.size.x
-	sheet_scroll.add_child(sheet_body)
+	var stack := VBoxContainer.new()
+	stack.name = "NativeDetailStack"
+	stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation", 12)
+	sheet_scroll.add_child(stack)
+	sheet_body = stack
 	for section in sheet_sections:
-		var old_position := section.position
-		section.reparent(sheet_body, false)
-		section.position = old_position - sheet_scroll.position
-		sheet_section_positions[section] = section.position
+		var original_height := section.size.y
+		section.reparent(stack, false)
+		section.custom_minimum_size.y = original_height
+		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var labels := description.find_children("*", "Label", true, false)
 	if not labels.is_empty():
 		sheet_description_label = labels[0] as Label
 		sheet_description_height = description.size.y
 		sheet_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sheet_description_label.position = Vector2.ZERO
 		sheet_description_label.size.x = description.size.x
 		sheet_description_baseline = sheet_description_label.get_minimum_size().y
 		sheet_description_label.minimum_size_changed.connect(_queue_sheet_refresh)
+		description.resized.connect(_queue_sheet_refresh)
 	_queue_sheet_refresh()
 
 func _queue_sheet_refresh() -> void:
@@ -199,17 +205,16 @@ func _refresh_sheet_content() -> void:
 	if not is_instance_valid(sheet_scroll) or not is_instance_valid(sheet_body) or not is_instance_valid(sheet_description_label):
 		return
 	var description := sheet_sections[0]
-	var extra := maxf(0.0, sheet_description_label.get_minimum_size().y - sheet_description_baseline)
-	var needed := sheet_description_height + extra
-	description.size.y = needed
-	sheet_description_label.size.y = needed
-	var content_bottom := 0.0
-	for index in sheet_sections.size():
-		var section := sheet_sections[index]
-		var original: Vector2 = sheet_section_positions[section]
-		section.position = original + Vector2(0.0, extra if index > 0 else 0.0)
-		content_bottom = maxf(content_bottom, section.position.y + section.size.y)
-	sheet_body.custom_minimum_size.y = content_bottom
+	var width := description.size.x
+	if width <= 0.0:
+		return
+	if not is_equal_approx(sheet_description_label.size.x, width):
+		sheet_description_label.size.x = width
+	var needed := maxf(sheet_description_height, sheet_description_label.get_minimum_size().y)
+	if not is_equal_approx(description.custom_minimum_size.y, needed):
+		description.custom_minimum_size.y = needed
+	if not is_equal_approx(sheet_description_label.size.y, needed):
+		sheet_description_label.size.y = needed
 
 
 func _add_named_button(name: String, action: Callable) -> void:
@@ -602,7 +607,7 @@ func _select_at(point: Vector2) -> void:
 	var distance := 65.0 / zoom
 	for id in interactive_nodes:
 		var node := interactive_nodes[id] as Control
-		var center := node.position + node.size * 0.5
+		var center := chart.get_global_transform().affine_inverse() * (node.get_global_transform() * (node.size * 0.5))
 		var d := local.distance_to(center)
 		if d < distance:
 			best = id
