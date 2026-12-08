@@ -122,6 +122,17 @@ func _shell_surface(parent: Control, rect: Rect2, color: Color, radius: int = 0)
 
 
 func _apply_modern_shell() -> void:
+	var header_bg := global_header.get_node("PlayerInfoPanel") as TextureRect
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	gradient.colors = PackedColorArray([Color("#30243e"), Color("#292135"), Color("#201a2b")])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 8
+	texture.height = 256
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 1.0)
+	header_bg.texture = texture
 	(tab_bar.get_node("NavigationPanel") as Control).hide()
 	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Color("#2c2438"))
 	tab_bar.move_child(nav_surface, 0)
