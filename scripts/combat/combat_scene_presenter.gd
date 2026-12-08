@@ -16,6 +16,7 @@ func _ready() -> void:
 	_connect_manager_signal(&"pause_changed", Callable(self, "_on_pause_changed"))
 	_connect_manager_signal(&"repeat_changed", Callable(self, "_on_repeat_changed"))
 	_connect_manager_signal(&"automatic_restart_started", Callable(self, "_on_automatic_restart_started"))
+	_connect_manager_signal(&"phase_completed_notice", Callable(self, "_on_phase_completed_notice"))
 	var restart_callable := Callable(self, "_on_restart_requested")
 	if not _combat_ui.is_connected("restart_requested", restart_callable):
 		_combat_ui.connect("restart_requested", restart_callable)
@@ -144,3 +145,6 @@ func _unit_ids(units: Array) -> Array[StringName]:
 func _on_automatic_restart_started(reason: StringName) -> void:
 	if reason == &"defeat":
 		_combat_ui.call("show_defeat_notice")
+
+func _on_phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
+	_combat_ui.call("show_phase_notice", completed_id, next_id, reason)
