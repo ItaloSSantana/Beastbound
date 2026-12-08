@@ -1,5 +1,7 @@
 extends Node
 
+const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
 const PRESS_SCALE := Vector2(0.96, 0.96)
@@ -1186,7 +1188,7 @@ func _apply_card_states() -> void:
 		name_label.add_theme_color_override("font_color", SELECTED_ITEM_NAME_COLOR if is_single_selected else ITEM_NAME_COLOR)
 		var surface := card.get_node_or_null("ModernSurface") as Panel
 		if surface != null:
-			surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#c5a06b") if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#40364b")))
+			surface.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.GOLD if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#40364b")))
 		_add_card_state_icons(card, item_id)
 		if previous_state != state_key:
 			_animate_appearance(surface if surface != null else slot)
@@ -1247,7 +1249,7 @@ func _refresh_selected_details() -> void:
 	_selected_item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_selection else HORIZONTAL_ALIGNMENT_CENTER
 	_selected_item_name.size.x = 700.0 if has_selection else 961.2
 	_selected_item_name.add_theme_font_size_override("font_size", 36 if has_selection else 28)
-	_selected_item_name.add_theme_color_override("font_color", Color("#f2edf6") if has_selection else Color("#a99db8"))
+	_selected_item_name.add_theme_color_override("font_color", ModernDesign.TEXT if has_selection else ModernDesign.MUTED)
 	_selected_item_name.hide()
 	_selected_quantity.hide()
 	_item_viewport.offset_bottom = minf(1280.0, _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else 1280.0
@@ -1341,27 +1343,17 @@ func has_confirmation_modal() -> bool:
 
 # Experimental visual layer. Existing inventory events and data remain authoritative.
 func _modern_surface(fill: Color, outline: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = outline
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(18)
-	return style
+	return ModernDesign.surface(fill, outline)
 
 func _modern_backdrop(target: Control, fill: Color, outline: Color) -> void:
-	var panel := Panel.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", _modern_surface(fill, outline))
-	target.add_child(panel)
-	target.move_child(panel, 0)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ModernDesign.backdrop(target, fill, outline)
 
 func _apply_modern_layout() -> void:
 	var content := _screen.get_node("Conteudo") as Control
 	for node_name in ["PageBackground", "TitleBadge", "TitleIcon", "TitleRule", "InventoryPanel", "A2FooterPanel"]:
 		(content.get_node(node_name) as Control).hide()
 	var page := ColorRect.new()
-	page.color = Color("#201a2b")
+	page.color = ModernDesign.BACKGROUND
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(page)
 	content.move_child(page, 0)
@@ -1371,10 +1363,10 @@ func _apply_modern_layout() -> void:
 	title.position.x = 59.4
 	var category_track := content.get_node("CategoryTrack") as Control
 	category_track.self_modulate.a = 0.0
-	_modern_backdrop(category_track, Color("#2c2438"), Color("#483c54"))
+	_modern_backdrop(category_track, ModernDesign.SURFACE, ModernDesign.BORDER)
 	var category_selected := content.get_node("CategorySelected") as Control
 	category_selected.self_modulate.a = 0.0
-	_modern_backdrop(category_selected, Color("#483c54"), Color("#483c54"))
+	_modern_backdrop(category_selected, ModernDesign.BORDER, ModernDesign.BORDER)
 	_panel_title.position.y = 105.0
 	_capacity_count.position.y = 115.0
 	_capacity_text.position.y = 123.0
@@ -1383,7 +1375,7 @@ func _apply_modern_layout() -> void:
 	track.position.y = 190.0
 	track.size.y = 10.0
 	track.self_modulate.a = 0.0
-	_modern_backdrop(track, Color("#483c54"), Color("#483c54"))
+	_modern_backdrop(track, ModernDesign.BORDER, ModernDesign.BORDER)
 	_capacity_fill.texture = null
 	_modern_backdrop(_capacity_fill, Color("#b18a55"), Color("#b18a55"))
 	var expand := content.get_node("A2_Expandir_inventário") as Control
@@ -1400,11 +1392,11 @@ func _apply_modern_layout() -> void:
 	var selection := content.get_node("SelectionButton") as Control
 	if selection is TextureRect:
 		selection.self_modulate.a = 0.0
-	_modern_backdrop(selection, Color("#2c2438"), Color("#483c54"))
+	_modern_backdrop(selection, ModernDesign.SURFACE, ModernDesign.BORDER)
 	_scroll_track.self_modulate.a = 0.0
 	_scroll_thumb.self_modulate.a = 0.0
-	_modern_backdrop(_scroll_track, Color("#483c54"), Color("#483c54"))
-	_modern_backdrop(_scroll_thumb, Color("#a99db8"), Color("#a99db8"))
+	_modern_backdrop(_scroll_track, ModernDesign.BORDER, ModernDesign.BORDER)
+	_modern_backdrop(_scroll_thumb, ModernDesign.MUTED, ModernDesign.MUTED)
 	_scroll_track.size.x = 6.0
 	_scroll_thumb.size.x = 6.0
 	for child in content.get_children():
@@ -1423,7 +1415,7 @@ func _apply_modern_layout() -> void:
 		for child in button.get_children():
 			if child is TextureRect and child.size.is_equal_approx(button.size):
 				child.hide()
-		_modern_backdrop(button, Color("#2c2438"), Color("#483c54"))
+		_modern_backdrop(button, ModernDesign.SURFACE, ModernDesign.BORDER)
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático"]:
 		(content.get_node(name) as Control).hide()
 	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
@@ -1453,27 +1445,27 @@ func _apply_modern_layout() -> void:
 	_selection_checkbox.texture = _modern_selection_texture()
 	_selection_label.position = Vector2(730.0, 314.0)
 	_selection_label.size = Vector2(90.0, 68.0)
-	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 314.0), Vector2(640.0, 68.0), 34, Color("#a99db8"), false)
+	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 314.0), Vector2(640.0, 68.0), 34, ModernDesign.MUTED, false)
 	_management_button = Control.new()
 	_management_button.name = "ManagementMenu"
 	_management_button.position = Vector2(930.0, 24.0)
 	_management_button.size = Vector2(90.0, 76.0)
 	content.add_child(_management_button)
-	_modern_backdrop(_management_button, Color("#2c2438"), Color("#483c54"))
-	var menu_label := _add_bulk_label(_management_button, "•••", Vector2.ZERO, _management_button.size, 36, Color("#f2edf6"), true)
+	_modern_backdrop(_management_button, ModernDesign.SURFACE, ModernDesign.BORDER)
+	var menu_label := _add_bulk_label(_management_button, "•••", Vector2.ZERO, _management_button.size, 36, ModernDesign.TEXT, true)
 	menu_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var forge := content.get_node("CraftingButton") as Control
 	if forge is TextureRect:
 		forge.self_modulate.a = 0.0
-	_modern_backdrop(forge, Color("#b18a55"), Color("#c5a06b"))
+	_modern_backdrop(forge, Color("#b18a55"), ModernDesign.GOLD)
 	var forge_label := content.get_node("CraftingLabel") as Label
 	forge_label.text = "Forja"
 	forge_label.add_theme_font_size_override("font_size", 36)
 	for name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
 		var action := content.get_node(name) as Control
 		(action.get_node("Background") as Control).hide()
-		_modern_backdrop(action, Color("#2c2438"), Color("#483c54"))
-		(action.get_node("Caption") as Label).add_theme_color_override("font_color", Color("#d98888") if name == "ActionDiscard" else Color("#f2edf6"))
+		_modern_backdrop(action, ModernDesign.SURFACE, ModernDesign.BORDER)
+		(action.get_node("Caption") as Label).add_theme_color_override("font_color", Color("#d98888") if name == "ActionDiscard" else ModernDesign.TEXT)
 
 func _style_modern_card(card: Control, item: Dictionary) -> void:
 	var surface := card.get_node_or_null("ModernSurface") as Panel
@@ -1484,7 +1476,7 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 		card.add_child(surface)
 		card.move_child(surface, 0)
 	surface.size = card.size
-	surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#40364b")))
+	surface.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, Color("#40364b")))
 	(card.get_node("Slot") as Control).modulate.a = 0.0
 	(card.get_node("Name") as Control).hide()
 	(card.get_node("MaterialCategory") as Control).hide()
@@ -1552,11 +1544,11 @@ func _open_management_sheet() -> void:
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var height := 690.0
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.BORDER))
 	_confirmation_panel.size = Vector2(width, height)
 	_confirmation_panel.position = Vector2((viewport_size.x - width) * 0.5, viewport_size.y - height - 32.0)
 	_confirmation_overlay.add_child(_confirmation_panel)
-	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, Color("#f2edf6"), true)
+	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, ModernDesign.TEXT, true)
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
 	_confirmation_panel.add_child(close)
 	_register_target(close, [close], "modal_cancel")
@@ -1566,9 +1558,9 @@ func _open_management_sheet() -> void:
 		row.position = Vector2(32, 112 + index * 132)
 		row.size = Vector2(width - 64, 116)
 		_confirmation_panel.add_child(row)
-		_modern_backdrop(row, Color("#372d44"), Color("#483c54"))
-		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, Color("#f2edf6"), true)
-		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, Color("#a99db8"), false)
+		_modern_backdrop(row, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, ModernDesign.TEXT, true)
+		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, ModernDesign.MUTED, false)
 		if index == 3:
 			_register_target(row, [row], "modal_manage_selection")
 	var final_y := _confirmation_panel.position.y
@@ -1647,7 +1639,7 @@ func _open_item_sheet() -> void:
 	_inline_item_panel.name = "InlineItemPanel"
 	_inline_item_panel.position = Vector2(59.4, forge.position.y - 280.0)
 	_inline_item_panel.size = Vector2(width, 260.0)
-	_inline_item_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	_inline_item_panel.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.BORDER))
 	content.add_child(_inline_item_panel)
 	var panel := _inline_item_panel
 	var artwork := load(definition.icon_path) as Texture2D
@@ -1660,13 +1652,13 @@ func _open_item_sheet() -> void:
 	var item_name := definition.display_name
 	if int(item.get("enhancement", 0)) > 0:
 		item_name += " +%d" % int(item["enhancement"])
-	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(700, 54), 35, Color("#f2edf6"), true)
-	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, Color("#a99db8"), false)
+	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(700, 54), 35, ModernDesign.TEXT, true)
+	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
 	close.position = Vector2(850, 12)
 	close.size = Vector2(92, 92)
-	_modern_backdrop(close, Color("#372d44"), Color("#483c54"))
-	var close_label := _add_bulk_label(close, "×", Vector2.ZERO, close.size, 58, Color("#f2edf6"), true)
+	_modern_backdrop(close, ModernDesign.ELEVATED, ModernDesign.BORDER)
+	var close_label := _add_bulk_label(close, "×", Vector2.ZERO, close.size, 58, ModernDesign.TEXT, true)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(close)
 	_register_target(close, [close], "inline_close")
