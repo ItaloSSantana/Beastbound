@@ -683,6 +683,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	var title_surface := Design.backdrop(skill_heading, Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
 	var title_style := Design.surface(Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
 	title_style.set_corner_radius_all(9)
+	title_style.border_color = Design.ACTION_OUTLINE.lerp(Design.GOLD, 0.22)
+	title_style.set_border_width_all(2)
 	title_surface.add_theme_stylebox_override("panel", title_style)
 	title_surface.show_behind_parent = true
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -732,7 +734,10 @@ func _apply_modern_adventure_surfaces() -> void:
 	for artwork in _root.find_children("panel_character_status", "TextureRect", true, false):
 		var status := artwork.get_parent() as Control
 		(artwork as TextureRect).hide()
-		Design.backdrop(status, Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE.lightened(0.12))
+		var health_surface := Design.backdrop(status, Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE)
+		var health_style := Design.surface(Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE.lerp(Design.GOLD, 0.15))
+		health_style.set_corner_radius_all(15)
+		health_surface.add_theme_stylebox_override("panel", health_style)
 
 	# Keep the status label and icon driven by the existing combat state.
 	var indicators := _root.get_node("Combate/Indicadores_do_Combate") as Control
