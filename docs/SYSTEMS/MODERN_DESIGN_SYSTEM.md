@@ -73,3 +73,9 @@ Pendências: migração dos botões e modais restantes, adoção global do tema,
 ## Checkpoint de aprovação manual
 
 Usuário relatou que as alterações acumuladas estão OK após o checkpoint a025b7d. Aprovação manual geral, sem relatório individual de testes. Android permanece pendente. Próxima etapa: modernização visual da Aventura, preservando combate, controles, navegação e recompensas.
+
+## Aventura — checkpoint visual experimental
+
+A apresentação reutiliza ModernDesign para superfícies, gradientes de habilidades, tipografia e feedback de pressão. Os painéis de vida compartilham um helper de apresentação, preservando os nós e referências existentes. O indicador circular acompanha os estados de combate e pausa; controles mantêm os sinais originais. A fase ativa permanece derivada do GameManager. Não houve alteração intencional de regras de combate, economia ou progressão.
+
+Validação manual pendente: inicialização, proporções em 1080 × 1920, pausa/retomada, repetição, troca de equipe, HP com quatro dígitos, ondas, mapa, habilidades e navegação. Cooldowns preservam a apresentação existente; este checkpoint não implementa lógica nova de habilidades. Android pendente.
