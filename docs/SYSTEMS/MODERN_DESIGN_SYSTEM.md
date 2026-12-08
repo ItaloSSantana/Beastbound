@@ -141,3 +141,7 @@ Superfícies ornamentadas opt-in (`rpg_surface`, `rpg_frame`) compartilhadas com
 ### Checkpoint — interfaces secundárias dos Heróis
 
 Ficha de atributos e composição usam superfícies compartilhadas; previews de equipamento e habilidades adotam molduras em painéis retangulares amplos, preservando geometria e raridades. Slots preenchidos recebem moldura de raridade; vazios e indisponíveis usam superfícies neutras. Botão de gerenciamento da equipe recebe moldura compartilhada. Inventário secundário aceito pelo usuário; Mapa encerrado provisoriamente. Validar visualmente e testar abertura, fechamento, rolagem e navegação dos Heróis. Dados demonstrativos e mecânicas existentes preservados. Godot não executado nesta sessão.
+
+## Feedback de combate contínuo
+
+CombatUI usa um único aviso temporário para derrota, repetição, avanço e conclusão de capítulo. A superfície reutiliza rpg_surface e motion; tokens SUCCESS_SURFACE #293A30, SUCCESS_OUTLINE #64866B e SUCCESS_TEXT #A8D7A2. Avisos não bloqueiam controles e substituem o aviso anterior. A antiga camada modal de encerramento foi removida. Cabeçalho acompanha a fase e o capítulo ativos; ilustração regional ainda estática. Resumos de onda usam superfície e tipografia compartilhadas. Derrota aprovada manualmente antes da consolidação; demais mudanças e regressão pendentes de execução.
