@@ -295,16 +295,17 @@ func _rune_frame(kind: String, fallback: String) -> String:
 	var shape: String
 	match kind:
 		"basic", "passive":
-			shape = '<circle cx="48" cy="48" r="43" fill="#292438" stroke="#80758e" stroke-width="3"/>'
+			shape = '<circle cx="48" cy="48" r="43" fill="url(#stone)" stroke="#80758e" stroke-width="3"/><path d="M18 28 A36 36 0 0 1 78 28" fill="none" stroke="#c9bbda" stroke-width="2" opacity=".55"/>'
 		"active":
-			shape = '<rect x="4" y="4" width="88" height="88" rx="21" fill="#30283e" stroke="#d6b77e" stroke-width="4"/>'
+			shape = '<rect x="4" y="4" width="88" height="88" rx="21" fill="url(#stone)" stroke="#d6b77e" stroke-width="3"/><path d="M15 32 V23 Q15 15 23 15 H33 M63 81 H73 Q81 81 81 73 V63" fill="none" stroke="#ffe1a0" stroke-width="3" stroke-linecap="round"/>'
 		"modifier":
-			shape = '<path d="M48 5 91 48 48 91 5 48Z" fill="#30283e" stroke="#a698bf" stroke-width="3"/>'
+			shape = '<path d="M48 5 91 48 48 91 5 48Z" fill="url(#stone)" stroke="#a698bf" stroke-width="3"/><path d="M48 14 57 23 M14 48 23 39" fill="none" stroke="#e1d4fa" stroke-width="2"/>'
 		"ultimate", "origin":
-			shape = '<rect x="4" y="4" width="88" height="88" rx="26" fill="#403348" stroke="#e8c58f" stroke-width="4"/>'
+			shape = '<rect x="4" y="4" width="88" height="88" rx="26" fill="url(#royal)" stroke="#e8c58f" stroke-width="4"/><path d="M48 7 53 14 48 21 43 14Z M48 75 53 82 48 89 43 82Z" fill="#ffe4ab"/><path d="M15 36 V27 Q15 15 27 15 H36 M60 81 H69 Q81 81 81 69 V60" fill="none" stroke="#e8c58f" stroke-width="2" opacity=".7"/>'
 		_:
 			return fallback
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + shape + '</svg>'
+	var gradients: String = '<defs><linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#443951"/><stop offset="1" stop-color="#211b2e"/></linearGradient><linearGradient id="royal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59435b"/><stop offset="1" stop-color="#292035"/></linearGradient></defs>'
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + gradients + shape + '</svg>'
 
 # Native atlas artwork, independent of the exported Figma grid.
 func _atlas_ornament() -> Texture2D:
@@ -455,7 +456,7 @@ func _native_talent(node: Control) -> void:
 		if asset.contains("/skill_atlas/icons/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
-			child.scale = Vector2.ONE * 0.92
+			child.scale = Vector2.ONE * 0.98
 		elif asset.contains("/skill_atlas/frames/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
