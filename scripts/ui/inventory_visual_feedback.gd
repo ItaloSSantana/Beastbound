@@ -1149,9 +1149,9 @@ func _update_filter_visuals(animate: bool = false) -> void:
 				count += 1
 		_visible_count_label.text = "%d %s" % [count, "equipamentos" if _active_filter == "equipment" else ("materiais" if _active_filter == "materials" else "itens")]
 	var category_data := {
-		"all": {"path": "Conteudo/CategoryLabel1", "x": 59.4, "width": 251.8},
-		"materials": {"path": "Conteudo/CategoryLabel2", "x": 324.2, "width": 307.0},
-		"equipment": {"path": "Conteudo/CategoryLabel3", "x": 644.1, "width": 376.5},
+		"all": {"path": "Conteudo/CategoryLabel1", "x": 59.4, "width": 320.4},
+		"materials": {"path": "Conteudo/CategoryLabel2", "x": 379.8, "width": 320.4},
+		"equipment": {"path": "Conteudo/CategoryLabel3", "x": 700.2, "width": 320.4},
 	}
 	var selected: Dictionary = category_data[_active_filter]
 	var selector := _screen.get_node("Conteudo/CategorySelected") as Control
@@ -1166,6 +1166,9 @@ func _update_filter_visuals(animate: bool = false) -> void:
 		selector.size.x = float(selected["width"])
 	for key in category_data:
 		var label := _screen.get_node(str(category_data[key]["path"])) as Label
+		label.position.x = float(category_data[key]["x"])
+		label.size.x = float(category_data[key]["width"])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_color", FILTER_SELECTED_COLOR if key == _active_filter else FILTER_IDLE_COLOR)
 
 
