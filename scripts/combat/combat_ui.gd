@@ -1,5 +1,7 @@
 extends Node
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 signal restart_requested
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
@@ -33,6 +35,7 @@ var _combat_control_bar: Node
 func _ready() -> void:
 	_setup_unit_views()
 	_setup_wave_views()
+	_apply_modern_adventure_surfaces()
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -588,3 +591,30 @@ func _clear_end_screen() -> void:
 func _on_restart_pressed() -> void:
 	restart_requested.emit()
 
+
+
+# Presentation only: preserve the original node paths and dynamic wave textures.
+func _apply_modern_adventure_surfaces() -> void:
+	for path in ["Regiao/strip_region", "Habilidades/strip_skills"]:
+		var strip := _root.get_node_or_null(path) as TextureRect
+		if strip != null:
+			strip.hide()
+			Design.backdrop(strip.get_parent() as Control, Design.BACKGROUND, Design.BACKGROUND)
+	for path in ["Regiao/Painel_Regiao/panel_region_info", "Habilidades/Painel_Habilidades/panel_skills", "Regiao/Painel_Regiao/Onda/chip_wave"]:
+		var artwork := _root.get_node_or_null(path) as TextureRect
+		if artwork != null:
+			artwork.hide()
+			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
+	var region := _root.get_node("Regiao/Painel_Regiao") as Control
+	var chapter := region.get_node("CAPITULO_01") as Label
+	chapter.add_theme_color_override("font_color", Design.MUTED)
+	var heading := region.get_node("Floresta_Encantada") as Label
+	heading.add_theme_color_override("font_color", Design.TEXT)
+	heading.add_theme_font_size_override("font_size", 46)
+	var wave := region.get_node("Onda/18") as Label
+	wave.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
+	var skill_heading := _root.get_node("Habilidades/Painel_Habilidades/HABILIDADES_EQUIPADAS") as Label
+	skill_heading.add_theme_color_override("font_color", Design.TEXT)
+	var track := region.get_node("Progresso/Segmentos/wave_track") as TextureRect
+	track.hide()
+	Design.backdrop(track.get_parent() as Control, Design.BACKGROUND, Design.BORDER)
