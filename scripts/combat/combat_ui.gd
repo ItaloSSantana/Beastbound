@@ -659,3 +659,15 @@ func _apply_modern_adventure_surfaces() -> void:
 		var status := artwork.get_parent() as Control
 		(artwork as TextureRect).hide()
 		Design.backdrop(status, Color(Design.BACKGROUND, 0.94), Design.ACTION_OUTLINE)
+
+	# Keep the status label and icon driven by the existing combat state.
+	var indicators := _root.get_node("Combate/Indicadores_do_Combate") as Control
+	var status_chip := indicators.get_node("chip_combat") as TextureRect
+	status_chip.texture = null
+	Design.backdrop(status_chip, Color(Design.BACKGROUND, 0.94), Design.BORDER)
+	var status_label := indicators.get_node("EM_COMBATE") as Label
+	status_label.add_theme_font_override("font", Design.FONT_EMPHASIS)
+	status_label.add_theme_font_size_override("font_size", 24)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.position.x = 46.0
+	status_label.size.x = 198.0
