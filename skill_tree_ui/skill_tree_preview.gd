@@ -35,15 +35,13 @@ func _ready() -> void:
 	var initial_skill := ""
 	if not Engine.is_editor_hint() and estado == 0:
 		initial_skill = _first_active_skill(nodes)
-		if not initial_skill.is_empty():
-			estado = 3 if initial_skill == "brutal" else 4 if initial_skill == "rush" else 6
 	_build_layout()
 	if not Engine.is_editor_hint():
 		interactions = preload("res://skill_tree_ui/skill_tree_interactions.gd").new()
 		interactions.name = "Interactions"
 		add_child(interactions)
 		interactions.set("selected_id", initial_skill if estado == 0 or not initial_skill.is_empty() else "brutal")
-		interactions.set("sheet_open", not initial_skill.is_empty())
+		interactions.set("sheet_open", estado != 0)
 		interactions.call("bind_layout")
 		var back := Button.new()
 		back.name = "BackButton"
@@ -138,7 +136,7 @@ func _add_element(data: Dictionary) -> void:
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
-		elif element_name in ["Voltar", "Informações", "Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
+		elif element_name in ["Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
 			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
 		elif element_name == "atlas-medal":
 			panel_style.shadow_color = Color("#100b18")
@@ -412,7 +410,7 @@ func _native_categories(parent: Control) -> void:
 func _native_sheet(target: Control) -> void:
 	# Keep semantic children and their original action bounds; replace the skin.
 	if target is Panel:
-		target.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
+		target.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Color.TRANSPARENT))
 	for child in target.get_children():
 		if child is not Control:
 			continue
@@ -420,7 +418,7 @@ func _native_sheet(target: Control) -> void:
 		if role == "atlas-art":
 			child.hide()
 		elif role == "atlas-sheet-heading":
-			Design.backdrop(child, Design.BACKGROUND, Color.TRANSPARENT)
+			Design.backdrop(child, Design.ELEVATED, Color.TRANSPARENT)
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			_native_sheet_row(child, false)
@@ -443,7 +441,7 @@ func _native_sheet(target: Control) -> void:
 		elif role == "revision-overline":
 			Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.GOLD.lightened(0.2))
 		elif role == "atlas-desc":
-			Design.label_style(label, Design.FONT_BODY, 27, Design.TEXT)
+			Design.label_style(label, Design.FONT_BODY, 30, Design.TEXT)
 		elif role.contains("atlas-action"):
 			Design.label_style(label, Design.display_heavy(), 30, Design.TEXT)
 		elif role == "strong":
@@ -568,9 +566,6 @@ func _native_screen_surfaces() -> void:
 			item.hide()
 		elif role == "atlas-chart-art" and asset.ends_with("/bridge.svg"):
 			item.modulate.a = 0.35
-		elif role == "atlas-header":
-			for label in item.find_children("*", "Label", true, false):
-				Design.label_style(label, Design.display_heavy(), 48, Design.TEXT)
 		elif role == "atlas-map-heading" or role == "atlas-loadout-heading":
 			for label in item.find_children("*", "Label", true, false):
 				Design.label_style(label, Design.FONT_EMPHASIS, 25, Design.MUTED)
