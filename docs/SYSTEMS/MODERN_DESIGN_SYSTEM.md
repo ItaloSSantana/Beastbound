@@ -91,3 +91,5 @@ Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado,
 ### Acabamento dos controles de Aventura
 
 `fantasy_action_surface(active)` é uma variante opt-in compartilhada, com base roxa escura, contorno bronze/dourado e sombra discreta. Mapa usa ícone SVG independente e legenda centralizada; pausa e repetição usam a variante conforme estado real. Habilidades mantêm a superfície roxa padrão com gradientes cromáticos atenuados. Nenhuma alteração de sinais ou mecânicas. Validação no Godot pendente.
+
+Acabamento fino: gradientes de habilidades com modulação 0.85, base roxa levemente tonalizada, moldura do título e painéis de HP com contornos derivados dos tokens compartilhados. Sem alteração de layout de combate ou regras. Validação manual via F5 pendente.
