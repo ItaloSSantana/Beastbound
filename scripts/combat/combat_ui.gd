@@ -766,10 +766,10 @@ func _apply_modern_adventure_surfaces() -> void:
 	# The active battle phase can differ from the next unlocked phase.
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
-	_phase_label.position = Vector2(784.0, 8.0)
+	_phase_label.position = Vector2(784.0, 15.0)
 	_phase_label.size = Vector2(190.0, 38.0)
 	var wave_chip := region.get_node("Onda") as Control
-	wave_chip.position.y = 53.0
+	wave_chip.position.y = 58.0
 	wave_chip.scale = Vector2(1.0, 0.85)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var phase_surface := Design.backdrop(_phase_label, Color("#251a30"), Design.GOLD.darkened(0.18))
