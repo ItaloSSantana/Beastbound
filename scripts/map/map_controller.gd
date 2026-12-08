@@ -391,6 +391,9 @@ func _update_markers() -> void:
 				var trim_style := Design.surface(Color.TRANSPARENT, Color(outline, 0.55))
 				trim_style.set_corner_radius_all(8)
 				trim.add_theme_stylebox_override("panel", trim_style)
+				trim.visible = state == &"current" or is_boss
+			modern_marker.modulate = Color(0.82, 0.80, 0.86) if state == &"locked" and not is_boss else Color.WHITE
+			_update_phase_glow(modern_marker, state == &"current")
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
 			if marker_node != null:
@@ -526,10 +529,10 @@ func _apply_modern_map() -> void:
 	header_texture.self_modulate.a = 0.0
 	Design.backdrop(header, Design.SURFACE, Design.BORDER)
 	for card in _chapter_cards:
-		var surface := Design.rpg_frame(card, Design.SURFACE, Design.BORDER)
+		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
 		surface.name = "ModernChapterSurface"
 	_panel.get_node("heroes_small_panel").hide()
-	Design.rpg_frame(_panel, Design.SURFACE, Design.BORDER)
+	Design.backdrop(_panel, Design.SURFACE, Design.ACTION_OUTLINE)
 	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 36, Design.GOLD)
 	_panel_type.size.x = 110
 	Design.label_style(_panel_id, Design.display_heavy(), 40, Design.TEXT)
@@ -592,7 +595,7 @@ func _reflow_modern_map() -> void:
 	chip.self_modulate.a = 0.0
 	chip.position = Vector2(20, 14)
 	chip.size = Vector2(400, 82)
-	Design.rpg_frame(chip, Design.SURFACE, Design.ACTION_OUTLINE)
+	Design.backdrop(chip, Design.SURFACE, Design.ACTION_OUTLINE)
 	_chapter_number.position = Vector2(36, 17)
 	_chapter_number.size = Vector2(368, 30)
 	_chapter_title.position = Vector2(36, 42)
@@ -643,3 +646,18 @@ func _reflow_modern_map() -> void:
 	# The disabled action retains its surface; only its color changes.
 	_start_icon.show()
 
+
+
+func _update_phase_glow(panel: Panel, active: bool) -> void:
+	var previous: Tween = panel.get_meta("phase_glow", null)
+	if previous != null and previous.is_valid():
+		previous.kill()
+	panel.remove_meta("phase_glow")
+	panel.self_modulate = Color.WHITE
+	if not active:
+		return
+	var tween := Design.motion(self, panel)
+	tween.set_loops()
+	tween.tween_property(panel, "self_modulate", Color(1.18, 1.12, 1.04), 0.85)
+	tween.tween_property(panel, "self_modulate", Color.WHITE, 0.85)
+	panel.set_meta("phase_glow", tween)
