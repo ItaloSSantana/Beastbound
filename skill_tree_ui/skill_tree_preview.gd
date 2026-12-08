@@ -131,6 +131,11 @@ func _add_element(data: Dictionary) -> void:
 		var element_name := str(data.get("name", ""))
 		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
 			panel_style.bg_color = Design.BACKGROUND
+		elif element_name == "atlas-chart":
+			panel_style.bg_color = Color("#171321")
+		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
+			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
+			panel_style = Design.rpg_surface(accent.darkened(0.82), accent.darkened(0.28), 10)
 		elif element_name == "atlas-points":
 			panel_style = Design.rpg_surface(Design.BACKGROUND, Design.GOLD.darkened(0.38), 12)
 		elif element_name in ["atlas-rank", "atlas-node-name"]:
@@ -257,6 +262,8 @@ func _texture(asset: String) -> Texture2D:
 			source = source.replace('stroke-width="2.2"', 'stroke-width="5.0"').replace('opacity=".57"', 'opacity=".85"')
 		elif asset.contains("/skill_atlas/frames/"):
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
+			if asset.ends_with("/active.svg"):
+				source = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><path d="M48 3 88 25 88 71 48 93 8 71 8 25Z" fill="#191322" stroke="#171120" stroke-width="6"/><path d="M48 5 86 26 86 70 48 91 10 70 10 26Z" fill="none" stroke="#e8c58f" stroke-width="4"/><path d="M48 12 79 30 79 66 48 84 17 66 17 30Z" fill="none" stroke="#b18a55" stroke-width="2"/></svg>'
 		if image.load_svg_from_string(source, 2.0 if asset.contains("/skill_atlas/icons/") else 1.0) == OK:
 			texture = ImageTexture.create_from_image(image)
 	else:
