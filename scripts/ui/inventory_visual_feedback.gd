@@ -1459,6 +1459,28 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	rarity_line.position = Vector2(18.0, CARD_HEIGHT - 9.0)
 	rarity_line.size = Vector2(CARD_WIDTH - 36.0, 5.0)
 	rarity_line.visible = item.has("rarity")
+	var tint := card.get_node_or_null("ModernRarityGradient") as TextureRect
+	if tint == null:
+		tint = TextureRect.new()
+		tint.name = "ModernRarityGradient"
+		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		card.add_child(tint)
+		card.move_child(tint, 1)
+	tint.position = Vector2(8.0, 8.0)
+	tint.size = card.size - Vector2(16.0, 16.0)
+	tint.visible = item.has("rarity")
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var hue := rarity_line.color
+	gradient.colors = PackedColorArray([Color(hue, 0.015), Color(hue, 0.045), Color(hue, 0.23)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 8
+	texture.height = 128
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 1.0)
+	tint.texture = texture
 
 
 func _open_management_sheet() -> void:
