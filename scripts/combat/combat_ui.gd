@@ -622,6 +622,7 @@ func _apply_modern_adventure_surfaces() -> void:
 			artwork.hide()
 			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
 	var region := _root.get_node("Regiao/Painel_Regiao") as Control
+	region.position.y = 12.0
 	var region_surface := region.get_child(0) as Panel
 	if region_surface != null:
 		var region_style := Design.surface(Color("#34263f"), Design.GOLD.darkened(0.42))
@@ -676,8 +677,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	# Shared typography and surfaces, without moving actor roots or HP fills.
 	skill_heading.text = "Habilidades equipadas"
 	Design.label_style(skill_heading, Design.FONT_EMPHASIS, 32, Design.TEXT)
-	skill_heading.position.x = 18.0
-	skill_heading.size.x = skills.size.x - 36.0
+	skill_heading.position.x = 110.0
+	skill_heading.size.x = skills.size.x - 220.0
 	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var title_surface := Design.backdrop(skill_heading, Design.ELEVATED, Design.ACTION_OUTLINE)
 	title_surface.show_behind_parent = true
@@ -757,7 +758,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 55.0)
+	map_caption.position = Vector2(0.0, 58.0)
 	map_caption.size = Vector2(map_button.size.x, 30.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
@@ -766,10 +767,10 @@ func _apply_modern_adventure_surfaces() -> void:
 	# The active battle phase can differ from the next unlocked phase.
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
-	_phase_label.position = Vector2(784.0, 15.0)
+	_phase_label.position = Vector2(790.0, 18.0)
 	_phase_label.size = Vector2(190.0, 38.0)
 	var wave_chip := region.get_node("Onda") as Control
-	wave_chip.position.y = 58.0
+	wave_chip.position.y = 64.0
 	wave_chip.scale = Vector2(1.0, 0.85)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var phase_surface := Design.backdrop(_phase_label, Color("#251a30"), Design.GOLD.darkened(0.18))
