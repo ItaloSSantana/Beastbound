@@ -157,3 +157,13 @@ static func make_label(value: String, font: Font, font_size: int, ink: Color) ->
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+# Ornamental action surface, opt-in for fantasy controls.
+static func fantasy_action_surface(active: bool = false) -> StyleBoxFlat:
+	var style := surface(Color("#473047") if active else Color("#302438"), Color("#e8bb75") if active else Color("#a77b65"))
+	style.set_border_width_all(3)
+	style.border_width_top = 4
+	style.shadow_color = Color("#160f20")
+	style.shadow_size = 3
+	style.shadow_offset = Vector2(0, 3)
+	return style
