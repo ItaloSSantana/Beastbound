@@ -153,3 +153,6 @@ CombatUI usa um único aviso temporário para derrota, repetição, avanço e co
 - Fundo rúnico procedural, molduras por tipo de talento, ícones vetoriais próprios para parte do catálogo e superfícies compartilhadas.
 - JSON exportado ainda fornece geometria e metadados para as interações existentes; não houve migração integral nem alteração de mecânicas.
 - Validação pendente no Godot: abertura, seleção, zoom, arraste, centralização, ficha, equipar, melhorar, modais e retorno. Verificar contraste, alinhamento e ausência de erros de script.
+
+## Baseline de 2026-12-08 — UI congelada
+A Etapa 1 foi aprovada manualmente (8/8) pelo usuário. O commit 73f5d19 centralizou tokens e fontes sem redesenhar as telas. Por decisão do usuário, a adoção integral do tema, novas alterações de layout e a substituição de componentes ainda funcionais foram adiadas. A limpeza desta etapa não modifica a UI. Priorizar novas funcionalidades após regressão; corrigir inconsistências visuais conforme necessidade. Validação após a limpeza e Android pendentes.

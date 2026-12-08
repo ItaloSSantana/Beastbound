@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Encerramento da modernização e limpeza técnica
+- Etapa 1 validada manualmente pelo usuário (8/8 verificações).
+- Centralização inicial do Design System em `modern_design.gd`; UI aprovada congelada por decisão do usuário.
+- Remoção da cena de inventário expandido, dos dois controladores antigos e dos dados demonstrativos, incluindo UIDs associados.
+- Documentação atualizada; referências visuais preservadas. Testes Godot e Android após a limpeza ainda pendentes.
+
 ## 2026-12-03 — Ajustes visuais da Aventura e Equipamentos
 
 - Botão MAPA usa o fundo largo, ícone dobrado e seta da revisão local, com `296 × 120` e posição inferior direita.

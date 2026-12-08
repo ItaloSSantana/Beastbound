@@ -8,7 +8,7 @@ Crafting e Detalhes também não possuem regras de gameplay conectadas e não fo
 
 ## Implementação antiga
 
-Os scripts e recursos da oficina anterior permanecem no projeto para preservar dependências locais. Eles não estão ligados à cena oficial. `InventoryExpanded.tscn` é uma interface de inventário legada que pode ser carregada manualmente, mas não está na navegação global e consulta o mesmo `RewardManager`; não há uma segunda fonte de armazenamento.
+Os controladores antigos de equipamentos e inventário expandido, a cena expandida e os dados demonstrativos associados foram removidos. Recursos visuais foram preservados. A tela oficial continua consultando o `RewardManager`; não há segunda fonte de armazenamento.
 
 ## Referências visuais
 

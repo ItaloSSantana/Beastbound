@@ -32,7 +32,7 @@ Equipar, Detalhes e Crafting continuam sem efeitos de gameplay definidos e não 
 
 ## Telas antigas
 
-`InventoryExpanded.tscn` e `inventory_expanded_controller.gd` permanecem no repositório como código legado, mas não são abertos pela navegação global nem usados pela tela oficial. Eles não possuem um armazenamento separado: quando carregados manualmente, consultam o mesmo `RewardManager`. A navegação oficial não cria uma segunda tela nem outra fonte de quantidades.
+A cena `InventoryExpanded.tscn`, seu controlador e os dados demonstrativos associados foram removidos após revisão das referências no código e nos testes. A única tela oficial é `Equipment.tscn`; a fonte de dados continua sendo `RewardManager`.
 
 ## Arquivos principais
 
@@ -41,7 +41,6 @@ Equipar, Detalhes e Crafting continuam sem efeitos de gameplay definidos e não 
 - `scripts/rewards/reward_manager.gd` — fonte única de itens/bloqueios, acúmulo de loot, prevenção de recompensa duplicada e descarte atômico.
 - `scripts/rewards/item_catalog.gd` e `scripts/rewards/item_definition.gd` — nomes, categorias e ícones aceitos.
 - `scripts/rewards/enemy_reward_catalog.gd` — regras existentes de drop.
-- `InventoryExpanded.tscn` e `scripts/ui/inventory_expanded_controller.gd` — interface antiga, não ligada à navegação oficial.
 
 ## Validação visual e navegação (2026-12-04)
 

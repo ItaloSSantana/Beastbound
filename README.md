@@ -1,6 +1,6 @@
 # Beastbound
 
-Protótipo mobile de RPG de combate automático feito em Godot 4.7.2. A cena inicial é `Gameplay_Mobile_1080x1920.tscn`.
+Protótipo mobile de RPG de combate automático feito em Godot 4.7.2. A cena inicial é `Main.tscn`, que mantém o cabeçalho e a navegação persistentes e abre a Aventura (`Gameplay_Mobile_1080x1920.tscn`).
 
 ## Documentação
 

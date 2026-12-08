@@ -9,3 +9,6 @@ Fonte principal: `scripts/ui/modern_design.gd`. Fundo #201a2b, superfície #2c24
 Usar `surface`, `rpg_surface`, `rpg_frame`, `backdrop`, `make_label`, `label_style`, `center_ink`, `button_palette` e `motion` para novas interfaces; preferir os componentes de `ui/components/modern`. Referência de layout: 1080×1920. Preservar Safe Area existente e testar em Android. Não substituir geometria específica de telas por espaçamentos genéricos sem validação.
 
 Migração neste lote: shell, heróis, inventário, mapa, combate, habilidades, detalhes e microanimações. Não altera regras de combate, progressão, inventário ou navegação. Estilos específicos de raridade e arte permanecem locais. Testes Godot e Android pendentes; não considerar a migração de todos os valores locais concluída apenas por este checkpoint.
+
+## Encerramento do escopo revisado
+Por decisão do usuário, a modernização visual está congelada. A limpeza remove somente o grupo legado de inventário expandido/equipamentos e dados demo, sem remover assets de referência. A documentação oficial permanece indexada em `docs/README.md`. A regressão no Godot após a limpeza ainda é necessária; este registro não representa aprovação de merge na main.
