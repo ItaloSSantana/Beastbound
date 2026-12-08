@@ -133,3 +133,7 @@ Usuário confirmou descarte individual com combate ativo e pausado, descarte em 
 ### Checkpoint visual — Mapa
 
 Mapa usa superfícies, cores e tipografia compartilhadas para cabeçalho, capítulos, painel de fase, ação principal e seletor de dificuldade. Biomas e marcadores ilustrados preservados; confirmação de troca de batalha recebe tema local. Overlay de dificuldade pertence à cena Mapa, não ao shell persistente. Validação manual pendente: capítulos bloqueados, fases, chefes, dropdown, confirmação/cancelamento, retorno à Aventura e reabertura do Mapa. Sem execução Godot nesta sessão.
+
+### Checkpoint — interfaces secundárias do inventário
+
+Superfícies ornamentadas opt-in (`rpg_surface`, `rpg_frame`) compartilhadas com Mapa. Confirmação individual e múltipla, painel inline, gerenciamento, ações destrutivas, seleção e estado vazio receberam acabamento visual. Opções futuras permanecem indisponíveis. Validação manual pendente: abrir/fechar painéis, descarte individual e múltiplo, bloqueio, filtros vazios, rolagem e navegação. Godot e Android não executados nesta sessão; main preservada.
