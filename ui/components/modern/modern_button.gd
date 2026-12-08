@@ -13,20 +13,10 @@ func _ready() -> void:
 	_apply_style()
 
 func _apply_style() -> void:
-	var fill := Design.ELEVATED
-	var outline := Design.ACTION_OUTLINE
-	var ink := Design.TEXT
-	match variant:
-		0:
-			fill = Color("#b18a55")
-			outline = Design.GOLD
-		2:
-			fill = Color.TRANSPARENT
-			outline = Design.BORDER
-		3:
-			fill = Color("#382630")
-			outline = Color("#79505b")
-			ink = Color("#d98888")
+	var palette := Design.button_palette(variant)
+	var fill: Color = palette[0]
+	var outline: Color = palette[1]
+	var ink: Color = palette[2]
 	add_theme_stylebox_override("normal", Design.surface(fill, outline))
 	add_theme_stylebox_override("hover", Design.surface(fill.lightened(0.08), outline))
 	add_theme_stylebox_override("pressed", Design.surface(fill.darkened(0.15), Design.GOLD))
@@ -37,8 +27,8 @@ func _apply_style() -> void:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		add_theme_color_override(state, ink)
 	add_theme_color_override("font_disabled_color", Design.MUTED.darkened(0.25))
-	add_theme_constant_override("h_separation", 12)
-	add_theme_constant_override("icon_max_width", 48)
+	add_theme_constant_override("h_separation", Design.BUTTON_CONTENT_GAP)
+	add_theme_constant_override("icon_max_width", Design.BUTTON_ICON_MAX)
 
 
 # Center the icon and caption as one group, including on legacy input targets.
@@ -56,14 +46,14 @@ func set_centered_content(caption: String, artwork: Texture2D, caption_font: Fon
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", Design.BUTTON_CONTENT_GAP)
 	center.add_child(row)
 	if artwork != null:
 		var picture := TextureRect.new()
 		picture.texture = artwork
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		picture.custom_minimum_size = Vector2(42, 42)
+		picture.custom_minimum_size = Vector2(Design.BUTTON_ICON_SIZE, Design.BUTTON_ICON_SIZE)
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(picture)
 	var label := Label.new()
@@ -71,6 +61,6 @@ func set_centered_content(caption: String, artwork: Texture2D, caption_font: Fon
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", caption_font)
 	label.add_theme_font_size_override("font_size", caption_size)
-	label.add_theme_color_override("font_color", Design.GOLD.lightened(0.35))
+	label.add_theme_color_override("font_color", Design.action_caption() if variant == 1 else Design.button_palette(variant)[2])
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
