@@ -620,6 +620,7 @@ func _apply_modern_adventure_surfaces() -> void:
 			artwork.hide()
 			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
 	var region := _root.get_node("Regiao/Painel_Regiao") as Control
+	_add_adventure_tint(region, Design.GOLD.lerp(Color("#7950a0"), 0.8))
 	var chapter := region.get_node("CAPITULO_01") as Label
 	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
 	chapter.position.y = 20.0
@@ -638,6 +639,7 @@ func _apply_modern_adventure_surfaces() -> void:
 
 	# Keep original skill icons, cooldown labels and input targets intact.
 	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
+	_add_adventure_tint(skills, Color("#7950a0"))
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var slot_control := slot as Control
 		for child in slot_control.get_children():
@@ -659,6 +661,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	skill_heading.position.x = 18.0
 	skill_heading.size.x = skills.size.x - 36.0
 	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title_surface := Design.backdrop(skill_heading, Design.ELEVATED, Design.ACTION_OUTLINE)
+	title_surface.show_behind_parent = true
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var control := slot as Control
 		var holder := control.get_parent() as Control
@@ -735,7 +739,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 64.0)
+	map_caption.position = Vector2(0.0, 55.0)
 	map_caption.size = Vector2(map_button.size.x, 30.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
@@ -757,6 +761,19 @@ func _apply_modern_adventure_surfaces() -> void:
 		segment.texture = null
 		segment.add_child(fill)
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _add_adventure_tint(target: Control, hue: Color) -> void:
+	var tint := TextureRect.new()
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.texture = Design.rarity_texture(hue)
+	tint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	target.add_child(tint)
+	target.move_child(tint, 1)
+	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tint.offset_left = 3.0
+	tint.offset_top = 3.0
+	tint.offset_right = -3.0
+	tint.offset_bottom = -3.0
 
 func _style_party_health(view: Dictionary) -> void:
 	var name_label := view["name_label"] as Label
@@ -786,8 +803,11 @@ func _style_party_health(view: Dictionary) -> void:
 func _set_status_dot(ink: Color) -> void:
 	if _status_dot == null:
 		return
-	var style := Design.surface(ink, ink)
+	var style := StyleBoxFlat.new()
+	style.bg_color = ink
 	style.set_corner_radius_all(12)
+	style.corner_detail = 12
+	style.anti_aliasing = true
 	_status_dot.add_theme_stylebox_override("panel", style)
 
 func _refresh_active_phase() -> void:
