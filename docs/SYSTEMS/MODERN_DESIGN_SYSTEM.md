@@ -101,3 +101,7 @@ Referência visual da Aventura aceita pelo usuário após 387fbf8. Isso não equ
 ### Ciclo de vida das interações compartilhadas
 
 PressFeedback cancela tweens e restaura transformações na saída do controle da árvore, removendo referências e conexões temporárias. ModalOverlay cancela entradas concorrentes e interrompe o tween ao dispensar o modal. Preservados tempos, estilos, posicionamento final e descarte imediato. Revisão estática dos scripts realizada; testes de execução pendentes, incluindo troca de abas durante pressão, abertura/fechamento rápido de modais e reentrada de controles. Tema global e Safe Area ainda não auditados nesta rodada.
+
+## Checkpoint de integração técnica
+
+Shell persistente usa os tokens compartilhados de superfície, borda, ouro e movimento sem mudar valores visuais. Navegação ignora abas invisíveis e cancela toque interrompido. Configuração revisada: Main.tscn, viewport 1080 × 1920, canvas_items, keep, orientação vertical. Insets do shell continuam com comportamento existente; não foi validado em dispositivo. Tema global permanece opt-in para evitar alterações visuais não aprovadas. Não houve migração integral dos nós legados. Testar F5, alternância repetida das três abas, mapa e retorno, modais, pressão interrompida, recompensas e troca de equipe. Android e execução automatizada pendentes. Não realizar merge antes da validação.
