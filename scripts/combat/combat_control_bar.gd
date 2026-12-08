@@ -1,12 +1,14 @@
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
 const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
 const BUTTON_PRESS_SCALE := Vector2(0.93, 0.93)
-const PRESS_DURATION := 0.07
-const RELEASE_DURATION := 0.13
+const PRESS_DURATION := Design.PRESS_DURATION
+const RELEASE_DURATION := Design.RELEASE_DURATION
 
 @onready var _pause_icon: TextureRect = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon
 @onready var _pause_label: Label = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel
@@ -24,6 +26,12 @@ var _pending_paused := false
 var _pending_repeat := false
 
 func _ready() -> void:
+	var panel := $Panel as TextureRect
+	panel.hide()
+	Design.backdrop(self, Design.SURFACE, Design.BORDER)
+	for chip in [_pause_selected_chip, _repeat_selected_chip]:
+		chip.texture = null
+		Design.backdrop(chip, Design.ELEVATED, Design.GOLD)
 	_pause_button.button_down.connect(_on_pause_button_down)
 	_pause_button.button_up.connect(_on_pause_button_up)
 	_pause_button.pressed.connect(_on_pause_button_pressed)
@@ -67,9 +75,7 @@ func animate_button_scale(button: Control, destination: Vector2, duration: float
 	if active_tween != null and active_tween.is_running():
 		active_tween.kill()
 	button.pivot_offset = button.size * 0.5
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_QUAD)
-	tween.set_ease(Tween.EASE_OUT)
+	var tween := Design.motion(self, button)
 	_button_scale_tweens[button] = tween
 	tween.tween_property(button, "scale", destination, duration)
 	tween.finished.connect(_forget_button_scale_tween.bind(button, tween))
