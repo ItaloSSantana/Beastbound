@@ -38,3 +38,9 @@ Validação de execução pendente: o ambiente de edição remota não executa G
 Após o primeiro teste visual, a direção passou a privilegiar superfícies discretas, contraste e espaço útil. Foram removidos os anéis ornamentais e o fundo ilustrado; as conexões secundárias foram suavizadas; perfil, pontos, slots, categorias, mapa, talentos e ficha receberam tratamento consistente. Perfil e slots foram compactados para ampliar a área do mapa, com atualização dos metadados de posição. Commits: `6571327`, `e2f04e9`, `edb49ca`, `aec068d`, `f43176f`.
 
 Checkpoint de implementação: pronto para teste manual, não aprovado em execução. Conferir especialmente cortes no perfil e slots, alinhamento dos controles do mapa e rodapé nos estados aberto e fechado, além dos seis critérios anteriores. A geometria externa e os dados ainda dependem dos JSONs; não foi realizada uma migração integral. Não houve execução do Godot pelo conector.
+
+## Revisão de UX contextual
+
+A tela abre com ficha recolhida; selecionar talento abre detalhes automaticamente. Recolher devolve espaço ao mapa. Indicador duplicado de seleção removido. Cabeçalho restaurado ao estilo exportado anterior e TabBar não modificada. Tipografia do conteúdo usa tokens compartilhados. Commits `15a4f2c`, `dede6e1`, `4ce1ed7`, `4224bfc`.
+
+Teste manual: entrada com ficha recolhida, seleção de talento, expansão, recolhimento, zoom, slots e retorno. A geometria exportada ainda é utilizada; não há validação de execução nem reconstrução integral independente.
