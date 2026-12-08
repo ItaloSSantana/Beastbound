@@ -137,8 +137,11 @@ func _add_element(data: Dictionary) -> void:
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
-		elif element_name in ["Voltar", "Informações"]:
+		elif element_name in ["Voltar", "Informações", "Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
 			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 14)
+		elif element_name == "atlas-medal":
+			panel_style.shadow_color = Color("#100b18")
+			panel_style.shadow_size = 7
 		elif element_name == "atlas-sheet-status":
 			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 10)
 		elif element_name == "atlas-points":
@@ -169,6 +172,11 @@ func _add_element(data: Dictionary) -> void:
 	control.clip_contents = str(data.get("style", {}).get("overflow", "visible")) in ["hidden", "clip"]
 	control.position = rect.position - parent.get_meta("figma_origin", Vector2.ZERO)
 	control.size = rect.size
+	# Enlarge artwork around its center without changing interaction bounds.
+	var visual_asset := str(data.get("asset", ""))
+	if visual_asset.contains("/skill_atlas/frames/") and rect.size.x >= 55 and rect.size.x <= 115:
+		control.pivot_offset = rect.size * 0.5
+		control.scale = Vector2(1.14, 1.14)
 	control.set_meta("figma_origin", rect.position)
 	control.set_meta("figma_name", str(data.get("name", "")))
 	control.set_meta("figma_state", data.get("state", {}))
