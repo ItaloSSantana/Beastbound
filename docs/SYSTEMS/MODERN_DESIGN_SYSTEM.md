@@ -69,3 +69,7 @@ Pendências: migração dos botões e modais restantes, adoção global do tema,
 - Navegação: alternância entre telas, combate e recompensas preservados.
 - Verificar ausência de botões presos, sobreposição e alterações visuais inesperadas.
 - Android: toque, safe area, resolução e desempenho.
+
+## Checkpoint de aprovação manual
+
+Usuário relatou que as alterações acumuladas estão OK após o checkpoint a025b7d. Aprovação manual geral, sem relatório individual de testes. Android permanece pendente. Próxima etapa: modernização visual da Aventura, preservando combate, controles, navegação e recompensas.
