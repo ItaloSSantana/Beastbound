@@ -363,12 +363,27 @@ func _update_markers() -> void:
 		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
 		var state: StringName = _progression.call("get_phase_state", phase_id)
 		var is_boss := phase_number == 10
+		var modern_marker := marker.get_node_or_null("ModernPhaseSurface") as Panel
+		if modern_marker != null:
+			var fill := Design.ELEVATED
+			var outline := Design.BORDER
+			if state == &"completed":
+				fill = Color("#304b42")
+				outline = Color("#82b69b")
+			elif state == &"current":
+				fill = Color("#594330")
+				outline = Design.GOLD
+			elif is_boss:
+				fill = Color("#4b3046")
+				outline = Design.ACTION_OUTLINE
+			modern_marker.add_theme_stylebox_override("panel", Design.surface(fill, outline))
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
 			if marker_node != null:
-				marker_node.visible = marker_state == &"boss" if is_boss else marker_state == state
+				marker_node.visible = marker_state == &"boss" if is_boss else marker_state == (&"done" if state == &"completed" else state)
 				if marker_node.visible and marker_state in [&"done", &"current", &"locked", &"boss"]:
 					marker_node.texture = load(PHASE_MARKER_ROOT + String(marker_state) + ".svg")
+				marker_node.self_modulate.a = 0.0
 		var completed_check := marker.get_node_or_null("heroes_check") as TextureRect
 		if completed_check != null:
 			completed_check.visible = state == &"completed" and not is_boss
@@ -535,7 +550,36 @@ func _apply_modern_map() -> void:
 func _reflow_modern_map() -> void:
 	# Keep the illustrated trail and all its hit targets in the same coordinate space.
 	# Expand vertically as a unit, rather than moving markers independently.
-	_trail.scale = Vector2(1.0, 1.30)
+	_trail.scale = Vector2.ONE
+	var stretch := 1.30
+	_trail.size.y *= stretch
+	for child in _trail.get_children():
+		if child in _phase_markers:
+			var marker := child as Control
+			marker.position.y = (marker.position.y + marker.size.y * 0.5) * stretch - marker.size.y * 0.5
+			var surface := Design.backdrop(marker, Design.ELEVATED, Design.BORDER)
+			surface.name = "ModernPhaseSurface"
+		elif child.name in [&"Fundo", &"forest_terrain", &"forest_details", &"chapter_01_trail"]:
+			var terrain := child as Control
+			terrain.position.y *= stretch
+			terrain.size.y *= stretch
+		elif child.name == &"INICIO_DA_TRILHA":
+			(child as Control).position.y *= stretch
+	var chip := _trail.get_node("chip_combat") as TextureRect
+	chip.self_modulate.a = 0.0
+	chip.position = Vector2(20, 14)
+	chip.size = Vector2(540, 100)
+	Design.backdrop(chip, Design.SURFACE, Design.BORDER)
+	_chapter_number.position = Vector2(36, 22)
+	_chapter_number.size = Vector2(500, 30)
+	_chapter_title.position = Vector2(36, 52)
+	_chapter_title.size = Vector2(510, 48)
+	Design.label_style(_chapter_title, Design.display_heavy(), 32, Design.TEXT)
+	_chapter_completion.position = Vector2(650, 26)
+	_chapter_completion.size = Vector2(325, 45)
+	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var progress_bg := Design.backdrop(_chapter_completion, Design.SURFACE, Design.BORDER)
+	progress_bg.name = "ModernProgressSurface"
 	_panel.position.y = 1250.0
 	_panel.size.y = 304.0
 	_panel_type.position = Vector2(26, 19)
