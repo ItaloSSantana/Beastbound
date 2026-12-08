@@ -381,6 +381,9 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 			_release_pointer(pointer_id, false)
 		var target := _target_at(point)
 		if target.is_empty():
+			if _multi_select and _confirmation_overlay == null and not _bulk_panel.get_global_rect().has_point(point) and (_screen.get_node("Conteudo") as Control).get_global_rect().has_point(point):
+				_pressed_by_pointer[pointer_id] = {"target": {"kind": "bulk_blank", "visuals": []}, "origin": point, "hit_rect": (_screen.get_node("Conteudo") as Control).get_global_rect(), "dragged": false}
+				return
 			if _confirmation_overlay == null and is_instance_valid(_inline_item_panel) and not _inline_item_panel.get_global_rect().has_point(point) and not _item_viewport.get_global_rect().has_point(point):
 				_clear_inline_selection()
 			if _confirmation_overlay != null:
@@ -446,6 +449,8 @@ func _release_pointer(pointer_id: String, activate: bool, point: Vector2 = Vecto
 		return
 	var pressed_rect: Rect2 = pointer_state["hit_rect"]
 	if not pressed_rect.has_point(point):
+		return
+	if String(target.get("kind", "")) == "bulk_blank" and not _target_at(point).is_empty():
 		return
 	_activate_target(target)
 
@@ -518,8 +523,9 @@ func _activate_target(target: Dictionary) -> void:
 		"select_all":
 			if _multi_select:
 				select_all_visible()
-		"bulk_cancel":
-			toggle_multi_select()
+		"bulk_cancel", "bulk_blank":
+			if _multi_select:
+				toggle_multi_select()
 		"bulk_discard":
 			request_discard_selected()
 		"discard":
@@ -1015,7 +1021,9 @@ func confirm_pending_discard() -> bool:
 		return false
 	for entry in _confirmation_items:
 		var id := StringName(entry["id"])
-		if bool(_reward_manager.call("is_item_locked", id)) or int(_reward_manager.call("get_item_quantity", id)) != int(entry["quantity"]):
+		var current_quantity := int(_reward_manager.call("get_item_quantity", id))
+		var confirmed_quantity := int(entry["quantity"])
+		if bool(_reward_manager.call("is_item_locked", id)) or current_quantity < confirmed_quantity or (_multi_select and current_quantity != confirmed_quantity):
 			return false
 	var success := false
 	if _multi_select:
