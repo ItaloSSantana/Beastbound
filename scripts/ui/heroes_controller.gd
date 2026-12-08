@@ -1234,6 +1234,41 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 		if child is TextureRect and child.visible:
 			child.texture = _equipment_svg(EQUIPMENT_SLOT_ICONS["Armadura"])
 
+	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly"), _team_manage_button]:
+		_mount_modern_button(action as Control)
+
+
+func _mount_modern_button(action: Control) -> void:
+	var caption: Label
+	var artwork: TextureRect
+	for child in action.get_children():
+		if child is Label and child.visible:
+			caption = child
+		elif child is TextureRect and child.visible:
+			artwork = child
+	if caption == null:
+		return
+	var button := preload("res://ui/components/modern/ModernButton.tscn").instantiate() as Button
+	button.name = "ModernButtonVisual"
+	button.custom_minimum_size = Vector2.ZERO
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.focus_mode = Control.FOCUS_NONE
+	button.text = caption.text
+	button.add_theme_font_override("font", caption.get_theme_font("font"))
+	button.add_theme_font_size_override("font_size", caption.get_theme_font_size("font_size"))
+	if artwork != null:
+		button.icon = artwork.texture
+	button.expand_icon = true
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for child in action.get_children():
+		if child is CanvasItem:
+			child.hide()
+	action.add_child(button)
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The parent remains the existing input and press-feedback target.
+
+
 
 func _modern_sanctuary_finish(sanctuary: Control) -> void:
 	var fade := TextureRect.new()
