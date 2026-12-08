@@ -304,7 +304,7 @@ func _rune_frame(kind: String, fallback: String) -> String:
 			shape = '<rect x="4" y="4" width="88" height="88" rx="26" fill="url(#royal)" stroke="#e8c58f" stroke-width="4"/><path d="M48 7 53 14 48 21 43 14Z M48 75 53 82 48 89 43 82Z" fill="#ffe4ab"/><path d="M15 36 V27 Q15 15 27 15 H36 M60 81 H69 Q81 81 81 69 V60" fill="none" stroke="#e8c58f" stroke-width="2" opacity=".7"/>'
 		_:
 			return fallback
-	var gradients: String = '<defs><linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#443951"/><stop offset="1" stop-color="#211b2e"/></linearGradient><linearGradient id="royal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59435b"/><stop offset="1" stop-color="#292035"/></linearGradient></defs>'
+	var gradients: String = '<defs><linearGradient id="stone" x1="0" y1="0" x2="0%" y2="100%"><stop offset="0" stop-color="#443951"/><stop offset="1" stop-color="#211b2e"/></linearGradient><linearGradient id="royal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59435b"/><stop offset="1" stop-color="#292035"/></linearGradient></defs>'
 	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + gradients + shape + '</svg>'
 
 # Native atlas artwork, independent of the exported Figma grid.
@@ -414,6 +414,7 @@ func _native_sheet(target: Control) -> void:
 	# Keep semantic children and their original action bounds; replace the skin.
 	if target is Panel:
 		var sheet_style: StyleBoxFlat = Design.surface(Design.SURFACE, Design.BORDER)
+		sheet_style.set_border_width_all(0)
 		sheet_style.border_width_top = 3
 		sheet_style.border_color = Design.GOLD.darkened(0.35)
 		sheet_style.shadow_color = Color(0.06, 0.04, 0.09, 0.5)
@@ -433,6 +434,7 @@ func _native_sheet(target: Control) -> void:
 			for tile in child.get_children():
 				if tile is Panel:
 					var stat_style: StyleBoxFlat = Design.surface(Design.BACKGROUND, Color.TRANSPARENT)
+					stat_style.set_border_width_all(0)
 					stat_style.border_width_left = 3
 					stat_style.border_color = Design.GOLD.darkened(0.45)
 					tile.add_theme_stylebox_override("panel", stat_style)
@@ -472,6 +474,9 @@ func _native_talent(node: Control) -> void:
 	for part: Control in node.find_children("*", "Control", true, false):
 		if str(part.get_meta("figma_name", "")) == "atlas-node-fill":
 			part.self_modulate.a = 0.0
+			for decoration: Node in part.get_children():
+				if decoration is Polygon2D:
+					(decoration as Polygon2D).hide()
 
 # The heading owns its proportions; exported semantic nodes remain addressable.
 func _native_sheet_heading(heading: Control) -> void:
