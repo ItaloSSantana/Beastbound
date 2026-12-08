@@ -1,5 +1,7 @@
 extends Node
 
+const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+
 @export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
 @export_range(1, 15) var equipment_preview_enhancement: int = 15
 
@@ -223,16 +225,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	roster.size = Vector2(1004.4, 178.8)
 	(roster.get_node("Escolha_seu_heroi") as Control).hide()
 	(roster.get_node("heroes_heading_rule") as Control).hide()
-	var roster_panel := NinePatchRect.new()
-	roster_panel.texture = load("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg") as Texture2D
-	roster_panel.patch_margin_left = 40
-	roster_panel.patch_margin_right = 40
-	roster_panel.patch_margin_top = 40
-	roster_panel.patch_margin_bottom = 40
-	roster_panel.size = roster.size
-	roster_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	roster.add_child(roster_panel)
-	roster.move_child(roster_panel, 0)
+	ModernDesign.backdrop(roster)
 	for index in HERO_IDS.size():
 		var id := HERO_IDS[index]
 		var card := roster.get_node(PORTRAIT_NAMES[id]) as Control
@@ -319,6 +312,9 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	_center_action_contents(details, details.get_node("heroes_details") as TextureRect, details_label)
 	_center_action_contents(skills, skills.get_child(1) as TextureRect, skills.get_child(2) as Label)
 	_center_action_contents(equipment_button, equipment_button.get_child(1) as TextureRect, equipment_caption)
+	for button in [details, skills, equipment_button]:
+		(button.get_child(0) as CanvasItem).hide()
+		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
 	var attributes := scroll_content.get_node("Atributos") as Control
 	attributes.position = Vector2(37.8, 820.3)
 	attributes.size = Vector2(1004.4, 185.0)
@@ -332,9 +328,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat.scale = Vector2.ONE
 		stat.size = Vector2(311, 108.1)
 		var bg := Panel.new()
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color(0.145098, 0.105882, 0.196078, 0.75)
-		style.border_color = Color("6f5270")
+		var style := ModernDesign.surface(ModernDesign.ELEVATED, ModernDesign.BORDER)
 		style.set_border_width_all(2)
 		style.set_corner_radius_all(11)
 		bg.add_theme_stylebox_override("panel", style)
@@ -452,18 +446,8 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	team.add_child(_team_manage_button)
 
 
-func _add_a32_panel(parent: Control, dimensions: Vector2) -> void:
-	var panel := NinePatchRect.new()
-	panel.name = "A32Panel"
-	panel.texture = load("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg") as Texture2D
-	panel.patch_margin_left = 40
-	panel.patch_margin_right = 40
-	panel.patch_margin_top = 40
-	panel.patch_margin_bottom = 40
-	panel.size = dimensions
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(panel)
-	parent.move_child(panel, 0)
+func _add_a32_panel(parent: Control, _dimensions: Vector2) -> void:
+	ModernDesign.backdrop(parent)
 
 
 func _set_ink_centered(rect: TextureRect, area: Rect2) -> void:
