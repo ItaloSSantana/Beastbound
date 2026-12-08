@@ -122,24 +122,6 @@ func _shell_surface(parent: Control, rect: Rect2, color: Color, radius: int = 0)
 
 
 func _apply_modern_shell() -> void:
-	var header_bg := global_header.get_node("PlayerInfoPanel") as Control
-	header_bg.hide()
-	var header_surface := _shell_surface(global_header, Rect2(Vector2.ZERO, global_header.size), Color("#2c2438"))
-	global_header.move_child(header_surface, 0)
-	for node_name in ["GoldChip", "CrystalChip", "LevelChip"]:
-		(global_header.get_node(node_name) as Control).hide()
-	var level := global_header.get_node("Level") as Label
-	level.text = "Nv. 12"
-	level.add_theme_color_override("font_color", Color("#a99db8"))
-	var avatar := global_header.get_node("Avatar") as TextureRect
-	avatar.position = Vector2(38, 30)
-	avatar.size = Vector2(100, 100)
-	var xp_track := global_header.get_node("ExperienceTrack") as TextureRect
-	var xp_fill := global_header.get_node("ExperienceFill") as TextureRect
-	xp_track.hide()
-	xp_fill.hide()
-	_shell_surface(global_header, Rect2(xp_track.position, Vector2(xp_track.size.x, 9)), Color("#483c54"), 5)
-	_shell_surface(global_header, Rect2(xp_fill.position, Vector2(xp_fill.size.x, 9)), Color("#ac79d8"), 5)
 	(tab_bar.get_node("NavigationPanel") as Control).hide()
 	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Color("#2c2438"))
 	tab_bar.move_child(nav_surface, 0)
