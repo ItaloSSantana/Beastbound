@@ -623,6 +623,8 @@ func select_node(id: String) -> void:
 			break
 	if found.is_empty():
 		return
+	if id == selected_id and selection_active and sheet_open:
+		return
 	selected_id = id
 	selection_active = true
 	var kind := str(found.kind)
@@ -649,10 +651,13 @@ func _update_selection() -> void:
 			focus.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			focus.texture = preview.call("_texture", "Components/beastbound/skill_atlas/marks/selected.svg")
 			focus.size = node.size
+			focus.pivot_offset = node.size * 0.5
+			focus.scale = Vector2.ONE * 1.12
 			node.add_child(focus)
 			focus.modulate.a = 0.0
-			var tween := create_tween().bind_node(focus)
+			var tween := create_tween().bind_node(focus).set_parallel(true)
 			tween.tween_property(focus, "modulate:a", 1.0, ANIMATION_TIME)
+			tween.tween_property(focus, "scale", Vector2.ONE, ANIMATION_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _update_sheet() -> void:
 	if not is_instance_valid(sheet):
