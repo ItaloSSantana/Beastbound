@@ -120,7 +120,8 @@ func _add_element(data: Dictionary) -> void:
 			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD.darkened(0.25) if prominent else Design.BORDER, 18))
 			image.add_child(surface)
 		elif asset.ends_with("atlas_grid.svg"):
-			image.self_modulate.a = 0.18
+			image.texture = _atlas_ornament()
+			image.self_modulate.a = 1.0
 		elif asset.contains("/skill_atlas/icons/"):
 			image.self_modulate = Color(1.15, 1.15, 1.15)
 		elif asset.contains("/connections/"):
@@ -132,10 +133,12 @@ func _add_element(data: Dictionary) -> void:
 		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
 			panel_style.bg_color = Design.BACKGROUND
 		elif element_name == "atlas-chart":
-			panel_style.bg_color = Color("#171321")
+			panel_style = Design.rpg_surface(Color("#171321"), Design.GOLD.darkened(0.55), 18)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
 			panel_style = Design.rpg_surface(accent.darkened(0.82), accent.darkened(0.28), 10)
+		elif element_name in ["Voltar", "Informações"]:
+			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 14)
 		elif element_name == "atlas-points":
 			panel_style = Design.rpg_surface(Design.BACKGROUND, Design.GOLD.darkened(0.38), 12)
 		elif element_name in ["atlas-rank", "atlas-node-name"]:
@@ -288,3 +291,26 @@ func _rune_frame(kind: String, fallback: String) -> String:
 		_:
 			return fallback
 	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + shape.replace("INK", ink) + '</svg>'
+
+# Native atlas artwork, independent of the exported Figma grid.
+func _atlas_ornament() -> Texture2D:
+	const KEY := "native_atlas_ornament"
+	if textures.has(KEY):
+		return textures[KEY]
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" viewBox="0 0 1000 1120">'
+	svg += '<g fill="none" stroke="#b18a55" opacity=".19">'
+	for radius in [210, 330, 420]:
+		svg += '<circle cx="500" cy="560" r="%d" stroke-width="2"/>' % radius
+	for index in range(12):
+		var angle := TAU * float(index) / 12.0
+		var p := Vector2(500, 560) + Vector2.from_angle(angle) * 420.0
+		var q := Vector2(500, 560) + Vector2.from_angle(angle) * 440.0
+		svg += '<path d="M%.2f %.2f L%.2f %.2f" stroke-width="3"/>' % [p.x, p.y, q.x, q.y]
+	svg += '<path d="M500 100 L960 560 500 1020 40 560Z" stroke-width="1.5"/></g>'
+	svg += '<g fill="#b18a55" opacity=".32"><path d="M500 110 l8 12 -8 12 -8 -12Z M500 986 l8 12 -8 12 -8 -12Z"/></g></svg>'
+	var image := Image.new()
+	if image.load_svg_from_string(svg) != OK:
+		return null
+	var texture := ImageTexture.create_from_image(image)
+	textures[KEY] = texture
+	return texture
