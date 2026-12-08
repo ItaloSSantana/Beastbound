@@ -52,9 +52,12 @@ func _run() -> void:
 	current_scene = null
 	await process_frame
 	var heroes := await _switch_scene("res://Heroes.tscn")
-	var xp_label := heroes.get_node("Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Nivel_1") as Label
+	var xp_label := heroes.get_node_or_null("Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/ClassRow/Nivel_1") as Label
 	var heroes_gold_label := heroes.get_node("Cabecalho/Recursos/Moedas/12_450") as Label
-	_check(xp_label.text.contains("XP "), "tela Heróis mostra nível e progresso de XP do perfil")
+	var xp_counter := heroes.get_node_or_null("Conteudo/HeroScroll/ScrollContent/Atributos/ExperienceCounter") as Label
+	var selected := hero_roster.call("get_profile", hero_roster.call("get_selected_hero_id")) as HeroProfile
+	_check(xp_label != null and xp_label.text == "NÍVEL %d" % selected.level, "tela Heróis mostra nível real do perfil")
+	_check(xp_counter != null and xp_counter.text == "%d / %d" % [selected.experience, selected.experience_needed_for_next_level()], "tela Heróis mostra XP real do perfil")
 	_check(
 		heroes_gold_label.text == str(reward_manager.call("format_currency", reward_manager.call("get_currency_balance"))),
 		"saldo de moedas também atualiza na tela Heróis"

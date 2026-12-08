@@ -67,10 +67,10 @@ func _run() -> void:
 	_tap_control(controller, inventory_scene.get_node("Conteudo/CategoryLabel1") as Control)
 	_tap_control(controller, inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
 	_check(StringName(controller.call("get_selected_item_id")) == &"slime_jelly", "painel acompanha a seleção individual")
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionLock") as Control)
+	_tap_control(controller, inventory_scene.get_node_or_null("Conteudo/InlineItemPanel/Action1") as Control)
 	await _settle_ui()
 	_check(bool(reward_manager.call("is_item_locked", &"slime_jelly")), "item bloqueado não pode ser descartado")
-	_check((inventory_scene.get_node("Conteudo/ActionLock/Caption") as Label).text == "DESBLOQUEAR", "ação reflete visualmente o estado bloqueado")
+	_check(_has_target(controller, "inline_lock"), "ação reflete visualmente o estado bloqueado")
 	_check(not bool(reward_manager.call("discard_items", [&"slime_jelly"])), "descarte em lote rejeita item bloqueado")
 
 	_tap_control(controller, inventory_scene.get_node("Conteudo/SelectionButton") as Control)
@@ -81,12 +81,12 @@ func _run() -> void:
 	_check(selected_ids.size() == 1 and selected_ids.has(&"mushroom_spore"), "Selecionar todos ignora o item bloqueado")
 	_tap_control(controller, inventory_scene.get_node("Conteudo/BulkPanel/Discard") as Control)
 	_check(bool(controller.call("has_confirmation_modal")), "modal de confirmação aparece antes da remoção")
-	var cancel_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
+	var cancel_batch := inventory_scene.get_node_or_null("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
 	_tap_control(controller, cancel_batch)
 	await _settle_ui()
 	_check(int(reward_manager.call("get_item_quantity", &"mushroom_spore")) == 1, "cancelar preserva o item selecionado")
 	_tap_control(controller, inventory_scene.get_node("Conteudo/BulkPanel/Discard") as Control)
-	var confirm_batch := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
+	var confirm_batch := inventory_scene.get_node_or_null("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
 	_tap_control(controller, confirm_batch)
 	await _settle_ui()
 	_check(int(reward_manager.call("get_item_quantity", &"mushroom_spore")) == 0, "descarte em lote remove o esporo inteiro")
@@ -94,12 +94,12 @@ func _run() -> void:
 	_check(not bool(controller.call("is_multi_select_enabled")), "confirmar descarte encerra a seleção múltipla")
 
 	_tap_control(controller, inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionLock") as Control)
+	_tap_control(controller, inventory_scene.get_node_or_null("Conteudo/InlineItemPanel/Action1") as Control)
 	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "item bloqueado pode ser desbloqueado")
 	await _settle_ui()
 	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "estado desbloqueado sincroniza com RewardManager")
-	_tap_control(controller, inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
-	var cancel_single := inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
+	_tap_control(controller, inventory_scene.get_node_or_null("Conteudo/InlineItemPanel/Action2") as Control)
+	var cancel_single := inventory_scene.get_node_or_null("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
 	_tap_control(controller, cancel_single)
 	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "cancelar descarte individual não muda a pilha")
 
@@ -109,9 +109,9 @@ func _run() -> void:
 	var current_controller := (current_scene as Control).get_node("VisualFeedback") as Node
 	var current_inventory_scene := current_scene as Control
 	_tap_control(current_controller, current_inventory_scene.get_node("Conteudo/ItemViewport/ItemGrid/ItemCard_slime_jelly") as Control)
-	_tap_control(current_controller, current_inventory_scene.get_node("Conteudo/ActionDiscard") as Control)
+	_tap_control(current_controller, current_inventory_scene.get_node_or_null("Conteudo/InlineItemPanel/Action2") as Control)
 	_check(bool(current_controller.call("has_confirmation_modal")), "tela reconstruída mantém o descarte individual disponível")
-	var confirm_single := current_inventory_scene.get_node("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
+	var confirm_single := current_inventory_scene.get_node_or_null("InventoryDiscardConfirmation/ConfirmationPanel/ConfirmButton") as Control
 	_tap_control(current_controller, confirm_single)
 	await _settle_ui()
 	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 0, "pilha removida chega a zero, sem quantidade negativa")
@@ -175,7 +175,16 @@ func _register_enemy(manager: Node, enemy_id: StringName, key: String, team_ids:
 	manager.call("register_enemy_defeat", enemy_id, 1, key, team_ids, rng)
 
 
+func _has_target(controller: Node, kind: String) -> bool:
+	for target in controller.get("_targets"):
+		if target.get("kind") == kind and is_instance_valid(target.get("hit")):
+			return true
+	return false
+
 func _tap_control(controller: Node, hit: Control) -> void:
+	if not is_instance_valid(hit):
+		_check(false, "controle de interação ausente")
+		return
 	var point := hit.get_global_rect().get_center()
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT

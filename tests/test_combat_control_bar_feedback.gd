@@ -2,9 +2,10 @@ extends SceneTree
 
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const CAPTURE_DIR := "res://work"
-const PRESS_SCALE := Vector2(0.93, 0.93)
-const PRESS_DURATION := 0.07
-const RELEASE_DURATION := 0.13
+const Design = preload("res://scripts/ui/modern_design.gd")
+const PRESS_SCALE := Design.PRESS_SCALE
+const PRESS_DURATION := Design.PRESS_DURATION
+const RELEASE_DURATION := Design.RELEASE_DURATION
 
 var _failures := 0
 
@@ -25,20 +26,24 @@ func _run() -> void:
 	var bar := adventure.get_node("Combate/Indicadores_do_Combate/Controles") as Control
 	var pause_button := bar.get_node("ContentMargin/ButtonRow/Pausa") as Button
 	var repeat_button := bar.get_node("ContentMargin/ButtonRow/RepetirCombate") as Button
-	var pause_chip := bar.get_node("ContentMargin/ButtonRow/Pausa/PauseSelectedChip") as TextureRect
-	var repeat_chip := bar.get_node("ContentMargin/ButtonRow/RepetirCombate/RepeatSelectedChip") as TextureRect
+	var pause_surface := (bar.get("_action_surfaces") as Dictionary).get(pause_button) as Panel
+	var repeat_surface := (bar.get("_action_surfaces") as Dictionary).get(repeat_button) as Panel
+	_check(pause_surface != null and repeat_surface != null, "superfícies atuais dos controles disponíveis")
+	if pause_surface == null or repeat_surface == null:
+		_finish(manager)
+		return
 	var pause_icon := bar.get_node("ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon") as TextureRect
 	var pause_label := bar.get_node("ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel") as Label
 	var repeat_icon := bar.get_node("ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatIcon") as TextureRect
 	var repeat_label := bar.get_node("ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel") as Label
 
-	_check(pause_label.text == "PAUSE" and not pause_chip.visible, "pausa começa no estado normal")
-	_check(repeat_label.text == "REPETIR" and not repeat_chip.visible, "repetição começa desligada")
+	_check(pause_label.text == "Pausar" and _surface_active(pause_surface, false), "pausa começa no estado normal")
+	_check(repeat_label.text == "Repetir" and _surface_active(repeat_surface, false), "repetição começa desligada")
 	_check(repeat_icon.visible and repeat_icon.texture != null, "ícone de loop aparece com a repetição desligada")
 	_capture("normal")
 
 	_send_mouse_button(pause_button, true)
-	await create_timer(PRESS_DURATION).timeout
+	await create_timer(PRESS_DURATION + 0.04).timeout
 	_check(pause_button.scale.x < 1.0 and pause_button.scale.y < 1.0, "PAUSE encolhe suavemente enquanto é pressionado")
 	_check(pause_button.scale.distance_to(PRESS_SCALE) < 0.015, "PAUSE completa a escala curta de pressão")
 	_capture("pause_pressed")
@@ -46,29 +51,29 @@ func _run() -> void:
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(pause_button.scale.distance_to(Vector2.ONE) < 0.01, "PAUSE retorna à escala original ao soltar")
 	_check(bool(manager.call("is_paused")), "toque pausa o combate pelo fluxo existente")
-	_check(pause_chip.visible, "estado pausado mantém o fundo de destaque ativo")
-	_check(pause_label.text == "RETOMAR" and pause_icon.texture.resource_path.ends_with("icon_resume.svg"), "estado pausado mostra RETOMAR e o ícone correspondente")
+	_check(_surface_active(pause_surface, true), "estado pausado mantém o fundo de destaque ativo")
+	_check(pause_label.text == "Retomar" and pause_icon.texture.resource_path.ends_with("icon_resume.svg"), "estado pausado mostra RETOMAR e o ícone correspondente")
 	await process_frame
 	_capture("paused")
 
 	_send_screen_touch(pause_button, true)
-	await create_timer(PRESS_DURATION).timeout
+	await create_timer(PRESS_DURATION + 0.04).timeout
 	_check(pause_button.scale.x < 1.0, "RETOMAR usa a mesma animação de pressão")
 	_send_screen_touch(pause_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(not bool(manager.call("is_paused")), "segundo toque retoma o combate")
 	_check(pause_button.scale.distance_to(Vector2.ONE) < 0.01, "RETOMAR também restaura o tamanho do botão")
-	_check(not pause_chip.visible and pause_label.text == "PAUSE", "combate em execução restaura a aparência normal")
+	_check(_surface_active(pause_surface, false) and pause_label.text == "Pausar", "combate em execução restaura a aparência normal")
 
 	_send_mouse_button(repeat_button, true)
-	await create_timer(PRESS_DURATION).timeout
+	await create_timer(PRESS_DURATION + 0.04).timeout
 	_check(repeat_button.scale.x < 1.0 and repeat_button.scale.y < 1.0, "REPETIR encolhe ao receber o toque")
 	_capture("repeat_pressed")
 	_send_mouse_button(repeat_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(repeat_button.scale.distance_to(Vector2.ONE) < 0.01, "REPETIR retorna à escala original ao soltar")
 	_check(bool(manager.call("is_repeat_enabled")), "toque ativa repetição pelo fluxo existente")
-	_check(repeat_chip.visible and repeat_label.text == "REPETIR - ON", "repetição ligada mantém texto e destaque")
+	_check(_surface_active(repeat_surface, true) and repeat_label.text == "Ativo", "repetição ligada mantém texto e destaque")
 	_check(repeat_icon.visible and repeat_icon.texture != null, "ícone de loop continua visível quando ligado")
 	_check(repeat_button.get_global_rect().encloses(repeat_icon.get_global_rect()), "ícone de loop permanece dentro do botão")
 	_check(_label_text_fits(repeat_label), "texto REPETIR - ON cabe completamente no botão")
@@ -76,18 +81,23 @@ func _run() -> void:
 	_capture("repeat_on")
 
 	_send_mouse_button(repeat_button, true)
-	await create_timer(PRESS_DURATION).timeout
+	await create_timer(PRESS_DURATION + 0.04).timeout
 	_check(repeat_button.scale.x < 1.0, "desativar repetição usa a mesma animação de pressão")
 	_send_mouse_button(repeat_button, false)
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(not bool(manager.call("is_repeat_enabled")), "segundo toque desativa repetição")
 	_check(repeat_button.scale.distance_to(Vector2.ONE) < 0.01, "REPETIR desligado restaura o tamanho original")
-	_check(not repeat_chip.visible and repeat_label.text == "REPETIR", "repetição desligada restaura a aparência normal")
+	_check(_surface_active(repeat_surface, false) and repeat_label.text == "Repetir", "repetição desligada restaura a aparência normal")
 	_check(repeat_icon.visible, "ícone de loop permanece visível quando desligado")
 	await process_frame
 	_capture("repeat_off")
 
 	_finish(manager)
+
+func _surface_active(panel: Panel, active: bool) -> bool:
+	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	var expected := Design.fantasy_action_surface(active)
+	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()

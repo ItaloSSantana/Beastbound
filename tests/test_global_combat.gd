@@ -105,8 +105,8 @@ func _run() -> void:
 	var adventure_while_paused := await _switch_scene("res://Gameplay_Mobile_1080x1920.tscn")
 	var pause_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel") as Label
 	var repeat_label := adventure_while_paused.get_node("Combate/Indicadores_do_Combate/Controles/ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel") as Label
-	_check(pause_label.text == "RETOMAR", "botão mostra Retomar quando a pausa global está ativa")
-	_check(repeat_label.text == "REPETIR - ON", "botão apresenta visualmente a repetição ativa")
+	_check(pause_label.text == "Retomar", "botão mostra Retomar quando a pausa global está ativa")
+	_check(repeat_label.text == "Ativo", "botão apresenta visualmente a repetição ativa")
 	_check(
 		adventure_while_paused.find_children("*Speed*", "", true, false).is_empty(),
 		"controles de velocidade não permanecem na tela de Aventura"
