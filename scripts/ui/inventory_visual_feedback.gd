@@ -589,7 +589,7 @@ func _refresh_inventory() -> void:
 	if preview_mode != 0:
 		capacity = 100
 		used = 100 if preview_mode == 3 else _inventory_items.size()
-	_capacity_fill.size = Vector2(961.2 * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 21.06)
+	_capacity_fill.size = Vector2(961.2 * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 10.0)
 	_rebuild_cards()
 	_update_mode_visuals()
 	_refresh_selected_details()
@@ -1068,7 +1068,7 @@ func _update_mode_visuals() -> void:
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 535.0 if _multi_select else 490.0
+	_item_viewport.offset_top = 565.0 if _multi_select else 520.0
 	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
@@ -1241,6 +1241,7 @@ func _sync_scroll_indicator(_value: float = 0.0) -> void:
 	var scroll_ratio := 0.0
 	if max_scroll > 0.0:
 		scroll_ratio = clampf(float(_item_viewport.scroll_vertical) / max_scroll, 0.0, 1.0)
+	_scroll_track.visible = max_scroll > 0.0
 	_scroll_thumb.visible = max_scroll > 0.0
 	_scroll_thumb.position.y = _scroll_track.position.y + (track_height - thumb_height) * scroll_ratio
 	_scroll_thumb.size.y = thumb_height
@@ -1314,18 +1315,37 @@ func _apply_modern_layout() -> void:
 	_capacity_text.position.y = 151.0
 	var track := content.get_node("CapacityTrackA2") as Control
 	track.position.y = 209.0
-	track.size.y = 12.0
+	track.size.y = 10.0
+	track.self_modulate.a = 0.0
+	_modern_backdrop(track, Color("#483c54"), Color("#483c54"))
+	_capacity_fill.texture = null
+	_modern_backdrop(_capacity_fill, Color("#b18a55"), Color("#b18a55"))
+	var expand := content.get_node("A2_Expandir_inventário") as Control
+	expand.position.y = 126.0
+	for child in expand.get_children():
+		if child is Label:
+			child.text = "Expandir"
+	var selection := content.get_node("SelectionButton") as Control
+	if selection is TextureRect:
+		selection.self_modulate.a = 0.0
+	_modern_backdrop(selection, Color("#2c2438"), Color("#483c54"))
+	_scroll_track.self_modulate.a = 0.0
+	_scroll_thumb.self_modulate.a = 0.0
+	_modern_backdrop(_scroll_track, Color("#483c54"), Color("#483c54"))
+	_modern_backdrop(_scroll_thumb, Color("#a99db8"), Color("#a99db8"))
+	_scroll_track.size.x = 6.0
+	_scroll_thumb.size.x = 6.0
 	for child in content.get_children():
 		if child is Label and child.text == "Capacidade atual do inventário":
 			child.hide()
 	for name in ["A2_Reserva", "A2_Loot_automático", "SelectionButton", "SelectionCheckbox", "SelectionLabel"]:
 		var control := content.get_node(name) as Control
-		control.position.y -= 78.0
+		control.position.y -= 70.0
 	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
-		(content.get_node(name) as Control).position.y -= 78.0
+		(content.get_node(name) as Control).position.y -= 65.0
 	for name in ["A2_Filtros", "A2_Ordenação"]:
-		(content.get_node(name) as Control).position.y -= 105.0
-	_bulk_hint.position.y = 495.0
+		(content.get_node(name) as Control).position.y -= 65.0
+	_bulk_hint.position.y = 525.0
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
 		var button := content.get_node(name) as Control
 		for child in button.get_children():
