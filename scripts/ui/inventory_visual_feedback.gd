@@ -67,6 +67,8 @@ var _bulk_discard: Control
 var _capacity_fill: TextureRect
 var _management_button: Control
 var _inline_item_panel: Panel
+var _inline_close_tween: Tween
+var _closing_inline_panel: Panel
 var _visible_count_label: Label
 var _category_tween: Tween
 var _visual_tweens: Dictionary = {}
@@ -1373,6 +1375,7 @@ func _apply_modern_layout() -> void:
 	_panel_title.position.y = 105.0
 	_capacity_count.position.y = 115.0
 	_capacity_text.position.y = 123.0
+	_capacity_text.position.x = 270.0
 	var track := content.get_node("CapacityTrackA2") as Control
 	track.position.y = 190.0
 	track.size.y = 10.0
@@ -1579,6 +1582,12 @@ func _modern_selection_texture() -> Texture2D:
 
 
 func _remove_inline_panel() -> void:
+	if is_instance_valid(_closing_inline_panel):
+		if _inline_close_tween != null and _inline_close_tween.is_valid():
+			_inline_close_tween.kill()
+		_closing_inline_panel.hide()
+		_closing_inline_panel.queue_free()
+		_closing_inline_panel = null
 	for index in range(_targets.size() - 1, -1, -1):
 		if String(_targets[index].get("kind", "")).begins_with("inline_"):
 			_targets.remove_at(index)
@@ -1591,10 +1600,28 @@ func _remove_inline_panel() -> void:
 
 
 func _clear_inline_selection() -> void:
-	_remove_inline_panel()
+	var panel := _inline_item_panel
+	if not is_instance_valid(panel):
+		return
+	for index in range(_targets.size() - 1, -1, -1):
+		if String(_targets[index].get("kind", "")).begins_with("inline_"):
+			_targets.remove_at(index)
+	_inline_item_panel = null
+	_closing_inline_panel = panel
 	_selected_item_id = &""
 	_apply_card_states()
-	_refresh_selected_details()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inline_close_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_inline_close_tween.tween_property(panel, "modulate:a", 0.0, 0.18)
+	_inline_close_tween.tween_property(panel, "position:y", panel.position.y + 24.0, 0.18)
+	_inline_close_tween.tween_property(_item_viewport, "offset_bottom", 1280.0, 0.20)
+	_inline_close_tween.chain().tween_callback(func():
+		if is_instance_valid(panel):
+			panel.queue_free()
+		_closing_inline_panel = null
+		_refresh_selected_details()
+	)
+
 
 
 func _open_item_sheet() -> void:
@@ -1632,7 +1659,12 @@ func _open_item_sheet() -> void:
 		item_name += " +%d" % int(item["enhancement"])
 	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(700, 54), 35, Color("#f2edf6"), true)
 	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, Color("#a99db8"), false)
-	var close := _make_bulk_button("Close", "×", Vector2(875, 16), Vector2(66, 66))
+	var close := Control.new()
+	close.position = Vector2(850, 12)
+	close.size = Vector2(92, 92)
+	_modern_backdrop(close, Color("#372d44"), Color("#483c54"))
+	var close_label := _add_bulk_label(close, "×", Vector2.ZERO, close.size, 58, Color("#f2edf6"), true)
+	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(close)
 	_register_target(close, [close], "inline_close")
 	var actions := [["Detalhes", "inline_details"], ["Desbloquear" if _is_selected_item_locked() else "Bloquear", "inline_lock"], ["Descartar", "inline_discard"]]
