@@ -110,9 +110,30 @@ func _add_element(data: Dictionary) -> void:
 		image.stretch_mode = TextureRect.STRETCH_SCALE
 		image.texture = _texture(str(data.get("asset", "")))
 		control = image
+		var asset := str(data.get("asset", ""))
+		if asset.ends_with("heroes_small_panel.svg") or asset.ends_with("heroes_focus_panel.svg") or asset.ends_with("panel_expanded.svg"):
+			image.self_modulate.a = 0.0
+			var surface := Panel.new()
+			surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			surface.size = rect.size
+			var prominent := asset.ends_with("panel_expanded.svg")
+			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD.darkened(0.25) if prominent else Design.BORDER, 18))
+			image.add_child(surface)
+		elif asset.ends_with("atlas_grid.svg"):
+			image.self_modulate.a = 0.32
 	else:
 		var panel := Panel.new()
 		var panel_style := _style(data.get("style", {}), rect.size)
+		var element_name := str(data.get("name", ""))
+		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
+			panel_style.bg_color = Design.BACKGROUND
+		elif element_name == "atlas-points":
+			panel_style = Design.rpg_surface(Design.BACKGROUND, Design.GOLD.darkened(0.38), 12)
+		elif element_name in ["atlas-rank", "atlas-node-name"]:
+			panel_style.bg_color = Design.BACKGROUND
+			panel_style.set_corner_radius_all(7)
+		elif element_name == "atlas-node-fill":
+			panel_style.bg_color = panel_style.bg_color.lightened(0.12)
 		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
 		if rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
 			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
@@ -175,7 +196,13 @@ func _add_text(data: Dictionary) -> void:
 	font.spacing_glyph = roundi(_number(style.get("letterSpacing", "0")))
 	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", maxi(1, roundi(_number(style.get("fontSize", "24")))))
-	label.add_theme_color_override("font_color", _color(str(style.get("color", "rgb(255,255,255)"))))
+	var ink := _color(str(style.get("color", "rgb(255,255,255)")))
+	if ink.r > 0.85 and ink.g > 0.82 and ink.b > 0.82:
+		ink = Design.TEXT
+	label.add_theme_color_override("font_color", ink)
+	if str(parent.get_meta("figma_name", "")) in ["atlas-rank", "atlas-node-name"]:
+		label.add_theme_color_override("font_outline_color", Design.BACKGROUND)
+		label.add_theme_constant_override("outline_size", 3)
 	if lines.size() == 1:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	parent.add_child(label)
