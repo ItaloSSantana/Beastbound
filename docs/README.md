@@ -30,3 +30,7 @@ Referência técnica e de design do protótipo Godot. Os documentos de sistemas 
 - [Assets e recursos](TECHNICAL/ASSETS_AND_RESOURCES.md)
 - [Testes automatizados](TECHNICAL/TESTING.md)
 - [Fluxo multiagente do Codex](AGENT_WORKFLOW.md)
+
+## Refatoração de personagens — planejamento
+
+- [Character Bible](CHARACTERS/CHARACTER_BIBLE.md) — identidade criativa, elenco, direção artística, sprites, balanceamento e vínculos. Não descreve funcionalidades já implementadas.

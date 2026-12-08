@@ -1,0 +1,4 @@
+# Character Design System
+Padrão aprovado: opção C, Chibi de fantasia medieval, primeira versão de acabamento (não a versão excessivamente simplificada). Proporção aproximada de 2,5–3 cabeças, cabeça expressiva, corpo compacto, anatomia antropomórfica, contornos definidos sem exagero, cel shading simples e moderado, iluminação simplificada, poucos tons por material. Evitar realismo, excesso de ornamentos e infantilização. Perspectiva lateral em três quartos voltada à direita. Silhuetas, armas, expressões e paletas distintas por herói. Maeron é o piloto; manter coerência com o Design System de interface existente sem redesenhá-lo.
+
+Usar as referências visuais aprovadas pelo usuário como fonte prioritária; não substituir identidade ao ampliar quadros. Não copiar paleta ou armamento de outro herói. Ver [catálogo](HERO_ROSTER.md). Os PNGs ainda não estão anexados a esta documentação; aprovação conceitual não equivale à validação técnica.
