@@ -109,3 +109,7 @@ Shell persistente usa os tokens compartilhados de superfície, borda, ouro e mov
 ## Correção de regressão e baseline vigente
 
 O checkpoint 3095c3e restaurou persistent_shell.gd, press_feedback.gd, scene_navigation.gd e modal_overlay.gd ao baseline visual 387fbf8. As descrições de mudanças nesses quatro arquivos nas seções anteriores são históricas, não representam o código vigente. A causa do travamento de Heróis era a inicialização tardia de HeroRoster, corrigida em a154d67 e confirmada manualmente pelo usuário. As mudanças de combat_control_bar.gd permanecem. Não reaplicar as alterações revertidas em bloco sem testes de execução. Tema global opt-in e Safe Area Android continuam pendentes. A regressão de navegação deve ser testada pelo shell Main, não apenas por cenas isoladas.
+
+### Checkpoint de validação pós-correção
+
+Shell reutiliza BACKGROUND, SURFACE, BORDER, GOLD e STANDARD_TRANSITION com valores idênticos aos anteriores; nenhuma alteração no ciclo de navegação ou easing. O teste tests/test_modern_navigation_regression.gd cobre três ciclos de Heróis, Inventário, Aventura, Mapa e retorno, dependências dos controladores e aplicação repetida/restauração dos insets globais. Executar com Godot --headless --path . --script res://tests/test_modern_navigation_regression.gd. Teste ainda não executado. Insets simulados não substituem validação Android. Tema global continua opt-in; migração integral de componentes legados não concluída.
