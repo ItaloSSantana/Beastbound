@@ -98,3 +98,26 @@ static func motion(owner: Node, target: Node = null, parallel: bool = false) -> 
 	tween.set_trans(Tween.TRANS_QUAD)
 	tween.set_ease(Tween.EASE_OUT)
 	return tween
+
+
+# Button tokens shared by native and composed button content.
+const PRIMARY_BUTTON := Color("#b18a55")
+const DESTRUCTIVE_SURFACE := Color("#382630")
+const DESTRUCTIVE_OUTLINE := Color("#79505b")
+const DESTRUCTIVE_TEXT := Color("#d98888")
+const BUTTON_ICON_SIZE := 42
+const BUTTON_ICON_MAX := 48
+const BUTTON_CONTENT_GAP := 12
+static func action_caption() -> Color:
+	return GOLD.lightened(0.35)
+
+static func button_palette(variant: int) -> Array[Color]:
+	match variant:
+		0:
+			return [PRIMARY_BUTTON, GOLD, TEXT]
+		2:
+			return [Color.TRANSPARENT, BORDER, TEXT]
+		3:
+			return [DESTRUCTIVE_SURFACE, DESTRUCTIVE_OUTLINE, DESTRUCTIVE_TEXT]
+		_:
+			return [ELEVATED, ACTION_OUTLINE, TEXT]
