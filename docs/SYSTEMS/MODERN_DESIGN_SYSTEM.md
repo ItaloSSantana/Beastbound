@@ -137,3 +137,7 @@ Mapa usa superfícies, cores e tipografia compartilhadas para cabeçalho, capít
 ### Checkpoint — interfaces secundárias do inventário
 
 Superfícies ornamentadas opt-in (`rpg_surface`, `rpg_frame`) compartilhadas com Mapa. Confirmação individual e múltipla, painel inline, gerenciamento, ações destrutivas, seleção e estado vazio receberam acabamento visual. Opções futuras permanecem indisponíveis. Validação manual pendente: abrir/fechar painéis, descarte individual e múltiplo, bloqueio, filtros vazios, rolagem e navegação. Godot e Android não executados nesta sessão; main preservada.
+
+### Checkpoint — interfaces secundárias dos Heróis
+
+Ficha de atributos e composição usam superfícies compartilhadas; previews de equipamento e habilidades adotam molduras em painéis retangulares amplos, preservando geometria e raridades. Slots preenchidos recebem moldura de raridade; vazios e indisponíveis usam superfícies neutras. Botão de gerenciamento da equipe recebe moldura compartilhada. Inventário secundário aceito pelo usuário; Mapa encerrado provisoriamente. Validar visualmente e testar abertura, fechamento, rolagem e navegação dos Heróis. Dados demonstrativos e mecânicas existentes preservados. Godot não executado nesta sessão.
