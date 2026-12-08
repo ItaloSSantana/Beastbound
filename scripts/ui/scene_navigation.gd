@@ -53,9 +53,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_pointer("mouse", event.position, event.pressed)
 	elif event is InputEventScreenTouch:
-		if event.canceled:
-			_cancel_pressed_tabs()
-			return
 		_handle_pointer("touch_%d" % event.index, event.position, event.pressed)
 
 func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> void:
@@ -126,7 +123,7 @@ func activate_tab(tab_id: StringName) -> void:
 func _tab_at(point: Vector2) -> StringName:
 	for tab_id_variant in _tabs:
 		var tab := _tabs[tab_id_variant] as Control
-		if is_instance_valid(tab) and tab.is_visible_in_tree() and tab.get_global_rect().has_point(point):
+		if tab.get_global_rect().has_point(point):
 			return StringName(tab_id_variant)
 	return &""
 
