@@ -421,12 +421,14 @@ func _native_sheet(target: Control) -> void:
 			Design.rpg_frame(child, Design.BACKGROUND, Design.GOLD.darkened(0.35))
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
+			_native_sheet_row(child, false)
 			for tile in child.get_children():
 				if tile is Panel:
 					tile.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED, Design.BORDER.lightened(0.18), 10))
 		elif role == "atlas-requirement" and child is Panel:
 			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Design.BORDER))
 		elif role == "atlas-sheet-actions":
+			_native_sheet_row(child, true)
 			for action in child.get_children():
 				if action is Panel:
 					var primary := str(action.get_meta("figma_name", "")).contains("action-gold")
@@ -494,7 +496,7 @@ func _native_sheet_heading(heading: Control) -> void:
 			child.size = Vector2(title.size.x, 26)
 		elif role == "atlas-sheet-title":
 			child.position = Vector2(0, 27)
-			child.size = Vector2(title.size.x, title.size.y - 27)
+			child.size = Vector2(title.size.x, maxf(title.size.y - 27, 40))
 		for label in child.find_children("*", "Label", true, false):
 			label.position = Vector2.ZERO
 			label.size = child.size
@@ -512,3 +514,29 @@ func _place_heading_part(part: Control, bounds: Rect2) -> void:
 				child.position *= bounds.size / old_size
 				child.size *= bounds.size / old_size
 				child.pivot_offset = child.size * 0.5
+
+# Equal-width native rows retain semantic controls and their action metadata.
+func _native_sheet_row(row: Control, actions: bool) -> void:
+	var tiles: Array[Control] = []
+	for child in row.get_children():
+		if child is Panel:
+			var role := str(child.get_meta("figma_name", ""))
+			if (actions and role.contains("atlas-action")) or (not actions and role == "div"):
+				tiles.append(child)
+	if tiles.is_empty():
+		return
+	var gap := 12.0
+	var width := Design.column_width(row.size.x, tiles.size(), gap)
+	var origin: Vector2 = row.get_meta("figma_origin", Vector2.ZERO)
+	for i in range(tiles.size()):
+		var tile := tiles[i]
+		var old_width := maxf(tile.size.x, 1.0)
+		tile.position = Vector2(i * (width + gap), 0)
+		tile.size = Vector2(width, row.size.y)
+		tile.set_meta("figma_origin", origin + tile.position)
+		for child in tile.get_children():
+			if child is Control:
+				child.position.x *= width / old_width
+				child.size.x *= width / old_width
+				if child is Label:
+					child.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
