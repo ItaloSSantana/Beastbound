@@ -1426,7 +1426,7 @@ func _apply_modern_layout() -> void:
 	var forge := content.get_node("CraftingButton") as Control
 	if forge is TextureRect:
 		forge.self_modulate.a = 0.0
-	_modern_backdrop(forge, Color("#b18a55"), ModernDesign.GOLD)
+	_modern_backdrop(forge, ModernDesign.PRIMARY_BUTTON, ModernDesign.GOLD)
 	var forge_label := content.get_node("CraftingLabel") as Label
 	forge_label.text = "Forja"
 	forge_label.add_theme_font_size_override("font_size", 36)
@@ -1434,7 +1434,7 @@ func _apply_modern_layout() -> void:
 		var action := content.get_node(name) as Control
 		(action.get_node("Background") as Control).hide()
 		_modern_backdrop(action, ModernDesign.SURFACE, ModernDesign.BORDER)
-		(action.get_node("Caption") as Label).add_theme_color_override("font_color", Color("#d98888") if name == "ActionDiscard" else ModernDesign.TEXT)
+		(action.get_node("Caption") as Label).add_theme_color_override("font_color", ModernDesign.DESTRUCTIVE_TEXT if name == "ActionDiscard" else ModernDesign.TEXT)
 
 func _style_modern_card(card: Control, item: Dictionary) -> void:
 	var surface := card.get_node_or_null("ModernSurface") as Panel
