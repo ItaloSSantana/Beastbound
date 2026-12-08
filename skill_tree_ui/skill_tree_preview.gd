@@ -416,7 +416,7 @@ func _native_sheet(target: Control) -> void:
 	for child in target.get_children():
 		if child is not Control:
 			continue
-		var role := str(child.get_meta("figma_name", ""))
+		var role: String = str(child.get_meta("figma_name", ""))
 		if role == "atlas-art":
 			child.hide()
 		elif role == "atlas-sheet-heading":
@@ -433,7 +433,7 @@ func _native_sheet(target: Control) -> void:
 			_native_sheet_row(child, true)
 			for action in child.get_children():
 				if action is Panel:
-					var primary := str(action.get_meta("figma_name", "")).contains("action-gold")
+					var primary: bool = str(action.get_meta("figma_name", "")).contains("action-gold")
 					action.add_theme_stylebox_override("panel", Design.surface(Design.PRIMARY_BUTTON if primary else Design.ELEVATED, Color.TRANSPARENT))
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
@@ -471,7 +471,7 @@ func _native_sheet_heading(heading: Control) -> void:
 	for child in heading.get_children():
 		if child is not Control:
 			continue
-		var role := str(child.get_meta("figma_name", ""))
+		var role: String = str(child.get_meta("figma_name", ""))
 		if role.begins_with("atlas-mini-node"):
 			icon = child
 		elif role == "div":
@@ -492,7 +492,7 @@ func _native_sheet_heading(heading: Control) -> void:
 	for child in title.get_children():
 		if child is not Control:
 			continue
-		var role := str(child.get_meta("figma_name", ""))
+		var role: String = str(child.get_meta("figma_name", ""))
 		if role == "revision-overline":
 			child.position = Vector2.ZERO
 			child.size = Vector2(title.size.x, 26)
@@ -522,7 +522,7 @@ func _native_sheet_row(row: Control, actions: bool) -> void:
 	var tiles: Array[Control] = []
 	for child in row.get_children():
 		if child is Panel:
-			var role := str(child.get_meta("figma_name", ""))
+			var role: String = str(child.get_meta("figma_name", ""))
 			if (actions and role.contains("atlas-action")) or (not actions and role == "div"):
 				tiles.append(child)
 	if tiles.is_empty():
@@ -615,7 +615,7 @@ func _native_screen_geometry() -> void:
 			for child in item.get_children():
 				if child is not Control:
 					continue
-				var name := str(child.get_meta("figma_name", ""))
+				var name: String = str(child.get_meta("figma_name", ""))
 				if name == "Recorte do mapa de talentos":
 					child.size.y += 34.0
 				elif child.position.y >= old_map_height - 90.0:
@@ -643,8 +643,8 @@ func _resize_section_height(section: Control, height: float) -> void:
 			continue
 		if not child.visible:
 			continue
-		var target_y := child.position.y * height / old_height
-		var delta := target_y - child.position.y
+		var target_y: float = child.position.y * height / old_height
+		var delta: float = target_y - child.position.y
 		_shift_section(child, delta)
 		if child.size.y > height - target_y:
 			child.size.y = maxf(1.0, height - target_y)
