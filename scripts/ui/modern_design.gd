@@ -148,3 +148,12 @@ static func label_style(label: Label, font: Font, font_size: int, ink: Color) ->
 	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", ink)
+
+
+static func make_label(value: String, font: Font, font_size: int, ink: Color) -> Label:
+	var label := Label.new()
+	label.text = value
+	label_style(label, font, font_size, ink)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
