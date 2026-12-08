@@ -377,6 +377,8 @@ func _update_markers() -> void:
 				fill = Color("#4b3046")
 				outline = Design.ACTION_OUTLINE
 			modern_marker.add_theme_stylebox_override("panel", Design.surface(fill, outline))
+			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
+			marker_style.set_border_width_all(4)
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
 			if marker_node != null:
@@ -531,7 +533,7 @@ func _apply_modern_map() -> void:
 	_start_label.size.x = 953.65625
 	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_start_icon.self_modulate.a = 0.0
-	Design.backdrop(_start_icon, Design.ELEVATED, Design.GOLD)
+	Design.backdrop(_start_icon, Design.PRIMARY_BUTTON, Design.GOLD)
 	Design.label_style(_chapter_title, Design.display_heavy(), 38, Design.TEXT)
 	Design.label_style(_chapter_number, Design.FONT_EMPHASIS, 24, Design.GOLD)
 	Design.label_style(_chapter_completion, Design.FONT_EMPHASIS, 24, Design.TEXT)
@@ -539,7 +541,7 @@ func _apply_modern_map() -> void:
 		for child in card.get_children():
 			if child is Label:
 				var label := child as Label
-				Design.label_style(label, Design.FONT_EMPHASIS, label.get_theme_font_size("font_size"), Design.TEXT)
+				Design.label_style(label, Design.FONT_EMPHASIS, maxi(22, label.get_theme_font_size("font_size")), Design.TEXT)
 	for marker in _phase_markers:
 		for child in marker.get_children():
 			if child is Label:
@@ -578,14 +580,21 @@ func _reflow_modern_map() -> void:
 	_chapter_completion.position = Vector2(650, 26)
 	_chapter_completion.size = Vector2(325, 45)
 	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var progress_bg := Design.backdrop(_chapter_completion, Design.SURFACE, Design.BORDER)
+	var progress_bg := Panel.new()
 	progress_bg.name = "ModernProgressSurface"
+	progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bg.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
+	_trail.add_child(progress_bg)
+	_trail.move_child(progress_bg, _chapter_completion.get_index())
+	progress_bg.position = _chapter_completion.position
+	progress_bg.size = _chapter_completion.size
+	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel.position.y = 1250.0
 	_panel.size.y = 304.0
 	_panel_type.position = Vector2(26, 19)
 	_panel_id.position = Vector2(120, 10)
 	_panel_title.position = Vector2(390, 12)
-	_panel_badge.position = Vector2(350, 23)
+	_panel_badge.position = Vector2(750, 23)
 	_panel_status.position = Vector2(26, 65)
 	_panel_waves.position.y = 65
 	_difficulty.position.y = 116
