@@ -623,7 +623,7 @@ func select_node(id: String) -> void:
 			break
 	if found.is_empty():
 		return
-	if id == selected_id and selection_active and sheet_open:
+	if id == selected_id and selection_active and sheet_open and int(preview.get("estado")) != 0:
 		return
 	selected_id = id
 	selection_active = true
@@ -632,7 +632,11 @@ func select_node(id: String) -> void:
 	if not sheet_open:
 		sheet_open = true
 		sheet_transition = true
-	preview.set("estado", state)
+	if int(preview.get("estado")) == state:
+		_update_selection()
+		_update_sheet()
+	else:
+		preview.set("estado", state)
 
 func _update_selection() -> void:
 	for id in interactive_nodes:
@@ -708,6 +712,7 @@ func toggle_sheet() -> void:
 	sheet_open = not sheet_open
 	sheet_transition = true
 	if sheet_open and not selected_id.is_empty():
+		selection_active = false
 		select_node(selected_id)
 	else:
 		sheet_open = false
