@@ -42,6 +42,19 @@ func _run() -> void:
 				if is_instance_valid(feedback):
 					_check(feedback.get("_reward_manager") == root.get_node_or_null("RewardManager"), "Inventory manager not initialized")
 					_check(is_instance_valid(feedback.get("_management_button")), "Inventory initialization did not finish")
+	var header := shell.get_node("GlobalHeader") as Control
+	var navigation := shell.get_node("GlobalTabBar") as Control
+	var base_header := header.position
+	var base_navigation := navigation.position
+	for cycle in range(3):
+		shell.call("apply_header_safe_inset", 24.0)
+		shell.call("apply_navigation_safe_inset", 42.0)
+		_check(is_equal_approx(header.position.y, 24.0), "Header inset accumulated")
+		_check(is_equal_approx(navigation.position.y, base_navigation.y - 42.0), "Navigation inset accumulated")
+	shell.call("apply_header_safe_inset", 0.0)
+	shell.call("apply_navigation_safe_inset", 0.0)
+	_check(header.position.is_equal_approx(base_header), "Header inset not restored")
+	_check(navigation.position.is_equal_approx(base_navigation), "Navigation inset not restored")
 	shell.queue_free()
 	await process_frame
 	print("Navigation regression failures: ", failures)
