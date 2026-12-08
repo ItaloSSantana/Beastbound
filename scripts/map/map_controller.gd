@@ -32,6 +32,8 @@ var _pending_phase_id: StringName = &""
 var _pending_difficulty_id: StringName = &""
 var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
+const COMPLETED_COLOR := Color("#9bd58a")
+const BOSS_COLOR := Color("#e49a79")
 
 @onready var _content: Control = get_node("../Conteudo") as Control
 @onready var _chapter_rail: Control = get_node("../Conteudo/Capitulos") as Control
@@ -81,6 +83,10 @@ func _ready() -> void:
 	dialog_theme.set_stylebox("pressed", "Button", Design.surface(Design.BACKGROUND, Design.GOLD))
 	_confirmation.theme = dialog_theme
 	_confirmation.confirmed.connect(_confirm_start_phase)
+	_confirmation.canceled.connect(func():
+		_pending_phase_id = &""
+		_pending_difficulty_id = &""
+	)
 	get_parent().call_deferred("add_child", _confirmation)
 	_progression.connect("progression_changed", Callable(self, "_on_progression_changed"))
 	var difficulty_selected := Callable(self, "_on_difficulty_selected")
@@ -370,6 +376,7 @@ func _update_markers() -> void:
 		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
 		var state: StringName = _progression.call("get_phase_state", phase_id)
 		var is_boss := phase_number == 10
+		var selected := phase_id == _selected_phase_id and not _locked_chapter_view
 		var modern_marker := marker.get_node_or_null("ModernPhaseSurface") as Panel
 		if modern_marker != null:
 			var fill := Design.ELEVATED
@@ -385,13 +392,15 @@ func _update_markers() -> void:
 				outline = Design.ACTION_OUTLINE
 			modern_marker.add_theme_stylebox_override("panel", Design.rpg_surface(fill, outline))
 			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
-			marker_style.set_border_width_all(4)
+			marker_style.set_border_width_all(5 if selected else 3)
+			if selected:
+				marker_style.border_color = Design.GOLD
 			var trim := modern_marker.get_child(0) as Panel
 			if trim != null:
 				var trim_style := Design.surface(Color.TRANSPARENT, Color(outline, 0.55))
 				trim_style.set_corner_radius_all(8)
 				trim.add_theme_stylebox_override("panel", trim_style)
-				trim.visible = state == &"current" or is_boss
+				trim.visible = selected or state == &"current" or is_boss
 			modern_marker.modulate = Color(0.82, 0.80, 0.86) if state == &"locked" and not is_boss else Color.WHITE
 			_update_phase_glow(modern_marker, state == &"current")
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
@@ -403,13 +412,15 @@ func _update_markers() -> void:
 				marker_node.self_modulate.a = 0.0
 		var completed_check := marker.get_node_or_null("heroes_check") as TextureRect
 		if completed_check != null:
-			completed_check.visible = state == &"completed" and not is_boss
+			completed_check.visible = state == &"completed"
+			completed_check.modulate = COMPLETED_COLOR
 		var current_diamond := marker.get_node_or_null("heroes_diamond") as TextureRect
 		if current_diamond != null:
 			current_diamond.visible = state == &"current" and not is_boss
 		var boss_icon := marker.get_node_or_null("map_boss") as TextureRect
 		if boss_icon != null:
 			boss_icon.visible = is_boss
+			boss_icon.modulate = COMPLETED_COLOR if state == &"completed" else BOSS_COLOR
 		var lock_icon := marker.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = state == &"locked"
@@ -425,6 +436,7 @@ func _update_phase_panel() -> void:
 	_panel_badge.texture = load("res://map_assets/icons/heroes_diamond.svg")
 	_panel_badge.visible = true
 	_panel_waves.text = "%d ondas" % int(phase.wave_count)
+	_panel_title.add_theme_color_override("font_color", COMPLETED_COLOR if phase_state == &"completed" else (Design.MUTED if phase_state == &"locked" else Design.TEXT))
 	_difficulty.visible = phase_state != &"locked"
 	_difficulty.call("set_phase_id", _selected_phase_id)
 	_phase_button_enabled = phase_state != &"locked"
@@ -446,9 +458,11 @@ func _update_phase_panel() -> void:
 			_panel_status.text = "Conclua a fase anterior para desbloquear."
 			_start_label.text = "BLOQUEADA"
 	if bool(phase.is_boss):
-		_panel_title.text = "Batalha contra o chefe"
+		if phase_state == &"current":
+			_panel_title.text = "Batalha contra o chefe"
 		_panel_badge.texture = load("res://map_assets/icons/map_boss.svg")
-		_panel_status.text = "Fase de chefe do capítulo."
+		if phase_state == &"current":
+			_panel_status.text = "Fase de chefe do capítulo."
 		if phase_state == &"current":
 			_start_label.text = "INICIAR CHEFE"
 
@@ -459,6 +473,7 @@ func _show_locked_chapter() -> void:
 	_panel_type.text = "CAPÍTULO"
 	_panel_id.text = "%02d" % _selected_chapter_id
 	_panel_title.text = chapter.display_name
+	_panel_title.add_theme_color_override("font_color", Design.MUTED)
 	_panel_status.text = _progression.call("get_chapter_requirement", _selected_chapter_id)
 	_panel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_waves.text = "BLOQUEADO"
