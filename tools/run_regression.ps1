@@ -5,29 +5,45 @@ $exe = (Get-Command $Godot -CommandType Application -ErrorAction Stop).Source
 
 function Invoke-GodotChecked {
     param([string[]]$Arguments, [int]$Limit)
-    $out = [IO.Path]::GetTempFileName()
-    $err = [IO.Path]::GetTempFileName()
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $exe
+    $info.Arguments = $Arguments -join ' '
+    $info.WorkingDirectory = $root
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+    $info.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $info
     try {
-        $process = Start-Process -FilePath $exe -ArgumentList $Arguments -WorkingDirectory $root -NoNewWindow -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+        if (-not $process.Start()) { throw "Nao foi possivel iniciar Godot" }
+        $outTask = $process.StandardOutput.ReadToEndAsync()
+        $errTask = $process.StandardError.ReadToEndAsync()
         $timedOut = -not $process.WaitForExit($Limit * 1000)
         if ($timedOut) {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            if (-not $process.HasExited) { $process.Kill() }
             $process.WaitForExit()
             Write-Host "TIMEOUT: processo interrompido apos $Limit segundos"
         }
-        $stdout = Get-Content $out -Raw
-        $stderr = Get-Content $err -Raw
+        $process.WaitForExit()
+        $exitCode = $process.ExitCode
+        $stdout = $outTask.GetAwaiter().GetResult()
+        $stderr = $errTask.GetAwaiter().GetResult()
         if ($stdout) { Write-Host $stdout }
         if ($stderr) { Write-Host $stderr }
         $hasErrors = ($stdout + $stderr) -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\s)'
-        return (-not $timedOut -and $process.ExitCode -eq 0 -and -not $hasErrors)
+        Write-Host "ExitCode=$exitCode; Timeout=$timedOut; ErrosNoLog=$hasErrors"
+        return (-not $timedOut -and $exitCode -eq 0 -and -not $hasErrors)
     } finally {
-        Remove-Item $out,$err -Force -ErrorAction SilentlyContinue
+        if (-not $process.HasExited) { $process.Kill() }
+        $process.Dispose()
     }
 }
 
 if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--editor","--import") -Limit ([Math]::Max(600,$TimeoutSeconds)))) {
-    throw "Falha na importacao do projeto"
+    throw "Falha na importacao do projeto (consulte ExitCode e ErrosNoLog acima)"
 }
 $failed = @()
 $tests = @(Get-ChildItem (Join-Path $root "tests") -Filter "test_*.gd" | Sort-Object Name)
