@@ -89,6 +89,7 @@ func _ready() -> void:
 
 	_roster.selected_hero_changed.connect(_on_selected_hero_changed)
 	_roster.team_changed.connect(_on_team_changed)
+	_roster.hero_progress_changed.connect(_on_modern_hero_progress_changed)
 	_scroll_container.get_v_scroll_bar().value_changed.connect(_update_scroll_thumb)
 	_scroll_container.resized.connect(_update_scroll_thumb)
 	_refresh_all()
@@ -1368,3 +1369,8 @@ func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
 	parent.add_child(icon)
 	icon.position = rect.position
 	icon.size = rect.size
+
+
+func _on_modern_hero_progress_changed(hero_id: StringName) -> void:
+	if hero_id == StringName(_roster.call("get_selected_hero_id")):
+		_refresh_selection()
