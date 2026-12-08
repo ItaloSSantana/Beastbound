@@ -1470,7 +1470,7 @@ func _apply_modern_layout() -> void:
 func _style_modern_card(card: Control, item: Dictionary) -> void:
 	var surface := card.get_node_or_null("ModernSurface") as Panel
 	if surface == null:
-		surface = Panel.new()
+		surface = preload("res://ui/components/modern/ItemSurface.tscn").instantiate() as Panel
 		surface.name = "ModernSurface"
 		surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(surface)
