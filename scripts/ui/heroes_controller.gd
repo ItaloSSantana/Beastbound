@@ -1011,8 +1011,8 @@ func _refresh_selection() -> void:
 	var focus_portrait := focus.get_node("Santuario/placeholder_tigran") as TextureRect
 	focus_portrait.texture = _portrait_texture(hero_id)
 	(focus.get_node("Identidade/Tigran") as Label).text = profile.display_name
-	(focus.get_node("Identidade/Guerreiro") as Label).text = profile.hero_class.to_upper()
-	(focus.get_node("Identidade/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
+	(focus.get_node("Identidade/ClassRow/Guerreiro") as Label).text = profile.hero_class.to_upper()
+	(focus.get_node("Identidade/ClassRow/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
 
 	var attributes := get_node("../Conteudo/HeroScroll/ScrollContent/Atributos")
 	(attributes.get_node("HP/120") as Label).text = str(profile.max_hp)
@@ -1224,16 +1224,25 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	team_title.position.x += 56
 	team_title.add_theme_font_size_override("font_size", 39)
 	var class_label := identity.get_node("Guerreiro") as Label
-	class_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	class_label.position = Vector2(40, 0)
+	var level_label := identity.get_node("Nivel_1") as Label
+	var class_row := HBoxContainer.new()
+	class_row.name = "ClassRow"
+	class_row.add_theme_constant_override("separation", 10)
+	class_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	identity.add_child(class_row)
+	class_row.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	class_row.position = Vector2(0, 0)
+	class_row.size = Vector2(345, 34)
+	var icon_holder := Control.new()
+	icon_holder.custom_minimum_size = Vector2(30, 34)
+	icon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	class_row.add_child(icon_holder)
+	_modern_symbol(icon_holder, "sword", Rect2(0, 3, 28, 28))
+	class_label.reparent(class_row, false)
 	class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	class_label.size = Vector2(180, 34)
 	class_label.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
 	class_label.add_theme_font_size_override("font_size", 25)
-	_modern_symbol(class_label, "sword", Rect2(-40, 3, 27, 27))
-	var level_label := identity.get_node("Nivel_1") as Label
-	level_label.position = Vector2(222, 0)
-	level_label.size = Vector2(125, 34)
+	level_label.reparent(class_row, false)
 	level_label.add_theme_font_size_override("font_size", 24)
 	hero_name.position = Vector2(0, 31)
 	hero_name.size = Vector2(337, 56)
