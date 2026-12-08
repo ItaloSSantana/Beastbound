@@ -333,32 +333,16 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat.position = Vector2(ModernDesign.CONTENT_INSET + (card_width + ModernDesign.CONTROL_GAP) * index, 0)
 		stat.scale = Vector2.ONE
 		stat.size = Vector2(card_width, 108)
-		var bg := preload("res://ui/components/modern/StatSurface.tscn").instantiate() as Panel
-		bg.size = stat.size
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stat.add_child(bg)
-		stat.move_child(bg, 0)
-		(stat.get_node("Barra") as Control).hide()
-		(stat.get_child(1) as Control).hide()
 		var stat_label := stat.get_node(["HP", "Ataque", "Defesa"][index]) as Label
-		stat_label.text = ["Vida", "Ataque", "Defesa"][index]
-		stat_label.position = Vector2(0, 14)
-		stat_label.size = Vector2(304, 40)
-		var stat_text_width := stat_label.get_theme_font("font").get_string_size(stat_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		var stat_left := (card_width - stat_text_width - 48.0) * 0.5
-		_modern_symbol(stat, ["heart", "sword", "shield"][index], Rect2(stat_left, 15, 38, 38))
-		stat_label.position.x = stat_left + 48
-		stat_label.size.x = stat_text_width + 4
-		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		stat_label.add_theme_font_size_override("font_size", 34)
-		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
-		var value := stat.get_node(["120", "24", "16"][index]) as Label
-		value.position = Vector2(0, 48)
-		value.size = Vector2(card_width, 56)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		value.add_theme_color_override("font_color", Color("ffe4b4"))
-		value.add_theme_font_override("font", action_font)
-		value.add_theme_font_size_override("font_size", 50)
+		var title_font := stat_label.get_theme_font("font")
+		for child in stat.get_children():
+			if child is CanvasItem:
+				child.hide()
+		var card := preload("res://ui/components/modern/StatCard.tscn").instantiate() as Control
+		card.name = "ModernStatCard"
+		stat.add_child(card)
+		card.size = stat.size
+		card.call("configure", ["Vida", "Ataque", "Defesa"][index], title_font, action_font, _modern_symbol_texture(["heart", "sword", "shield"][index]))
 	var xp := attributes.get_node("ExperienceLabel") as Label
 	xp.position = Vector2(ModernDesign.CONTENT_INSET, 120)
 	xp.size = Vector2(961.2, 32)
@@ -1010,8 +994,11 @@ func _refresh_selection() -> void:
 	var xp_fill := xp_track.get_node("ExperienceFillA31") as TextureRect
 	xp_fill.size.x = xp_track.size.x * clampf(float(profile.experience) / float(xp_required), 0.0, 1.0)
 	(attributes.get_node("HP/120") as Label).text = str(profile.max_hp)
+	attributes.get_node("HP/ModernStatCard").call("set_value", str(profile.max_hp))
 	(attributes.get_node("Ataque/24") as Label).text = str(profile.attack)
+	attributes.get_node("Ataque/ModernStatCard").call("set_value", str(profile.attack))
 	(attributes.get_node("Defesa/16") as Label).text = str(profile.defense)
+	attributes.get_node("Defesa/ModernStatCard").call("set_value", str(profile.defense))
 	_set_bar("HP/Barra/bar_hp_fill", profile.max_hp, HP_BAR_MAX)
 	_set_bar("Ataque/Barra/heroes_bar_atk_fill", profile.attack, ATTACK_BAR_MAX)
 	_set_bar("Defesa/Barra/heroes_bar_def_fill", profile.defense, DEFENSE_BAR_MAX)
@@ -1350,7 +1337,7 @@ func _update_modern_roster_indicator(hero_id: StringName) -> void:
 			dot.add_theme_stylebox_override("panel", style)
 
 
-func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
+func _modern_symbol_texture(kind: String) -> Texture2D:
 	var art := {
 		"heart": '<path fill="#e58b89" stroke="#9b535d" stroke-width="2" d="M16 29 4 17C-5 5 10 0 16 9 22 0 37 5 28 17Z"/>',
 		"sword": '<path fill="#f1d4a2" stroke="#9e704c" stroke-width="2" d="M10 19 25 3 30 2 29 8 15 24Z"/><path stroke="#e5ac68" stroke-width="4" d="m6 17 12 12M11 23 3 31"/>',
@@ -1360,9 +1347,13 @@ func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">%s</svg>' % art[kind]
 	var image := Image.new()
 	if image.load_svg_from_string(svg) != OK:
-		return
+		return null
+	return ImageTexture.create_from_image(image)
+
+
+func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
 	var icon := TextureRect.new()
-	icon.texture = ImageTexture.create_from_image(image)
+	icon.texture = _modern_symbol_texture(kind)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
