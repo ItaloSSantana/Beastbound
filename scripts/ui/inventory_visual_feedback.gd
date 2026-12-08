@@ -9,7 +9,7 @@ const CARD_WIDTH := 224.0
 const CARD_HEIGHT := 224.0
 const MULTI_CARD_HEIGHT := 224.0
 const CARD_GAP_X := 13.5
-const CARD_GAP_Y := 13.5
+const CARD_GAP_Y := 20.0
 const CARD_STEP_X := CARD_WIDTH + CARD_GAP_X
 const CARD_STEP_Y := CARD_HEIGHT + CARD_GAP_Y
 const MULTI_CARD_STEP_Y := MULTI_CARD_HEIGHT + CARD_GAP_Y
@@ -224,8 +224,8 @@ func _add_a2_action(parent: Control, caption: String, pos: Vector2, dimensions: 
 	button.size = dimensions
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_add_bulk_texture(button, MODAL_BUTTON_TEXTURE, Vector2.ZERO, dimensions)
-	var label_text := "LOOT\nAUTOMÁTICO" if icon_name == "loot" else caption.to_upper()
-	var font_size := 30
+	var label_text := caption
+	var font_size := 24 if icon_name == "loot" else 28
 	var label := _add_bulk_label(button, label_text, Vector2.ZERO, dimensions, font_size, Color(0.961, 0.875, 0.922), true)
 	var text_width := 0.0
 	for line in label_text.split("\n"):
@@ -1060,15 +1060,15 @@ func _close_confirmation_overlay() -> void:
 
 func _update_mode_visuals() -> void:
 	_selection_checkbox.texture = CHECKBOX_EMPTY_TEXTURE
-	_panel_title.text = "SELEÇÃO MÚLTIPLA" if _multi_select else "MEU INVENTÁRIO"
-	_selection_label.text = "SELECIONAR"
+	_panel_title.text = "Seleção múltipla" if _multi_select else "Meu inventário"
+	_selection_label.text = "Selecionar"
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
 		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select
 	(_screen.get_node("Conteudo/SelectedPanel") as Control).hide()
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 565.0 if _multi_select else 520.0
+	_item_viewport.offset_top = 610.0 if _multi_select else 565.0
 	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
@@ -1196,6 +1196,8 @@ func _refresh_selected_details() -> void:
 		_bulk_checkbox.texture = CHECKBOX_MARKED_TEXTURE if all_selected else CHECKBOX_EMPTY_TEXTURE
 		_bulk_discard.modulate.a = 1.0 if selected_count > 0 else 0.54
 		return
+	for action_name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
+		(_screen.get_node("Conteudo/" + action_name) as Control).visible = _selected_item_id != &""
 	_selected_caption.text = "ITEM SELECIONADO"
 	for action_name in ["ActionDiscard", "ActionLock", "ActionDetails"]:
 		var action := _screen.get_node("Conteudo/" + action_name) as Control
@@ -1207,8 +1209,8 @@ func _refresh_selected_details() -> void:
 			action.remove_meta("transition_alpha")
 		action.modulate.a = 0.54 if _selected_item_id == &"" else 1.0
 	if _selected_item_id == &"":
-		_selected_item_name.text = "Nenhum item selecionado"
-		_selected_quantity.text = "Selecione na grade"
+		_selected_item_name.text = "Selecione um item na grade"
+		_selected_quantity.text = ""
 		return
 	if preview_mode != 0:
 		for preview_item in _inventory_items:
@@ -1314,17 +1316,23 @@ func _apply_modern_layout() -> void:
 	_capacity_count.position.y = 143.0
 	_capacity_text.position.y = 151.0
 	var track := content.get_node("CapacityTrackA2") as Control
-	track.position.y = 209.0
+	track.position.y = 218.0
 	track.size.y = 10.0
 	track.self_modulate.a = 0.0
 	_modern_backdrop(track, Color("#483c54"), Color("#483c54"))
 	_capacity_fill.texture = null
 	_modern_backdrop(_capacity_fill, Color("#b18a55"), Color("#b18a55"))
 	var expand := content.get_node("A2_Expandir_inventário") as Control
-	expand.position.y = 126.0
+	expand.position = Vector2(790.0, 128.0)
+	expand.size = Vector2(230.0, 68.0)
+	for child in expand.get_children():
+		if child is TextureRect:
+			child.hide()
 	for child in expand.get_children():
 		if child is Label:
-			child.text = "Expandir"
+			child.text = "+ Expandir"
+			child.position = Vector2.ZERO
+			child.size = expand.size
 	var selection := content.get_node("SelectionButton") as Control
 	if selection is TextureRect:
 		selection.self_modulate.a = 0.0
@@ -1345,13 +1353,18 @@ func _apply_modern_layout() -> void:
 		(content.get_node(name) as Control).position.y -= 65.0
 	for name in ["A2_Filtros", "A2_Ordenação"]:
 		(content.get_node(name) as Control).position.y -= 65.0
-	_bulk_hint.position.y = 525.0
+	_bulk_hint.position.y = 560.0
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
 		var button := content.get_node(name) as Control
 		for child in button.get_children():
 			if child is TextureRect and child.size.is_equal_approx(button.size):
 				child.hide()
 		_modern_backdrop(button, Color("#2c2438"), Color("#483c54"))
+	var forge := content.get_node("CraftingButton") as Control
+	if forge is TextureRect:
+		forge.self_modulate.a = 0.0
+	_modern_backdrop(forge, Color("#b18a55"), Color("#c5a06b"))
+	(content.get_node("CraftingLabel") as Label).text = "Forja"
 	for name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
 		var action := content.get_node(name) as Control
 		(action.get_node("Background") as Control).hide()
@@ -1372,7 +1385,7 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	(card.get_node("Name") as Control).hide()
 	(card.get_node("MaterialCategory") as Control).hide()
 	var icon := card.get_node("Icon") as TextureRect
-	icon.position = Vector2(44.0, 35.0)
+	icon.position = Vector2(44.0, 44.0)
 	icon.size = Vector2(136.0, 136.0)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var quantity := card.get_node("Quantity") as Label
