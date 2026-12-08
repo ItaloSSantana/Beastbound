@@ -117,7 +117,7 @@ func _add_element(data: Dictionary) -> void:
 			surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			surface.size = rect.size
 			var prominent := asset.ends_with("panel_expanded.svg")
-			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD.darkened(0.25) if prominent else Design.BORDER, 18))
+			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD if prominent else Design.BORDER, 18))
 			image.add_child(surface)
 		elif asset.ends_with("atlas_grid.svg"):
 			image.texture = _atlas_ornament()
@@ -139,6 +139,8 @@ func _add_element(data: Dictionary) -> void:
 			panel_style = Design.rpg_surface(accent.darkened(0.82), accent.darkened(0.28), 10)
 		elif element_name in ["Voltar", "Informações"]:
 			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 14)
+		elif element_name == "atlas-sheet-status":
+			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 10)
 		elif element_name == "atlas-points":
 			panel_style = Design.rpg_surface(Design.BACKGROUND, Design.GOLD.darkened(0.38), 12)
 		elif element_name in ["atlas-rank", "atlas-node-name"]:
@@ -147,7 +149,7 @@ func _add_element(data: Dictionary) -> void:
 		elif element_name == "atlas-node-fill":
 			panel_style.bg_color = panel_style.bg_color.lightened(0.20)
 		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
-		if rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
+		if element_name != "atlas-chart" and rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
 			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
 		if data.get("name") == "atlas-node-fill" and data.get("style", {}).get("borderRadius") == "0px":
 			var fill := Polygon2D.new()
@@ -320,6 +322,20 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 	var shape := ""
 	var ink := "#f2c28d"
 	match kind:
+		"fist":
+			shape = '<path d="M9 24 9 12 15 9 19 13 19 7 25 5 30 10 35 8 41 14 41 29 30 43 17 43Z"/><path d="M10 24 24 24 29 30 M19 13 V21 M30 10 V21" fill="none" stroke="#70412f" stroke-width="3"/>'
+		"target", "eye":
+			shape = '<circle cx="24" cy="24" r="18" fill="none" stroke-width="4" stroke="#f2c28d"/><circle cx="24" cy="24" r="8"/><path d="M24 1 V12 M24 36 V47 M1 24 H12 M36 24 H47" stroke="#f2c28d" stroke-width="3"/>'
+		"flare", "blood", "drop":
+			shape = '<path d="M24 3 Q43 25 39 34 Q35 46 24 46 Q8 46 8 32 Q8 23 24 3Z"/><path d="M17 29 Q13 37 22 40" fill="none" stroke="#fff0cf" stroke-width="3"/>'
+		"rock", "fort":
+			ink = "#9edcff"
+			shape = '<path d="M5 42 5 14 14 14 14 5 21 5 21 14 28 14 28 5 35 5 35 14 43 14 43 42Z"/><path d="M19 42 V29 Q24 22 29 29 V42" fill="#243c59"/>'
+		"wind", "rush":
+			ink = "#b5e59a"
+			shape = '<path d="M3 12 H30 Q42 12 38 4 M3 24 H40 M3 36 H28 Q40 36 36 44" fill="none" stroke="#b5e59a" stroke-width="5" stroke-linecap="round"/>'
+		"crown":
+			shape = '<path d="M4 10 15 23 24 4 33 23 44 10 39 39 9 39Z"/><path d="M10 32 H38" stroke="#80562c" stroke-width="3"/>'
 		"brutal":
 			shape = '<path d="M8 35 30 5 25 23 40 10 32 31 16 43 20 30Z"/><path d="M5 19 15 10 M34 39 43 30" fill="none" stroke="#fff1d3" stroke-width="3"/>'
 		"blade":
