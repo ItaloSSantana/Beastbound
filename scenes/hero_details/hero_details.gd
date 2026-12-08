@@ -144,10 +144,10 @@ func _build() -> void:
 					value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 					if index == 0 and row_index == 0:
 						_button(section, Rect2(0, height, 925, 53), "AttributeBreakdown", _open_popup)
-	var close := _block(panel, Vector2(950, 80))
+	var close := _block(panel, Vector2(950, 80), false)
 	close.position = Vector2(33, 1600)
 	Design.rpg_frame(close, Design.PRIMARY_BUTTON, Design.GOLD)
-	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.BACKGROUND, NUNITO)
+	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.TEXT, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
 	if popup_open or (not interactive_mode and estado == 5):
