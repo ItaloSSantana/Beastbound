@@ -134,7 +134,7 @@ func _add_element(data: Dictionary) -> void:
 		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
 			panel_style.bg_color = Design.BACKGROUND
 		elif element_name == "atlas-chart":
-			panel_style = Design.surface(Color("#171321"), Design.BORDER)
+			panel_style = Design.surface(Color("#15121e"), Color.TRANSPARENT)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
@@ -397,7 +397,7 @@ func _native_categories(parent: Control) -> void:
 		tile.position = Vector2(i * (width + 12.0), 3)
 		tile.size = Vector2(width, parent.size.y - 6.0)
 		var accent: Color = colors[i]
-		tile.add_theme_stylebox_override("panel", Design.surface(accent.darkened(0.86), Color(accent, 0.35)))
+		tile.add_theme_stylebox_override("panel", Design.surface(Color.TRANSPARENT, Color.TRANSPARENT))
 		for child in tile.get_children():
 			if child is TextureRect:
 				child.position = Vector2(24, (tile.size.y - 30) * 0.5)
@@ -560,7 +560,7 @@ func _native_screen_surfaces() -> void:
 			_hide_section_art(item)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Design.BORDER))
+				item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
 			_hide_section_art(item)
 		elif role == "atlas-points" and item is Panel:
 			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
@@ -601,25 +601,34 @@ func _hide_section_art(section: Control) -> void:
 # Reclaim vertical space from the profile and loadout without changing atlas topology.
 # Apply to every exported state, including dialogs, before interaction binding.
 func _native_screen_geometry() -> void:
+	var profile: Control
+	var loadout: Control
+	var board: Control
 	for item: Control in elements.values():
-		var role := str(item.get_meta("figma_name", ""))
+		var role: String = str(item.get_meta("figma_name", ""))
 		if role.begins_with("Perfil e pontos"):
-			_resize_section_height(item, 108.0)
+			profile = item
 		elif role == "Habilidades equipadas":
-			_shift_section(item, -18.0)
-			_resize_section_height(item, 144.0)
+			loadout = item
 		elif role.begins_with("Uma árvore,"):
-			_shift_section(item, -34.0)
-			var old_map_height := item.size.y
-			item.size.y += 34.0
-			for child in item.get_children():
-				if child is not Control:
-					continue
-				var name: String = str(child.get_meta("figma_name", ""))
-				if name == "Recorte do mapa de talentos":
-					child.size.y += 34.0
-				elif child.position.y >= old_map_height - 90.0:
-					_shift_section(child, 34.0)
+			board = item
+	if profile == null or loadout == null or board == null:
+		return
+	# Keep the semantic controls but remove the stacked-card composition.
+	(profile as Panel).add_theme_stylebox_override("panel", Design.surface(Color.TRANSPARENT, Color.TRANSPARENT))
+	(loadout as Panel).add_theme_stylebox_override("panel", Design.surface(Color.TRANSPARENT, Color.TRANSPARENT))
+	_shift_section(loadout, -8.0)
+	_shift_section(board, -8.0)
+	board.size.y += 8.0
+	for child: Node in board.get_children():
+		var part := child as Control
+		if part == null:
+			continue
+		var role: String = str(part.get_meta("figma_name", ""))
+		if role == "Recorte do mapa de talentos":
+			part.size.y += 8.0
+		elif part.position.y >= board.size.y - 90.0:
+			_shift_section(part, 8.0)
 
 func _shift_section(section: Control, delta: float) -> void:
 	section.position.y += delta
@@ -629,22 +638,6 @@ func _shift_origin_tree(section: Control, delta: float) -> void:
 	if section.has_meta("figma_origin"):
 		var origin: Vector2 = section.get_meta("figma_origin")
 		section.set_meta("figma_origin", origin + Vector2(0, delta))
-	for child in section.get_children():
+	for child: Node in section.get_children():
 		if child is Control:
-			_shift_origin_tree(child, delta)
-
-func _resize_section_height(section: Control, height: float) -> void:
-	var old_height := section.size.y
-	if old_height <= 0.0:
-		return
-	section.size.y = height
-	for child in section.get_children():
-		if child is not Control:
-			continue
-		if not child.visible:
-			continue
-		var target_y: float = child.position.y * height / old_height
-		var delta: float = target_y - child.position.y
-		_shift_section(child, delta)
-		if child.size.y > height - target_y:
-			child.size.y = maxf(1.0, height - target_y)
+			_shift_origin_tree(child as Control, delta)
