@@ -61,3 +61,24 @@ static func stat_surface() -> StyleBoxFlat:
 	var style := surface(ELEVATED, Color("#69546f"))
 	style.set_border_width_all(3)
 	return style
+
+
+static func center_ink(rect: TextureRect, area: Rect2) -> void:
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rect.position = area.position
+	rect.size = area.size
+	if rect.texture == null:
+		return
+	var bitmap := rect.texture.get_image()
+	if bitmap == null or bitmap.is_empty():
+		return
+	var ink := bitmap.get_used_rect()
+	if ink.size == Vector2i.ZERO:
+		return
+	var original := Vector2(bitmap.get_size())
+	var factor := minf(area.size.x / original.x, area.size.y / original.y)
+	var ink_center := Vector2(ink.position) + Vector2(ink.size) * 0.5
+	rect.position += (original * 0.5 - ink_center) * factor
+
