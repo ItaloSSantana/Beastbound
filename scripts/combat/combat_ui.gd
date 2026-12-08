@@ -658,7 +658,7 @@ func _apply_modern_adventure_surfaces() -> void:
 
 	# Keep original skill icons, cooldown labels and input targets intact.
 	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
-	_add_adventure_tint(skills, Color("#7950a0"))
+	_add_adventure_tint(skills, Color("#51334e"))
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var slot_control := slot as Control
 		for child in slot_control.get_children():
@@ -693,10 +693,10 @@ func _apply_modern_adventure_surfaces() -> void:
 		var gradient := TextureRect.new()
 		gradient.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		gradient.texture = Design.rarity_texture(hue)
-		gradient.modulate.a = 1.0
+		gradient.modulate.a = 0.55
 		var slot_surface := control.get_child(0) as Panel
 		if slot_surface != null:
-			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, hue.darkened(0.25)))
+			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE.lerp(hue, 0.35)))
 		gradient.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		control.add_child(gradient)
 		control.move_child(gradient, 1)
@@ -756,11 +756,21 @@ func _apply_modern_adventure_surfaces() -> void:
 	status_label.size.x = 198.0
 
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
+	map_button.texture = null
+	var map_surface := Design.backdrop(map_button)
+	map_surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
+	var map_icon := TextureRect.new()
+	map_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_icon.texture = preload("res://ui/adventure_map_icon.svg")
+	map_button.add_child(map_icon)
+	Design.center_ink(map_icon, Rect2((map_button.size.x - 76.0) * 0.5, 8.0, 76.0, 53.0))
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 58.0)
+	map_caption.position = Vector2(0.0, 62.0)
 	map_caption.size = Vector2(map_button.size.x, 30.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	map_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
 	map_caption.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
 
