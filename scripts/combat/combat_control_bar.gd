@@ -6,7 +6,7 @@ const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
 const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
-const BUTTON_PRESS_SCALE := Vector2(0.93, 0.93)
+const BUTTON_PRESS_SCALE := Design.PRESS_SCALE
 const PRESS_DURATION := Design.PRESS_DURATION
 const RELEASE_DURATION := Design.RELEASE_DURATION
 
@@ -40,6 +40,9 @@ func _ready() -> void:
 	_repeat_button.button_down.connect(_on_repeat_button_down)
 	_repeat_button.button_up.connect(_on_repeat_button_up)
 	_repeat_button.pressed.connect(_on_repeat_button_pressed)
+	for caption in [_pause_label, _repeat_label]:
+		Design.label_style(caption, Design.FONT_EMPHASIS, 23, Design.TEXT)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_controls_ready = true
 	if _has_pending_state:
 		set_control_state(_pending_paused, _pending_repeat)
@@ -89,13 +92,13 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		_pending_repeat = repeat_enabled
 		return
 	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
-	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Color.WHITE
+	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.TEXT
 	_pause_selected_chip.visible = is_paused
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
 	_repeat_selected_chip.visible = repeat_enabled
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR
-	_repeat_label.text = "Repetir ✓" if repeat_enabled else "Repetir"
+	_repeat_label.text = "Ativo" if repeat_enabled else "Repetir"
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
