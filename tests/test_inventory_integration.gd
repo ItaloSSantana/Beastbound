@@ -98,7 +98,9 @@ func _run() -> void:
 	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "item bloqueado pode ser desbloqueado")
 	await _settle_ui()
 	_check(not bool(reward_manager.call("is_item_locked", &"slime_jelly")), "estado desbloqueado sincroniza com RewardManager")
+	_check(_has_target(controller, "inline_discard"), "descarte individual disponível após desbloquear")
 	_tap_control(controller, inventory_scene.get_node_or_null("Conteudo/InlineItemPanel/Action2") as Control)
+	_check(bool(controller.call("has_confirmation_modal")), "descarte individual abre confirmação")
 	var cancel_single := inventory_scene.get_node_or_null("InventoryDiscardConfirmation/ConfirmationPanel/CancelButton") as Control
 	_tap_control(controller, cancel_single)
 	_check(int(reward_manager.call("get_item_quantity", &"slime_jelly")) == 2, "cancelar descarte individual não muda a pilha")

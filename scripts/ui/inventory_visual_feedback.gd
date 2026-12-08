@@ -1557,6 +1557,8 @@ func _remove_inline_panel() -> void:
 		if _inline_close_tween != null and _inline_close_tween.is_valid():
 			_inline_close_tween.kill()
 		_closing_inline_panel.hide()
+		if _closing_inline_panel.get_parent() != null:
+			_closing_inline_panel.get_parent().remove_child(_closing_inline_panel)
 		_closing_inline_panel.queue_free()
 		_closing_inline_panel = null
 	for index in range(_targets.size() - 1, -1, -1):
@@ -1564,6 +1566,8 @@ func _remove_inline_panel() -> void:
 			_targets.remove_at(index)
 	if is_instance_valid(_inline_item_panel):
 		_inline_item_panel.hide()
+		if _inline_item_panel.get_parent() != null:
+			_inline_item_panel.get_parent().remove_child(_inline_item_panel)
 		_inline_item_panel.queue_free()
 	_inline_item_panel = null
 	if not _multi_select:

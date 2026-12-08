@@ -664,10 +664,11 @@ func _reflow_modern_map() -> void:
 
 
 func _update_phase_glow(panel: Panel, active: bool) -> void:
-	var previous: Tween = panel.get_meta("phase_glow", null)
-	if previous != null and previous.is_valid():
-		previous.kill()
-	panel.remove_meta("phase_glow")
+	if panel.has_meta("phase_glow"):
+		var previous := panel.get_meta("phase_glow") as Tween
+		if previous != null and previous.is_valid():
+			previous.kill()
+		panel.remove_meta("phase_glow")
 	panel.self_modulate = Color.WHITE
 	if not active:
 		return

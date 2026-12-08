@@ -45,3 +45,6 @@ Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, h
 
 ## Correções após primeira regressão local
 A primeira execução encontrou referências antigas aos controles de combate, painel de Heróis, descarte inline e botão de Mapa, e foi interrompida por um erro no teste de Mapa. A apresentação de nível/XP já pertence ao HeroesController; HeroProgressView fica restrito ao saldo da cena independente. Os testes foram alinhados aos estados atuais, preservando verificações de comportamento. O executor limita cada teste a 120 segundos (configurável com -TimeoutSeconds), reporta erros de execução e continua após falhas. Nova execução local necessária; não houve validação headless pelo conector.
+
+## Segunda regressão local
+20 scripts executados; 13 aprovados, 7 reprovados. Combate e recompensas aprovados. Quatro reprovações compartilhavam o acesso a metadado opcional phase_glow. Corrigida a consulta do metadado, a remoção imediata de painéis inline substituídos, e as expectativas dos testes para direção do dropdown e painel de habilidades inicialmente recolhido. A rolagem passa a validar tanto conteúdo que cabe quanto conteúdo que excede o viewport. Sem alteração intencional do design. Validação local pendente.

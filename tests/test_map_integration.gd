@@ -24,7 +24,7 @@ func _run() -> void:
 	var adventure := await _switch_scene("res://Gameplay_Mobile_1080x1920.tscn")
 	_check(adventure != null, "Aventura abre para iniciar o teste de integração")
 	var map_button := adventure.get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
-	_check(map_button != null and map_button.texture != null, "botão de Mapa tem textura e está disponível")
+	_check(map_button != null and map_button.is_visible_in_tree() and map_button.size.x > 0 and map_button.size.y > 0, "botão de Mapa está visível e tem área de interação")
 	if map_button == null:
 		_finish()
 		return
@@ -90,8 +90,10 @@ func _run() -> void:
 	var popup := difficulty.call("get_popup_control") as Control
 	var trigger_rect := trigger.get_global_rect()
 	var popup_rect: Rect2 = difficulty.call("get_popup_rect")
-	_check(not difficulty.call("is_opening_upward"), "dropdown abre para baixo quando há espaço")
-	_check(popup_rect.position.y >= trigger_rect.end.y, "menu fica abaixo do botão de dificuldade")
+	var initial_safe: Rect2 = difficulty.call("get_safe_area_rect")
+	var opens_up := initial_safe.end.y - trigger_rect.end.y < popup_rect.size.y + 8.0
+	_check(bool(difficulty.call("is_opening_upward")) == opens_up, "dropdown escolhe direção conforme espaço disponível")
+	_check(popup_rect.end.y <= trigger_rect.position.y if opens_up else popup_rect.position.y >= trigger_rect.end.y, "menu fica do lado disponível do botão")
 	_check(absf(popup_rect.end.x - trigger_rect.end.x) < 1.0, "menu mantém a borda direita alinhada ao botão")
 	_check(popup.size.x < 0.7 * (map_scene.get_node("Conteudo/Painel_Fase") as Control).size.x, "menu ocupa só a largura necessária às opções")
 	_check(popup.get_parent() is CanvasLayer and popup.get_parent().get_parent() == map_scene, "menu flutua em uma camada fora do painel")
