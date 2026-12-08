@@ -936,10 +936,10 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, panel_size, viewport_size)
 	_confirmation_panel.self_modulate.a = 0.0
-	ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE)
+	ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
 
-	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 29, Color(1, 0.83, 0.55), true)
-	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 56, Color(1, 0.94, 0.91), true)
+	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 26, ModernDesign.MUTED, true)
+	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 49, ModernDesign.TEXT, true)
 	_add_confirmation_button("×", "modal_cancel", Vector2(panel_size.x - 112, 34), Vector2(72, 72), false)
 	var summary := TextureRect.new()
 	summary.texture = preload("res://equipment_ui_assets/ui/heroes_small_panel.svg")
@@ -968,7 +968,7 @@ func _create_confirmation_overlay() -> void:
 		row.custom_minimum_size.y = row_heights[index] - 1.0
 		row.add_theme_constant_override("separation", 10)
 		row_box.add_child(row)
-		var row_surface := ModernDesign.backdrop(row, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		var row_surface := ModernDesign.backdrop(row_box, ModernDesign.ELEVATED, ModernDesign.BORDER)
 		row_surface.show_behind_parent = true
 		var name_label := _new_modal_label(String(item["name"]), 30, Color(1, 0.92, 0.94), false)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1014,10 +1014,10 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	button.add_child(background)
 	background.self_modulate.a = 0.0
 	if highlighted:
-		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_OUTLINE, ModernDesign.DESTRUCTIVE_TEXT)
+		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
 	else:
 		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
-	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.TEXT, true)
+	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.DESTRUCTIVE_TEXT if highlighted else ModernDesign.TEXT, true)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
