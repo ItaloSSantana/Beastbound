@@ -1,12 +1,15 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://ui/components/modern/ItemSurface.tscn" id="1"]
+
+[ext_resource type="Script" path="res://ui/components/modern/equipment_slot.gd" id="2"]
 
 [node name="EquipmentSlot" type="Control"]
 layout_mode = 0
 offset_right = 206.4
 offset_bottom = 130.0
 mouse_filter = 2
+script = ExtResource("2")
 
 [node name="Surface" parent="." instance=ExtResource("1")]
 layout_mode = 1
