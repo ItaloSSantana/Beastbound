@@ -370,6 +370,7 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 
 # Native presentation pass. Export metadata remains the interaction/data adapter.
 func _rebuild_native_presentation() -> void:
+	_native_screen_surfaces()
 	for item: Control in elements.values():
 		var role := str(item.get_meta("figma_name", ""))
 		if role == "atlas-branches":
@@ -436,7 +437,7 @@ func _native_sheet(target: Control) -> void:
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
 		if role == "atlas-sheet-title":
-			Design.label_style(label, Design.display_heavy(), 38, Design.TEXT)
+			Design.label_style(label, Design.display_heavy(), 40, Design.TEXT)
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		elif role == "revision-overline":
 			Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.GOLD.lightened(0.2))
@@ -540,3 +541,47 @@ func _native_sheet_row(row: Control, actions: bool) -> void:
 				child.size.x *= width / old_width
 				if child is Label:
 					child.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+# One quiet surface per section; artwork is reserved for the actual talents.
+func _native_screen_surfaces() -> void:
+	for item: Control in elements.values():
+		var role := str(item.get_meta("figma_name", ""))
+		var asset := str(item.get_meta("figma_asset", ""))
+		if asset.ends_with("/backgrounds/heroes_screen.svg"):
+			item.hide()
+		elif role.begins_with("Perfil e pontos") or role == "Habilidades equipadas":
+			if item is Panel:
+				item.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Color.TRANSPARENT))
+			_hide_section_art(item)
+		elif role.begins_with("Uma árvore,"):
+			if item is Panel:
+				item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
+			_hide_section_art(item)
+		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
+			if item is Panel:
+				item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Design.BORDER))
+			_hide_section_art(item)
+		elif role == "atlas-points" and item is Panel:
+			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
+		elif role == "atlas-chart-art" and asset.ends_with("atlas_grid.svg"):
+			item.hide()
+		elif role == "atlas-chart-art" and asset.ends_with("/bridge.svg"):
+			item.modulate.a = 0.35
+		elif role == "atlas-header":
+			for label in item.find_children("*", "Label", true, false):
+				Design.label_style(label, Design.display_heavy(), 48, Design.TEXT)
+		elif role == "atlas-map-heading" or role == "atlas-loadout-heading":
+			for label in item.find_children("*", "Label", true, false):
+				Design.label_style(label, Design.FONT_EMPHASIS, 25, Design.MUTED)
+		elif role == "atlas-node-name":
+			if item is Panel:
+				item.add_theme_stylebox_override("panel", Design.surface(Color.TRANSPARENT, Color.TRANSPARENT))
+			for label in item.find_children("*", "Label", true, false):
+				Design.label_style(label, Design.FONT_EMPHASIS, 22, Design.TEXT)
+		elif role == "atlas-rank" and item is Panel:
+			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
+
+func _hide_section_art(section: Control) -> void:
+	for child in section.get_children():
+		if child is TextureRect and str(child.get_meta("figma_name", "")) == "atlas-art":
+			child.hide()
