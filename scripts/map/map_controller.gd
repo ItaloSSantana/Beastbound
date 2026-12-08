@@ -415,6 +415,7 @@ func _update_phase_panel() -> void:
 	_phase_button_enabled = phase_state != &"locked"
 	_start_icon.visible = true
 	_start_icon.modulate = Color.WHITE if _phase_button_enabled else Color(0.55, 0.55, 0.62)
+	_start_label.add_theme_color_override("font_color", Design.BACKGROUND if _phase_button_enabled else Design.TEXT)
 	_start_label.visible = true
 	match phase_state:
 		&"completed":
@@ -451,6 +452,7 @@ func _show_locked_chapter() -> void:
 	_difficulty.visible = false
 	_start_icon.visible = true
 	_start_icon.modulate = Color(0.55, 0.55, 0.62)
+	_start_label.add_theme_color_override("font_color", Design.TEXT)
 	_start_label.visible = true
 	_start_label.text = "CAPÍTULO BLOQUEADO"
 	_phase_button_enabled = false
@@ -528,7 +530,7 @@ func _apply_modern_map() -> void:
 	_panel_waves.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Design.label_style(_panel_status, Design.FONT_BODY, 26, Design.MUTED)
 	Design.label_style(_panel_waves, Design.FONT_EMPHASIS, 28, Design.GOLD)
-	Design.label_style(_start_label, Design.display_heavy(), 28, Design.TEXT)
+	Design.label_style(_start_label, Design.display_heavy(), 30, Design.BACKGROUND)
 	_start_label.position.x = 25.375
 	_start_label.size.x = 953.65625
 	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -570,12 +572,12 @@ func _reflow_modern_map() -> void:
 	var chip := _trail.get_node("chip_combat") as TextureRect
 	chip.self_modulate.a = 0.0
 	chip.position = Vector2(20, 14)
-	chip.size = Vector2(540, 100)
+	chip.size = Vector2(540, 82)
 	Design.backdrop(chip, Design.SURFACE, Design.BORDER)
-	_chapter_number.position = Vector2(36, 22)
+	_chapter_number.position = Vector2(36, 17)
 	_chapter_number.size = Vector2(500, 30)
-	_chapter_title.position = Vector2(36, 52)
-	_chapter_title.size = Vector2(510, 48)
+	_chapter_title.position = Vector2(36, 42)
+	_chapter_title.size = Vector2(510, 42)
 	Design.label_style(_chapter_title, Design.display_heavy(), 32, Design.TEXT)
 	_chapter_completion.position = Vector2(650, 26)
 	_chapter_completion.size = Vector2(325, 45)
@@ -594,7 +596,7 @@ func _reflow_modern_map() -> void:
 	_panel_type.position = Vector2(26, 19)
 	_panel_id.position = Vector2(120, 10)
 	_panel_title.position = Vector2(390, 12)
-	_panel_badge.position = Vector2(750, 23)
+	_panel_badge.position = Vector2(805, 23)
 	_panel_status.position = Vector2(26, 65)
 	_panel_waves.position.y = 65
 	_difficulty.position.y = 116
