@@ -261,6 +261,7 @@ func _texture(asset: String) -> Texture2D:
 		var source := FileAccess.get_file_as_string(path)
 		if asset.contains("/skill_atlas/icons/"):
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.0"').replace('stroke-width="2.2"', 'stroke-width="3.5"').replace('stroke-width="1.8"', 'stroke-width="3.0"')
+			source = _native_skill_icon(asset.get_file().get_basename(), source)
 		elif asset.contains("/skill_atlas/connections/"):
 			source = source.replace('stroke-width="2.2"', 'stroke-width="5.0"').replace('opacity=".57"', 'opacity=".85"')
 		elif asset.contains("/skill_atlas/frames/"):
@@ -314,3 +315,27 @@ func _atlas_ornament() -> Texture2D:
 	var texture := ImageTexture.create_from_image(image)
 	textures[KEY] = texture
 	return texture
+
+func _native_skill_icon(kind: String, fallback: String) -> String:
+	var shape := ""
+	var ink := "#f2c28d"
+	match kind:
+		"brutal":
+			shape = '<path d="M8 35 30 5 25 23 40 10 32 31 16 43 20 30Z"/><path d="M5 19 15 10 M34 39 43 30" fill="none" stroke="#fff1d3" stroke-width="3"/>'
+		"blade":
+			shape = '<path d="M38 4 42 8 21 31 17 27Z M10 24 25 39 29 35 14 20Z M16 33 6 43 3 40 12 30Z"/>'
+		"shield":
+			ink = "#9edcff"
+			shape = '<path d="M24 4 41 10 39 28 Q35 38 24 44 Q13 38 9 28 L7 10Z"/><path d="M24 10 24 36 M13 17 35 17" fill="none" stroke="#243c59" stroke-width="3"/>'
+		"heart":
+			ink = "#9edcff"
+			shape = '<path d="M24 42 7 25 Q-1 12 11 7 Q19 4 24 13 Q29 4 37 7 Q49 12 41 25Z"/><path d="M7 24 H17 L21 15 26 32 30 24 H41" fill="none" stroke="#263e59" stroke-width="3"/>'
+		"leaf":
+			ink = "#b5e59a"
+			shape = '<path d="M8 37 Q-1 10 43 5 Q44 42 14 40Z"/><path d="M7 44 34 14 M18 32 16 20 M26 23 36 25" fill="none" stroke="#284a35" stroke-width="3"/>'
+		"spark":
+			ink = "#b5e59a"
+			shape = '<path d="M27 2 9 27 H22 L17 46 40 19 H26Z"/><path d="M7 6 12 12 M39 36 44 41" fill="none" stroke="#e9ffcf" stroke-width="3"/>'
+		_:
+			return fallback
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="' + ink + '" stroke="#201725" stroke-width="1.5" stroke-linejoin="round">' + shape + '</g></svg>'
