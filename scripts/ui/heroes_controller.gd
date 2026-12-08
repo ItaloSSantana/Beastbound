@@ -315,7 +315,10 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	_center_action_contents(equipment_button, equipment_button.get_child(1) as TextureRect, equipment_caption)
 	for button in [details, skills, equipment_button]:
 		(button.get_child(0) as CanvasItem).hide()
-		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		var action_surface := preload("res://ui/components/modern/ActionSurface.tscn").instantiate() as Panel
+		button.add_child(action_surface)
+		button.move_child(action_surface, 0)
+		action_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var attributes := scroll_content.get_node("Atributos") as Control
 	attributes.position = Vector2(37.8, 820.3)
 	attributes.size = Vector2(1004.4, 185.0)
@@ -329,9 +332,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat.position = Vector2(ModernDesign.CONTENT_INSET + (card_width + ModernDesign.CONTROL_GAP) * index, 0)
 		stat.scale = Vector2.ONE
 		stat.size = Vector2(card_width, 108)
-		var bg := Panel.new()
-		var style := ModernDesign.stat_surface()
-		bg.add_theme_stylebox_override("panel", style)
+		var bg := preload("res://ui/components/modern/StatSurface.tscn").instantiate() as Panel
 		bg.size = stat.size
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stat.add_child(bg)
