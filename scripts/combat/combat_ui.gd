@@ -23,6 +23,7 @@ var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
 var _party_slot_views: Array[Dictionary] = []
 var _party_names: Array[String] = []
+var _phase_label: Label
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
@@ -124,6 +125,7 @@ func update_unit(unit: CombatantData) -> void:
 			sprite.modulate = Color.WHITE
 
 func update_wave(wave_number: int, total_waves: int) -> void:
+	_refresh_active_phase()
 	if _wave_number_label != null:
 		_wave_number_label.text = str(wave_number)
 	if _wave_total_label != null:
@@ -135,24 +137,25 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 		var segment := _wave_segments[index]
 		segment.visible = true
 		if index < full_segments:
-			segment.texture = COMPLETE_SEGMENT_TEXTURE
-			segment.modulate = Color.WHITE
+			segment.texture = null
+			segment.self_modulate = Color.WHITE
+			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.GOLD
 		elif index == full_segments and partial_segment > 0.0:
-			segment.texture = COMPLETE_SEGMENT_TEXTURE
-			segment.modulate = Color(1.0, 1.0, 1.0, partial_segment)
+			segment.texture = null
+			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.BORDER.lerp(Design.GOLD, partial_segment)
 		else:
-			segment.texture = EMPTY_SEGMENT_TEXTURE
-			segment.modulate = Color.WHITE
+			segment.texture = null
+			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.BORDER
 
 func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
 		return
 	match status:
 		&"walking":
-			_combat_status_label.text = "EXPLORANDO"
+			_combat_status_label.text = "Explorando"
 			_combat_status_label.add_theme_color_override("font_color", Color(0.76, 0.91, 0.72, 1.0))
 		&"encounter":
-			_combat_status_label.text = "ENCONTRO"
+			_combat_status_label.text = "Encontro"
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.83, 0.62, 1.0))
 		&"defeat":
 			_combat_status_label.text = "DERROTA"
@@ -161,7 +164,7 @@ func set_battle_status(status: StringName) -> void:
 			_combat_status_label.text = "VITÓRIA"
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
 		_:
-			_combat_status_label.text = "EM COMBATE"
+			_combat_status_label.text = "Em combate"
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
 
 func restore_unit(unit: CombatantData) -> void:
@@ -273,20 +276,20 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.position = Vector2(220.0, 520.0)
+	panel.position = Vector2(260.0, 545.0)
 	layer.add_child(panel)
 	var style := _make_reward_panel_style()
 	style.content_margin_left = 20.0
-	style.content_margin_top = 14.0
+	style.content_margin_top = 8.0
 	style.content_margin_right = 20.0
-	style.content_margin_bottom = 14.0
+	style.content_margin_bottom = 8.0
 	panel.add_theme_stylebox_override("panel", style)
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 2)
 	panel.add_child(content)
 	var heading := Label.new()
-	heading.text = "RECOMPENSAS · ONDA %d" % int(summary.get("wave", 0))
+	heading.text = "Recompensas · Onda %d" % int(summary.get("wave", 0))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
 	heading.add_theme_font_size_override("font_size", 25)
@@ -313,7 +316,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		line.add_theme_font_size_override("font_size", 21)
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
-	panel.custom_minimum_size = Vector2(640.0, 47.0 + float(reward_lines.size() + 1) * 30.0)
+	panel.custom_minimum_size = Vector2(560.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
 	var lifetime := 6.0 if over_end_screen else 3.2
 	var tween := create_tween()
 	tween.tween_interval(maxf(0.5, lifetime - 0.8))
@@ -675,7 +678,29 @@ func _apply_modern_adventure_surfaces() -> void:
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 23, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 75.0)
+	map_caption.position = Vector2(0.0, 65.0)
 	map_caption.size = Vector2(map_button.size.x, 28.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
+
+	# The active battle phase can differ from the next unlocked phase.
+	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 26, Design.GOLD)
+	region.add_child(_phase_label)
+	_phase_label.position = Vector2(162.0, 112.0)
+	_phase_label.size = Vector2(550.0, 32.0)
+	_refresh_active_phase()
+	for segment in _wave_segments:
+		var fill := ColorRect.new()
+		fill.name = "ModernWaveFill"
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fill.color = Design.BORDER
+		segment.texture = null
+		segment.add_child(fill)
+		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _refresh_active_phase() -> void:
+	if _phase_label == null:
+		return
+	var manager := get_node_or_null("/root/GameManager")
+	if manager != null:
+		_phase_label.text = "Fase %s" % str(manager.call("get_active_phase_id"))
