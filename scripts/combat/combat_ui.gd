@@ -884,6 +884,25 @@ func _refresh_active_phase() -> void:
 		_phase_label.text = "Fase %s" % str(manager.call("get_active_phase_id"))
 
 func show_defeat_notice() -> void:
+	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))
+
+func show_phase_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
+	var message := "✓ FASE CONCLUÍDA\nRepetindo a fase %s" % completed_id
+	var fill := Color("#293a30")
+	var outline := Color("#64866b")
+	var ink := Color("#a8d7a2")
+	if reason in [&"advance", &"chapter"]:
+		message = "✓ FASE CONCLUÍDA\n%s → %s" % [completed_id, next_id]
+		if reason == &"chapter":
+			message = "◆ CAPÍTULO CONCLUÍDO\n%s → %s" % [completed_id, next_id]
+		fill = Design.SURFACE
+		outline = Design.GOLD
+		ink = Color("#e8c58f")
+	elif reason == &"campaign_end":
+		message = "◆ CAMPANHA CONCLUÍDA\nRepetindo a última fase"
+	_show_combat_notice(message, fill, outline, ink)
+
+func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Color) -> void:
 	var area := _root.get_node_or_null("Combate") as Control
 	if area == null:
 		return
@@ -895,7 +914,7 @@ func show_defeat_notice() -> void:
 	panel.name = "DefeatNotice"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.z_index = 15
-	var style := Design.rpg_surface(Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE)
+	var style := Design.rpg_surface(fill, outline)
 	style.content_margin_left = 20
 	style.content_margin_right = 20
 	style.content_margin_top = 12
@@ -903,9 +922,9 @@ func show_defeat_notice() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	var label := Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.text = "◆ EQUIPE DERROTADA\nReiniciando a fase"
+	label.text = message
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Design.label_style(label, NUNITO_EXTRABOLD_FONT, 26, Color("#ffb7be"))
+	Design.label_style(label, NUNITO_EXTRABOLD_FONT, 26, ink)
 	panel.add_child(label)
 	area.add_child(panel)
 	panel.size = Vector2(440, 90)
