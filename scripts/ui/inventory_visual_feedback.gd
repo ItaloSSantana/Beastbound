@@ -65,6 +65,7 @@ var _bulk_checkbox: TextureRect
 var _bulk_count: Label
 var _bulk_discard: Control
 var _capacity_fill: TextureRect
+var _management_button: Control
 var _category_tween: Tween
 var _visual_tweens: Dictionary = {}
 
@@ -83,6 +84,7 @@ func _ready() -> void:
 	_build_overhaul_layout()
 	_apply_modern_layout()
 	_register_base_targets()
+	_register_target(_management_button, [_management_button], "management")
 	_connect_reward_signals()
 	_refresh_inventory()
 	_update_mode_visuals()
@@ -484,6 +486,11 @@ func _activate_target(target: Dictionary) -> void:
 	match String(target.get("kind", "")):
 		"item":
 			select_item(StringName(target.get("item_id", &"")))
+		"management":
+			_open_management_sheet()
+		"modal_manage_selection":
+			_close_confirmation_overlay()
+			toggle_multi_select()
 		"selection":
 			toggle_multi_select()
 		"filter_all":
@@ -1068,7 +1075,7 @@ func _update_mode_visuals() -> void:
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 610.0 if _multi_select else 565.0
+	_item_viewport.offset_top = 480.0 if _multi_select else 425.0
 	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
@@ -1369,13 +1376,42 @@ func _apply_modern_layout() -> void:
 		(content.get_node(name) as Control).position.y -= 65.0
 	for name in ["A2_Filtros", "A2_Ordenação"]:
 		(content.get_node(name) as Control).position.y -= 65.0
-	_bulk_hint.position.y = 560.0
+	_bulk_hint.position.y = 430.0
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
 		var button := content.get_node(name) as Control
 		for child in button.get_children():
 			if child is TextureRect and child.size.is_equal_approx(button.size):
 				child.hide()
 		_modern_backdrop(button, Color("#2c2438"), Color("#483c54"))
+	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático"]:
+		(content.get_node(name) as Control).hide()
+	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
+		(content.get_node(name) as Control).position.y -= 112.0
+	for name in ["A2_Filtros", "A2_Ordenação"]:
+		var tool := content.get_node(name) as Control
+		tool.position.y = 332.0
+		tool.size.y = 68.0
+		tool.position.x = 395.0 if name == "A2_Filtros" else 710.0
+		tool.size.x = 310.0
+		for child in tool.get_children():
+			if child is Label:
+				child.position = Vector2.ZERO
+				child.size = tool.size
+				child.text = "Filtros" if name == "A2_Filtros" else "Ordenar"
+			elif child is TextureRect:
+				child.hide()
+	selection.position = Vector2(59.4, 332.0)
+	selection.size = Vector2(320.0, 68.0)
+	_selection_checkbox.position = Vector2(75.0, 345.0)
+	_selection_label.position = Vector2(130.0, 332.0)
+	_selection_label.size = Vector2(240.0, 68.0)
+	_management_button = Control.new()
+	_management_button.name = "ManagementMenu"
+	_management_button.position = Vector2(930.0, 24.0)
+	_management_button.size = Vector2(90.0, 76.0)
+	content.add_child(_management_button)
+	_modern_backdrop(_management_button, Color("#2c2438"), Color("#483c54"))
+	_add_bulk_label(_management_button, "•••", Vector2.ZERO, _management_button.size, 36, Color("#f2edf6"), true)
 	var forge := content.get_node("CraftingButton") as Control
 	if forge is TextureRect:
 		forge.self_modulate.a = 0.0
@@ -1423,3 +1459,44 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	rarity_line.position = Vector2(18.0, CARD_HEIGHT - 9.0)
 	rarity_line.size = Vector2(CARD_WIDTH - 36.0, 5.0)
 	rarity_line.visible = item.has("rarity")
+
+
+func _open_management_sheet() -> void:
+	if _confirmation_overlay != null:
+		return
+	var viewport_size := _screen.get_viewport_rect().size
+	_confirmation_overlay = Control.new()
+	_confirmation_overlay.name = "InventoryManagementSheet"
+	_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirmation_overlay.z_index = 100
+	_screen.add_child(_confirmation_overlay)
+	_confirmation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.05, 0.025, 0.075, 0.72)
+	_confirmation_overlay.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var width := minf(viewport_size.x - 48.0, 1032.0)
+	var height := 690.0
+	_confirmation_panel = Panel.new()
+	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	_confirmation_panel.size = Vector2(width, height)
+	_confirmation_panel.position = Vector2((viewport_size.x - width) * 0.5, viewport_size.y - height - 32.0)
+	_confirmation_overlay.add_child(_confirmation_panel)
+	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, Color("#f2edf6"), true)
+	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
+	_confirmation_panel.add_child(close)
+	_register_target(close, [close], "modal_cancel")
+	var entries := [["Reserva", "Recompensas aguardando espaço · Em breve"], ["Loot automático", "Configure o destino dos itens · Em breve"], ["Expandir inventário", "Aumente sua capacidade · Em breve"], ["Seleção múltipla", "Gerencie vários itens de uma vez"]]
+	for index in range(entries.size()):
+		var row := Control.new()
+		row.position = Vector2(32, 112 + index * 132)
+		row.size = Vector2(width - 64, 116)
+		_confirmation_panel.add_child(row)
+		_modern_backdrop(row, Color("#372d44"), Color("#483c54"))
+		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, Color("#f2edf6"), true)
+		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, Color("#a99db8"), false)
+		if index == 3:
+			_register_target(row, [row], "modal_manage_selection")
+	var final_y := _confirmation_panel.position.y
+	_confirmation_panel.position.y += 100.0
+	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
