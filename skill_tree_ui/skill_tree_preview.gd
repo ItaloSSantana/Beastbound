@@ -461,9 +461,19 @@ func _native_sheet(target: Control) -> void:
 			Design.label_style(label, Design.FONT_EMPHASIS, 27, Design.GOLD.lightened(0.35))
 
 func _native_talent(node: Control) -> void:
+	var state: Dictionary = node.get_meta("figma_state", {})
+	var node_id: String = str(state.get("data-node", ""))
+	var offensive: bool = false
+	for skill: Dictionary in nodes + modifiers:
+		if str(skill.get("id", "")) == node_id:
+			offensive = str(skill.get("path", "")) == "offense"
+			break
 	for child: TextureRect in node.find_children("*", "TextureRect", true, false):
 		var asset: String = str(child.get_meta("figma_asset", ""))
 		if asset.contains("/skill_atlas/icons/"):
+			if offensive:
+				child.texture = _offensive_icon(asset, child.texture)
+				child.self_modulate = Color.WHITE
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
 			child.scale = Vector2.ONE * 0.98
@@ -680,3 +690,28 @@ func _native_content_typography() -> void:
 			for label: Label in item.find_children("*", "Label", true, false):
 				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.TEXT)
+
+# Match the offensive category accent, preserving the icon's alpha and shading.
+func _offensive_icon(asset: String, original: Texture2D) -> Texture2D:
+	if original == null:
+		return original
+	var key: String = "offensive:" + asset
+	if textures.has(key):
+		return textures[key]
+	var image: Image = original.get_image()
+	if image == null or image.is_empty():
+		return original
+	image.convert(Image.FORMAT_RGBA8)
+	var accent := Color("#e49a79")
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			var pixel: Color = image.get_pixel(x, y)
+			if pixel.a <= 0.0:
+				continue
+			var shade: float = clampf(maxf(pixel.r, maxf(pixel.g, pixel.b)), 0.0, 1.0)
+			var recolored: Color = accent * shade
+			recolored.a = pixel.a
+			image.set_pixel(x, y, recolored)
+	var result: ImageTexture = ImageTexture.create_from_image(image)
+	textures[key] = result
+	return result
