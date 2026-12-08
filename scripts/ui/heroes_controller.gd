@@ -744,7 +744,7 @@ func _fade_selection(node: Control) -> void:
 	if previous != null and previous.is_valid():
 		previous.kill()
 	node.modulate.a = 0.65
-	var tween := create_tween().bind_node(node).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tween := ModernDesign.motion(self, node)
 	_selection_tweens[id] = tween
 	tween.tween_property(node, "modulate:a", 1.0, 0.15)
 	tween.finished.connect(func() -> void: _selection_tweens.erase(id))
@@ -763,7 +763,7 @@ func _transition_highlight(node: Control, selected: bool, immediate: bool) -> vo
 	if selected and not node.visible:
 		node.modulate.a = 0.0
 	node.show()
-	var tween := create_tween().bind_node(node).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tween := ModernDesign.motion(self, node)
 	_selection_tweens[id] = tween
 	tween.tween_property(node, "modulate:a", 1.0 if selected else 0.0, 0.15)
 	tween.finished.connect(func() -> void:
@@ -783,7 +783,7 @@ func _transition_label(label: Label, color: Color, immediate: bool) -> void:
 		label.add_theme_color_override("font_color", color)
 		return
 	var start := label.get_theme_color("font_color")
-	var tween := create_tween().bind_node(label).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tween := ModernDesign.motion(self, label)
 	_selection_tweens[id] = tween
 	tween.tween_method(func(value: Color) -> void: label.add_theme_color_override("font_color", value), start, color, 0.15)
 	tween.finished.connect(func() -> void: _selection_tweens.erase(id))
