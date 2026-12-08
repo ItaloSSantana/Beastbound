@@ -635,6 +635,9 @@ func select_node(id: String) -> void:
 	if int(preview.get("estado")) == state:
 		_update_selection()
 		_update_sheet()
+		_update_loadout()
+		if is_instance_valid(sheet_scroll):
+			sheet_scroll.scroll_vertical = 0
 	else:
 		preview.set("estado", state)
 
