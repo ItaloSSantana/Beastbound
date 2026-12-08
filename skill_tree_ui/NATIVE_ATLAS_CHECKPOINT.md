@@ -32,3 +32,9 @@ A ficha agora possui uma pilha vertical nativa e cálculo próprio de proporçõ
 6. Retornar a Heróis e reabrir a tela; verificar navegação e estado da sessão.
 
 Validação de execução pendente: o ambiente de edição remota não executa Godot. A aprovação depende do teste manual.
+
+## Segunda revisão — composição completa
+
+Após o primeiro teste visual, a direção passou a privilegiar superfícies discretas, contraste e espaço útil. Foram removidos os anéis ornamentais e o fundo ilustrado; as conexões secundárias foram suavizadas; perfil, pontos, slots, categorias, mapa, talentos e ficha receberam tratamento consistente. Perfil e slots foram compactados para ampliar a área do mapa, com atualização dos metadados de posição. Commits: `6571327`, `e2f04e9`, `edb49ca`, `aec068d`, `f43176f`.
+
+Checkpoint de implementação: pronto para teste manual, não aprovado em execução. Conferir especialmente cortes no perfil e slots, alinhamento dos controles do mapa e rodapé nos estados aberto e fechado, além dos seis critérios anteriores. A geometria externa e os dados ainda dependem dos JSONs; não foi realizada uma migração integral. Não houve execução do Godot pelo conector.
