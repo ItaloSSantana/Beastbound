@@ -275,7 +275,7 @@ func _texture(asset: String) -> Texture2D:
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.0"').replace('stroke-width="2.2"', 'stroke-width="3.5"').replace('stroke-width="1.8"', 'stroke-width="3.0"')
 			source = _native_skill_icon(asset.get_file().get_basename(), source)
 		elif asset.contains("/skill_atlas/connections/"):
-			source = source.replace('stroke-width="2.2"', 'stroke-width="6.0"').replace('opacity=".57"', 'opacity=".85"')
+			source = source.replace('stroke-width="2.2"', 'stroke-width="3.5"')
 		elif asset.contains("/skill_atlas/frames/"):
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
 			if asset.ends_with("/active.svg"):
@@ -292,18 +292,19 @@ func _texture(asset: String) -> Texture2D:
 	return texture
 
 func _rune_frame(kind: String, fallback: String) -> String:
-	var shape := ""
-	var ink := "#d6b77e"
+	var shape: String
 	match kind:
 		"basic", "passive":
-			shape = '<circle cx="48" cy="48" r="43" fill="none" stroke="#171120" stroke-width="7"/><circle cx="48" cy="48" r="43" fill="none" stroke="INK" stroke-width="3.5"/><circle cx="48" cy="48" r="36" fill="none" stroke="INK" stroke-width="1.5" opacity=".6"/>'
-			ink = "#c5b5d8" if kind == "passive" else "#ad9abb"
+			shape = '<circle cx="48" cy="48" r="43" fill="#292438" stroke="#80758e" stroke-width="3"/>'
+		"active":
+			shape = '<rect x="4" y="4" width="88" height="88" rx="21" fill="#30283e" stroke="#d6b77e" stroke-width="4"/>'
+		"modifier":
+			shape = '<path d="M48 5 91 48 48 91 5 48Z" fill="#30283e" stroke="#a698bf" stroke-width="3"/>'
 		"ultimate", "origin":
-			shape = '<path d="M48 2 90 24 90 72 48 94 6 72 6 24Z" fill="none" stroke="#171120" stroke-width="7"/><path d="M48 3 89 25 89 71 48 93 7 71 7 25Z M48 12 80 30 80 66 48 84 16 66 16 30Z" fill="none" stroke="INK" stroke-width="3"/><path d="M48 2 54 10 48 18 42 10Z M48 78 54 86 48 94 42 86Z" fill="#fff0bd"/>'
-			ink = "#f5cf83"
+			shape = '<rect x="4" y="4" width="88" height="88" rx="26" fill="#403348" stroke="#e8c58f" stroke-width="4"/>'
 		_:
 			return fallback
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + shape.replace("INK", ink) + '</svg>'
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + shape + '</svg>'
 
 # Native atlas artwork, independent of the exported Figma grid.
 func _atlas_ornament() -> Texture2D:
@@ -449,17 +450,19 @@ func _native_sheet(target: Control) -> void:
 			Design.label_style(label, Design.FONT_EMPHASIS, 27, Design.GOLD.lightened(0.35))
 
 func _native_talent(node: Control) -> void:
-	# Scale artwork, not the topology or touch target. Small modifiers stay compact.
-	for child in node.find_children("*", "TextureRect", true, false):
-		var asset := str(child.get_meta("figma_asset", ""))
+	for child: TextureRect in node.find_children("*", "TextureRect", true, false):
+		var asset: String = str(child.get_meta("figma_asset", ""))
 		if asset.contains("/skill_atlas/icons/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
-			child.scale = Vector2.ONE * (1.12 if node.size.x >= 95.0 else 1.06)
+			child.scale = Vector2.ONE * 0.92
 		elif asset.contains("/skill_atlas/frames/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
-			child.scale = Vector2.ONE * (1.03 if node.size.x >= 95.0 else 1.0)
+			child.scale = Vector2.ONE
+	for part: Control in node.find_children("*", "Control", true, false):
+		if str(part.get_meta("figma_name", "")) == "atlas-node-fill":
+			part.self_modulate.a = 0.0
 
 # The heading owns its proportions; exported semantic nodes remain addressable.
 func _native_sheet_heading(heading: Control) -> void:
