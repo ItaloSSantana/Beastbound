@@ -49,3 +49,9 @@ Testes relacionados e limites de cobertura estão em [Testes](../TECHNICAL/TESTI
 ### Repositório
 
 Os testes podem gerar artefatos temporários em `res://work`; esse diretório não é recurso de runtime e permanece fora do versionamento. A consolidação de assets não altera regras de combate.
+
+## Fluxo contínuo experimental
+
+Derrota com equipe ativa reinicia a mesma fase independentemente de REPETIR. Vitória com REPETIR ligado mantém a fase; desligado avança à fase seguinte disponível, inclusive entre capítulos, preservando a dificuldade. Sem próxima fase disponível, repete a atual. O GameManager mantém a autoridade e emite phase_completed_notice; a UI apresenta aviso temporário sem bloquear entrada. Recompensas já registradas são preservadas. O caso de equipe vazia permanece terminal para evitar reinício infinito.
+
+O teste test_global_combat.gd foi atualizado para o novo contrato. A execução anterior citada neste documento é histórica e não valida estas mudanças. Validação Godot e Android pendentes.
