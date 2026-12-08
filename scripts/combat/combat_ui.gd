@@ -24,6 +24,8 @@ var _wave_segments: Array[TextureRect] = []
 var _party_slot_views: Array[Dictionary] = []
 var _party_names: Array[String] = []
 var _phase_label: Label
+var _chapter_label: Label
+var _region_heading: Label
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
@@ -643,9 +645,11 @@ func _apply_modern_adventure_surfaces() -> void:
 	region_art.offset_right = -3.0
 	region_art.offset_bottom = -3.0
 	var chapter := region.get_node("CAPITULO_01") as Label
+	_chapter_label = chapter
 	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
 	chapter.position.y = 20.0
 	var heading := region.get_node("Floresta_Encantada") as Label
+	_region_heading = heading
 	heading.add_theme_color_override("font_color", Design.TEXT)
 	heading.add_theme_font_size_override("font_size", 46)
 	heading.position.y = 49.0
@@ -881,16 +885,28 @@ func _refresh_active_phase() -> void:
 		return
 	var manager := get_node_or_null("/root/GameManager")
 	if manager != null:
-		_phase_label.text = "Fase %s" % str(manager.call("get_active_phase_id"))
+		var phase_id := StringName(manager.call("get_active_phase_id"))
+		_phase_label.text = "Fase %s" % str(phase_id)
+		var progression := get_node_or_null("/root/MapProgression")
+		if progression != null:
+			var phase: Variant = progression.call("get_phase", phase_id)
+			if phase != null:
+				var chapter: Variant = progression.call("get_chapter", int(phase.chapter_id))
+				if chapter != null:
+					if _chapter_label != null:
+						_chapter_label.text = "CAPÍTULO %02d" % int(chapter.chapter_id)
+					if _region_heading != null:
+						_region_heading.text = str(chapter.display_name)
+						_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 func show_defeat_notice() -> void:
 	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))
 
 func show_phase_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
 	var message := "✓ FASE CONCLUÍDA\nRepetindo a fase %s" % completed_id
-	var fill := Color("#293a30")
-	var outline := Color("#64866b")
-	var ink := Color("#a8d7a2")
+	var fill := Design.SUCCESS_SURFACE
+	var outline := Design.SUCCESS_OUTLINE
+	var ink := Design.SUCCESS_TEXT
 	if reason in [&"advance", &"chapter"]:
 		message = "✓ FASE CONCLUÍDA\n%s → %s" % [completed_id, next_id]
 		if reason == &"chapter":
@@ -906,12 +922,13 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	var area := _root.get_node_or_null("Combate") as Control
 	if area == null:
 		return
-	var previous := area.get_node_or_null("DefeatNotice")
+	var previous := area.get_node_or_null("CombatNotice")
 	if previous != null:
-		previous.name = "ExpiredDefeatNotice"
+		previous.name = "ExpiredCombatNotice"
+		previous.hide()
 		previous.queue_free()
 	var panel := PanelContainer.new()
-	panel.name = "DefeatNotice"
+	panel.name = "CombatNotice"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.z_index = 15
 	var style := Design.rpg_surface(fill, outline)
