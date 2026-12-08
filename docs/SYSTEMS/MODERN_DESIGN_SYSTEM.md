@@ -145,3 +145,11 @@ Ficha de atributos e composição usam superfícies compartilhadas; previews de 
 ## Feedback de combate contínuo
 
 CombatUI usa um único aviso temporário para derrota, repetição, avanço e conclusão de capítulo. A superfície reutiliza rpg_surface e motion; tokens SUCCESS_SURFACE #293A30, SUCCESS_OUTLINE #64866B e SUCCESS_TEXT #A8D7A2. Avisos não bloqueiam controles e substituem o aviso anterior. A antiga camada modal de encerramento foi removida. Cabeçalho acompanha a fase e o capítulo ativos; ilustração regional ainda estática. Resumos de onda usam superfície e tipografia compartilhadas. Derrota aprovada manualmente antes da consolidação; demais mudanças e regressão pendentes de execução.
+
+
+### Atlas de habilidades — checkpoint visual experimental
+
+- Referência conceitual própria, sem retrato gigante; avatar compacto preservado.
+- Fundo rúnico procedural, molduras por tipo de talento, ícones vetoriais próprios para parte do catálogo e superfícies compartilhadas.
+- JSON exportado ainda fornece geometria e metadados para as interações existentes; não houve migração integral nem alteração de mecânicas.
+- Validação pendente no Godot: abertura, seleção, zoom, arraste, centralização, ficha, equipar, melhorar, modais e retorno. Verificar contraste, alinhamento e ausência de erros de script.
