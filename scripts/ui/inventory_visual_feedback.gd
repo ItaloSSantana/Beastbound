@@ -1067,7 +1067,7 @@ func _close_confirmation_overlay() -> void:
 
 
 func _update_mode_visuals() -> void:
-	_selection_checkbox.texture = CHECKBOX_EMPTY_TEXTURE
+	_selection_checkbox.texture = _modern_selection_texture()
 	_panel_title.text = "Seleção múltipla" if _multi_select else ""
 	_selection_label.text = ""
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
@@ -1408,11 +1408,15 @@ func _apply_modern_layout() -> void:
 				child.add_theme_font_size_override("font_size", 42)
 			elif child is TextureRect:
 				child.hide()
-		var glyph := _add_bulk_texture(tool, _a2_icon("filter" if name == "A2_Filtros" else "sort"), Vector2(23, 12), Vector2(44, 44))
+		var glyph := _add_bulk_texture(tool, _a2_icon("filter" if name == "A2_Filtros" else "sort"), Vector2(13, 2), Vector2(64, 64))
 		glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		glyph.modulate = Color(1.2, 1.2, 1.2, 1.0)
 	selection.position = Vector2(730.0, 314.0)
 	selection.size = Vector2(90.0, 68.0)
-	_selection_checkbox.position = Vector2(752.0, 326.0)
+	_selection_checkbox.position = Vector2(743.0, 316.0)
+	_selection_checkbox.size = Vector2(64.0, 64.0)
+	_selection_checkbox.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_selection_checkbox.texture = _modern_selection_texture()
 	_selection_label.position = Vector2(730.0, 314.0)
 	_selection_label.size = Vector2(90.0, 68.0)
 	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 314.0), Vector2(640.0, 68.0), 34, Color("#a99db8"), false)
@@ -1536,3 +1540,11 @@ func _open_management_sheet() -> void:
 	var final_y := _confirmation_panel.position.y
 	_confirmation_panel.position.y += 100.0
 	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
+
+
+func _modern_selection_texture() -> Texture2D:
+	var image := Image.new()
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><g fill="none" stroke="#e8d6bd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="19" y="9" width="35" height="35" rx="5" opacity=".55"/><rect x="9" y="19" width="35" height="35" rx="5" fill="#372d44"/><path d="M17 36l7 7 13-15"/></g></svg>'
+	if image.load_svg_from_string(svg) != OK:
+		return CHECKBOX_EMPTY_TEXTURE
+	return ImageTexture.create_from_image(image)
