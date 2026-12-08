@@ -630,3 +630,32 @@ func _apply_modern_adventure_surfaces() -> void:
 		var divider := skills.get_node_or_null(divider_name) as CanvasItem
 		if divider != null:
 			divider.hide()
+
+	# Shared typography and surfaces, without moving actor roots or HP fills.
+	skill_heading.text = "Habilidades equipadas"
+	Design.label_style(skill_heading, Design.FONT_EMPHASIS, 32, Design.TEXT)
+	skill_heading.position.x = 18.0
+	skill_heading.size.x = skills.size.x - 36.0
+	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
+		var control := slot as Control
+		var holder := control.get_parent() as Control
+		holder.position.x -= 12.0
+		control.size = Vector2(159.0, 136.0)
+		for child in control.get_children():
+			if String(child.name).begins_with("icon_skill_"):
+				var artwork := child as TextureRect
+				Design.center_ink(artwork, Rect2(26.0, 10.0, 107.0, 107.0))
+			elif child.name == &"chip_cooldown" or child is Label:
+				(child as Control).position += Vector2(24.0, 15.0)
+		for child in holder.get_children():
+			if child is Label:
+				var caption := child as Label
+				caption.position = Vector2(0.0, 142.0)
+				caption.size = Vector2(159.0, 34.0)
+				caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				Design.label_style(caption, Design.FONT_BODY, 28, Design.TEXT)
+	for artwork in _root.find_children("panel_character_status", "TextureRect", true, false):
+		var status := artwork.get_parent() as Control
+		(artwork as TextureRect).hide()
+		Design.backdrop(status, Color(Design.BACKGROUND, 0.94), Design.ACTION_OUTLINE)
