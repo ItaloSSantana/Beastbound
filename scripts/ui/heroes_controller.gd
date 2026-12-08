@@ -330,8 +330,9 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat.size = Vector2(311, 108.1)
 		var bg := Panel.new()
 		var style := ModernDesign.surface(ModernDesign.ELEVATED, ModernDesign.BORDER)
-		style.set_border_width_all(0)
-		style.set_corner_radius_all(14)
+		style.set_border_width_all(3)
+		style.border_color = Color("#69546f")
+		style.set_corner_radius_all(18)
 		bg.add_theme_stylebox_override("panel", style)
 		bg.size = stat.size
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -341,9 +342,10 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		(stat.get_child(1) as Control).hide()
 		var stat_label := stat.get_node(["HP", "Ataque", "Defesa"][index]) as Label
 		stat_label.text = ["Vida", "Ataque", "Defesa"][index]
-		stat_label.position = Vector2(13, 11.8)
-		stat_label.size = Vector2(285, 33)
-		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stat_label.position = Vector2(87, 11.8)
+		stat_label.size = Vector2(200, 36)
+		_modern_symbol(stat, ["heart", "sword", "shield"][index], Rect2(43, 10, 39, 39))
+		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		stat_label.add_theme_font_size_override("font_size", 31)
 		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
 		var value := stat.get_node(["120", "24", "16"][index]) as Label
@@ -352,7 +354,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_color_override("font_color", Color("ffe4b4"))
 		value.add_theme_font_override("font", action_font)
-		value.add_theme_font_size_override("font_size", 46)
+		value.add_theme_font_size_override("font_size", 50)
 	var xp := attributes.get_node("ExperienceLabel") as Label
 	xp.position = Vector2(21.6, 124.7)
 	xp.size = Vector2(961.2, 32)
@@ -1193,7 +1195,27 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 			child.text = "Gerenciar equipe"
 		elif child is TextureRect and child == _team_manage_button.get_child(0):
 			child.hide()
-	ModernDesign.backdrop(_team_manage_button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+	ModernDesign.backdrop(_team_manage_button, ModernDesign.ELEVATED, Color("#80657b"))
+	_modern_symbol(_team_manage_button, "team", Rect2(18, 20, 48, 48))
+	for child in _team_manage_button.get_children():
+		if child is Label:
+			child.position.x = 72
+			child.size.x = _team_manage_button.size.x - 80
+			child.add_theme_font_size_override("font_size", 29)
+	var team_title := team.get_node("Minha_equipe") as Label
+	_modern_symbol(team, "team", Rect2(team_title.position, Vector2(44, 44)))
+	team_title.position.x += 56
+	team_title.add_theme_font_size_override("font_size", 39)
+	var class_label := identity.get_node("Guerreiro") as Label
+	_modern_symbol(identity, "sword", Rect2(class_label.position, Vector2(30, 30)))
+	class_label.position.x += 38
+	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly")]:
+		for child in action.get_children():
+			if child is Panel:
+				child.add_theme_stylebox_override("panel", ModernDesign.surface(Color("#3b3047"), Color("#80657b")))
+	for child in equipment.get_children():
+		if child is TextureRect and child.visible:
+			child.texture = _equipment_svg(EQUIPMENT_SLOT_ICONS["Armadura"])
 
 
 func _modern_sanctuary_finish(sanctuary: Control) -> void:
@@ -1259,3 +1281,24 @@ func _update_modern_roster_indicator(hero_id: StringName) -> void:
 			style.bg_color = ModernDesign.GOLD if HERO_IDS[index] == hero_id else ModernDesign.BORDER
 			style.set_corner_radius_all(7)
 			dot.add_theme_stylebox_override("panel", style)
+
+
+func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
+	var art := {
+		"heart": '<path fill="#e58b89" stroke="#9b535d" stroke-width="2" d="M16 29 4 17C-5 5 10 0 16 9 22 0 37 5 28 17Z"/>',
+		"sword": '<path fill="#f1d4a2" stroke="#9e704c" stroke-width="2" d="M10 19 25 3 30 2 29 8 15 24Z"/><path stroke="#e5ac68" stroke-width="4" d="m6 17 12 12M11 23 3 31"/>',
+		"shield": '<path fill="#c5a06b" stroke="#f1d4a2" stroke-width="2" d="M16 2 29 7 27 20 16 30 5 20 3 7Z"/><path fill="#80617b" d="M16 7 24 10 22 18 16 24Z"/>',
+		"team": '<g fill="#e8bd80"><circle cx="12" cy="8" r="6"/><circle cx="25" cy="11" r="5"/><path d="M1 29v-6a11 11 0 0 1 22 0v6ZM25 29v-6a13 13 0 0 0-2-7 9 9 0 0 1 9 9v4Z"/></g>'
+	}
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32">%s</svg>' % art[kind]
+	var image := Image.new()
+	if image.load_svg_from_string(svg) != OK:
+		return
+	var icon := TextureRect.new()
+	icon.texture = ImageTexture.create_from_image(image)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(icon)
+	icon.position = rect.position
+	icon.size = rect.size
