@@ -139,8 +139,9 @@ func _add_element(data: Dictionary) -> void:
 		elif element_name in ["Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
 			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
 		elif element_name == "atlas-medal":
-			panel_style.shadow_color = Color("#100b18")
-			panel_style.shadow_size = 7
+			panel_style.bg_color = Color.TRANSPARENT
+			panel_style.shadow_size = 0
+			panel_style.set_border_width_all(0)
 		elif element_name == "atlas-sheet-status":
 			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
 		elif element_name == "atlas-points":
@@ -482,7 +483,7 @@ func _native_talent(node: Control) -> void:
 			child.pivot_offset = child.size * 0.5
 			child.scale = Vector2.ONE
 	for part: Control in node.find_children("*", "Control", true, false):
-		if str(part.get_meta("figma_name", "")) == "atlas-node-fill":
+		if str(part.get_meta("figma_name", "")) in ["atlas-node-fill", "atlas-medal"]:
 			part.self_modulate.a = 0.0
 			for decoration: Node in part.get_children():
 				if decoration is Polygon2D:
