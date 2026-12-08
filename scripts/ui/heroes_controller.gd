@@ -546,19 +546,12 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		var unavailable := equipment_preview == 4 and index == 3
 		var selected := equipment_preview == 3 and index == 1
 		var rarity_index := 5 if equipment_preview == 4 and index == 1 else index
-		var panel := Control.new()
+		var panel := preload("res://ui/components/modern/EquipmentSlot.tscn").instantiate() as Control
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
 		panel.position = slot["position"]
 		panel.size = Vector2(206.4, 130.0)
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var background := TextureRect.new()
-		background.texture = _equipment_svg("res://equipment_ui_assets/equipment/slot_%s.svg" % ("selected" if selected else "equipped" if filled and not unavailable else "unequipped"))
-		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		background.stretch_mode = TextureRect.STRETCH_SCALE
-		panel.add_child(background)
-		background.hide()
-		ModernDesign.backdrop(panel, Color(0.1725, 0.1412, 0.2196, 0.88), ModernDesign.GOLD if selected else ModernDesign.BORDER)
+		var surface := panel.get_node("Surface") as Panel
+		surface.add_theme_stylebox_override("panel", ModernDesign.surface(Color(0.1725, 0.1412, 0.2196, 0.88), ModernDesign.GOLD if selected else ModernDesign.BORDER))
 		if filled and not unavailable:
 			var frame := TextureRect.new()
 			frame.name = "RarityFrame"
