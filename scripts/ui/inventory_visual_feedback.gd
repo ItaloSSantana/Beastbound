@@ -927,6 +927,8 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.texture = MODAL_PANEL_TEXTURE
 	_confirmation_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, panel_size, viewport_size)
+	_confirmation_panel.self_modulate.a = 0.0
+	ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE)
 
 	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 29, Color(1, 0.83, 0.55), true)
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 56, Color(1, 0.94, 0.91), true)
@@ -937,10 +939,12 @@ func _create_confirmation_overlay() -> void:
 	summary.position = Vector2(40, 145)
 	summary.size = Vector2(panel_size.x - 80, 140)
 	_confirmation_panel.add_child(summary)
+	summary.self_modulate.a = 0.0
+	ModernDesign.backdrop(summary, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
 	_add_bulk_texture(summary, preload("res://inventory_ui/Components/beastbound/icons/inventory_discard.svg"), Vector2(30, 45), Vector2(45, 45))
 	var count := _confirmation_items.size()
 	_add_bulk_label(summary, "%d %s selecionado%s" % [count, "item" if count == 1 else "itens", "" if count == 1 else "s"], Vector2(105, 20), Vector2(panel_size.x - 220, 50), 38, Color(1, 0.83, 0.55), true)
-	_add_bulk_label(summary, "Revise os espaços que serão descartados.", Vector2(105, 73), Vector2(panel_size.x - 220, 45), 28, Color(0.9, 0.83, 0.91), false)
+	_add_bulk_label(summary, "Revise os itens que serão descartados.", Vector2(105, 73), Vector2(panel_size.x - 220, 45), 28, Color(0.9, 0.83, 0.91), false)
 	var list := _confirmation_overlay.call("mount_scroll", _confirmation_panel, Rect2(40, 305, panel_size.x - 80, list_height), "ItemList") as ScrollContainer
 	var rows := VBoxContainer.new()
 	rows.custom_minimum_size.x = panel_size.x - 110
@@ -998,7 +1002,12 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(background)
-	var label := _new_modal_label(label_text, 24, Color(1.0, 0.89, 0.7, 1.0), true)
+	background.self_modulate.a = 0.0
+	if highlighted:
+		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_TEXT)
+	else:
+		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.DESTRUCTIVE_TEXT if highlighted else ModernDesign.TEXT, true)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
