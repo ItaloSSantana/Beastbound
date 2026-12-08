@@ -72,12 +72,12 @@ var _press_feedback: Node
 var _selection_tweens: Dictionary = {}
 
 func _ready() -> void:
+	_roster = get_node("/root/HeroRoster")
 	_build_scroll_layout()
 	_press_feedback = preload("res://scripts/ui/press_feedback.gd").new()
 	add_child(_press_feedback)
 	get_tree().root.focus_exited.connect(_cancel_hero_presses)
 	tree_exiting.connect(_cancel_hero_presses)
-	_roster = get_node("/root/HeroRoster")
 	_action_button = get_node("../Conteudo/HeroScroll/ScrollContent/Atributos/Na_Equipe") as Control
 	_action_background = _action_button.get_node("heroes_action_active") as TextureRect
 	_action_icon = _action_button.get_node("heroes_check") as TextureRect
