@@ -58,7 +58,7 @@ Pressão: escala 0,96, 70 ms; retorno 130 ms. Seleção 150 ms, transição ráp
 
 Heróis e Inventário adotam parte dos componentes. A validação manual anterior à migração dos modais foi relatada como OK pelo usuário. Alterações posteriores de modais, botões, tipografia e labels ainda exigem execução no Godot.
 
-Pendências: migração dos botões e modais restantes, adoção global do tema, eliminação segura de nós legados, sincronização de estilos duplicados entre cenas e tokens, validação integrada e Android. Aventura ainda não migrada. Animação de saída dos modais não padronizada. Não declarar a migração completa antes dessas verificações.
+Pendências: migração dos botões e modais restantes, adoção global do tema, eliminação segura de nós legados, sincronização de estilos duplicados entre cenas e tokens, validação integrada e Android. Aventura modernizada visualmente; integração técnica e regressão ainda pendentes. Animação de saída dos modais não padronizada. Não declarar a migração completa antes dessas verificações.
 
 ## Checklist de regressão
 
@@ -93,3 +93,7 @@ Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado,
 `fantasy_action_surface(active)` é uma variante opt-in compartilhada, com base roxa escura, contorno bronze/dourado e sombra discreta. Mapa usa ícone SVG independente e legenda centralizada; pausa e repetição usam a variante conforme estado real. Habilidades mantêm a superfície roxa padrão com gradientes cromáticos atenuados. Nenhuma alteração de sinais ou mecânicas. Validação no Godot pendente.
 
 Acabamento fino: gradientes de habilidades com modulação 0.85, base roxa levemente tonalizada, moldura do título e painéis de HP com contornos derivados dos tokens compartilhados. Sem alteração de layout de combate ou regras. Validação manual via F5 pendente.
+
+## Consolidação técnica — primeira rodada
+
+Referência visual da Aventura aceita pelo usuário após 387fbf8. Isso não equivale a aprovação funcional ou Android. Controles de combate agora evitam reconstruir estilos quando o estado não muda e restauram a escala ao perder foco ou visibilidade. A aparência e os sinais existentes são preservados. Validar pausa, repetição, alternância de abas e perda de foco durante pressão. Auditoria das demais telas e adoção global do tema ainda pendentes. Usar F5 no projeto experimental para validação.
