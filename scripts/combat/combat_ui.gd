@@ -1,11 +1,12 @@
 extends Node
 
-signal restart_requested
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
 const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
-const NUNITO_BOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-Bold.ttf")
-const NUNITO_EXTRABOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const NUNITO_BOLD_FONT: Font = Design.FONT_BODY
+const NUNITO_EXTRABOLD_FONT: Font = Design.FONT_EMPHASIS
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
@@ -20,12 +21,16 @@ var _bar_tweens: Dictionary = {}
 var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
 var _party_slot_views: Array[Dictionary] = []
-var _party_names: Array[String] = []
+var _phase_label: Label
+var _chapter_label: Label
+var _region_heading: Label
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
+var _status_dot: Panel
+var _battle_status: StringName = &"combat"
+var _paused_visual := false
 var _currency_label: Label
-var _end_layer: CanvasLayer
 var _wave_summary_layer: CanvasLayer
 var _wave_summary_tween: Tween
 var _combat_control_bar: Node
@@ -33,6 +38,7 @@ var _combat_control_bar: Node
 func _ready() -> void:
 	_setup_unit_views()
 	_setup_wave_views()
+	_apply_modern_adventure_surfaces()
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -45,7 +51,6 @@ func _ready() -> void:
 	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
 
 func configure_party(party: Array) -> void:
-	_party_names.clear()
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
 		_unit_views.erase(hero_id)
 		_sprites.erase(hero_id)
@@ -54,6 +59,8 @@ func configure_party(party: Array) -> void:
 	for slot_index in range(_party_slot_views.size()):
 		var view: Dictionary = _party_slot_views[slot_index]
 		var slot_root := view["root"] as Control
+		var skill_unit: CombatantData = party[slot_index] as CombatantData if slot_index < party.size() else null
+		_refresh_skill_preview(slot_index, skill_unit)
 		if slot_index >= party.size():
 			slot_root.visible = false
 			continue
@@ -77,12 +84,11 @@ func configure_party(party: Array) -> void:
 
 		var name_label := view["name_label"] as Label
 		name_label.text = unit.display_name
-		name_label.add_theme_font_size_override("font_size", 33 if unit.display_name.length() <= 6 else 27)
+		name_label.add_theme_font_size_override("font_size", 30 if unit.display_name.length() <= 6 else 25)
 		(view["level_label"] as Label).text = str(unit.level)
 		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
 		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
 		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
-		_party_names.append(unit.display_name)
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
 
@@ -121,6 +127,7 @@ func update_unit(unit: CombatantData) -> void:
 			sprite.modulate = Color.WHITE
 
 func update_wave(wave_number: int, total_waves: int) -> void:
+	_refresh_active_phase()
 	if _wave_number_label != null:
 		_wave_number_label.text = str(wave_number)
 	if _wave_total_label != null:
@@ -132,33 +139,45 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 		var segment := _wave_segments[index]
 		segment.visible = true
 		if index < full_segments:
-			segment.texture = COMPLETE_SEGMENT_TEXTURE
-			segment.modulate = Color.WHITE
+			segment.texture = null
+			segment.self_modulate = Color.WHITE
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.GOLD))
 		elif index == full_segments and partial_segment > 0.0:
-			segment.texture = COMPLETE_SEGMENT_TEXTURE
-			segment.modulate = Color(1.0, 1.0, 1.0, partial_segment)
+			segment.texture = null
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.BORDER.lerp(Design.GOLD, partial_segment)))
 		else:
-			segment.texture = EMPTY_SEGMENT_TEXTURE
-			segment.modulate = Color.WHITE
+			segment.texture = null
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.BORDER))
 
 func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
 		return
+	_battle_status = status
+	if _paused_visual:
+		_combat_status_label.text = "Pausado"
+		_set_status_dot(Design.GOLD)
+		_combat_status_label.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
+		return
 	match status:
 		&"walking":
-			_combat_status_label.text = "EXPLORANDO"
+			_combat_status_label.text = "Explorando"
+			_set_status_dot(Color("#68d88b"))
 			_combat_status_label.add_theme_color_override("font_color", Color(0.76, 0.91, 0.72, 1.0))
 		&"encounter":
-			_combat_status_label.text = "ENCONTRO"
+			_combat_status_label.text = "Encontro"
+			_set_status_dot(Color("#e9b65f"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.83, 0.62, 1.0))
 		&"defeat":
 			_combat_status_label.text = "DERROTA"
+			_set_status_dot(Color("#e47780"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
 		&"victory":
 			_combat_status_label.text = "VITÓRIA"
+			_set_status_dot(Color("#e9b65f"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
 		_:
-			_combat_status_label.text = "EM COMBATE"
+			_combat_status_label.text = "Em combate"
+			_set_status_dot(Color("#68d88b"))
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
 
 func restore_unit(unit: CombatantData) -> void:
@@ -185,6 +204,8 @@ func set_global_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if _combat_control_bar == null:
 		return
 	_combat_control_bar.call("set_control_state", is_paused, repeat_enabled)
+	_paused_visual = is_paused
+	set_battle_status(_battle_status)
 func get_actor_root(unit_id: StringName) -> Control:
 	var view: Dictionary = _unit_views.get(unit_id, {})
 	return view.get("root") as Control
@@ -206,6 +227,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		return
 	var panel := PanelContainer.new()
 	panel.name = "EnemyRewardPopup"
+	panel.set_meta("combat_reward_popup", true)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -226,7 +248,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		item_line.text = "%s ×%d" % [str(item.get("display_name", "Item")), int(item.get("quantity", 0))]
 		item_line.add_theme_font_override("font", NUNITO_BOLD_FONT)
 		item_line.add_theme_font_size_override("font_size", 20)
-		item_line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
+		item_line.add_theme_color_override("font_color", Design.TEXT)
 		item_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		content.add_child(item_line)
 		item_count += 1
@@ -254,7 +276,9 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		clampf(enemy_root.position.x + 54.0 - popup_width * 0.5, 12.0, combat_area.size.x - popup_width - 12.0),
 		maxf(118.0, enemy_root.position.y - 255.0)
 	)
-	var tween := create_tween()
+	panel.modulate.a = 0.0
+	var tween := Design.motion(self, panel)
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
 	tween.tween_interval(0.45)
 	tween.tween_property(panel, "position:y", panel.position.y - 42.0, 1.15)
 	tween.parallel().tween_property(panel, "modulate:a", 0.0, 1.15)
@@ -270,24 +294,24 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.position = Vector2(220.0, 520.0)
+	panel.position = Vector2(0.0, 545.0)
 	layer.add_child(panel)
 	var style := _make_reward_panel_style()
 	style.content_margin_left = 20.0
-	style.content_margin_top = 14.0
+	style.content_margin_top = 8.0
 	style.content_margin_right = 20.0
-	style.content_margin_bottom = 14.0
+	style.content_margin_bottom = 8.0
 	panel.add_theme_stylebox_override("panel", style)
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 2)
 	panel.add_child(content)
 	var heading := Label.new()
-	heading.text = "RECOMPENSAS · ONDA %d" % int(summary.get("wave", 0))
+	heading.text = "Recompensas · Onda %d" % int(summary.get("wave", 0))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
 	heading.add_theme_font_size_override("font_size", 25)
-	heading.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
+	heading.add_theme_color_override("font_color", Design.GOLD)
 	content.add_child(heading)
 	var reward_lines: Array[String] = ["Moedas: +%s" % str(_reward_manager.call("format_currency", int(summary.get("coins", 0))))]
 	for hero_variant in summary.get("experience_by_hero", []):
@@ -310,21 +334,20 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		line.add_theme_font_size_override("font_size", 21)
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
-	panel.custom_minimum_size = Vector2(640.0, 47.0 + float(reward_lines.size() + 1) * 30.0)
+	panel.custom_minimum_size = Vector2(480.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
+	panel.size = panel.custom_minimum_size
+	panel.position.x = (get_viewport().get_visible_rect().size.x - panel.size.x) * 0.5
+	panel.modulate.a = 0.0
 	var lifetime := 6.0 if over_end_screen else 3.2
-	var tween := create_tween()
-	tween.tween_interval(maxf(0.5, lifetime - 0.8))
+	var tween := Design.motion(self, panel)
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
+	tween.tween_interval(maxf(0.5, lifetime - 0.8 - Design.FAST_TRANSITION))
 	tween.tween_property(panel, "modulate:a", 0.0, 0.8)
 	_wave_summary_tween = tween
 	tween.finished.connect(_clear_wave_summary)
 
 func _make_reward_panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.085, 0.17, 0.96)
-	style.border_color = Color(0.86, 0.67, 0.39, 1.0)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(16)
-	return style
+	return Design.rpg_surface(Color(Design.SURFACE, 0.96), Design.GOLD)
 
 func _clear_wave_summary() -> void:
 	if _wave_summary_tween != null and _wave_summary_tween.is_running():
@@ -344,106 +367,14 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 	if target_sprite != null:
 		_animate_sprite(target_sprite, true)
 
-func show_battle_end(victory: bool, wave_number: int) -> void:
-	_clear_end_screen()
-	_clear_wave_summary()
-	_end_layer = CanvasLayer.new()
-	_end_layer.name = "CombatEndOverlay"
-	_end_layer.layer = 20
-	add_child(_end_layer)
-
-	var overlay := Control.new()
-	overlay.name = "CombatEndPanelRoot"
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_end_layer.add_child(overlay)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "Backdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.055, 0.035, 0.09, 0.84)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.add_child(backdrop)
-
-	var panel := PanelContainer.new()
-	panel.name = "Panel"
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left = -360.0
-	panel.offset_top = -205.0
-	panel.offset_right = 360.0
-	panel.offset_bottom = 205.0
-	panel.custom_minimum_size = Vector2(720.0, 410.0)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.12, 0.085, 0.17, 0.98)
-	panel_style.border_color = Color(0.79, 0.57, 0.87, 1.0)
-	panel_style.border_width_left = 2
-	panel_style.border_width_top = 2
-	panel_style.border_width_right = 2
-	panel_style.border_width_bottom = 2
-	panel_style.corner_radius_top_left = 22
-	panel_style.corner_radius_top_right = 22
-	panel_style.corner_radius_bottom_left = 22
-	panel_style.corner_radius_bottom_right = 22
-	panel_style.content_margin_left = 36.0
-	panel_style.content_margin_top = 30.0
-	panel_style.content_margin_right = 36.0
-	panel_style.content_margin_bottom = 30.0
-	panel.add_theme_stylebox_override("panel", panel_style)
-	overlay.add_child(panel)
-
-	var content := VBoxContainer.new()
-	content.name = "Content"
-	content.add_theme_constant_override("separation", 20)
-	panel.add_child(content)
-
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "CAMPANHA CONCLUÍDA" if victory else "DERROTA"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.custom_minimum_size = Vector2(0.0, 72.0)
-	title.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
-	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.61, 1.0))
-	content.add_child(title)
-
-	var detail := Label.new()
-	detail.name = "Detail"
-	var party_name_list := " e ".join(PackedStringArray(_party_names))
-	if party_name_list.is_empty():
-		party_name_list = "A equipe"
-	var total_waves := int(get_node("/root/GameManager").call("get_total_waves"))
-	detail.text = "A equipe venceu as %d ondas." % total_waves if victory else "A equipe (%s) foi derrotada na onda %d." % [party_name_list, wave_number]
-	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	detail.custom_minimum_size = Vector2(0.0, 56.0)
-	detail.add_theme_font_override("font", NUNITO_BOLD_FONT)
-	detail.add_theme_font_size_override("font_size", 24)
-	detail.add_theme_color_override("font_color", Color(0.88, 0.79, 0.9, 1.0))
-	content.add_child(detail)
-
-	var restart_button := Button.new()
-	restart_button.name = "RestartButton"
-	restart_button.text = "REINICIAR COMBATE"
-	restart_button.custom_minimum_size = Vector2(480.0, 86.0)
-	restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	restart_button.focus_mode = Control.FOCUS_NONE
-	restart_button.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
-	restart_button.add_theme_font_size_override("font_size", 27)
-	restart_button.add_theme_color_override("font_color", Color(1.0, 0.91, 0.78, 1.0))
-	restart_button.add_theme_color_override("font_hover_color", Color.WHITE)
-	restart_button.add_theme_color_override("font_pressed_color", Color(0.94, 0.83, 0.7, 1.0))
-	restart_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.29, 0.19, 0.4, 1.0)))
-	restart_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.38, 0.25, 0.49, 1.0)))
-	restart_button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.14, 0.33, 1.0)))
-	restart_button.pressed.connect(_on_restart_pressed)
-	content.add_child(restart_button)
+func show_battle_end(victory: bool, _wave_number: int) -> void:
+	# Compatibility for terminal states (for example, an empty party).
 	if victory:
-		var last_summary: Dictionary = _reward_manager.call("get_last_wave_summary")
-		if int(last_summary.get("wave", 0)) == wave_number:
-			show_wave_reward_summary(last_summary, true)
+		_show_combat_notice("FASE CONCLUÍDA", Design.SUCCESS_SURFACE, Design.SUCCESS_OUTLINE, Design.SUCCESS_TEXT)
+	else:
+		_show_combat_notice("EQUIPE DERROTADA", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Design.DESTRUCTIVE_TEXT)
 
 func reset_for_new_battle() -> void:
-	_clear_end_screen()
 	_clear_wave_summary()
 	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
@@ -461,7 +392,9 @@ func _clear_enemy_reward_popups() -> void:
 	if combat_area == null:
 		return
 	for child in combat_area.get_children():
-		if String(child.name) == "EnemyRewardPopup":
+		if child.has_meta("combat_reward_popup"):
+			if child is CanvasItem:
+				child.hide()
 			child.queue_free()
 
 func _setup_unit_views() -> void:
@@ -566,25 +499,351 @@ func _forget_tween(tween_map: Dictionary, target: Control, tween: Tween) -> void
 	if tween_map.get(target) == tween:
 		tween_map.erase(target)
 
-func _make_button_style(background: Color) -> StyleBoxFlat:
+# Presentation only: preserve the original node paths and dynamic wave textures.
+func _apply_modern_adventure_surfaces() -> void:
+	for path in ["Regiao/strip_region", "Habilidades/strip_skills"]:
+		var strip := _root.get_node_or_null(path) as TextureRect
+		if strip != null:
+			strip.hide()
+			Design.backdrop(strip.get_parent() as Control, Design.BACKGROUND, Design.BACKGROUND)
+	for path in ["Regiao/Painel_Regiao/panel_region_info", "Habilidades/Painel_Habilidades/panel_skills", "Regiao/Painel_Regiao/Onda/chip_wave"]:
+		var artwork := _root.get_node_or_null(path) as TextureRect
+		if artwork != null:
+			artwork.hide()
+			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
+	var region := _root.get_node("Regiao/Painel_Regiao") as Control
+	region.position.y = 12.0
+	var region_surface := region.get_child(0) as Panel
+	if region_surface != null:
+		var region_style := Design.surface(Color("#34263f"), Design.GOLD.darkened(0.42))
+		region_style.set_border_width_all(3)
+		region_surface.add_theme_stylebox_override("panel", region_style)
+	var region_art := TextureRect.new()
+	region_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	region_art.texture = preload("res://ui/region_forest_backdrop.svg")
+	region_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	region_art.stretch_mode = TextureRect.STRETCH_SCALE
+	region.add_child(region_art)
+	region.move_child(region_art, 1)
+	region_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	region_art.offset_left = 3.0
+	region_art.offset_top = 3.0
+	region_art.offset_right = -3.0
+	region_art.offset_bottom = -3.0
+	var chapter := region.get_node("CAPITULO_01") as Label
+	_chapter_label = chapter
+	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
+	chapter.position.y = 20.0
+	var heading := region.get_node("Floresta_Encantada") as Label
+	_region_heading = heading
+	heading.add_theme_color_override("font_color", Design.TEXT)
+	heading.add_theme_font_size_override("font_size", 46)
+	heading.position.y = 49.0
+	heading.size.x = 630.0
+	var wave := region.get_node("Onda/18") as Label
+	wave.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
+	var skill_heading := _root.get_node("Habilidades/Painel_Habilidades/HABILIDADES_EQUIPADAS") as Label
+	skill_heading.add_theme_color_override("font_color", Design.TEXT)
+	var track := region.get_node("Progresso/Segmentos/wave_track") as TextureRect
+	track.hide()
+	Design.backdrop(track.get_parent() as Control, Design.BACKGROUND, Design.BORDER)
+
+	# Keep original skill icons, cooldown labels and input targets intact.
+	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
+	_add_adventure_tint(skills, Color("#51334e"))
+	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
+		var slot_control := slot as Control
+		for child in slot_control.get_children():
+			if String(child.name).ends_with("_backing") or child.name == &"skill_slot":
+				(child as CanvasItem).hide()
+		Design.backdrop(slot_control, Design.ELEVATED, Design.ACTION_OUTLINE)
+		var cooldown := slot_control.get_node_or_null("chip_cooldown") as TextureRect
+		if cooldown != null:
+			cooldown.texture = null
+			Design.backdrop(cooldown, Design.BACKGROUND, Design.BORDER)
+	for divider_name in ["divider_heading", "divider_heading_2"]:
+		var divider := skills.get_node_or_null(divider_name) as CanvasItem
+		if divider != null:
+			divider.hide()
+
+	# Shared typography and surfaces, without moving actor roots or HP fills.
+	skill_heading.text = "Habilidades equipadas"
+	Design.label_style(skill_heading, Design.FONT_EMPHASIS, 32, Design.TEXT)
+	skill_heading.position.x = 110.0
+	skill_heading.size.x = skills.size.x - 220.0
+	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title_surface := Design.backdrop(skill_heading, Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
+	var title_style := Design.surface(Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
+	title_style.set_corner_radius_all(9)
+	title_style.border_color = Design.ACTION_OUTLINE.lerp(Design.GOLD, 0.22)
+	title_style.set_border_width_all(2)
+	title_surface.add_theme_stylebox_override("panel", title_style)
+	title_surface.show_behind_parent = true
+	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
+		var control := slot as Control
+		var holder := control.get_parent() as Control
+		holder.position.x += -24.0 if holder.position.x < 160.0 else 8.0
+		control.size = Vector2(159.0, 136.0)
+		var hue := Design.GOLD if holder.name == &"Habilidade_Rasgar" else Color("#9b77c9")
+		if holder.name == &"Habilidade_Brasa":
+			hue = Color("#d47b91")
+		var gradient := TextureRect.new()
+		gradient.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gradient.texture = Design.rarity_texture(hue)
+		gradient.modulate.a = 0.85
+		var slot_surface := control.get_child(0) as Panel
+		if slot_surface != null:
+			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE.lerp(hue, 0.055), Design.ACTION_OUTLINE.lerp(hue, 0.48)))
+		gradient.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		control.add_child(gradient)
+		control.move_child(gradient, 1)
+		gradient.position = Vector2(3.0, 3.0)
+		gradient.size = control.size - Vector2(6.0, 6.0)
+		for child in control.get_children():
+			if String(child.name).begins_with("icon_skill_"):
+				var artwork := child as TextureRect
+				Design.center_ink(artwork, Rect2(20.0, 6.0, 119.0, 119.0))
+			elif child.name == &"chip_cooldown" or child is Label:
+				(child as Control).position += Vector2(24.0, 15.0)
+		for child in holder.get_children():
+			if child is Label:
+				var caption := child as Label
+				caption.position = Vector2(0.0, 142.0)
+				caption.size = Vector2(159.0, 34.0)
+				caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				Design.label_style(caption, Design.FONT_BODY, 28, Design.TEXT)
+	for view in _party_slot_views:
+		_style_party_health(view)
+	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
+		var group := skills.get_node(group_name) as Control
+		for child in group.get_children():
+			if child is Label:
+				var hero_name := child as Label
+				hero_name.add_theme_font_override("font", Design.FONT_EMPHASIS)
+				hero_name.add_theme_font_size_override("font_size", 30)
+	var group_divider := skills.get_node("Habilidades_do_Heroi_Fyra/divider_heroes") as TextureRect
+	group_divider.modulate = Color(1.0, 1.0, 1.0, 0.65)
+	for artwork in _root.find_children("panel_character_status", "TextureRect", true, false):
+		var status := artwork.get_parent() as Control
+		(artwork as TextureRect).hide()
+		var health_surface := Design.backdrop(status, Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE)
+		var health_style := Design.surface(Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE.lerp(Design.GOLD, 0.15))
+		health_style.set_corner_radius_all(15)
+		health_surface.add_theme_stylebox_override("panel", health_style)
+
+	# Keep the status label and icon driven by the existing combat state.
+	var indicators := _root.get_node("Combate/Indicadores_do_Combate") as Control
+	var status_chip := indicators.get_node("chip_combat") as TextureRect
+	status_chip.texture = null
+	Design.backdrop(status_chip, Color(Design.BACKGROUND, 0.94), Design.BORDER)
+	var status_label := indicators.get_node("EM_COMBATE") as Label
+	status_label.add_theme_font_override("font", Design.FONT_EMPHASIS)
+	status_label.add_theme_font_size_override("font_size", 29)
+	status_label.position.y = 13.0
+	status_label.size.y = 46.0
+	var old_dot := indicators.get_node("indicator_combat") as TextureRect
+	old_dot.hide()
+	old_dot.texture = null
+	_status_dot = Panel.new()
+	_status_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	indicators.add_child(_status_dot)
+	_status_dot.position = Vector2(18.0, 25.0)
+	_status_dot.size = Vector2(24.0, 24.0)
+	_status_dot.z_index = 2
+	_set_status_dot(Color("#68d88b"))
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.position.x = 46.0
+	status_label.size.x = 198.0
+
+	var map_button := region.get_node("Botao_Mapa") as TextureRect
+	map_button.texture = null
+	var map_surface := Design.backdrop(map_button)
+	map_surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
+	var map_icon := TextureRect.new()
+	map_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_icon.texture = preload("res://ui/adventure_map_icon.svg")
+	map_button.add_child(map_icon)
+	Design.center_ink(map_icon, Rect2((map_button.size.x - 76.0) * 0.5, 8.0, 76.0, 53.0))
+	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
+	map_button.add_child(map_caption)
+	map_caption.position = Vector2(0.0, 62.0)
+	map_caption.size = Vector2(map_button.size.x, 30.0)
+	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	map_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_button.stretch_mode = TextureRect.STRETCH_SCALE
+	map_caption.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
+
+	# The active battle phase can differ from the next unlocked phase.
+	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
+	region.add_child(_phase_label)
+	_phase_label.position = Vector2(790.0, 18.0)
+	_phase_label.size = Vector2(190.0, 38.0)
+	var wave_chip := region.get_node("Onda") as Control
+	wave_chip.position.y = 64.0
+	wave_chip.scale = Vector2(1.0, 0.85)
+	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var phase_surface := Design.backdrop(_phase_label, Color("#251a30"), Design.GOLD.darkened(0.18))
+	phase_surface.show_behind_parent = true
+	_refresh_active_phase()
+	for segment in _wave_segments:
+		var fill := Panel.new()
+		fill.name = "ModernWaveFill"
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fill.add_theme_stylebox_override("panel", _wave_style(Design.BORDER))
+		segment.texture = null
+		segment.add_child(fill)
+		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _wave_style(ink: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = Color(0.9, 0.67, 0.43, 1.0)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.corner_radius_top_left = 14
-	style.corner_radius_top_right = 14
-	style.corner_radius_bottom_left = 14
-	style.corner_radius_bottom_right = 14
+	style.bg_color = ink
+	if ink == Design.GOLD:
+		style.bg_color = Color("#e9ac4c")
+		style.border_color = Color("#ffda86")
+		style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
 	return style
 
-func _clear_end_screen() -> void:
-	if is_instance_valid(_end_layer):
-		_end_layer.queue_free()
-	_end_layer = null
+func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
+	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
+	var group := skills.get_node("Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra") as Control
+	var title := group.get_node("TIGRAN" if index == 0 else "FYRA") as Label
+	var original_id: StringName = &"tigran" if index == 0 else &"fyra"
+	group.visible = unit != null
+	if unit == null:
+		return
+	title.text = unit.display_name.to_upper()
+	for child in group.get_children():
+		if String(child.name).begins_with("Habilidade_"):
+			(child as Control).visible = unit.id == original_id
 
-func _on_restart_pressed() -> void:
-	restart_requested.emit()
+func _add_adventure_tint(target: Control, hue: Color) -> void:
+	var tint := TextureRect.new()
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.texture = Design.rarity_texture(hue)
+	tint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	target.add_child(tint)
+	target.move_child(tint, 1)
+	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tint.offset_left = 3.0
+	tint.offset_top = 3.0
+	tint.offset_right = -3.0
+	tint.offset_bottom = -3.0
 
+func _style_party_health(view: Dictionary) -> void:
+	var name_label := view["name_label"] as Label
+	var status := name_label.get_parent() as Control
+	var level := view["level_label"] as Label
+	Design.label_style(name_label, Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
+	name_label.position = Vector2(14.0, 8.0)
+	name_label.size = Vector2(124.0, 40.0)
+	Design.label_style(level, Design.display_heavy(), 22, Design.MUTED)
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var track := view["track"] as TextureRect
+	var fill := view["fill"] as TextureRect
+	track.size.y = 19.0
+	fill.size.y = 19.0
+	for key in ["current_hp_label", "maximum_hp_label"]:
+		var hp := view[key] as Label
+		Design.label_style(hp, Design.FONT_EMPHASIS, 23, Design.TEXT)
+		hp.position.y = 84.0
+		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var separator := status.get_node_or_null("Rotulo") as Label
+	if separator != null:
+		separator.position.y = 84.0
+	var suffix := status.get_node_or_null("HP") as Label
+	if suffix != null:
+		suffix.position.y = 84.0
+
+func _set_status_dot(ink: Color) -> void:
+	if _status_dot == null:
+		return
+	var style := StyleBoxFlat.new()
+	style.bg_color = ink
+	style.set_corner_radius_all(12)
+	style.corner_detail = 12
+	style.anti_aliasing = true
+	_status_dot.add_theme_stylebox_override("panel", style)
+
+func _refresh_active_phase() -> void:
+	if not is_inside_tree() or _phase_label == null:
+		return
+	var manager := get_node_or_null("/root/GameManager")
+	if manager != null:
+		var phase_id := StringName(manager.call("get_active_phase_id"))
+		_phase_label.text = "Fase %s" % str(phase_id)
+		var progression := get_node_or_null("/root/MapProgression")
+		if progression != null:
+			var phase: Variant = progression.call("get_phase", phase_id)
+			if phase != null:
+				var chapter: Variant = progression.call("get_chapter", int(phase.chapter_id))
+				if chapter != null:
+					if _chapter_label != null:
+						_chapter_label.text = "CAPÍTULO %02d" % int(chapter.chapter_id)
+					if _region_heading != null:
+						_region_heading.text = str(chapter.display_name)
+						_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+func show_defeat_notice() -> void:
+	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))
+
+func show_phase_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
+	var message := "✓ FASE CONCLUÍDA\nRepetindo a fase %s" % completed_id
+	var fill := Design.SUCCESS_SURFACE
+	var outline := Design.SUCCESS_OUTLINE
+	var ink := Design.SUCCESS_TEXT
+	if reason in [&"advance", &"chapter"]:
+		message = "✓ FASE CONCLUÍDA\n%s → %s" % [completed_id, next_id]
+		if reason == &"chapter":
+			message = "◆ CAPÍTULO CONCLUÍDO\n%s → %s" % [completed_id, next_id]
+		fill = Design.SURFACE
+		outline = Design.GOLD
+		ink = Design.MODAL_GOLD
+	elif reason == &"campaign_end":
+		message = "◆ CAMPANHA CONCLUÍDA\nRepetindo a última fase"
+	_show_combat_notice(message, fill, outline, ink)
+
+func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Color) -> void:
+	var area := _root.get_node_or_null("Combate") as Control
+	if area == null:
+		return
+	var previous := area.get_node_or_null("CombatNotice") as Control
+	if previous != null:
+		previous.name = "ExpiredCombatNotice"
+		previous.hide()
+		previous.queue_free()
+	var panel := PanelContainer.new()
+	panel.name = "CombatNotice"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 15
+	var style := Design.rpg_surface(fill, outline)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", style)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 6)
+	panel.add_child(stack)
+	var lines := message.split("\n", false, 1)
+	var heading := Design.make_label(lines[0].trim_prefix("◆ ").trim_prefix("✓ "), Design.display_heavy(), 32, ink)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(heading)
+	if lines.size() > 1:
+		var detail := Design.make_label(lines[1], Design.FONT_BODY, 24, Design.TEXT)
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stack.add_child(detail)
+	area.add_child(panel)
+	panel.size = Vector2(560, 100)
+	panel.position = Vector2((area.size.x - panel.size.x) * 0.5, area.size.y * 0.22)
+	panel.modulate.a = 0.0
+	var tween := Design.motion(self, panel)
+	var resting_y := panel.position.y
+	panel.position.y += 18.0
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
+	tween.parallel().tween_property(panel, "position:y", resting_y, Design.STANDARD_TRANSITION)
+	tween.tween_interval(1.5)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(panel.queue_free)

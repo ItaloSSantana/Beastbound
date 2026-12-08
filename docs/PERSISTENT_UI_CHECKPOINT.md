@@ -61,3 +61,73 @@ O teste focado passou, incluindo interações rápidas e os seis estados; o flux
 Interface e interações aprovadas manualmente pelo usuário: 28 nós principais, origem e oito modificadores; navegação no shell, seleção, arraste, zoom, limites, painel rolável e popups. Dois espaços por herói começam vazios e permitem equipar, remover ou substituir habilidades disponíveis. A escolha existe apenas em memória durante a sessão; disponibilidade usa dados demonstrativos, sem persistência nem integração com o combate. Os atalhos temporários foram removidos; os estados permanecem disponíveis para testes e no Inspector. A validação em dispositivo Android físico permanece pendente. Detalhes e testes constam em `skill_tree_ui/README.md`.
 
 Integrada à main por fast-forward. Inicialização headless e seis testes focados da árvore e dos detalhes do herói passaram no Godot 4.7.2; o teste de prévia foi atualizado para os limites e o painel aprovados.
+
+## Reformulação de inventário e equipamentos — A1
+
+Preparação na branch `feature/inventory-equipment-overhaul`: referências indexadas e 13 SVGs necessários à futura reformulação inicial copiados para `inventory_ui/`. Nenhuma tela ou regra alterada nesta etapa. O índice atual possui 80 estados. A exportação Figma continua dentro da raiz e seu isolamento do editor e de um futuro pacote Android ainda precisa ser configurado sem modificá-la. Consulte `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`; próxima etapa, A2, somente após nova instrução.
+
+## A2 — em andamento
+
+Referência HTML renderizada e coordenadas do JSON comparadas em 1080×1920; composição de capacidade, atalhos, filtros, grade e Forja no controlador existente, com prévia isolada dos estados vazio, raridades e cheio no Inspector. Integração do inventário passou com 48 verificações; teste dos modos confirmou que a prévia não altera o inventário real. Os controles novos são apenas visuais. `.gdignore` local protege a referência da varredura do editor; exportação Android e aprovação visual manual permanecem pendentes. As diferenças visuais e demais limitações estão em `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`. O controlador contém alterações locais anteriores misturadas à A2, que precisam ser preservadas ao preparar o commit.
+
+## A2.1 — correção visual
+
+Ajustados capacidade, barra com SVGs oficiais, ícone de expansão, botões com conteúdo centralizado, categorias, quantidade de materiais e ações horizontais. Comparação em 1080×1920 e duas capturas com prévia de raridades geradas; integração do inventário e isolamento das prévias aprovados. O descarte múltiplo existente permanece no lugar de venda/desmontagem ainda não implementadas. Aprovação visual e validação Android pendentes; sem commit.
+
+## A2.2 — refinamento visual
+
+Removidos os traços de fundo dos cartões mediante reutilização de outro SVG oficial, ajustados rodapé das categorias, recuo do trilho, painel inferior e estado desabilitado do Equipar. Uma captura gráfica e verificação localizada passaram; aprovação visual pendente. Sem commit.
+
+## A2.3 — interações do inventário
+
+Layout normal aprovado pelo usuário. Feedback de toque reutiliza `press_feedback.gd`; transições de categoria, seleção e painel usam Tweens curtos canceláveis. Arrasto cancela pressão e o modal restringe os alvos de entrada. Integração (48 verificações) e teste focado de interações e navegação passaram; detalhes em `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md`. Aprovação manual das interações e teste em Android pendentes. Sem commit.
+
+## A2.4 — aprovação manual
+
+O usuário aprovou manualmente a A2 completa, incluindo layout, fidelidade, interações e microanimações. O modo padrão usa dados reais; prévias são isoladas no Inspector. Os testes anteriores de integração (48 verificações) e os testes focados passaram; `press_feedback.gd` foi reutilizado. Recursos adicionados não dependem da exportação Figma. Permanecem pendentes a validação física em Android e a confirmação de exclusão da referência do pacote Android; equipamentos, persistência e outras mecânicas futuras não foram implementados. Próxima etapa: A3 — Heróis, apenas após nova instrução.
+
+Consolidação autorizada pelo usuário: alterações anteriores interdependentes do controlador, modal de descarte, seleção múltipla e `Equipment.tscn` integram a versão validada da A2. O catálogo de ícones e o teste de integração correspondentes à versão testada também são incluídos; alterações da tela de Heróis permanecem locais.
+
+## A3 — Heróis, aprovação visual pendente
+
+Os oito espaços locais anteriores foram reorganizados de acordo com a referência; as prévias isoladas de vazio, raridades, aprimoramento/bloqueio e arma de duas mãos usam recursos oficiais. A ficha, o sprite e a navegação atuais permanecem preservados; a composição geral ainda difere da nova referência. Testes focados de cinco modos, equipe, detalhes e árvore de habilidades passaram. Três capturas gráficas geradas. Android físico e exclusão da referência do pacote continuam pendentes. Sem commit; não iniciar A4.
+
+## A3.1 — composição de Heróis
+
+Seletor compacto, painel integrado de personagem/slots/atributos/XP e gerenciamento de equipe reorganizados pela referência. O botão de equipe abre a ação existente para o herói selecionado; as prévias continuam isoladas. Quadros HTML originais comparados graficamente a duas capturas Godot em 1080×1920. Testes focados de seleção, equipe, detalhes, habilidades e prévias passaram. Existem diferenças visuais de acabamento e fonte; aprovação visual, validação Android e exclusão da referência do pacote pendentes. Sem commit; não iniciar A4.
+
+## A3.2 — refinamento visual
+
+Painéis com nove regiões do asset oficial, cards de atributos e tipografia dos controles ajustados; barra de XP conferida vazia e parcialmente preenchida em sessão isolada. Verificação localizada passou e uma captura final foi gerada. Aprovação visual, Android físico e exclusão da referência do pacote continuam pendentes; sem commit.
+
+Revisão adicional: ícones de equipamentos, retratos e grupos de botão alinhados pelas áreas visíveis dos assets e dimensões exportadas; uma validação gráfica localizada foi realizada. Aprovação visual pendente.
+
+Complemento A3.2: seletor ampliado em 10% e integrante selecionado destacado na equipe por moldura, losango e nome dourados. Testes isolados passaram para Tigran, Fyra, herói fora da equipe, posição dos painéis e XP vazio/parcial. Duas capturas foram geradas; a prévia com 100 XP é temporária. Sem commit; aprovação visual e validação Android pendentes.
+
+## A3.3 — em andamento
+
+Feedback compartilhado de pressão, transições de cor e entrada/saída dos destaques implementados na tela de Heróis; arrasto acumulado cancela a pressão. Testes focados de pressão/liberação, trocas rápidas, término dos Tweens, equipe, arrasto, navegação, detalhes, habilidades e cinco prévias passaram. Aprovação manual e Android físico pendentes; sem commit.
+
+## Registro da A3
+
+O trabalho de Heróis foi registrado no commit `4b18ad1` da branch `feature/inventory-equipment-overhaul`; as referências anteriores a “sem commit” são históricas. A composição A3.1 foi aprovada, e a aprovação manual das interações A3.3 permanece pendente. O documento `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md` contém caminhos, prévias, componentes, testes executados e limitações. Persistem as pendências de validação física em Android e verificação de exclusão da referência do pacote; não iniciar A4 sem nova instrução.
+
+### A4 — detalhes de equipamentos e materiais
+
+Prévia visual isolada criada em `item_details_ui/item_details_preview.tscn`, com 13 estados selecionáveis no Inspector e recursos oficiais existentes. Os estados de incompatibilidade e nível insuficiente são adaptações demonstrativas, pois os quadros correspondentes da exportação são seletores. Não foram implementadas interações, integração ao inventário ou regras de equipamentos. Teste focado carregou os 13 estados e confirmou 20 recursos; capturas de comum, mítico, aprimorado e material foram comparadas com os quadros originais em 1080 × 1920. A prévia usa fundo isolado; há diferenças pontuais de divisórias e tipografia. Aguardam aprovação visual manual, refinamentos anteriores de Heróis e teste físico em Android.
+
+Atualização de validação A4: modo de raridades ativado temporariamente em `Equipment.tscn`, com seis equipamentos e dois materiais demonstrativos; DETALHES abre a prévia selecionada e X/FECHAR retornam. Teste focado confirmou os exemplos, quatro prévias e inventário real intacto. Restaurar `preview_mode = 0` em `VisualFeedback` para usar dados reais.
+
+A4.2 implementou o ciclo visual dos detalhes: abertura/fechamento com tween, scrim bloqueando o fundo, clique fora, X/FECHAR, rolagem demonstrativa e encaminhamento de slots ocupados de Heróis. Não há equipagem, comparação, bloqueio ou persistência funcionais. Teste focado passou com quatro estados, fechamento por clique e dados reais preservados.
+
+Correção posterior: a rolagem agora atua exclusivamente nos filhos do painel de conteúdo e mantém cabeçalho e botões fixos. O teste verificou deslocamento interno sem alterar a posição do modal.
+
+A4.2.1: substituído o deslocamento manual por ScrollContainer; o trilho exportado era ilustrativo e foi ocultado. Nos cinco quadros exportados, o conteúdo cabe na área disponível. Com conteúdo artificialmente estendido em teste headless, a roda alterou scroll_vertical e foi possível alcançar o final. Validação gráfica de arraste e toque ainda pendente.
+
+A4.2.1 atualização: dimensões externas padronizadas em 967,7 × 1326 na referência 1080 × 1920, com área central de 938,5 e rodapé fixo. Verificados os 13 estados em headless; eventos de roda alteraram `scroll_vertical` nos estados com conteúdo excedente e os estados curtos não possuem excesso. Ainda falta validar graficamente arraste, toque e integração completa no jogo.
+
+A4 aprovada manualmente pelo usuário. Permanecem as pendências anteriores de teste em Android físico, exclusão da referência do pacote e funcionalidades reais de equipamentos e persistência.
+
+## Consolidação do repositório — 2026-12-07
+
+As referências runtime que apontavam para `Beastbound_UI_Export/` foram migradas para `inventory_ui`, `equipment_ui_assets` e `skill_tree_ui/figma`. A exportação antiga e a pasta de referência Figma não são dependências de execução e ficam fora do pacote versionado; a varredura final encontrou apenas `res://work`, saída temporária de teste, e nenhum asset runtime ausente.

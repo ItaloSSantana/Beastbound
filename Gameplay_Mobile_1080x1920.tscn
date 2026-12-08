@@ -398,14 +398,14 @@ vertical_alignment = 1
 mouse_filter = 2
 offset_left = 30.234375
 offset_top = 146.328125
-offset_right = 974.171875
+offset_right = 810
 offset_bottom = 193.296875
 
 [node name="Segmentos" type="Control" parent="Regiao/Painel_Regiao/Progresso"]
 mouse_filter = 2
 offset_top = 13.5
-offset_right = 884.5625
-offset_bottom = 33.46875
+offset_right = 720
+offset_bottom = 39.46875
 
 [node name="wave_track" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
@@ -416,107 +416,107 @@ expand_mode = 1
 
 [node name="wave_segment_complete" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 2.6875
+offset_left = 2.187522080124355
 offset_top = 2.6875
-offset_right = 84.390625
-offset_bottom = 17.28125
+offset_right = 68.69073694623049
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_complete_2" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 91.296875
+offset_left = 74.31215996608493
 offset_top = 2.6875
-offset_right = 173
-offset_bottom = 17.28125
+offset_right = 140.81537483219105
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_complete_3" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 179.90625
+offset_left = 146.43679785204552
 offset_top = 2.6875
-offset_right = 261.609375
-offset_bottom = 17.28125
+offset_right = 212.94001271815162
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_complete_4" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 268.515625
+offset_left = 218.56143573800608
 offset_top = 2.6875
-offset_right = 350.21875
-offset_bottom = 17.28125
+offset_right = 285.0646506041122
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_complete_5" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 357.125
+offset_left = 290.68607362396665
 offset_top = 2.6875
-offset_right = 438.828125
-offset_bottom = 17.28125
+offset_right = 357.1892884900728
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_complete_6" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 445.734375
+offset_left = 362.8107115099272
 offset_top = 2.6875
-offset_right = 527.4375
-offset_bottom = 17.28125
+offset_right = 429.31392637603335
+offset_bottom = 23.28125
 texture = ExtResource("17_wave_segment_complete")
 expand_mode = 1
 
 [node name="wave_segment_empty" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 534.34375
+offset_left = 434.9353493958878
 offset_top = 2.6875
-offset_right = 616.046875
-offset_bottom = 17.28125
+offset_right = 501.4385642619939
+offset_bottom = 23.28125
 texture = ExtResource("18_wave_segment_empty")
 expand_mode = 1
 
 [node name="wave_segment_empty_2" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 622.953125
+offset_left = 507.05998728184835
 offset_top = 2.6875
-offset_right = 704.65625
-offset_bottom = 17.28125
+offset_right = 573.5632021479545
+offset_bottom = 23.28125
 texture = ExtResource("18_wave_segment_empty")
 expand_mode = 1
 
 [node name="wave_segment_empty_3" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 711.5625
+offset_left = 579.1846251678089
 offset_top = 2.6875
-offset_right = 793.265625
-offset_bottom = 17.28125
+offset_right = 645.6878400339151
+offset_bottom = 23.28125
 texture = ExtResource("18_wave_segment_empty")
 expand_mode = 1
 
 [node name="wave_segment_empty_4" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso/Segmentos"]
 mouse_filter = 2
-offset_left = 800.171875
+offset_left = 651.3092630537695
 offset_top = 2.6875
-offset_right = 881.875
-offset_bottom = 17.28125
+offset_right = 717.8124779198756
+offset_bottom = 23.28125
 texture = ExtResource("18_wave_segment_empty")
 expand_mode = 1
 
 [node name="badge_boss" type="TextureRect" parent="Regiao/Painel_Regiao/Progresso"]
 mouse_filter = 2
-offset_left = 896.96875
-offset_right = 943.9375
+offset_left = 730
+offset_right = 777
 offset_bottom = 46.96875
 texture = ExtResource("19_badge_boss")
 expand_mode = 1
 
 [node name="Proximo_chefe" type="Label" parent="Regiao/Painel_Regiao"]
 mouse_filter = 2
-offset_left = 538.09375
+offset_left = 30
 offset_top = 195.3125
-offset_right = 710.046875
+offset_right = 210
 offset_bottom = 228.3125
 theme_override_colors/font_color = Color(0.839216, 0.745098, 0.847059, 1)
 theme_override_fonts/font = ExtResource("72_nunito_bold")
@@ -526,9 +526,9 @@ vertical_alignment = 1
 
 [node name="Guardiao_da_Floresta" type="Label" parent="Regiao/Painel_Regiao"]
 mouse_filter = 2
-offset_left = 719.1875
+offset_left = 220
 offset_top = 195.3125
-offset_right = 972.015625
+offset_right = 805
 offset_bottom = 228.3125
 theme_override_colors/font_color = Color(0.968627, 0.823529, 0.654902, 1)
 theme_override_fonts/font = ExtResource("72_nunito_extra")
@@ -611,10 +611,10 @@ text = "EM COMBATE"
 vertical_alignment = 1
 
 [node name="Controles" parent="Combate/Indicadores_do_Combate" instance=ExtResource("combat_control_bar")]
-offset_left = 600.40625
+offset_left = 734.40625
 offset_top = 0.0
 offset_right = 1004.40625
-offset_bottom = 72.359375
+offset_bottom = 108.0
 [node name="tigran" type="Control" parent="Combate"]
 mouse_filter = 2
 offset_left = 71.820312
@@ -1540,12 +1540,12 @@ theme_override_font_sizes/font_size = 28
 text = "Loja"
 vertical_alignment = 1
 
-[node name="Botao_Mapa" type="TextureRect" parent="Combate"]
+[node name="Botao_Mapa" type="TextureRect" parent="Regiao/Painel_Regiao"]
 mouse_filter = 2
-offset_left = 934.203125
-offset_top = 118.78125
-offset_right = 1042.203125
-offset_bottom = 196.78125
+offset_left = 838
+offset_top = 140
+offset_right = 974
+offset_bottom = 238
 texture = ExtResource("map_button_map")
 
 [node name="Navegacao_Telas" type="Node" parent="."]

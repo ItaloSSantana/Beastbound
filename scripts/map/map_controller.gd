@@ -1,5 +1,7 @@
 extends Node
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const PHASE_MARKER_ROOT := "res://map_assets/phase_markers/"
 const BIOME_ROOT := "res://map_assets/biomes/"
@@ -30,6 +32,8 @@ var _pending_phase_id: StringName = &""
 var _pending_difficulty_id: StringName = &""
 var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
+const COMPLETED_COLOR := Design.COMPLETED
+const BOSS_COLOR := Design.BOSS
 
 @onready var _content: Control = get_node("../Conteudo") as Control
 @onready var _chapter_rail: Control = get_node("../Conteudo/Capitulos") as Control
@@ -61,11 +65,28 @@ func _ready() -> void:
 		_display_chapter_id = _selected_chapter_id
 	_setup_chapter_cards()
 	_cache_phase_markers()
+	_apply_modern_map()
+	_reflow_modern_map()
 	_confirmation = ConfirmationDialog.new()
+	_confirmation.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE))
 	_confirmation.title = "Iniciar outra fase?"
 	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
 	_confirmation.ok_button_text = "Substituir batalha"
+	_confirmation.cancel_button_text = "Cancelar"
+	_confirmation.exclusive = true
+	var dialog_theme := Theme.new()
+	dialog_theme.default_font = Design.FONT_BODY
+	dialog_theme.default_font_size = 24
+	dialog_theme.set_color("font_color", "Label", Design.TEXT)
+	dialog_theme.set_stylebox("normal", "Button", Design.action_surface())
+	dialog_theme.set_stylebox("hover", "Button", Design.surface(Design.ELEVATED, Design.GOLD))
+	dialog_theme.set_stylebox("pressed", "Button", Design.surface(Design.BACKGROUND, Design.GOLD))
+	_confirmation.theme = dialog_theme
 	_confirmation.confirmed.connect(_confirm_start_phase)
+	_confirmation.canceled.connect(func():
+		_pending_phase_id = &""
+		_pending_difficulty_id = &""
+	)
 	get_parent().call_deferred("add_child", _confirmation)
 	_progression.connect("progression_changed", Callable(self, "_on_progression_changed"))
 	var difficulty_selected := Callable(self, "_on_difficulty_selected")
@@ -298,6 +319,10 @@ func _update_chapter_cards() -> void:
 			background.texture = load("res://map_assets/ui/" + background_asset)
 			background.visible = true
 			background.modulate = Color.WHITE
+			background.self_modulate.a = 0.0
+			var modern := card.get_node_or_null("ModernChapterSurface") as Panel
+			if modern != null:
+				modern.add_theme_stylebox_override("panel", Design.rpg_surface(Design.BACKGROUND if locked else Design.ELEVATED, Design.GOLD if selected and not locked else Design.ACTION_OUTLINE))
 		var lock_icon := card.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = locked
@@ -309,6 +334,9 @@ func _update_chapter_cards() -> void:
 		if emblem == null:
 			emblem = card.get_node_or_null("chapter_gelo") as TextureRect
 		if emblem != null and chapter != null:
+			emblem.position = Vector2((card.size.x - 90.0) * 0.5, 5)
+			emblem.size = Vector2(90, 56)
+			emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			emblem.modulate = Color(0.47, 0.47, 0.52, 1.0) if locked else Color.WHITE
 		var badge := card.get_node_or_null("heroes_diamond") as TextureRect
 		if badge == null and not locked:
@@ -330,7 +358,11 @@ func _update_chapter_map() -> void:
 		return
 	_chapter_number.text = "CAPÍTULO %02d" % _display_chapter_id
 	_chapter_title.text = chapter.display_name
-	_chapter_completion.text = "%d / 10 concluídas" % int(_progression.call("get_completed_phase_count", _display_chapter_id))
+	var completed := int(_progression.call("get_completed_phase_count", _display_chapter_id))
+	_chapter_completion.text = "%d / 10 concluídas" % completed
+	var progress := _trail.get_node_or_null("ModernChapterProgress") as ProgressBar
+	if progress != null:
+		progress.value = completed
 	_terrain.texture = load(BIOME_ROOT + chapter.biome_asset)
 	_forest_details.visible = _display_chapter_id == 1
 	var chapter_count_background := _trail.get_node_or_null("chip_combat_2") as Control
@@ -344,21 +376,51 @@ func _update_markers() -> void:
 		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
 		var state: StringName = _progression.call("get_phase_state", phase_id)
 		var is_boss := phase_number == 10
+		var selected := phase_id == _selected_phase_id and not _locked_chapter_view
+		var modern_marker := marker.get_node_or_null("ModernPhaseSurface") as Panel
+		if modern_marker != null:
+			var fill := Design.ELEVATED
+			var outline := Design.BORDER
+			if state == &"completed":
+				fill = Color("#304b42")
+				outline = Color("#82b69b")
+			elif state == &"current":
+				fill = Color("#594330")
+				outline = Design.GOLD
+			elif is_boss:
+				fill = Color("#4b3046")
+				outline = Design.ACTION_OUTLINE
+			modern_marker.add_theme_stylebox_override("panel", Design.rpg_surface(fill, outline))
+			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
+			marker_style.set_border_width_all(5 if selected else 3)
+			if selected:
+				marker_style.border_color = Design.GOLD
+			var trim := modern_marker.get_child(0) as Panel
+			if trim != null:
+				var trim_style := Design.surface(Color.TRANSPARENT, Color(outline, 0.55))
+				trim_style.set_corner_radius_all(8)
+				trim.add_theme_stylebox_override("panel", trim_style)
+				trim.visible = selected or state == &"current" or is_boss
+			modern_marker.modulate = Color(0.82, 0.80, 0.86) if state == &"locked" and not is_boss else Color.WHITE
+			_update_phase_glow(modern_marker, state == &"current")
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
 			if marker_node != null:
-				marker_node.visible = marker_state == &"boss" if is_boss else marker_state == state
+				marker_node.visible = marker_state == &"boss" if is_boss else marker_state == (&"done" if state == &"completed" else state)
 				if marker_node.visible and marker_state in [&"done", &"current", &"locked", &"boss"]:
 					marker_node.texture = load(PHASE_MARKER_ROOT + String(marker_state) + ".svg")
+				marker_node.self_modulate.a = 0.0
 		var completed_check := marker.get_node_or_null("heroes_check") as TextureRect
 		if completed_check != null:
-			completed_check.visible = state == &"completed" and not is_boss
+			completed_check.visible = state == &"completed"
+			completed_check.modulate = COMPLETED_COLOR
 		var current_diamond := marker.get_node_or_null("heroes_diamond") as TextureRect
 		if current_diamond != null:
 			current_diamond.visible = state == &"current" and not is_boss
 		var boss_icon := marker.get_node_or_null("map_boss") as TextureRect
 		if boss_icon != null:
 			boss_icon.visible = is_boss
+			boss_icon.modulate = COMPLETED_COLOR if state == &"completed" else BOSS_COLOR
 		var lock_icon := marker.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = state == &"locked"
@@ -374,10 +436,13 @@ func _update_phase_panel() -> void:
 	_panel_badge.texture = load("res://map_assets/icons/heroes_diamond.svg")
 	_panel_badge.visible = true
 	_panel_waves.text = "%d ondas" % int(phase.wave_count)
+	_panel_title.add_theme_color_override("font_color", COMPLETED_COLOR if phase_state == &"completed" else (Design.MUTED if phase_state == &"locked" else Design.TEXT))
 	_difficulty.visible = phase_state != &"locked"
 	_difficulty.call("set_phase_id", _selected_phase_id)
 	_phase_button_enabled = phase_state != &"locked"
-	_start_icon.visible = _phase_button_enabled
+	_start_icon.visible = true
+	_start_icon.modulate = Color.WHITE if _phase_button_enabled else Color(0.55, 0.55, 0.62)
+	_start_label.add_theme_color_override("font_color", Design.BACKGROUND if _phase_button_enabled else Design.TEXT)
 	_start_label.visible = true
 	match phase_state:
 		&"completed":
@@ -393,9 +458,11 @@ func _update_phase_panel() -> void:
 			_panel_status.text = "Conclua a fase anterior para desbloquear."
 			_start_label.text = "BLOQUEADA"
 	if bool(phase.is_boss):
-		_panel_title.text = "Batalha contra o chefe"
+		if phase_state == &"current":
+			_panel_title.text = "Batalha contra o chefe"
 		_panel_badge.texture = load("res://map_assets/icons/map_boss.svg")
-		_panel_status.text = "Fase de chefe do capítulo."
+		if phase_state == &"current":
+			_panel_status.text = "Fase de chefe do capítulo."
 		if phase_state == &"current":
 			_start_label.text = "INICIAR CHEFE"
 
@@ -406,13 +473,16 @@ func _show_locked_chapter() -> void:
 	_panel_type.text = "CAPÍTULO"
 	_panel_id.text = "%02d" % _selected_chapter_id
 	_panel_title.text = chapter.display_name
+	_panel_title.add_theme_color_override("font_color", Design.MUTED)
 	_panel_status.text = _progression.call("get_chapter_requirement", _selected_chapter_id)
 	_panel_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_waves.text = "BLOQUEADO"
 	_panel_badge.texture = load("res://map_assets/chapters/" + chapter.emblem_asset)
 	_panel_badge.visible = true
 	_difficulty.visible = false
-	_start_icon.visible = false
+	_start_icon.visible = true
+	_start_icon.modulate = Color(0.55, 0.55, 0.62)
+	_start_label.add_theme_color_override("font_color", Design.TEXT)
 	_start_label.visible = true
 	_start_label.text = "CAPÍTULO BLOQUEADO"
 	_phase_button_enabled = false
@@ -433,7 +503,7 @@ func _request_start_phase() -> void:
 		_pending_phase_id = _selected_phase_id
 		_pending_difficulty_id = difficulty_id
 		_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar %s. Os itens e a experiência já ganhos serão mantidos." % String(_selected_phase_id)
-		_confirmation.popup_centered(Vector2i(620, 260))
+		_confirmation.popup_centered(Vector2i(760, 320))
 		return
 	_start_phase(_selected_phase_id, difficulty_id)
 
@@ -459,3 +529,151 @@ func _on_progression_changed() -> void:
 	_update_screen()
 
 
+
+
+func _apply_modern_map() -> void:
+	var background := _content.get_node("heroes_screen") as TextureRect
+	background.self_modulate.a = 0.0
+	var page := Design.backdrop(_content, Design.BACKGROUND, Design.BACKGROUND)
+	page.name = "ModernMapSurface"
+	var title := _content.get_node("Titulo/MAPA") as Label
+	Design.label_style(title, Design.display_heavy(), 56, Design.TEXT)
+	_content.get_node("Titulo/heroes_heading_rule").hide()
+	var header := get_parent().get_node("Cabecalho") as Control
+	var header_texture := header.get_node("panel_player_info") as TextureRect
+	header_texture.self_modulate.a = 0.0
+	Design.backdrop(header, Design.SURFACE, Design.BORDER)
+	for card in _chapter_cards:
+		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
+		surface.name = "ModernChapterSurface"
+	_panel.get_node("heroes_small_panel").hide()
+	Design.backdrop(_panel, Design.SURFACE, Design.ACTION_OUTLINE)
+	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 36, Design.GOLD)
+	_panel_type.size.x = 110
+	Design.label_style(_panel_id, Design.display_heavy(), 40, Design.TEXT)
+	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 30, Design.TEXT)
+	_panel_title.position = Vector2(390, 22)
+	_panel_title.size = Vector2(589, 48)
+	_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel_badge.position.x = 350
+	_panel_status.size.x = 760
+	_panel_waves.position.x = 790
+	_panel_waves.size.x = 189
+	_panel_waves.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Design.label_style(_panel_status, Design.FONT_BODY, 26, Design.MUTED)
+	Design.label_style(_panel_waves, Design.FONT_EMPHASIS, 28, Design.GOLD)
+	Design.label_style(_start_label, Design.display_heavy(), 30, Design.BACKGROUND)
+	_start_label.position.x = 25.375
+	_start_label.size.x = 953.65625
+	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_start_icon.self_modulate.a = 0.0
+	Design.rpg_frame(_start_icon, Design.PRIMARY_BUTTON, Design.GOLD)
+	Design.label_style(_chapter_title, Design.display_heavy(), 38, Design.TEXT)
+	Design.label_style(_chapter_number, Design.FONT_EMPHASIS, 24, Design.GOLD)
+	Design.label_style(_chapter_completion, Design.FONT_EMPHASIS, 24, Design.TEXT)
+	for card in _chapter_cards:
+		for child in card.get_children():
+			if child is Label:
+				var label := child as Label
+				var is_number := String(label.name).begins_with("CAPITULO")
+				label.position = Vector2(8, 65 if is_number else 89)
+				label.size = Vector2(card.size.x - 16, 24 if is_number else 60)
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				label.autowrap_mode = TextServer.AUTOWRAP_OFF if is_number else TextServer.AUTOWRAP_WORD_SMART
+				Design.label_style(label, Design.FONT_EMPHASIS, 21 if is_number else 23, Design.MUTED if is_number else Design.TEXT)
+	for marker in _phase_markers:
+		for child in marker.get_children():
+			if child is Label:
+				var label := child as Label
+				Design.label_style(label, Design.display_heavy(), label.get_theme_font_size("font_size"), Design.TEXT)
+
+
+func _reflow_modern_map() -> void:
+	# Keep the illustrated trail and all its hit targets in the same coordinate space.
+	# Expand vertically as a unit, rather than moving markers independently.
+	_trail.scale = Vector2.ONE
+	var stretch := 1.30
+	_trail.size.y *= stretch
+	for child in _trail.get_children():
+		if child in _phase_markers:
+			var marker := child as Control
+			marker.position.y = (marker.position.y + marker.size.y * 0.5) * stretch - marker.size.y * 0.5
+			var surface := Design.rpg_frame(marker, Design.ELEVATED, Design.BORDER)
+			surface.name = "ModernPhaseSurface"
+		elif child.name in [&"Fundo", &"forest_terrain", &"forest_details", &"chapter_01_trail"]:
+			var terrain := child as Control
+			terrain.position.y *= stretch
+			terrain.size.y *= stretch
+		elif child.name == &"INICIO_DA_TRILHA":
+			(child as Control).position.y *= stretch
+	var chip := _trail.get_node("chip_combat") as TextureRect
+	chip.self_modulate.a = 0.0
+	chip.position = Vector2(20, 14)
+	chip.size = Vector2(400, 82)
+	Design.backdrop(chip, Design.SURFACE, Design.ACTION_OUTLINE)
+	_chapter_number.position = Vector2(36, 17)
+	_chapter_number.size = Vector2(368, 30)
+	_chapter_title.position = Vector2(36, 42)
+	_chapter_title.size = Vector2(368, 42)
+	Design.label_style(_chapter_title, Design.display_heavy(), 32, Design.TEXT)
+	_chapter_completion.position = Vector2(650, 26)
+	_chapter_completion.size = Vector2(325, 45)
+	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var progress_bg := Panel.new()
+	progress_bg.name = "ModernProgressSurface"
+	progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress_bg.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
+	_trail.add_child(progress_bg)
+	_trail.move_child(progress_bg, _chapter_completion.get_index())
+	progress_bg.position = _chapter_completion.position
+	progress_bg.size = _chapter_completion.size
+	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var progress := ProgressBar.new()
+	progress.name = "ModernChapterProgress"
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.show_percentage = false
+	progress.max_value = 10
+	progress.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
+	progress.add_theme_stylebox_override("fill", Design.surface(Design.PRIMARY_BUTTON, Design.GOLD))
+	_trail.add_child(progress)
+	progress.position = Vector2(650, 76)
+	progress.size = Vector2(325, 12)
+	var frame := Panel.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_style := Design.rpg_surface(Color.TRANSPARENT, Design.ACTION_OUTLINE, 12)
+	frame_style.shadow_size = 0
+	frame.add_theme_stylebox_override("panel", frame_style)
+	_trail.add_child(frame)
+	frame.size = _trail.size
+	_panel.position.y = 1250.0
+	_panel.size.y = 304.0
+	_panel_type.position = Vector2(26, 19)
+	_panel_id.position = Vector2(150, 10)
+	_panel_title.position = Vector2(390, 12)
+	_panel_badge.position = Vector2(805, 23)
+	_panel_status.position = Vector2(26, 65)
+	_panel_waves.position.y = 65
+	_difficulty.position.y = 116
+	_start_icon.position.y = 207
+	_start_icon.size.y = 76
+	_start_label.position.y = 207
+	_start_label.size.y = 76
+	# The disabled action retains its surface; only its color changes.
+	_start_icon.show()
+
+
+
+func _update_phase_glow(panel: Panel, active: bool) -> void:
+	if panel.has_meta("phase_glow"):
+		var previous := panel.get_meta("phase_glow") as Tween
+		if previous != null and previous.is_valid():
+			previous.kill()
+		panel.remove_meta("phase_glow")
+	panel.self_modulate = Color.WHITE
+	if not active:
+		return
+	var tween := Design.motion(self, panel)
+	tween.set_loops()
+	tween.tween_property(panel, "self_modulate", Color(1.18, 1.12, 1.04), 0.85)
+	tween.tween_property(panel, "self_modulate", Color.WHITE, 0.85)
+	panel.set_meta("phase_glow", tween)

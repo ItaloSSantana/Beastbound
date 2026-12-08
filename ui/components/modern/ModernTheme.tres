@@ -1,0 +1,10 @@
+[gd_resource type="Theme" load_steps=2 format=3]
+
+[ext_resource type="FontFile" path="res://fonts/typography_test/Nunito-Bold.ttf" id="1_font"]
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 34
+Label/colors/font_color = Color(0.94902, 0.929412, 0.964706, 1)
+HBoxContainer/constants/separation = 16
+VBoxContainer/constants/separation = 16

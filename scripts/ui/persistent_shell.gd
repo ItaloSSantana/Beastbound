@@ -1,5 +1,7 @@
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
 	&"heroes": "res://Heroes.tscn",
@@ -11,6 +13,8 @@ var screen: Node
 var tab_bar: Control
 var marker: TextureRect
 var global_header: Control
+var modern_indicator: Panel
+var indicator_tween: Tween
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
@@ -25,6 +29,7 @@ func _ready() -> void:
 	add_child(tab_bar)
 	marker = tab_bar.get_node("NavTab3/Selected") as TextureRect
 	source.free()
+	_apply_modern_shell()
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
 	var feedback := preload("res://scripts/ui/press_feedback.gd").new()
@@ -65,6 +70,13 @@ func navigate(route: StringName) -> void:
 
 func _update_selected() -> void:
 	var selected := {&"adventure": 1, &"heroes": 2, &"equipment": 3, &"map": 1}.get(active_tab, 1) as int
+	if is_instance_valid(modern_indicator):
+		var target_tab := tab_bar.get_node("NavTab%d" % selected) as Control
+		var target_x := target_tab.position.x + (target_tab.size.x - modern_indicator.size.x) * 0.5
+		if indicator_tween != null and indicator_tween.is_valid():
+			indicator_tween.kill()
+		indicator_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		indicator_tween.tween_property(modern_indicator, "position:x", target_x, Design.STANDARD_TRANSITION)
 	if marker != null:
 		var target := tab_bar.get_node("NavTab%d" % selected)
 		if marker.get_parent() != target:
@@ -72,6 +84,8 @@ func _update_selected() -> void:
 		target.move_child(marker, 0)
 	for i in range(1, 6):
 		var caption := tab_bar.get_node("NavTab%d/Caption" % i) as Label
+		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
+		icon.modulate = Color.WHITE if i == selected else Color(0.84, 0.80, 0.88)
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Color(0.803922, 0.705882, 0.831373))
 
 func navigation_blocked() -> bool:
@@ -94,3 +108,43 @@ func _refresh_currency(balance: int) -> void:
 func apply_header_safe_inset(top_inset: float) -> void:
 	if is_instance_valid(global_header):
 		global_header.position.y = maxf(0.0, top_inset)
+
+
+func _shell_surface(parent: Control, rect: Rect2, color: Color, radius: int = 0) -> Panel:
+	var panel := Panel.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(radius)
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	panel.position = rect.position
+	panel.size = rect.size
+	return panel
+
+
+func _apply_modern_shell() -> void:
+	var header_bg := global_header.get_node("PlayerInfoPanel") as TextureRect
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	gradient.colors = PackedColorArray([Design.SHELL_HEADER, Design.SHELL_NAVIGATION, Design.BACKGROUND])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 8
+	texture.height = 256
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 1.0)
+	header_bg.texture = texture
+	(tab_bar.get_node("NavigationPanel") as Control).hide()
+	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Design.SURFACE)
+	tab_bar.move_child(nav_surface, 0)
+	_shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 2), Design.BORDER)
+	marker.hide()
+	for i in range(1, 6):
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		var icon := tab.get_node("Icon") as TextureRect
+		icon.size = Vector2(82, 82)
+		icon.position = Vector2((tab.size.x - 82) * 0.5, 17)
+		var caption := tab.get_node("Caption") as Label
+		caption.position.y = 105
+	modern_indicator = _shell_surface(tab_bar, Rect2(80, 8, 94, 7), Design.GOLD, 4)

@@ -12,6 +12,7 @@ signal pause_changed(is_paused: bool)
 signal repeat_changed(is_enabled: bool)
 signal team_formation_pending_changed(is_pending: bool)
 signal automatic_restart_started(reason: StringName)
+signal phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName)
 
 const ENCOUNTER_DURATION := 1.45
 const VICTORY_EXIT_DURATION := 0.72
@@ -405,11 +406,8 @@ func _handle_party_defeat() -> void:
 	var active_wave := int(_reward_manager.call("get_active_wave"))
 	if active_wave > 0:
 		_reward_manager.call("complete_wave", active_wave)
-	if _repeat_enabled:
-		automatic_restart_started.emit(&"defeat")
-		_start_new_battle(true)
-	else:
-		_finish_battle(false)
+	automatic_restart_started.emit(&"defeat")
+	_start_new_battle(true)
 
 func _finish_battle(victory: bool) -> void:
 	if not _battle_active:
@@ -431,11 +429,24 @@ func _on_campaign_completed() -> void:
 		return
 	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
 		_map_progression.call("complete_phase", _active_phase_id)
-	if _repeat_enabled:
-		automatic_restart_started.emit(&"campaign")
-		_start_new_battle(true)
-	else:
-		_finish_battle(true)
+	var completed_id := _active_phase_id
+	var phase: Variant = _map_progression.call("get_phase", completed_id)
+	var next_id := &""
+	if phase != null:
+		if int(phase.phase_number) < 10:
+			next_id = StringName("%d-%d" % [int(phase.chapter_id), int(phase.phase_number) + 1])
+		else:
+			next_id = StringName("%d-1" % (int(phase.chapter_id) + 1))
+	var reason := &"campaign"
+	if not _repeat_enabled:
+		if not next_id.is_empty() and bool(_map_progression.call("can_start_phase", next_id)) and bool(_map_progression.call("select_difficulty", next_id, _active_difficulty_id)):
+			_active_phase_id = next_id
+			reason = &"chapter" if int(phase.phase_number) == 10 else &"advance"
+		else:
+			reason = &"campaign_end"
+	phase_completed_notice.emit(completed_id, _active_phase_id, reason)
+	automatic_restart_started.emit(reason)
+	_start_new_battle(true)
 
 func _on_hero_progress_changed(hero_id: StringName) -> void:
 	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile

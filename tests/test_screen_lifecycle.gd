@@ -26,7 +26,18 @@ func run_checks() -> void:
 		for route in [&"heroes", &"equipment", &"adventure"]:
 			var old: Node = shell.get("screen")
 			previous = weakref(old)
+			var presenter := old.get_node_or_null("CombatRuntime/CombatPresenter")
 			shell.call("navigate", route)
+			if is_instance_valid(presenter):
+				check(not presenter.is_inside_tree(), "apresentador anterior removido imediatamente")
+				var connected := false
+				for signal_info in manager.get_signal_list():
+					for connection in manager.get_signal_connection_list(signal_info["name"]):
+						var callback: Callable = connection["callable"]
+						if callback.get_object_id() == presenter.get_instance_id():
+							connected = true
+				check(not connected, "apresentador desconectado antes de queue_free")
+				manager.emit_signal("wave_changed", manager.call("get_current_wave"), manager.call("get_total_waves"))
 			await process_frame
 			await process_frame
 			check(previous.get_ref() == null, "tela anterior liberada")

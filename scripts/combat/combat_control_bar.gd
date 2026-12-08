@@ -1,12 +1,13 @@
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
-const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
-const BUTTON_PRESS_SCALE := Vector2(0.93, 0.93)
-const PRESS_DURATION := 0.07
-const RELEASE_DURATION := 0.13
+const BUTTON_PRESS_SCALE := Design.PRESS_SCALE
+const PRESS_DURATION := Design.PRESS_DURATION
+const RELEASE_DURATION := Design.RELEASE_DURATION
 
 @onready var _pause_icon: TextureRect = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon
 @onready var _pause_label: Label = $ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel
@@ -18,18 +19,35 @@ const RELEASE_DURATION := 0.13
 @onready var _repeat_label: Label = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel
 
 var _button_scale_tweens: Dictionary = {}
+var _action_surfaces: Dictionary = {}
 var _controls_ready := false
+var _last_visual_state := Vector2i(-1, -1)
 var _has_pending_state := false
 var _pending_paused := false
 var _pending_repeat := false
 
 func _ready() -> void:
+	var panel := $Panel as TextureRect
+	panel.hide()
+	$ContentMargin/ButtonRow/SeparatorMargin.hide()
+	for button in [_pause_button, _repeat_button]:
+		var surface := Design.backdrop(button)
+		surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
+		_action_surfaces[button] = surface
+	for chip in [_pause_selected_chip, _repeat_selected_chip]:
+		chip.texture = null
+		Design.backdrop(chip, Design.ELEVATED.lightened(0.08), Design.GOLD)
 	_pause_button.button_down.connect(_on_pause_button_down)
 	_pause_button.button_up.connect(_on_pause_button_up)
 	_pause_button.pressed.connect(_on_pause_button_pressed)
 	_repeat_button.button_down.connect(_on_repeat_button_down)
 	_repeat_button.button_up.connect(_on_repeat_button_up)
 	_repeat_button.pressed.connect(_on_repeat_button_pressed)
+	for caption in [_pause_label, _repeat_label]:
+		Design.label_style(caption, Design.FONT_EMPHASIS, 23, Design.TEXT)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	get_tree().root.focus_exited.connect(_cancel_button_feedback)
+	visibility_changed.connect(_on_visibility_changed)
 	_controls_ready = true
 	if _has_pending_state:
 		set_control_state(_pending_paused, _pending_repeat)
@@ -67,9 +85,7 @@ func animate_button_scale(button: Control, destination: Vector2, duration: float
 	if active_tween != null and active_tween.is_running():
 		active_tween.kill()
 	button.pivot_offset = button.size * 0.5
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_QUAD)
-	tween.set_ease(Tween.EASE_OUT)
+	var tween := Design.motion(self, button)
 	_button_scale_tweens[button] = tween
 	tween.tween_property(button, "scale", destination, duration)
 	tween.finished.connect(_forget_button_scale_tween.bind(button, tween))
@@ -80,16 +96,34 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		_pending_paused = is_paused
 		_pending_repeat = repeat_enabled
 		return
+	var visual_state := Vector2i(int(is_paused), int(repeat_enabled))
+	if visual_state == _last_visual_state:
+		return
+	_last_visual_state = visual_state
 	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
-	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Color.WHITE
-	_pause_selected_chip.visible = is_paused
-	_pause_label.text = "RETOMAR" if is_paused else "PAUSE"
+	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
+	_pause_selected_chip.hide()
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(is_paused))
+	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
-	_repeat_selected_chip.visible = repeat_enabled
-	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR
-	_repeat_label.text = "REPETIR - ON" if repeat_enabled else "REPETIR"
-	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR)
+	_repeat_selected_chip.hide()
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(repeat_enabled))
+	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
+	_repeat_label.text = "Ativo" if repeat_enabled else "Repetir"
+	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Design.TEXT)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
 	if _button_scale_tweens.get(button) == tween:
 		_button_scale_tweens.erase(button)
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_cancel_button_feedback()
+
+func _cancel_button_feedback() -> void:
+	for button in [_pause_button, _repeat_button]:
+		var tween := _button_scale_tweens.get(button) as Tween
+		if tween != null and tween.is_running():
+			tween.kill()
+		button.scale = Vector2.ONE
+	_button_scale_tweens.clear()

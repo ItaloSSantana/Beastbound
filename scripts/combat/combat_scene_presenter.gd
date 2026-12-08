@@ -4,6 +4,8 @@ extends Node
 @onready var _combat_ui: Node = get_parent().get_node("CombatUI")
 @onready var _journey: Node = get_parent().get_node("JourneyController")
 
+var _manager_connections: Dictionary = {}
+
 func _ready() -> void:
 	_connect_manager_signal(&"battle_reset", Callable(self, "_on_battle_reset"))
 	_connect_manager_signal(&"unit_updated", Callable(self, "_on_unit_updated"))
@@ -15,15 +17,24 @@ func _ready() -> void:
 	_connect_manager_signal(&"battle_ended", Callable(self, "_on_battle_ended"))
 	_connect_manager_signal(&"pause_changed", Callable(self, "_on_pause_changed"))
 	_connect_manager_signal(&"repeat_changed", Callable(self, "_on_repeat_changed"))
-	var restart_callable := Callable(self, "_on_restart_requested")
-	if not _combat_ui.is_connected("restart_requested", restart_callable):
-		_combat_ui.connect("restart_requested", restart_callable)
+	_connect_manager_signal(&"automatic_restart_started", Callable(self, "_on_automatic_restart_started"))
+	_connect_manager_signal(&"phase_completed_notice", Callable(self, "_on_phase_completed_notice"))
 	if not bool(_manager.call("apply_pending_team_formation")):
 		_synchronize_from_manager()
 
 func _connect_manager_signal(signal_name: StringName, callback: Callable) -> void:
 	if not _manager.is_connected(signal_name, callback):
 		_manager.connect(signal_name, callback)
+	_manager_connections[signal_name] = callback
+
+func _exit_tree() -> void:
+	# The global battle continues while a detached scene awaits queue_free().
+	if is_instance_valid(_manager):
+		for signal_name in _manager_connections:
+			var callback: Callable = _manager_connections[signal_name]
+			if _manager.is_connected(signal_name, callback):
+				_manager.disconnect(signal_name, callback)
+	_manager_connections.clear()
 
 func _synchronize_from_manager() -> void:
 	var state: Dictionary = _manager.call("get_battle_state")
@@ -121,9 +132,6 @@ func _on_pause_changed(is_paused: bool) -> void:
 func _on_repeat_changed(is_enabled: bool) -> void:
 	_combat_ui.call("set_global_control_state", bool(_manager.call("is_paused")), is_enabled)
 
-func _on_restart_requested() -> void:
-	_manager.call("restart_battle")
-
 func _sync_control_state() -> void:
 	_combat_ui.call(
 		"set_global_control_state",
@@ -139,3 +147,10 @@ func _unit_ids(units: Array) -> Array[StringName]:
 			ids.append(unit.id)
 	return ids
 
+
+func _on_automatic_restart_started(reason: StringName) -> void:
+	if reason == &"defeat":
+		_combat_ui.call("show_defeat_notice")
+
+func _on_phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
+	_combat_ui.call("show_phase_notice", completed_id, next_id, reason)

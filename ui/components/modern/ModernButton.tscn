@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Theme" path="res://ui/components/modern/ModernTheme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://ui/components/modern/modern_button.gd" id="2_script"]
+
+[node name="ModernButton" type="Button"]
+custom_minimum_size = Vector2(180, 86)
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")

@@ -63,6 +63,7 @@ func bind_layout() -> void:
 		preview = get_parent() as Control
 	for control in controls:
 		if is_instance_valid(control):
+			control.hide()
 			control.queue_free()
 	controls.clear()
 	interactive_nodes.clear()
@@ -172,24 +173,29 @@ func _configure_sheet_scroll() -> void:
 	sheet_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	sheet_scroll.follow_focus = true
 	sheet.add_child(sheet_scroll)
-	sheet_body = Control.new()
-	sheet_body.name = "Content"
-	sheet_body.mouse_filter = Control.MOUSE_FILTER_PASS
-	sheet_body.custom_minimum_size.x = sheet_scroll.size.x
-	sheet_scroll.add_child(sheet_body)
+	var stack := VBoxContainer.new()
+	stack.name = "NativeDetailStack"
+	stack.mouse_filter = Control.MOUSE_FILTER_PASS
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation", 12)
+	sheet_scroll.add_child(stack)
+	sheet_body = stack
 	for section in sheet_sections:
-		var old_position := section.position
-		section.reparent(sheet_body, false)
-		section.position = old_position - sheet_scroll.position
-		sheet_section_positions[section] = section.position
+		var original_height := section.size.y
+		section.reparent(stack, false)
+		section.custom_minimum_size = Vector2(0, original_height)
+		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var labels := description.find_children("*", "Label", true, false)
 	if not labels.is_empty():
 		sheet_description_label = labels[0] as Label
 		sheet_description_height = description.size.y
 		sheet_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sheet_description_label.position = Vector2.ZERO
 		sheet_description_label.size.x = description.size.x
 		sheet_description_baseline = sheet_description_label.get_minimum_size().y
 		sheet_description_label.minimum_size_changed.connect(_queue_sheet_refresh)
+		description.resized.connect(_queue_sheet_refresh)
 	_queue_sheet_refresh()
 
 func _queue_sheet_refresh() -> void:
@@ -199,17 +205,16 @@ func _refresh_sheet_content() -> void:
 	if not is_instance_valid(sheet_scroll) or not is_instance_valid(sheet_body) or not is_instance_valid(sheet_description_label):
 		return
 	var description := sheet_sections[0]
-	var extra := maxf(0.0, sheet_description_label.get_minimum_size().y - sheet_description_baseline)
-	var needed := sheet_description_height + extra
-	description.size.y = needed
-	sheet_description_label.size.y = needed
-	var content_bottom := 0.0
-	for index in sheet_sections.size():
-		var section := sheet_sections[index]
-		var original: Vector2 = sheet_section_positions[section]
-		section.position = original + Vector2(0.0, extra if index > 0 else 0.0)
-		content_bottom = maxf(content_bottom, section.position.y + section.size.y)
-	sheet_body.custom_minimum_size.y = content_bottom
+	var width := description.size.x
+	if width <= 0.0:
+		return
+	if not is_equal_approx(sheet_description_label.size.x, width):
+		sheet_description_label.size.x = width
+	var needed := maxf(sheet_description_height, sheet_description_label.get_minimum_size().y)
+	if not is_equal_approx(description.custom_minimum_size.y, needed):
+		description.custom_minimum_size.y = needed
+	if not is_equal_approx(sheet_description_label.size.y, needed):
+		sheet_description_label.size.y = needed
 
 
 func _add_named_button(name: String, action: Callable) -> void:
@@ -462,8 +467,8 @@ func _handle_sheet_input(event: InputEvent) -> bool:
 func _sheet_contains(point: Vector2) -> bool:
 	if not is_instance_valid(sheet_scroll):
 		return false
-	var origin: Vector2 = sheet.get_meta("figma_origin", Vector2.ZERO)
-	return Rect2(origin + sheet_scroll.position, sheet_scroll.size).has_point(point)
+	var relative := preview.get_global_transform().affine_inverse() * sheet_scroll.get_global_transform()
+	return (relative * Rect2(Vector2.ZERO, sheet_scroll.size)).has_point(point)
 
 func _inside_map(point: Vector2) -> bool:
 	if not is_instance_valid(map_window):
@@ -597,12 +602,12 @@ func _cancel_motion() -> void:
 		zoom = chart.scale.x
 
 func _select_at(point: Vector2) -> void:
-	var local := (point - Vector2(map_window.get_meta("figma_origin", Vector2.ZERO)) - chart_base_position - chart_position) / zoom
+	var local := chart.get_global_transform().affine_inverse() * (preview.get_global_transform() * point)
 	var best := ""
 	var distance := 65.0 / zoom
 	for id in interactive_nodes:
 		var node := interactive_nodes[id] as Control
-		var center := node.position + node.size * 0.5
+		var center := chart.get_global_transform().affine_inverse() * (node.get_global_transform() * (node.size * 0.5))
 		var d := local.distance_to(center)
 		if d < distance:
 			best = id
@@ -618,25 +623,34 @@ func select_node(id: String) -> void:
 			break
 	if found.is_empty():
 		return
+	if id == selected_id and selection_active and sheet_open and int(preview.get("estado")) != 0:
+		return
 	selected_id = id
 	selection_active = true
 	var kind := str(found.kind)
 	var state := 1 if kind == "basic" else 2 if kind == "passive" else 5 if kind == "modifier" else 7 if kind == "ultimate" else 3 if id == "brutal" or id == "quake" else 4 if id == "rush" else 6 if kind == "active" else 2
-	if sheet_open:
-		preview.set("estado", state)
-	else:
+	if not sheet_open:
+		sheet_open = true
+		sheet_transition = true
+	if int(preview.get("estado")) == state:
 		_update_selection()
 		_update_sheet()
+		_update_loadout()
+		if is_instance_valid(sheet_scroll):
+			sheet_scroll.scroll_vertical = 0
+	else:
+		preview.set("estado", state)
 
 func _update_selection() -> void:
 	for id in interactive_nodes:
 		var node := interactive_nodes[id] as Control
 		var previous := node.get_node_or_null("TemporarySelection")
 		if previous != null:
+			node.remove_child(previous)
 			previous.queue_free()
 		for child in node.find_children("*", "TextureRect", true, false):
 			if str(child.get_meta("figma_name", "")) == "atlas-focus":
-				child.visible = id == selected_id
+				child.visible = false
 		if id == selected_id:
 			var focus := TextureRect.new()
 			focus.name = "TemporarySelection"
@@ -644,10 +658,13 @@ func _update_selection() -> void:
 			focus.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			focus.texture = preview.call("_texture", "Components/beastbound/skill_atlas/marks/selected.svg")
 			focus.size = node.size
+			focus.pivot_offset = node.size * 0.5
+			focus.scale = Vector2.ONE * 1.12
 			node.add_child(focus)
 			focus.modulate.a = 0.0
-			var tween := create_tween().bind_node(focus)
+			var tween := create_tween().bind_node(focus).set_parallel(true)
 			tween.tween_property(focus, "modulate:a", 1.0, ANIMATION_TIME)
+			tween.tween_property(focus, "scale", Vector2.ONE, ANIMATION_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _update_sheet() -> void:
 	if not is_instance_valid(sheet):
@@ -697,9 +714,11 @@ func _update_sheet() -> void:
 func toggle_sheet() -> void:
 	sheet_open = not sheet_open
 	sheet_transition = true
-	if sheet_open:
+	if sheet_open and not selected_id.is_empty():
+		selection_active = false
 		select_node(selected_id)
 	else:
+		sheet_open = false
 		preview.set("estado", 0)
 
 func _open_export_popup(state: int) -> void:

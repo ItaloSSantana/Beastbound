@@ -1,5 +1,7 @@
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 signal difficulty_selected(difficulty_id: StringName)
 
 const MapProgressionPath := "/root/MapProgression"
@@ -55,6 +57,8 @@ var _popup_controls: Array[Control] = []
 
 func _ready() -> void:
 	_progression = get_node(MapProgressionPath)
+	_style_texture_surface(_trigger, Design.ELEVATED, Design.ACTION_OUTLINE)
+	Design.label_style(_trigger_label, Design.FONT_EMPHASIS, 25, Design.TEXT)
 	_set_menu_open(false)
 	_update_visuals()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -216,6 +220,15 @@ func _create_popup_overlay() -> void:
 	_hard_row.size = OPTION_ROW_RECTS[1].size
 	_extreme_row.position = OPTION_ROW_RECTS[2].position
 	_extreme_row.size = OPTION_ROW_RECTS[2].size
+	_style_texture_surface(_menu, Design.SURFACE, Design.ACTION_OUTLINE)
+	_style_texture_surface(_selected_row, Design.ELEVATED, Design.GOLD)
+	_style_texture_surface(_hard_row, Design.BACKGROUND, Design.BORDER)
+	_style_texture_surface(_extreme_row, Design.BACKGROUND, Design.BORDER)
+	for control in _popup_controls:
+		if control is Label:
+			var label := control as Label
+			var heading := label.name in [&"NORMAL_2", &"DIFICIL", &"EXTREMO"]
+			Design.label_style(label, Design.FONT_EMPHASIS if heading else Design.FONT_BODY, 23 if heading else 18, Design.TEXT if heading else Design.MUTED)
 	_set_popup_node_geometry("heroes_check", Vector2(570.0, 22.0))
 	_set_popup_node_geometry("heroes_lock", Vector2(570.0, 87.0))
 	_set_popup_node_geometry("heroes_lock_2", Vector2(570.0, 152.0))
@@ -248,7 +261,7 @@ func _position_popup() -> void:
 
 func _get_map_root() -> Node:
 	var map_root: Node = self
-	while map_root.get_parent() != null and not (map_root.get_parent() is Viewport):
+	while map_root.get_parent() != null and not map_root.has_node("Conteudo/Trilha") and not (map_root.get_parent() is Viewport):
 		map_root = map_root.get_parent()
 	return map_root
 
@@ -257,3 +270,8 @@ func _on_viewport_size_changed() -> void:
 		call_deferred("_position_popup")
 
 
+
+
+func _style_texture_surface(target: TextureRect, fill: Color, outline: Color) -> void:
+	target.self_modulate.a = 0.0
+	Design.backdrop(target, fill, outline)

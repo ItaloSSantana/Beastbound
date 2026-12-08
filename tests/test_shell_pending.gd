@@ -68,7 +68,11 @@ func run_checks() -> void:
 		check(manager.call("get_active_team_ids") == roster.call("get_team_ids"), "retorno aplica equipe")
 		check(int(manager.call("get_current_wave")) == 0, "troca de equipe reinicia combate")
 	var before: Dictionary = manager.call("get_battle_state")
-	var map_button := shell.get("screen").get_node("Combate/Botao_Mapa") as Control
+	var map_button := shell.get("screen").get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as Control
+	if map_button == null:
+		check(false, "botão Mapa disponível")
+		quit(1)
+		return
 	await click_control(map_button)
 	check(shell.get("active_tab") == &"map", "botão Mapa abre mapa")
 	await click_control(shell.get("tab_bar").get_node("NavTab1") as Control)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 — Encerramento da modernização e limpeza técnica
+- Etapa 1 validada manualmente pelo usuário (8/8 verificações).
+- Centralização inicial do Design System em `modern_design.gd`; UI aprovada congelada por decisão do usuário.
+- Remoção da cena de inventário expandido, dos dois controladores antigos e dos dados demonstrativos, incluindo UIDs associados.
+- Documentação atualizada; referências visuais preservadas. Testes Godot e Android após a limpeza ainda pendentes.
+
 ## 2026-12-03 — Ajustes visuais da Aventura e Equipamentos
 
 - Botão MAPA usa o fundo largo, ícone dobrado e seta da revisão local, com `296 × 120` e posição inferior direita.
@@ -32,3 +38,9 @@
 - Adicionado botão Mapa na Aventura e rotas de retorno para Aventura, Heróis e Equipamentos.
 - GameManager usa ondas configuradas por fase e exige confirmação antes de substituir batalha ativa.
 - Adicionados testes de progressão e integração; atualizada a suíte de regressão e a documentação do sistema.
+
+## Validação manual final — 2026-12-08
+Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.
+
+## Etapa 3 — aprovação final (2026-12-08)
+Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.

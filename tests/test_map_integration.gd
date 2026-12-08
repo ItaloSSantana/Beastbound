@@ -23,8 +23,11 @@ func _run() -> void:
 
 	var adventure := await _switch_scene("res://Gameplay_Mobile_1080x1920.tscn")
 	_check(adventure != null, "Aventura abre para iniciar o teste de integração")
-	var map_button := adventure.get_node("Combate/Botao_Mapa") as TextureRect
-	_check(map_button != null and map_button.texture != null, "botão de Mapa usa o asset do Figma")
+	var map_button := adventure.get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
+	_check(map_button != null and map_button.is_visible_in_tree() and map_button.size.x > 0 and map_button.size.y > 0, "botão de Mapa está visível e tem área de interação")
+	if map_button == null:
+		_finish()
+		return
 	var micro := adventure.get_node("Microanimacoes_UI") as Node
 	var button_point := map_button.get_global_rect().get_center()
 	micro.call("_handle_pointer", "map_test", button_point, true)
@@ -87,8 +90,10 @@ func _run() -> void:
 	var popup := difficulty.call("get_popup_control") as Control
 	var trigger_rect := trigger.get_global_rect()
 	var popup_rect: Rect2 = difficulty.call("get_popup_rect")
-	_check(not difficulty.call("is_opening_upward"), "dropdown abre para baixo quando há espaço")
-	_check(popup_rect.position.y >= trigger_rect.end.y, "menu fica abaixo do botão de dificuldade")
+	var initial_safe: Rect2 = difficulty.call("get_safe_area_rect")
+	var opens_up := initial_safe.end.y - trigger_rect.end.y < popup_rect.size.y + 8.0
+	_check(bool(difficulty.call("is_opening_upward")) == opens_up, "dropdown escolhe direção conforme espaço disponível")
+	_check(popup_rect.end.y <= trigger_rect.position.y if opens_up else popup_rect.position.y >= trigger_rect.end.y, "menu fica do lado disponível do botão")
 	_check(absf(popup_rect.end.x - trigger_rect.end.x) < 1.0, "menu mantém a borda direita alinhada ao botão")
 	_check(popup.size.x < 0.7 * (map_scene.get_node("Conteudo/Painel_Fase") as Control).size.x, "menu ocupa só a largura necessária às opções")
 	_check(popup.get_parent() is CanvasLayer and popup.get_parent().get_parent() == map_scene, "menu flutua em uma camada fora do painel")
@@ -139,7 +144,11 @@ func _run() -> void:
 	_check(manager.call("get_current_wave") == wave_before, "retornar ao combate preserva a onda")
 	_check(manager.call("get_active_phase_id") == phase_before, "retornar preserva a fase ativa")
 	_check(rewards.call("get_processed_enemy_count") == processed_before, "retornar não duplica recompensas")
-	var map_button_again := current_scene.get_node("Combate/Botao_Mapa") as TextureRect
+	var map_button_again := current_scene.get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
+	if map_button_again == null:
+		_check(false, "botão de Mapa após retorno")
+		_finish()
+		return
 	var micro_again := current_scene.get_node("Microanimacoes_UI") as Node
 	var point_again := map_button_again.get_global_rect().get_center()
 	micro_again.call("_handle_pointer", "map_test_again", point_again, true)
@@ -147,6 +156,10 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var replace_map := current_scene
+	if replace_map == null or replace_map.scene_file_path != "res://scenes/map/Map.tscn":
+		_check(false, "Mapa reabre após retorno")
+		_finish()
+		return
 	var replace_controller := replace_map.get_node("MapController") as Node
 	replace_controller.call("_select_phase", 1)
 	_check(not manager.call("start_phase", &"1-1", &"normal"), "troca de fase ativa exige confirmação explícita")
@@ -178,7 +191,8 @@ func _run() -> void:
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
 	await create_timer(1.0).timeout
-	_check(not manager.call("is_battle_active"), "vitória na última onda conclui a batalha da fase 10")
+	_check(manager.call("is_battle_active"), "vitória na última onda mantém combate ativo")
+	_check(manager.call("get_active_phase_id") == &"2-1", "vitória inicia automaticamente o capítulo seguinte")
 	_check(progression.call("get_phase_state", &"1-10") == &"completed", "vitória registra a fase 10 como concluída")
 	_check(progression.call("is_chapter_unlocked", 2), "vitória na fase 10 libera o capítulo seguinte")
 	_check(progression.call("get_current_phase_id") == &"2-1", "vitória na fase 10 seleciona a primeira fase do capítulo seguinte")

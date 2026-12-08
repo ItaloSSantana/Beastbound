@@ -1,29 +1,31 @@
 @tool
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 @export_enum("Recolhido", "Ofensivo", "Defensivo", "Elemental", "Todos", "Composição") var estado: int = 0:
 	set(value):
 		estado = value
 		if is_inside_tree():
 			call_deferred("_build")
 
-const GOLD := Color("f5d299")
-const TEXT := Color("fff0eb")
-const MUTED := Color("ceb8d6")
+const GOLD := Design.MODAL_GOLD
+const TEXT := Design.TEXT
+const MUTED := Design.MUTED
 const PANEL := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
 const SMALL := preload("res://ui/heroes_small_panel.svg")
-const EXO := preload("res://fonts/typography_test/Exo2-Bold.ttf")
-const NUNITO := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const EXO := Design.FONT_DISPLAY_FIXED
+const NUNITO := Design.FONT_EMPHASIS
 var expanded_categories: Dictionary = {}
 var interactive_mode := false
 var popup_open := false
 var saved_scroll := 0
 var scroll_view: ScrollContainer
-const TRANSITION_TIME := 0.20
-const CATEGORY_TIME := 0.22
-const PRESS_TIME := 0.07
-const RELEASE_TIME := 0.13
-const START_SCALE := Vector2(0.97, 0.97)
+const TRANSITION_TIME := Design.MODAL_TRANSITION
+const CATEGORY_TIME := Design.STANDARD_TRANSITION
+const PRESS_TIME := Design.PRESS_DURATION
+const RELEASE_TIME := Design.RELEASE_DURATION
+const START_SCALE := Design.MODAL_START_SCALE
 var veil_node: ColorRect
 var panel_node: Control
 var popup_scrim: ColorRect
@@ -64,6 +66,8 @@ func _build() -> void:
 	add_child(veil)
 	veil_node = veil
 	var panel := _texture(self, PANEL, Rect2(32, 95, 1016, 1730))
+	panel.self_modulate.a = 0.0
+	Design.rpg_frame(panel, Design.SURFACE, Design.ACTION_OUTLINE)
 	panel_node = panel
 	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
 	_label(panel, "DETALHES DO HERÓI", Rect2(115, 55, 700, 55), 52, TEXT, EXO)
@@ -88,7 +92,8 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 12)
 	scroll.add_child(stack)
 	var profile := _block(stack, Vector2(925, 181))
-	_texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
+	var scenery := _texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
+	scenery.modulate = Color(0.45, 0.45, 0.45, 1.0)
 	_icon(profile, "characters/placeholder_tigran.svg", Rect2(20, 20, 138, 138))
 	_label(profile, "TIGRAN", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
 	_label(profile, "Guerreiro  ◆  Nível 1", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
@@ -107,7 +112,7 @@ func _build() -> void:
 	for index in CATEGORIES.size():
 		var category: Array = CATEGORIES[index]
 		var expanded: bool = bool(expanded_categories.get(index, false)) if interactive_mode else estado == 4 or (estado == 5 and index == 0) or (estado >= 1 and estado <= 3 and index == estado - 1)
-		var height := 88 if estado != 0 else 132
+		var height := 88
 		var row_count: int = category[2].size() if expanded else 0
 		var section := _block(stack, Vector2(925, height + row_count * 53))
 		section.clip_contents = interactive_mode
@@ -139,9 +144,10 @@ func _build() -> void:
 					value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 					if index == 0 and row_index == 0:
 						_button(section, Rect2(0, height, 925, 53), "AttributeBreakdown", _open_popup)
-	var close := _block(panel, Vector2(950, 80))
+	var close := _block(panel, Vector2(950, 80), false)
 	close.position = Vector2(33, 1600)
-	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, GOLD, NUNITO)
+	Design.rpg_frame(close, Design.PRIMARY_BUTTON, Design.GOLD)
+	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.TEXT, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
 	if popup_open or (not interactive_mode and estado == 5):
@@ -155,6 +161,8 @@ func _create_popup() -> void:
 	popup_scrim = scrim
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	var popup := _texture(self, PANEL, Rect2(97, 580, 886, 760))
+	popup.self_modulate.a = 0.0
+	Design.rpg_frame(popup, Design.SURFACE, Design.GOLD)
 	popup_panel = popup
 	_label(popup, "COMPOSIÇÃO DE ATRIBUTO", Rect2(40, 30, 740, 40), 24, GOLD, NUNITO)
 	_label(popup, "Dano físico", Rect2(40, 74, 700, 60), 48, TEXT, EXO)
@@ -321,7 +329,7 @@ func _block(parent: Node, dimensions: Vector2, background: bool = true) -> Contr
 	block.size = dimensions
 	parent.add_child(block)
 	if background:
-		_texture(block, SMALL, Rect2(Vector2.ZERO, dimensions))
+		Design.backdrop(block, Design.ELEVATED, Design.BORDER)
 	return block
 
 func _texture(parent: Node, texture: Texture2D, rect: Rect2) -> TextureRect:

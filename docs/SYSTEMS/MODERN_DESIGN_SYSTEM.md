@@ -1,0 +1,158 @@
+# Beastbound — Design System moderno
+
+Status: experimental. Branch: experiment/modern-inventory-ui.
+Referência: 1080 × 1920, orientação vertical, respeitando Safe Area.
+Não representa aprovação para merge na main.
+
+## Arquitetura
+
+- scripts/ui/modern_design.gd: tokens, superfícies, fontes, alinhamento óptico, cache de raridade, criação de labels e Tweens.
+- ui/components/modern/ModernTheme.tres: tema base, ainda parcialmente adotado.
+- ModernButton.tscn / modern_button.gd: variantes Primary, Secondary, Tertiary, Destructive; conteúdo centralizado.
+- ActionSurface.tscn, StatSurface.tscn, ItemSurface.tscn: superfícies reutilizáveis.
+- StatCard.tscn / stat_card.gd: título, ícone e valor; configure e set_value.
+- EquipmentSlot.tscn / equipment_slot.gd: apresentação de estados, raridade e bloqueio; sem regras de equipamento.
+- ExperienceBar.tscn: apresentação da experiência; atualização ainda coordenada pela tela.
+- ModalOverlay.tscn / modal_overlay.gd: scrim, posicionamento central ou inferior, entrada de sheet, montagem de scroll e descarte da camada.
+- scripts/ui/press_feedback.gd: feedback de pressão, cancelamento e restauração.
+
+Controladores fornecem dados e coordenam interações. Componentes não devem alterar inventário, economia, combate ou progressão.
+
+## Tokens
+
+| Token | Valor |
+|---|---|
+| Background | #201A2B |
+| Surface | #2C2438 |
+| Elevated | #372D44 |
+| Border | #483C54 |
+| Gold | #C5A06B |
+| Text | #F2EDF6 |
+| Muted | #A99DB8 |
+| Primary button | #B18A55 |
+| Destructive text | #D98888 |
+| Radius | 18 |
+| Border width | 2 |
+| Content inset | 18 |
+| Control gap | 16 |
+
+Usar Exo 2 para identidade e Nunito para leitura, respeitando as fontes específicas já aprovadas. Títulos de atributos 34, valores 50, nomes de slots 27 ou 23 quando longos, status 25 ou 22 quando indisponível. Valores são unidades da resolução de referência, não dp Android.
+
+## Movimento
+
+Pressão: escala 0,96, 70 ms; retorno 130 ms. Seleção 150 ms, transição rápida 180 ms, padrão 220 ms. Tween quadrático Ease Out. Reutilizar press_feedback e ModernDesign.motion. Cancelar animações concorrentes e preservar comportamento de drag, foco e navegação. Não reconstruir a tela inteira para uma seleção.
+
+## Regras de integração
+
+1. Consultar os componentes existentes antes de criar novos.
+2. Preservar aparência aprovada, assets originais, cabeçalho e TabBar persistentes.
+3. Usar tokens e helpers compartilhados; evitar estilos locais duplicados. Superfícies em cenas ainda precisam de sincronização com tokens.
+4. Manter dados reais separados de previews. Não implementar regras futuras de equipamento ou forja em refatorações visuais.
+5. Não remover nós legados sem revisar caminhos, sinais, testes e consumidores.
+6. Não depender de exports Figma em runtime nem copiar projetos React para o jogo.
+7. Manter modais com bloqueio de navegação, confirmação explícita de ações destrutivas e scroll apenas no conteúdo quando necessário.
+8. Preservar o painel contextual inline do Inventário; não convertê-lo em modal.
+9. Validar proporcionalmente ao risco. Alterações em componentes compartilhados exigem regressão das telas consumidoras. Validar Android antes da aprovação final.
+
+## Estado e pendências
+
+Heróis e Inventário adotam parte dos componentes. A validação manual anterior à migração dos modais foi relatada como OK pelo usuário. Alterações posteriores de modais, botões, tipografia e labels ainda exigem execução no Godot.
+
+Pendências: migração dos botões e modais restantes, adoção global do tema, eliminação segura de nós legados, sincronização de estilos duplicados entre cenas e tokens, validação integrada e Android. Aventura modernizada visualmente; integração técnica e regressão ainda pendentes. Animação de saída dos modais não padronizada. Não declarar a migração completa antes dessas verificações.
+
+## Checklist de regressão
+
+- Inicialização sem erros de parser ou recursos.
+- Heróis: seleção, atributos reais, XP, oito slots, detalhes, habilidades, equipe.
+- Inventário: categorias, seleção, rolagem, painel inline, descarte individual e múltiplo.
+- Modais: abrir, cancelar, confirmar quando aplicável, scroll, bloqueio da TabBar, retorno.
+- Navegação: alternância entre telas, combate e recompensas preservados.
+- Verificar ausência de botões presos, sobreposição e alterações visuais inesperadas.
+- Android: toque, safe area, resolução e desempenho.
+
+## Checkpoint de aprovação manual
+
+Usuário relatou que as alterações acumuladas estão OK após o checkpoint a025b7d. Aprovação manual geral, sem relatório individual de testes. Android permanece pendente. Próxima etapa: modernização visual da Aventura, preservando combate, controles, navegação e recompensas.
+
+## Aventura — checkpoint visual experimental
+
+A apresentação reutiliza ModernDesign para superfícies, gradientes de habilidades, tipografia e feedback de pressão. Os painéis de vida compartilham um helper de apresentação, preservando os nós e referências existentes. O indicador circular acompanha os estados de combate e pausa; controles mantêm os sinais originais. A fase ativa permanece derivada do GameManager. Não houve alteração intencional de regras de combate, economia ou progressão.
+
+Validação manual pendente: inicialização, proporções em 1080 × 1920, pausa/retomada, repetição, troca de equipe, HP com quatro dígitos, ondas, mapa, habilidades e navegação. Cooldowns preservam a apresentação existente; este checkpoint não implementa lógica nova de habilidades. Android pendente.
+
+Acabamento posterior: badge da fase, contornos cromáticos de habilidades, contraste de HP, indicador circular sem textura legada e largura reduzida do resumo de recompensas. Controles ativos recebem superfície mais clara. Validação visual e execução no Godot continuam pendentes.
+
+Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado, moldura do título de habilidades, ícones de controles dourados e indicador com StyleBoxFlat circular de detalhe 12. Mantidos os limites dos painéis e os sinais de combate. Validação em execução pendente.
+
+### Ilustração regional
+
+`ui/region_forest_backdrop.svg` é uma camada decorativa independente da superfície ModernDesign: silhuetas de árvores em planos roxos, iluminação magenta e máscara escura à esquerda para legibilidade. A textura fica atrás dos controles, ignora eventos de mouse e mantém o contorno do painel. Futuras regiões podem substituir a textura; seleção dinâmica por capítulo ainda não implementada. Validação visual no Godot pendente.
+
+### Acabamento dos controles de Aventura
+
+`fantasy_action_surface(active)` é uma variante opt-in compartilhada, com base roxa escura, contorno bronze/dourado e sombra discreta. Mapa usa ícone SVG independente e legenda centralizada; pausa e repetição usam a variante conforme estado real. Habilidades mantêm a superfície roxa padrão com gradientes cromáticos atenuados. Nenhuma alteração de sinais ou mecânicas. Validação no Godot pendente.
+
+Acabamento fino: gradientes de habilidades com modulação 0.85, base roxa levemente tonalizada, moldura do título e painéis de HP com contornos derivados dos tokens compartilhados. Sem alteração de layout de combate ou regras. Validação manual via F5 pendente.
+
+## Consolidação técnica — primeira rodada
+
+Referência visual da Aventura aceita pelo usuário após 387fbf8. Isso não equivale a aprovação funcional ou Android. Controles de combate agora evitam reconstruir estilos quando o estado não muda e restauram a escala ao perder foco ou visibilidade. A aparência e os sinais existentes são preservados. Validar pausa, repetição, alternância de abas e perda de foco durante pressão. Auditoria das demais telas e adoção global do tema ainda pendentes. Usar F5 no projeto experimental para validação.
+
+### Ciclo de vida das interações compartilhadas
+
+PressFeedback cancela tweens e restaura transformações na saída do controle da árvore, removendo referências e conexões temporárias. ModalOverlay cancela entradas concorrentes e interrompe o tween ao dispensar o modal. Preservados tempos, estilos, posicionamento final e descarte imediato. Revisão estática dos scripts realizada; testes de execução pendentes, incluindo troca de abas durante pressão, abertura/fechamento rápido de modais e reentrada de controles. Tema global e Safe Area ainda não auditados nesta rodada.
+
+## Checkpoint de integração técnica
+
+Shell persistente usa os tokens compartilhados de superfície, borda, ouro e movimento sem mudar valores visuais. Navegação ignora abas invisíveis e cancela toque interrompido. Configuração revisada: Main.tscn, viewport 1080 × 1920, canvas_items, keep, orientação vertical. Insets do shell continuam com comportamento existente; não foi validado em dispositivo. Tema global permanece opt-in para evitar alterações visuais não aprovadas. Não houve migração integral dos nós legados. Testar F5, alternância repetida das três abas, mapa e retorno, modais, pressão interrompida, recompensas e troca de equipe. Android e execução automatizada pendentes. Não realizar merge antes da validação.
+
+## Correção de regressão e baseline vigente
+
+O checkpoint 3095c3e restaurou persistent_shell.gd, press_feedback.gd, scene_navigation.gd e modal_overlay.gd ao baseline visual 387fbf8. As descrições de mudanças nesses quatro arquivos nas seções anteriores são históricas, não representam o código vigente. A causa do travamento de Heróis era a inicialização tardia de HeroRoster, corrigida em a154d67 e confirmada manualmente pelo usuário. As mudanças de combat_control_bar.gd permanecem. Não reaplicar as alterações revertidas em bloco sem testes de execução. Tema global opt-in e Safe Area Android continuam pendentes. A regressão de navegação deve ser testada pelo shell Main, não apenas por cenas isoladas.
+
+### Checkpoint de validação pós-correção
+
+Shell reutiliza BACKGROUND, SURFACE, BORDER, GOLD e STANDARD_TRANSITION com valores idênticos aos anteriores; nenhuma alteração no ciclo de navegação ou easing. O teste tests/test_modern_navigation_regression.gd cobre três ciclos de Heróis, Inventário, Aventura, Mapa e retorno, dependências dos controladores e aplicação repetida/restauração dos insets globais. Executar com Godot --headless --path . --script res://tests/test_modern_navigation_regression.gd. Teste ainda não executado. Insets simulados não substituem validação Android. Tema global continua opt-in; migração integral de componentes legados não concluída.
+
+### Encerramento do pacote de consolidação conservadora
+
+Heróis usa ACTION_OUTLINE no gerenciamento de equipe; Inventário usa PRIMARY_BUTTON no crafting e DESTRUCTIVE_TEXT no descarte. Os valores são idênticos aos literais substituídos. Revisão estática focada dos consumidores de ModernDesign, dependências de inicialização e shell realizada. Não houve migração integral de componentes legados nem reintrodução das mudanças de ciclo de vida revertidas. Próximo gate: executar regressão headless e validar manualmente navegação, combate, modais e inventário pelo F5; Android separado. Não declarar aprovação funcional ou realizar merge antes desses resultados.
+
+### Correções da validação manual do inventário
+
+Equipment.tscn volta ao preview_mode = 0 (dados reais). A prévia de raridades permanece disponível para testes visuais, mas não permite mutações de inventário. Em seleção múltipla, PageTitle substitui o título Inventário e o subtítulo fica vazio, evitando sobreposição com capacidade. Validar descarte individual e em lote com drops reais, incluindo cancelamento e proteção de itens bloqueados. Execução Godot pendente.
+
+### Descarte individual e saída da seleção múltipla
+
+Confirmação individual permite aumento de quantidade durante o modal, descartando somente a quantidade exibida na confirmação. Quantidade insuficiente e bloqueio continuam impedindo a operação; lote mantém validação anterior. Toque em área vazia de Conteudo fora da barra de seleção e sem modal encerra seleção múltipla na soltura, respeitando o limiar de arraste e alvos registrados. Validar com combate ativo e rolagem. Hipótese de concorrência de drops ainda depende de confirmação em execução.
+
+### Aceite manual e preparação de integração
+
+Usuário confirmou descarte individual com combate ativo e pausado, descarte em lote, saída da seleção múltipla por área vazia e seleção/filtros. Rolagem em seleção múltipla não testada por quantidade insuficiente de itens reais. Testes headless e Android não executados. Comparação prévia com main: 156 commits à frente, nenhum atrás, 244 arquivos reportados; inclui remoção da pasta de referência Beastbound_UI_Export. Revisar essa remoção e executar testes antes de autorizar merge. Manter main intacta até aprovação explícita.
+
+### Checkpoint visual — Mapa
+
+Mapa usa superfícies, cores e tipografia compartilhadas para cabeçalho, capítulos, painel de fase, ação principal e seletor de dificuldade. Biomas e marcadores ilustrados preservados; confirmação de troca de batalha recebe tema local. Overlay de dificuldade pertence à cena Mapa, não ao shell persistente. Validação manual pendente: capítulos bloqueados, fases, chefes, dropdown, confirmação/cancelamento, retorno à Aventura e reabertura do Mapa. Sem execução Godot nesta sessão.
+
+### Checkpoint — interfaces secundárias do inventário
+
+Superfícies ornamentadas opt-in (`rpg_surface`, `rpg_frame`) compartilhadas com Mapa. Confirmação individual e múltipla, painel inline, gerenciamento, ações destrutivas, seleção e estado vazio receberam acabamento visual. Opções futuras permanecem indisponíveis. Validação manual pendente: abrir/fechar painéis, descarte individual e múltiplo, bloqueio, filtros vazios, rolagem e navegação. Godot e Android não executados nesta sessão; main preservada.
+
+### Checkpoint — interfaces secundárias dos Heróis
+
+Ficha de atributos e composição usam superfícies compartilhadas; previews de equipamento e habilidades adotam molduras em painéis retangulares amplos, preservando geometria e raridades. Slots preenchidos recebem moldura de raridade; vazios e indisponíveis usam superfícies neutras. Botão de gerenciamento da equipe recebe moldura compartilhada. Inventário secundário aceito pelo usuário; Mapa encerrado provisoriamente. Validar visualmente e testar abertura, fechamento, rolagem e navegação dos Heróis. Dados demonstrativos e mecânicas existentes preservados. Godot não executado nesta sessão.
+
+## Feedback de combate contínuo
+
+CombatUI usa um único aviso temporário para derrota, repetição, avanço e conclusão de capítulo. A superfície reutiliza rpg_surface e motion; tokens SUCCESS_SURFACE #293A30, SUCCESS_OUTLINE #64866B e SUCCESS_TEXT #A8D7A2. Avisos não bloqueiam controles e substituem o aviso anterior. A antiga camada modal de encerramento foi removida. Cabeçalho acompanha a fase e o capítulo ativos; ilustração regional ainda estática. Resumos de onda usam superfície e tipografia compartilhadas. Derrota aprovada manualmente antes da consolidação; demais mudanças e regressão pendentes de execução.
+
+
+### Atlas de habilidades — checkpoint visual experimental
+
+- Referência conceitual própria, sem retrato gigante; avatar compacto preservado.
+- Fundo rúnico procedural, molduras por tipo de talento, ícones vetoriais próprios para parte do catálogo e superfícies compartilhadas.
+- JSON exportado ainda fornece geometria e metadados para as interações existentes; não houve migração integral nem alteração de mecânicas.
+- Validação pendente no Godot: abertura, seleção, zoom, arraste, centralização, ficha, equipar, melhorar, modais e retorno. Verificar contraste, alinhamento e ausência de erros de script.
+
+## Baseline de 2026-12-08 — UI congelada
+A Etapa 1 foi aprovada manualmente (8/8) pelo usuário. O commit 73f5d19 centralizou tokens e fontes sem redesenhar as telas. Por decisão do usuário, a adoção integral do tema, novas alterações de layout e a substituição de componentes ainda funcionais foram adiadas. A limpeza desta etapa não modifica a UI. Priorizar novas funcionalidades após regressão; corrigir inconsistências visuais conforme necessidade. Validação após a limpeza e Android pendentes.

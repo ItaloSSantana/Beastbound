@@ -17,8 +17,12 @@ func run_test() -> void:
 	await process_frame
 	await process_frame
 	var interactions := preview.get_node("Interactions")
-	check(preview.get("estado") == 3, "abre com layout expandido da primeira ativa disponível")
-	check(interactions.get("sheet_open") and interactions.get("selected_id") == "brutal", "primeira ativa aparece selecionada com painel aberto")
+	check(preview.get("estado") == 0, "abre com painel recolhido")
+	check(not interactions.get("sheet_open") and interactions.get("selected_id") == "brutal", "primeira ativa disponível pré-selecionada no painel recolhido")
+	interactions.call("toggle_sheet")
+	await process_frame
+	await process_frame
+	check(preview.get("estado") == 3 and interactions.get("sheet_open"), "expandir primeira ativa abre detalhes")
 	check(interactions.get("sheet_scroll") != null, "conteúdo expandido permanece acessível")
 	check(preview.call("_first_active_skill", []) == "", "sem habilidades ativas retorna seleção vazia")
 	check(preview.call("_first_active_skill", [{"id": "locked", "kind": "active", "state": "locked"}]) == "", "ativa bloqueada não é exibida como disponível")

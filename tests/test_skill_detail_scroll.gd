@@ -40,7 +40,22 @@ func run_test() -> void:
 	check(header != null and buttons != null, "cabeçalho e ações fora do conteúdo rolável")
 	var header_position := header.global_position
 	var buttons_position := buttons.global_position
+	var original_scroll_size := scroll.size
+	var body := actions.get("sheet_body") as Control
+	check(body != null, "conteúdo rolável disponível")
+	if body == null:
+		quit(1)
+		return
+	var original_overflow := bar.max_value > bar.page + 1.0
+	check(bar.visible == original_overflow, "barra inicial acompanha o espaço disponível")
+	# Test the fit case independently of the artwork and font metrics.
+	scroll.size.y = maxf(original_scroll_size.y, body.get_combined_minimum_size().y + 32.0)
+	for i in 5:
+		await process_frame
 	check(not bar.visible, "sem barra quando conteúdo cabe")
+	scroll.size = original_scroll_size
+	for i in 5:
+		await process_frame
 	label.text = ("Uma descrição temporária extensa para testar a quebra de linha e a rolagem interna do painel. ").repeat(20)
 	for i in 5:
 		await process_frame
@@ -88,5 +103,9 @@ func run_test() -> void:
 	actions.call("_refresh_sheet_content")
 	for i in 5:
 		await process_frame
-	check(not bar.visible, "barra removida após restaurar texto curto")
+	check(bar.visible == original_overflow, "restaurar descrição recupera estado original da barra")
+	scroll.size.y = maxf(original_scroll_size.y, body.get_combined_minimum_size().y + 32.0)
+	for i in 5:
+		await process_frame
+	check(not bar.visible, "barra removida quando conteúdo restaurado cabe")
 	quit(1 if failures else 0)

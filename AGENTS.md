@@ -25,3 +25,8 @@
 - Valide a mudança com os testes existentes mais relacionados; relate comandos, resultados e limitações reais. Não declare sucesso sem executar a validação correspondente.
 - Atualize somente a documentação afetada e descreva como implementado apenas o comportamento confirmado no código e nos testes.
 - Consulte `docs/AGENT_WORKFLOW.md` para responsabilidades e delegação dos agentes.
+
+## Baseline visual e limpeza
+- A UI aprovada está congelada: preserve dimensões, estilos, assets e comportamento, salvo solicitação específica.
+- Antes de remover código, revise referências por caminho, UID, carregamento dinâmico, cenas e testes. Não remova assets por ausência de uma referência textual isolada.
+- Alterações de documentação devem aproveitar `docs/README.md` e documentos existentes; não criar índices concorrentes.

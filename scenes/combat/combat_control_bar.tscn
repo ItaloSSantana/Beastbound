@@ -13,7 +13,7 @@ base_font = ExtResource("7_nunito_extra")
 spacing_glyph = 1
 
 [node name="CombatControlBar" type="Control"]
-custom_minimum_size = Vector2(404, 72)
+custom_minimum_size = Vector2(270, 108)
 mouse_filter = 2
 script = ExtResource("1_bar_script")
 
@@ -47,7 +47,7 @@ theme_override_constants/separation = 6
 mouse_filter = 2
 
 [node name="Pausa" type="Button" parent="ContentMargin/ButtonRow"]
-custom_minimum_size = Vector2(160, 60)
+custom_minimum_size = Vector2(120, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -76,13 +76,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="PauseRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
+[node name="PauseRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="PauseIcon" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
-custom_minimum_size = Vector2(26, 26)
+custom_minimum_size = Vector2(58, 58)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("3_pause_icon")
@@ -94,8 +94,8 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.86, 0.91, 1)
 theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_1")
-theme_override_font_sizes/font_size = 19
-text = "PAUSE"
+theme_override_font_sizes/font_size = 23
+text = "Pausar"
 vertical_alignment = 1
 
 [node name="SeparatorMargin" type="MarginContainer" parent="ContentMargin/ButtonRow"]
@@ -111,7 +111,7 @@ mouse_filter = 2
 color = Color(0.5, 0.396, 0.514, 0.58)
 
 [node name="RepetirCombate" type="Button" parent="ContentMargin/ButtonRow"]
-custom_minimum_size = Vector2(160, 60)
+custom_minimum_size = Vector2(120, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -140,13 +140,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="RepeatRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
+[node name="RepeatRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="RepeatIcon" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
-custom_minimum_size = Vector2(26, 26)
+custom_minimum_size = Vector2(58, 58)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("5_repeat_icon")
@@ -158,6 +158,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.74, 0.65, 0.78, 1)
 theme_override_fonts/font = SubResource("FontVariation_NunitoExtraBold_Spacing_1")
-theme_override_font_sizes/font_size = 19
-text = "REPETIR"
+theme_override_font_sizes/font_size = 23
+text = "Repetir"
 vertical_alignment = 1

@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://ui/bar_track.svg" id="1_track"]
+[ext_resource type="Texture2D" path="res://ui/bar_xp_fill.svg" id="2_fill"]
+
+[node name="ExperienceTrackA31" type="TextureRect"]
+mouse_filter = 2
+texture = ExtResource("1_track")
+expand_mode = 1
+offset_right = 968.4
+offset_bottom = 21.0
+
+[node name="ExperienceFillA31" type="TextureRect" parent="."]
+mouse_filter = 2
+texture = ExtResource("2_fill")
+expand_mode = 1
+offset_bottom = 21.0

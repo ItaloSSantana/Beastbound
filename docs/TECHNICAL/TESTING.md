@@ -1,6 +1,6 @@
 # Testes automatizados
 
-Os scripts em `tests/` são testes direcionados do projeto. Para executar um, use Godot 4.7.2 e o comando indicado abaixo a partir da raiz do projeto. A integração do Inventário usa `test_inventory_integration.gd` para validar a tela oficial `Equipment.tscn`, drops, pilhas, filtros, seleção, bloqueios, confirmação de descarte e navegação repetida. O teste não usa `InventoryExpanded.tscn` como interface oficial.
+Os scripts em `tests/` são testes direcionados do projeto. Para executar um, use Godot 4.7.2 e o comando indicado abaixo a partir da raiz do projeto. A integração do Inventário usa `test_inventory_integration.gd` para validar a tela oficial `Equipment.tscn`, drops, pilhas, filtros, seleção, bloqueios, confirmação de descarte e navegação repetida. A cena expandida antiga foi removida; o teste permanece direcionado ao inventário oficial.
 
 ## Testes existentes
 
@@ -9,25 +9,21 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
 | `test_global_combat.gd` | Estado global do combate, drops e continuidade ao trocar para a tela oficial de Inventário. |
 | `test_map_integration.gd` | Integração entre Mapa, Aventura, batalha ativa e progressão. |
 | `test_map_progression.gd` | Catálogo e estado de capítulos/fases/dificuldade, incluindo progresso salvo. |
-| `test_combat_balance.gd` | Contagem/composição de ondas, modificadores, inimigos e chefes. |
 | `test_rewards.gd` / `test_rewards_integration.gd` | Cálculo e integração das recompensas. |
 | `test_inventory_integration.gd` | Drops, armazenamento, apresentação, ações e rotas da tela oficial de Inventário. |
 | `test_equipment_finish.gd` | Inventário oficial, itens reais, seleção, navegação e microanimações; confirma que Equipar permanece desativado. A antiga grade compacta e seus dados demonstrativos deixaram de integrar a tela oficial. |
 | `test_combat_control_bar_feedback.gd` | Estados e feedback de PAUSE/REPETIR/MAPA. |
-| `test_enemy_formation_ui.gd` | Apresentação/formação de inimigos. |
 
 ## Comandos
 
     godot --headless --path . --script res://tests/test_global_combat.gd
     godot --headless --path . --script res://tests/test_map_integration.gd
     godot --headless --path . --script res://tests/test_map_progression.gd
-    godot --headless --path . --script res://tests/test_combat_balance.gd
     godot --headless --path . --script res://tests/test_rewards.gd
     godot --headless --path . --script res://tests/test_rewards_integration.gd
     godot --headless --path . --script res://tests/test_inventory_integration.gd
     godot --headless --path . --script res://tests/test_equipment_finish.gd
     godot --headless --path . --script res://tests/test_combat_control_bar_feedback.gd
-    godot --headless --path . --script res://tests/test_enemy_formation_ui.gd
 
 Para a integração de Inventário, os testes mais relevantes são `test_inventory_integration.gd`, `test_rewards.gd` e `test_global_combat.gd`. A lista de comandos não implica que todos os testes tenham sido executados.
 
@@ -40,3 +36,21 @@ Executados no Godot 4.7.2 em modo headless:
 - `test_global_combat.gd` — passou, 0 falhas. Confirmou que o combate e o Inventário permanecem consistentes ao trocar de telas.
 
 Não foi feita validação física em Android/touchscreen nem uma revisão visual manual completa do modal no aparelho. A interação com o `ScrollContainer` permanece baseada no controle nativo do Godot e no indicador customizado existente. O catálogo contém atualmente apenas dois IDs de item, então o conteúdo não transborda o viewport e a rolagem de uma lista longa ainda não foi exercitada.
+
+## Checkpoint de limpeza — 2026-12-08
+A Etapa 1 recebeu aprovação manual do usuário (8/8). Após a centralização visual e a remoção dos arquivos legados, executar importação headless e todos os scripts `tests/test_*.gd` com Godot 4.7.2, além de F5 e validação Android. A auditoria de referências foi estática; a suíte não foi executada pelo conector GitHub.
+
+## Validação manual final — 2026-12-08
+Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.
+
+## Correções após primeira regressão local
+A primeira execução encontrou referências antigas aos controles de combate, painel de Heróis, descarte inline e botão de Mapa, e foi interrompida por um erro no teste de Mapa. A apresentação de nível/XP já pertence ao HeroesController; HeroProgressView fica restrito ao saldo da cena independente. Os testes foram alinhados aos estados atuais, preservando verificações de comportamento. O executor limita cada teste a 120 segundos (configurável com -TimeoutSeconds), reporta erros de execução e continua após falhas. Nova execução local necessária; não houve validação headless pelo conector.
+
+## Segunda regressão local
+20 scripts executados; 13 aprovados, 7 reprovados. Combate e recompensas aprovados. Quatro reprovações compartilhavam o acesso a metadado opcional phase_glow. Corrigida a consulta do metadado, a remoção imediata de painéis inline substituídos, e as expectativas dos testes para direção do dropdown e painel de habilidades inicialmente recolhido. A rolagem passa a validar tanto conteúdo que cabe quanto conteúdo que excede o viewport. Sem alteração intencional do design. Validação local pendente.
+
+## Terceira regressão local
+19/20 scripts aprovados; todas as verificações funcionais de loadout passaram, mas o executor detectou acesso absoluto fora da árvore ativa durante transição de telas. Desconexão dos sinais globais em _exit_tree e teste determinístico de desligamento antes da liberação da cena. Carregamento raster da árvore de habilidades convertido para Texture2D importada, evitando o aviso de exportação observado. Nova validação local necessária; APK ainda não validado.
+
+## Etapa 3 — aprovação final (2026-12-08)
+Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
