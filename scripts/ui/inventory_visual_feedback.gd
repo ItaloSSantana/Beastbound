@@ -1065,7 +1065,9 @@ func _close_confirmation_overlay() -> void:
 
 func _update_mode_visuals() -> void:
 	_selection_checkbox.texture = _modern_selection_texture()
-	_panel_title.text = "Seleção múltipla" if _multi_select else ""
+	_panel_title.text = ""
+	var page_title := _screen.get_node("Conteudo/PageTitle") as Label
+	page_title.text = "Seleção múltipla" if _multi_select else "Inventário"
 	_selection_label.text = ""
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
 		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select
