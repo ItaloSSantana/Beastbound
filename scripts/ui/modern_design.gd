@@ -82,3 +82,19 @@ static func center_ink(rect: TextureRect, area: Rect2) -> void:
 	var ink_center := Vector2(ink.position) + Vector2(ink.size) * 0.5
 	rect.position += (original * 0.5 - ink_center) * factor
 
+
+
+# Shared motion policy; preserve the approved timings and easing.
+const PRESS_DURATION := 0.07
+const RELEASE_DURATION := 0.13
+const PRESS_SCALE := Vector2(0.96, 0.96)
+const SELECTION_DURATION := 0.15
+
+static func motion(owner: Node, target: Node = null, parallel: bool = false) -> Tween:
+	var tween := owner.create_tween()
+	if target != null:
+		tween.bind_node(target)
+	tween.set_parallel(parallel)
+	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	return tween
