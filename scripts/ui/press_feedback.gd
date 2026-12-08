@@ -125,5 +125,4 @@ func _restore_transform(target_id: int) -> void:
 
 func _on_target_exiting(target_id: int) -> void:
 	_kill_tween(target_id)
-	_original_transforms.erase(target_id)
-	_active_pointers.erase(target_id)
+	_restore_transform(target_id)
