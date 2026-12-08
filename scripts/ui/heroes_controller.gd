@@ -216,6 +216,7 @@ func _build_scroll_layout() -> void:
 		nav_label.text = "Inventário"
 	_build_custom_scrollbar(content)
 	_apply_a31_layout(content, scroll_content)
+	_apply_modern_hero_layout(content, scroll_content)
 	call_deferred("_update_scroll_thumb")
 
 
@@ -558,6 +559,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		background.stretch_mode = TextureRect.STRETCH_SCALE
 		panel.add_child(background)
+		background.hide()
+		ModernDesign.backdrop(panel, ModernDesign.SURFACE, ModernDesign.GOLD if selected else ModernDesign.BORDER)
 		if filled and not unavailable:
 			var frame := TextureRect.new()
 			frame.name = "RarityFrame"
@@ -602,6 +605,10 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		status.position = Vector2(5.0, 100.2)
 		status.size = Vector2(234.3, 27.0)
 		panel.add_child(status)
+		if not filled and not unavailable:
+			status.hide()
+			_set_ink_centered(icon, Rect2(87, 10, 70, 70))
+			title.position.y = 87.0
 		if equipment_preview == 3 and index == 2:
 			var locked := TextureRect.new()
 			locked.name = "ProtectionLock"
@@ -1114,3 +1121,41 @@ func _set_bar(relative_path: String, value: float, maximum: float) -> void:
 
 func _portrait_texture(hero_id: StringName) -> Texture2D:
 	return load("res://characters/placeholder_%s.svg" % String(hero_id)) as Texture2D
+
+
+func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> void:
+	(content.get_node("heroes_screen") as Control).hide()
+	var page := ColorRect.new()
+	page.color = ModernDesign.BACKGROUND
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(page)
+	content.move_child(page, 0)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var heading := content.get_node("Titulo") as Control
+	(heading.get_node("Emblema") as Control).hide()
+	(heading.get_node("heroes_heading_rule") as Control).hide()
+	var title := heading.get_node("Herois") as Label
+	title.text = "Heróis"
+	title.position.x = 0.0
+	title.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+	title.add_theme_font_size_override("font_size", 54)
+	title.add_theme_color_override("font_color", ModernDesign.TEXT)
+	var focus := scroll_content.get_node("Destaque") as Control
+	(focus.get_node("EquipmentSubtitle") as Control).hide()
+	var equipment := focus.get_node("EquipmentAction") as Control
+	for child in equipment.get_children():
+		if child is Label:
+			child.text = "Equipamentos"
+	var identity := focus.get_node("Identidade") as Control
+	(identity.get_node("Ver_Detalhes/Ver_detalhes") as Label).text = "Detalhes"
+	for child in identity.get_node("SkillsVisualOnly").get_children():
+		if child is Label:
+			child.text = "Habilidades"
+	var team := scroll_content.get_node("Minha_Equipe") as Control
+	(team.get_node("Minha_equipe") as Label).text = "Equipe"
+	for child in _team_manage_button.get_children():
+		if child is Label:
+			child.text = "Gerenciar equipe"
+		elif child is TextureRect and child == _team_manage_button.get_child(0):
+			child.hide()
+	ModernDesign.backdrop(_team_manage_button, ModernDesign.ELEVATED, ModernDesign.BORDER)
