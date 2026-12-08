@@ -756,7 +756,8 @@ func _rebuild_cards() -> void:
 		empty_label.text = "Nenhum item nesta categoria."
 		empty_label.add_theme_font_override("font", _font_nunito)
 		empty_label.add_theme_font_size_override("font_size", 30)
-		empty_label.add_theme_color_override("font_color", Color(0.8078, 0.7216, 0.8392, 1.0))
+		empty_label.add_theme_color_override("font_color", ModernDesign.MUTED)
+		ModernDesign.backdrop(empty_label, ModernDesign.SURFACE, ModernDesign.BORDER).show_behind_parent = true
 		_item_grid.add_child(empty_label)
 
 
@@ -1228,7 +1229,8 @@ func _refresh_selected_details() -> void:
 		_remove_inline_panel()
 	if _multi_select:
 		var selected_count := _selected_item_ids.size()
-		_bulk_count.text = "%d %s selecionados" % [selected_count, "item" if selected_count == 1 else "itens"]
+		_bulk_count.text = "%d %s" % [selected_count, "item selecionado" if selected_count == 1 else "itens selecionados"]
+		_bulk_count.add_theme_color_override("font_color", ModernDesign.GOLD if selected_count > 0 else ModernDesign.MUTED)
 		var eligible := _eligible_visible_ids()
 		var all_selected := not eligible.is_empty()
 		for item_id in eligible:
@@ -1624,7 +1626,7 @@ func _open_item_sheet() -> void:
 	var item_name := definition.display_name
 	if int(item.get("enhancement", 0)) > 0:
 		item_name += " +%d" % int(item["enhancement"])
-	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(700, 54), 35, ModernDesign.TEXT, true)
+	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(680, 54), 35, ModernDesign.TEXT, true)
 	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
 	close.position = Vector2(850, 12)
@@ -1648,7 +1650,7 @@ func _open_item_sheet() -> void:
 	call_deferred("_restore_scroll_position", previous_scroll)
 	call_deferred("_sync_scroll_indicator")
 	panel.modulate.a = 0.0
-	create_tween().tween_property(panel, "modulate:a", 1.0, 0.18)
+	ModernDesign.motion(self, panel).tween_property(panel, "modulate:a", 1.0, 0.18)
 
 
 func _mount_modal_overlay(overlay_name: String, opacity: float) -> Control:
