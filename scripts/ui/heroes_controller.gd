@@ -1133,7 +1133,7 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 			child.text = "Gerenciar equipe"
 		elif child is TextureRect and child == _team_manage_button.get_child(0):
 			child.hide()
-	ModernDesign.backdrop(_team_manage_button, ModernDesign.ELEVATED, ModernDesign.ACTION_OUTLINE)
+	ModernDesign.rpg_frame(_team_manage_button, ModernDesign.ELEVATED, ModernDesign.ACTION_OUTLINE)
 	_modern_symbol(_team_manage_button, "team", Rect2(18, 20, 48, 48))
 	for child in _team_manage_button.get_children():
 		if child is Label:
