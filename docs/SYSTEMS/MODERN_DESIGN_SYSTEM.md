@@ -79,3 +79,5 @@ Usuário relatou que as alterações acumuladas estão OK após o checkpoint a02
 A apresentação reutiliza ModernDesign para superfícies, gradientes de habilidades, tipografia e feedback de pressão. Os painéis de vida compartilham um helper de apresentação, preservando os nós e referências existentes. O indicador circular acompanha os estados de combate e pausa; controles mantêm os sinais originais. A fase ativa permanece derivada do GameManager. Não houve alteração intencional de regras de combate, economia ou progressão.
 
 Validação manual pendente: inicialização, proporções em 1080 × 1920, pausa/retomada, repetição, troca de equipe, HP com quatro dígitos, ondas, mapa, habilidades e navegação. Cooldowns preservam a apresentação existente; este checkpoint não implementa lógica nova de habilidades. Android pendente.
+
+Acabamento posterior: badge da fase, contornos cromáticos de habilidades, contraste de HP, indicador circular sem textura legada e largura reduzida do resumo de recompensas. Controles ativos recebem superfície mais clara. Validação visual e execução no Godot continuam pendentes.
