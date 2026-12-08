@@ -121,3 +121,30 @@ static func button_palette(variant: int) -> Array[Color]:
 			return [DESTRUCTIVE_SURFACE, DESTRUCTIVE_OUTLINE, DESTRUCTIVE_TEXT]
 		_:
 			return [ELEVATED, ACTION_OUTLINE, TEXT]
+
+
+# Typography tokens retain the approved 1080x1920 reference sizes.
+const FONT_BODY = preload("res://fonts/typography_test/Nunito-Bold.ttf")
+const FONT_EMPHASIS = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const FONT_DISPLAY = preload("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf")
+const STAT_TITLE_SIZE := 34
+const STAT_VALUE_SIZE := 50
+const STAT_TITLE_COLOR := Color("ceb8d6")
+const STAT_VALUE_COLOR := Color("ffe4b4")
+const SLOT_TITLE_SIZE := 27
+const SLOT_LONG_TITLE_SIZE := 23
+const SLOT_STATUS_SIZE := 25
+const SLOT_UNAVAILABLE_SIZE := 22
+static var _display_heavy: FontVariation
+
+static func display_heavy() -> FontVariation:
+	if _display_heavy == null:
+		_display_heavy = FontVariation.new()
+		_display_heavy.base_font = FONT_DISPLAY
+		_display_heavy.variation_opentype = {2003265652: 800}
+	return _display_heavy
+
+static func label_style(label: Label, font: Font, font_size: int, ink: Color) -> void:
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", ink)
