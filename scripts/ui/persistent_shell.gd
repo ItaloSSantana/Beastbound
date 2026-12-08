@@ -1,7 +1,5 @@
 extends Control
 
-const Design = preload("res://scripts/ui/modern_design.gd")
-
 const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
 	&"heroes": "res://Heroes.tscn",
@@ -75,8 +73,8 @@ func _update_selected() -> void:
 		var target_x := target_tab.position.x + (target_tab.size.x - modern_indicator.size.x) * 0.5
 		if indicator_tween != null and indicator_tween.is_valid():
 			indicator_tween.kill()
-		indicator_tween = Design.motion(self, modern_indicator)
-		indicator_tween.tween_property(modern_indicator, "position:x", target_x, Design.STANDARD_TRANSITION)
+		indicator_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		indicator_tween.tween_property(modern_indicator, "position:x", target_x, 0.22)
 	if marker != null:
 		var target := tab_bar.get_node("NavTab%d" % selected)
 		if marker.get_parent() != target:
@@ -127,7 +125,7 @@ func _apply_modern_shell() -> void:
 	var header_bg := global_header.get_node("PlayerInfoPanel") as TextureRect
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-	gradient.colors = PackedColorArray([Color("#30243e"), Color("#292135"), Design.BACKGROUND])
+	gradient.colors = PackedColorArray([Color("#30243e"), Color("#292135"), Color("#201a2b")])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.width = 8
@@ -136,9 +134,9 @@ func _apply_modern_shell() -> void:
 	texture.fill_to = Vector2(0.5, 1.0)
 	header_bg.texture = texture
 	(tab_bar.get_node("NavigationPanel") as Control).hide()
-	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Design.SURFACE)
+	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Color("#2c2438"))
 	tab_bar.move_child(nav_surface, 0)
-	_shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 2), Design.BORDER)
+	_shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 2), Color("#483c54"))
 	marker.hide()
 	for i in range(1, 6):
 		var tab := tab_bar.get_node("NavTab%d" % i) as Control
@@ -147,4 +145,4 @@ func _apply_modern_shell() -> void:
 		icon.position = Vector2((tab.size.x - 82) * 0.5, 17)
 		var caption := tab.get_node("Caption") as Label
 		caption.position.y = 105
-	modern_indicator = _shell_surface(tab_bar, Rect2(80, 8, 94, 7), Design.GOLD, 4)
+	modern_indicator = _shell_surface(tab_bar, Rect2(80, 8, 94, 7), Color("#c5a06b"), 4)
