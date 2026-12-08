@@ -47,7 +47,7 @@ const EQUIPMENT_SLOT_ICONS := {
 }
 const SCROLL_TOP := 309.5
 const SCROLL_VIEW_HEIGHT := 1257.0
-const SCROLL_CONTENT_HEIGHT := 1231.6
+const SCROLL_CONTENT_HEIGHT := 1320.0
 const PANEL_WIDTH := 1004.4
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRA_BOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
@@ -248,7 +248,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 			elif child is TextureRect and child.name in ["heroes_diamond", "heroes_lock"]:
 				child.position = Vector2(128.0, 3.0)
 	var focus := scroll_content.get_node("Destaque") as Control
-	focus.size = Vector2(1004.4, 1027.1)
+	focus.size = Vector2(1004.4, 1080.0)
 	(focus.get_node("heroes_focus_panel") as Control).hide()
 	_add_a32_panel(focus, focus.size)
 	var subtitle := focus.get_node("EquipmentSubtitle") as Label
@@ -267,8 +267,8 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	sprite.position = Vector2(265.0, 40.0)
 	sprite.size = Vector2(438.4, 510.0)
 	var identity := focus.get_node("Identidade") as Control
-	identity.position = Vector2(21.6, 716.3)
-	identity.size = Vector2(961.2, 87.2)
+	identity.position = Vector2(30.0, 728.0)
+	identity.size = Vector2(944.4, 100.0)
 	var hero_name := identity.get_node("Tigran") as Label
 	hero_name.position = Vector2(0, 31.1)
 	hero_name.size = Vector2(337.4, 56.2)
@@ -317,7 +317,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		(button.get_child(0) as CanvasItem).hide()
 		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
 	var attributes := scroll_content.get_node("Atributos") as Control
-	attributes.position = Vector2(37.8, 820.3)
+	attributes.position = Vector2(37.8, 850.0)
 	attributes.size = Vector2(1004.4, 185.0)
 	attributes.z_index = 1
 	(attributes.get_node("heroes_small_panel") as Control).hide()
@@ -325,9 +325,9 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	(attributes.get_node("ExperienceIconA31") as Control).hide()
 	for index in 3:
 		var stat := attributes.get_node(["HP", "Ataque", "Defesa"][index]) as Control
-		stat.position = Vector2(21.6 + 325.1 * index, 0)
+		stat.position = Vector2(30.0 + 320.0 * index, 0)
 		stat.scale = Vector2.ONE
-		stat.size = Vector2(311, 108.1)
+		stat.size = Vector2(304, 124)
 		var bg := Panel.new()
 		var style := ModernDesign.surface(ModernDesign.ELEVATED, ModernDesign.BORDER)
 		style.set_border_width_all(3)
@@ -342,31 +342,35 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		(stat.get_child(1) as Control).hide()
 		var stat_label := stat.get_node(["HP", "Ataque", "Defesa"][index]) as Label
 		stat_label.text = ["Vida", "Ataque", "Defesa"][index]
-		stat_label.position = Vector2(87, 11.8)
-		stat_label.size = Vector2(200, 36)
-		_modern_symbol(stat, ["heart", "sword", "shield"][index], Rect2(43, 10, 39, 39))
+		stat_label.position = Vector2(0, 14)
+		stat_label.size = Vector2(304, 40)
+		var stat_text_width := stat_label.get_theme_font("font").get_string_size(stat_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+		var stat_left := (304.0 - stat_text_width - 48.0) * 0.5
+		_modern_symbol(stat, ["heart", "sword", "shield"][index], Rect2(stat_left, 15, 38, 38))
+		stat_label.position.x = stat_left + 48
+		stat_label.size.x = stat_text_width + 4
 		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		stat_label.add_theme_font_size_override("font_size", 31)
+		stat_label.add_theme_font_size_override("font_size", 34)
 		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
 		var value := stat.get_node(["120", "24", "16"][index]) as Label
-		value.position = Vector2(13, 51.8)
-		value.size = Vector2(285, 44.5)
+		value.position = Vector2(0, 59)
+		value.size = Vector2(304, 56)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_color_override("font_color", Color("ffe4b4"))
 		value.add_theme_font_override("font", action_font)
 		value.add_theme_font_size_override("font_size", 50)
 	var xp := attributes.get_node("ExperienceLabel") as Label
-	xp.position = Vector2(21.6, 124.7)
+	xp.position = Vector2(30, 141)
 	xp.size = Vector2(961.2, 32)
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	xp.add_theme_font_size_override("font_size", 26)
+	xp.add_theme_font_size_override("font_size", 30)
 	xp.add_theme_color_override("font_color", Color("ceb8d6"))
 	var xp_track := TextureRect.new()
 	xp_track.name = "ExperienceTrackA31"
 	xp_track.texture = load("res://ui/bar_track.svg") as Texture2D
 	xp_track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	xp_track.position = Vector2(21.6, 164.0)
-	xp_track.size = Vector2(961.2, 21)
+	xp_track.position = Vector2(30, 185)
+	xp_track.size = Vector2(944.4, 21)
 	attributes.add_child(xp_track)
 	var xp_fill := TextureRect.new()
 	xp_fill.name = "ExperienceFillA31"
@@ -385,8 +389,8 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	team_action_label.add_theme_font_size_override("font_size", 24)
 	team_action.hide()
 	var team := scroll_content.get_node("Minha_Equipe") as Control
-	team.position = Vector2(37.8, 1046.5)
-	team.size = Vector2(1004.4, 185.5)
+	team.position = Vector2(37.8, 1100)
+	team.size = Vector2(1004.4, 200)
 	(team.get_node("heroes_small_panel") as Control).hide()
 	_add_a32_panel(team, team.size)
 	(team.get_node("Minha_equipe") as Label).text = "Gerenciamento da equipe"
@@ -475,8 +479,8 @@ func _set_ink_centered(rect: TextureRect, area: Rect2) -> void:
 
 func _center_action_contents(button: Control, icon: TextureRect, label: Label) -> void:
 	var text_width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
-	var icon_size := 42.1
-	var gap := 13.5
+	var icon_size := 48.0
+	var gap := 12.0
 	text_width = minf(text_width + 2.0, button.size.x - icon_size - gap - 12.0)
 	var left := (button.size.x - icon_size - gap - text_width) * 0.5
 	_set_ink_centered(icon, Rect2(left, (button.size.y - icon_size) * 0.5, icon_size, icon_size))
@@ -1181,6 +1185,19 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 			elif child is TextureRect and child.visible:
 				child.size = Vector2(54, 54)
 				child.position.y = 16
+		var action_icon: TextureRect
+		var action_label: Label
+		for child in action.get_children():
+			if child is TextureRect and child.visible:
+				action_icon = child
+			elif child is Label:
+				action_label = child
+		if action_icon != null and action_label != null:
+			if action == identity.get_node("Ver_Detalhes"):
+				action_label.text = "Detalhes"
+			elif action == identity.get_node("SkillsVisualOnly"):
+				action_label.text = "Habilidades"
+			_center_action_contents(action, action_icon, action_label)
 	var hero_name := identity.get_node("Tigran") as Label
 	hero_name.add_theme_font_size_override("font_size", 58)
 	(hero_name).add_theme_color_override("font_color", ModernDesign.TEXT)
@@ -1207,8 +1224,16 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	team_title.position.x += 56
 	team_title.add_theme_font_size_override("font_size", 39)
 	var class_label := identity.get_node("Guerreiro") as Label
-	_modern_symbol(identity, "sword", Rect2(class_label.position, Vector2(30, 30)))
-	class_label.position.x += 38
+	class_label.position = Vector2(40, 0)
+	class_label.size = Vector2(180, 34)
+	class_label.add_theme_font_size_override("font_size", 26)
+	_modern_symbol(identity, "sword", Rect2(0, 0, 32, 32))
+	var level_label := identity.get_node("Nivel_1") as Label
+	level_label.position = Vector2(222, 0)
+	level_label.size = Vector2(125, 34)
+	level_label.add_theme_font_size_override("font_size", 24)
+	hero_name.position = Vector2(0, 36)
+	hero_name.size = Vector2(337, 62)
 	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly")]:
 		for child in action.get_children():
 			if child is Panel:
