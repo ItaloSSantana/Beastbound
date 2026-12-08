@@ -69,6 +69,16 @@ func _ready() -> void:
 	_confirmation.title = "Iniciar outra fase?"
 	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
 	_confirmation.ok_button_text = "Substituir batalha"
+	_confirmation.cancel_button_text = "Cancelar"
+	_confirmation.exclusive = true
+	var dialog_theme := Theme.new()
+	dialog_theme.default_font = Design.FONT_BODY
+	dialog_theme.default_font_size = 24
+	dialog_theme.set_color("font_color", "Label", Design.TEXT)
+	dialog_theme.set_stylebox("normal", "Button", Design.action_surface())
+	dialog_theme.set_stylebox("hover", "Button", Design.surface(Design.ELEVATED, Design.GOLD))
+	dialog_theme.set_stylebox("pressed", "Button", Design.surface(Design.BACKGROUND, Design.GOLD))
+	_confirmation.theme = dialog_theme
 	_confirmation.confirmed.connect(_confirm_start_phase)
 	get_parent().call_deferred("add_child", _confirmation)
 	_progression.connect("progression_changed", Callable(self, "_on_progression_changed"))
@@ -441,7 +451,7 @@ func _request_start_phase() -> void:
 		_pending_phase_id = _selected_phase_id
 		_pending_difficulty_id = difficulty_id
 		_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar %s. Os itens e a experiência já ganhos serão mantidos." % String(_selected_phase_id)
-		_confirmation.popup_centered(Vector2i(620, 260))
+		_confirmation.popup_centered(Vector2i(760, 320))
 		return
 	_start_phase(_selected_phase_id, difficulty_id)
 
@@ -487,7 +497,33 @@ func _apply_modern_map() -> void:
 	_panel.get_node("heroes_small_panel").hide()
 	Design.backdrop(_panel, Design.SURFACE, Design.BORDER)
 	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 26, Design.GOLD)
-	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 34, Design.TEXT)
+	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 30, Design.TEXT)
+	_panel_title.position = Vector2(390, 22)
+	_panel_title.size = Vector2(589, 48)
+	_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel_badge.position.x = 350
+	_panel_status.size.x = 760
+	_panel_waves.position.x = 790
+	_panel_waves.size.x = 189
+	_panel_waves.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Design.label_style(_panel_status, Design.FONT_BODY, 26, Design.MUTED)
 	Design.label_style(_panel_waves, Design.FONT_EMPHASIS, 28, Design.GOLD)
 	Design.label_style(_start_label, Design.display_heavy(), 28, Design.TEXT)
+	_start_label.position.x = 25.375
+	_start_label.size.x = 953.65625
+	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_start_icon.self_modulate.a = 0.0
+	Design.backdrop(_start_icon, Design.ELEVATED, Design.GOLD)
+	Design.label_style(_chapter_title, Design.display_heavy(), 38, Design.TEXT)
+	Design.label_style(_chapter_number, Design.FONT_EMPHASIS, 24, Design.GOLD)
+	Design.label_style(_chapter_completion, Design.FONT_EMPHASIS, 24, Design.TEXT)
+	for card in _chapter_cards:
+		for child in card.get_children():
+			if child is Label:
+				var label := child as Label
+				Design.label_style(label, Design.FONT_EMPHASIS, label.get_theme_font_size("font_size"), Design.TEXT)
+	for marker in _phase_markers:
+		for child in marker.get_children():
+			if child is Label:
+				var label := child as Label
+				Design.label_style(label, Design.display_heavy(), label.get_theme_font_size("font_size"), Design.TEXT)
