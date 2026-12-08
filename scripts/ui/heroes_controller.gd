@@ -364,19 +364,12 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	xp.add_theme_font_size_override("font_size", 30)
 	xp.add_theme_color_override("font_color", Color("ceb8d6"))
-	var xp_track := TextureRect.new()
-	xp_track.name = "ExperienceTrackA31"
-	xp_track.texture = load("res://ui/bar_track.svg") as Texture2D
-	xp_track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var xp_track := preload("res://ui/components/modern/ExperienceBar.tscn").instantiate() as TextureRect
+	attributes.add_child(xp_track)
 	xp_track.position = Vector2(ModernDesign.CONTENT_INSET, 160)
 	xp_track.size = Vector2(sanctuary.size.x, 21)
-	attributes.add_child(xp_track)
-	var xp_fill := TextureRect.new()
-	xp_fill.name = "ExperienceFillA31"
-	xp_fill.texture = load("res://ui/bar_xp_fill.svg") as Texture2D
-	xp_fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var xp_fill := xp_track.get_node("ExperienceFillA31") as TextureRect
 	xp_fill.size = Vector2(0, 21)
-	xp_track.add_child(xp_fill)
 	var team_action := attributes.get_node("Na_Equipe") as Control
 	team_action.position = Vector2(648.2, 303.6)
 	team_action.size = Vector2(334.6, 86.4)
@@ -1220,6 +1213,7 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	var level_label := identity.get_node("Nivel_1") as Label
 	var class_row := HBoxContainer.new()
 	class_row.name = "ClassRow"
+	class_row.theme = preload("res://ui/components/modern/ModernTheme.tres")
 	class_row.add_theme_constant_override("separation", 10)
 	class_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	identity.add_child(class_row)
