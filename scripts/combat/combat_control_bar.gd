@@ -30,10 +30,10 @@ func _ready() -> void:
 	panel.hide()
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
-		Design.backdrop(button, Design.ELEVATED, Design.ACTION_OUTLINE)
+		Design.backdrop(button, Design.ELEVATED, Design.ACTION_OUTLINE.lightened(0.15))
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
 		chip.texture = null
-		Design.backdrop(chip, Design.ELEVATED, Design.GOLD)
+		Design.backdrop(chip, Design.ELEVATED.lightened(0.08), Design.GOLD)
 	_pause_button.button_down.connect(_on_pause_button_down)
 	_pause_button.button_up.connect(_on_pause_button_up)
 	_pause_button.pressed.connect(_on_pause_button_pressed)
