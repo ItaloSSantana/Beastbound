@@ -258,14 +258,14 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	subtitle.add_theme_font_size_override("font_size", 33)
 	subtitle.add_theme_color_override("font_color", Color("fae9f0"))
 	var sanctuary := focus.get_node("Santuario") as Control
-	sanctuary.position = Vector2(8.0, 146.5)
-	sanctuary.size = Vector2(988.4, 562.0)
+	sanctuary.position = Vector2(18.0, 116.0)
+	sanctuary.size = Vector2(968.4, 592.0)
 	for part in ["heroes_sanctuary", "heroes_sanctuary_trim"]:
 		_resize_texture(sanctuary.get_node(part) as TextureRect, sanctuary.size)
 	(sanctuary.get_node("Selecionado") as Control).hide()
 	var sprite := sanctuary.get_node("placeholder_tigran") as TextureRect
-	sprite.position = Vector2(282.7, 18.5)
-	sprite.size = Vector2(422.9, 505.9)
+	sprite.position = Vector2(288.0, 44.0)
+	sprite.size = Vector2(392.4, 505.9)
 	var identity := focus.get_node("Identidade") as Control
 	identity.position = Vector2(21.6, 716.3)
 	identity.size = Vector2(961.2, 87.2)
@@ -344,7 +344,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat_label.position = Vector2(13, 11.8)
 		stat_label.size = Vector2(285, 33)
 		stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		stat_label.add_theme_font_size_override("font_size", 28)
+		stat_label.add_theme_font_size_override("font_size", 31)
 		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
 		var value := stat.get_node(["120", "24", "16"][index]) as Label
 		value.position = Vector2(13, 51.8)
@@ -352,7 +352,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_color_override("font_color", Color("ffe4b4"))
 		value.add_theme_font_override("font", action_font)
-		value.add_theme_font_size_override("font_size", 42)
+		value.add_theme_font_size_override("font_size", 46)
 	var xp := attributes.get_node("ExperienceLabel") as Label
 	xp.position = Vector2(21.6, 124.7)
 	xp.size = Vector2(961.2, 32)
@@ -529,14 +529,14 @@ func _build_focus_header(focus: Control) -> void:
 
 func _build_equipment_slots(sanctuary: Control) -> void:
 	var slots := [
-		{"name": "Capacete", "position": Vector2(24.4, -11.0)},
-		{"name": "Arma principal", "position": Vector2(719.7, -11.0)},
-		{"name": "Armadura", "position": Vector2(24.4, 129.8)},
-		{"name": "Mão secundária", "position": Vector2(719.7, 129.8)},
-		{"name": "Calça", "position": Vector2(24.4, 270.5)},
-		{"name": "Anel", "position": Vector2(719.7, 270.5)},
-		{"name": "Bota", "position": Vector2(24.4, 411.3)},
-		{"name": "Amuleto", "position": Vector2(719.7, 411.3)},
+		{"name": "Capacete", "position": Vector2(18.0, 18.0)},
+		{"name": "Arma principal", "position": Vector2(706.0, 18.0)},
+		{"name": "Armadura", "position": Vector2(18.0, 160.0)},
+		{"name": "Mão secundária", "position": Vector2(706.0, 160.0)},
+		{"name": "Calça", "position": Vector2(18.0, 302.0)},
+		{"name": "Anel", "position": Vector2(706.0, 302.0)},
+		{"name": "Bota", "position": Vector2(18.0, 444.0)},
+		{"name": "Amuleto", "position": Vector2(706.0, 444.0)},
 	]
 	var rarity_ids := ["common", "rare", "uncommon", "epic", "legendary", "mythic", "rare", "epic"]
 	var rarity_names := ["Comum", "Raro", "Incomum", "Épico", "Lendário", "Mítico", "Raro", "Épico"]
@@ -551,7 +551,7 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		var panel := Control.new()
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
 		panel.position = slot["position"]
-		panel.size = Vector2(244.3, 131.0)
+		panel.size = Vector2(244.3, 130.0)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var background := TextureRect.new()
 		background.texture = _equipment_svg("res://equipment_ui_assets/equipment/slot_%s.svg" % ("selected" if selected else "equipped" if filled and not unavailable else "unequipped"))
@@ -564,9 +564,15 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		if filled and not unavailable:
 			var frame := TextureRect.new()
 			frame.name = "RarityFrame"
-			frame.texture = _equipment_svg("res://inventory_ui/Components/beastbound/item_system/frames/%s.svg" % rarity_ids[rarity_index])
-			frame.position = Vector2.ZERO
-			frame.size = panel.size
+			var gradient := Gradient.new()
+			gradient.colors = PackedColorArray([Color(rarity_colors[rarity_index], 0.015), Color(rarity_colors[rarity_index], 0.23)])
+			var tint := GradientTexture2D.new()
+			tint.gradient = gradient
+			tint.fill_from = Vector2(0.5, 0.0)
+			tint.fill_to = Vector2(0.5, 1.0)
+			frame.texture = tint
+			frame.position = Vector2(8, 8)
+			frame.size = panel.size - Vector2(16, 16)
 			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			panel.add_child(frame)
@@ -607,8 +613,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		panel.add_child(status)
 		if not filled and not unavailable:
 			status.hide()
-			_set_ink_centered(icon, Rect2(87, 10, 70, 70))
-			title.position.y = 87.0
+			_set_ink_centered(icon, Rect2(82, 9, 80, 76))
+			title.position.y = 88.0
 		if equipment_preview == 3 and index == 2:
 			var locked := TextureRect.new()
 			locked.name = "ProtectionLock"
@@ -1136,7 +1142,7 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	(heading.get_node("heroes_heading_rule") as Control).hide()
 	var title := heading.get_node("Herois") as Label
 	title.text = "Heróis"
-	title.position.x = 0.0
+	title.position.x = 21.6
 	title.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
 	title.add_theme_font_size_override("font_size", 54)
 	title.add_theme_color_override("font_color", ModernDesign.TEXT)
