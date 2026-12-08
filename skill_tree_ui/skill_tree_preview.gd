@@ -1,6 +1,8 @@
 @tool
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 @export_enum("Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada") var estado: int = 0:
 	set(value):
 		estado = clampi(value, 0, 11)
@@ -111,6 +113,9 @@ func _add_element(data: Dictionary) -> void:
 	else:
 		var panel := Panel.new()
 		var panel_style := _style(data.get("style", {}), rect.size)
+		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
+		if rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
+			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
 		if data.get("name") == "atlas-node-fill" and data.get("style", {}).get("borderRadius") == "0px":
 			var fill := Polygon2D.new()
 			fill.color = panel_style.bg_color
