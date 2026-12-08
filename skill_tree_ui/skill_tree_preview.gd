@@ -264,6 +264,8 @@ func _texture(asset: String) -> Texture2D:
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
 			if asset.ends_with("/active.svg"):
 				source = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><path d="M48 3 88 25 88 71 48 93 8 71 8 25Z" fill="#191322" stroke="#171120" stroke-width="6"/><path d="M48 5 86 26 86 70 48 91 10 70 10 26Z" fill="none" stroke="#e8c58f" stroke-width="4"/><path d="M48 12 79 30 79 66 48 84 17 66 17 30Z" fill="none" stroke="#b18a55" stroke-width="2"/></svg>'
+		if asset.contains("/skill_atlas/frames/"):
+			source = _rune_frame(asset.get_file().get_basename(), source)
 		if image.load_svg_from_string(source, 2.0 if asset.contains("/skill_atlas/icons/") else 1.0) == OK:
 			texture = ImageTexture.create_from_image(image)
 	else:
@@ -272,3 +274,17 @@ func _texture(asset: String) -> Texture2D:
 			texture = ImageTexture.create_from_image(image)
 	textures[asset] = texture
 	return texture
+
+func _rune_frame(kind: String, fallback: String) -> String:
+	var shape := ""
+	var ink := "#d6b77e"
+	match kind:
+		"basic", "passive":
+			shape = '<circle cx="48" cy="48" r="43" fill="none" stroke="#171120" stroke-width="7"/><circle cx="48" cy="48" r="43" fill="none" stroke="INK" stroke-width="3.5"/><circle cx="48" cy="48" r="36" fill="none" stroke="INK" stroke-width="1.5" opacity=".6"/>'
+			ink = "#c5b5d8" if kind == "passive" else "#ad9abb"
+		"ultimate", "origin":
+			shape = '<path d="M48 2 90 24 90 72 48 94 6 72 6 24Z" fill="none" stroke="#171120" stroke-width="7"/><path d="M48 3 89 25 89 71 48 93 7 71 7 25Z M48 12 80 30 80 66 48 84 16 66 16 30Z" fill="none" stroke="INK" stroke-width="3"/><path d="M48 2 54 10 48 18 42 10Z M48 78 54 86 48 94 42 86Z" fill="#fff0bd"/>'
+			ink = "#f5cf83"
+		_:
+			return fallback
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + shape.replace("INK", ink) + '</svg>'
