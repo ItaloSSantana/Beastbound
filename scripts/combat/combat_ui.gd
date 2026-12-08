@@ -622,7 +622,12 @@ func _apply_modern_adventure_surfaces() -> void:
 			artwork.hide()
 			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
 	var region := _root.get_node("Regiao/Painel_Regiao") as Control
-	_add_adventure_tint(region, Design.GOLD.lerp(Color("#7950a0"), 0.8))
+	var region_surface := region.get_child(0) as Panel
+	if region_surface != null:
+		var region_style := Design.surface(Color("#34263f"), Design.GOLD.darkened(0.42))
+		region_style.set_border_width_all(3)
+		region_surface.add_theme_stylebox_override("panel", region_style)
+	_add_adventure_tint(region, Color("#a15caa"))
 	var chapter := region.get_node("CAPITULO_01") as Label
 	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
 	chapter.position.y = 20.0
@@ -745,6 +750,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	map_caption.size = Vector2(map_button.size.x, 30.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
+	map_caption.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
 
 	# The active battle phase can differ from the next unlocked phase.
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
@@ -755,7 +761,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	wave_chip.position.y = 53.0
 	wave_chip.scale = Vector2(1.0, 0.85)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var phase_surface := Design.backdrop(_phase_label, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+	var phase_surface := Design.backdrop(_phase_label, Color("#251a30"), Design.GOLD.darkened(0.18))
 	phase_surface.show_behind_parent = true
 	_refresh_active_phase()
 	for segment in _wave_segments:
@@ -770,6 +776,10 @@ func _apply_modern_adventure_surfaces() -> void:
 func _wave_style(ink: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = ink
+	if ink == Design.GOLD:
+		style.bg_color = Color("#e9ac4c")
+		style.border_color = Color("#ffda86")
+		style.set_border_width_all(2)
 	style.set_corner_radius_all(5)
 	return style
 
