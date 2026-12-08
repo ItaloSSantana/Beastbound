@@ -155,23 +155,16 @@ func _run() -> void:
 	var processed_before_plain_defeat := int(rewards.call("get_processed_enemy_count"))
 	_force_party_defeat_when_resumed(manager)
 	manager.call("_start_combat_timers")
-	_check(await _wait_for_battle_end(manager, false, 3.0), "com repetição desligada, derrota encerra o combate")
-	_check(not bool(manager.call("is_battle_active")), "derrota sem repetição aguarda ação manual")
-	_check(
-		current_scene.get_node_or_null("CombatRuntime/CombatUI/CombatEndOverlay") != null,
-		"derrota sem repetição apresenta a tela convencional"
-	)
-	await create_timer(0.2).timeout
-	_check(_automatic_restarts == restart_count_before_plain_defeat, "derrota sem repetição não inicia reinício automático")
-	_check(int(rewards.call("get_currency_balance")) == currency_before_plain_defeat, "derrota sem repetição preserva moedas")
-	_check((rewards.call("get_inventory") as Dictionary) == inventory_before_plain_defeat, "derrota sem repetição preserva itens")
-	_check(
-		int(rewards.call("get_processed_enemy_count")) == processed_before_plain_defeat,
-		"derrota sem repetição não concede recompensa extra"
-	)
-	_check(not _battle_end_results.is_empty() and not _battle_end_results.back(), "sinal final informa derrota convencional")
-	manager.call("restart_battle")
-	_check(await _wait_for_wave(wave_manager, 1, 5.0), "reinício manual inicia uma nova onda um")
+	_check(await _wait_for_restart(manager, 3.0), "derrota sem repetição reinicia automaticamente")
+	_check(bool(manager.call("is_battle_active")), "derrota sem repetição mantém combate ativo")
+	_check(not bool(manager.call("is_repeat_enabled")), "derrota preserva repetição desligada")
+	_check(current_scene.get_node_or_null("Combate/CombatNotice") != null, "derrota apresenta aviso não modal")
+	_check(current_scene.get_node_or_null("CombatRuntime/CombatUI/CombatEndOverlay") == null, "nenhum modal de derrota")
+	_check(_automatic_restarts == restart_count_before_plain_defeat + 1, "derrota gera um reinício")
+	_check(int(rewards.call("get_currency_balance")) == currency_before_plain_defeat, "derrota preserva moedas")
+	_check((rewards.call("get_inventory") as Dictionary) == inventory_before_plain_defeat, "derrota preserva itens")
+	_check(int(rewards.call("get_processed_enemy_count")) == processed_before_plain_defeat, "derrota não duplica recompensas")
+	_check(await _wait_for_wave(wave_manager, 1, 5.0), "reinício automático inicia onda um")
 	manager.call("set_repeat_enabled", true)
 	var end_count_before_campaign := _battle_end_results.size()
 	wave_manager.set("current_wave", int(manager.call("get_total_waves")))
@@ -191,12 +184,14 @@ func _run() -> void:
 	for enemy in manager.call("get_enemies"):
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
-	_check(await _wait_for_battle_end(manager, true, 2.0), "sem repetição, a última onda conclui a fase")
-	_check(not bool(manager.call("is_battle_active")), "campanha concluída aguarda intervenção manual")
-	_check(StringName(manager.call("get_battle_status")) == &"victory", "conclusão mantém o estado final")
-	_check(not bool(manager.call("is_repeat_enabled")), "modo desativado preserva a conclusão")
+	var previous_phase := StringName(manager.call("get_active_phase_id"))
+	_check(await _wait_for_restart(manager, 2.0), "sem repetição, vitória avança automaticamente")
+	_check(_last_restart_reason == &"advance", "vitória registra avanço")
+	_check(StringName(manager.call("get_active_phase_id")) != previous_phase, "fase ativa muda")
+	_check(bool(manager.call("is_battle_active")), "avanço mantém combate ativo")
+	_check(not bool(manager.call("is_repeat_enabled")), "avanço preserva repetição desligada")
+	_check(_battle_end_results.size() == end_count_before_campaign, "avanço não emite encerramento modal")
 
-	manager.call("restart_battle")
 	manager.call("set_paused", true)
 	manager.call("set_repeat_enabled", true)
 	var roster := root.get_node("HeroRoster") as Node
