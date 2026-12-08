@@ -1,5 +1,7 @@
 extends Node
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const PHASE_MARKER_ROOT := "res://map_assets/phase_markers/"
 const BIOME_ROOT := "res://map_assets/biomes/"
@@ -61,7 +63,9 @@ func _ready() -> void:
 		_display_chapter_id = _selected_chapter_id
 	_setup_chapter_cards()
 	_cache_phase_markers()
+	_apply_modern_map()
 	_confirmation = ConfirmationDialog.new()
+	_confirmation.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE))
 	_confirmation.title = "Iniciar outra fase?"
 	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
 	_confirmation.ok_button_text = "Substituir batalha"
@@ -298,6 +302,10 @@ func _update_chapter_cards() -> void:
 			background.texture = load("res://map_assets/ui/" + background_asset)
 			background.visible = true
 			background.modulate = Color.WHITE
+			background.self_modulate.a = 0.0
+			var modern := card.get_node_or_null("ModernChapterSurface") as Panel
+			if modern != null:
+				modern.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND if locked else Design.ELEVATED, Design.GOLD if selected and not locked else Design.BORDER))
 		var lock_icon := card.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = locked
@@ -459,3 +467,27 @@ func _on_progression_changed() -> void:
 	_update_screen()
 
 
+
+
+func _apply_modern_map() -> void:
+	var background := _content.get_node("heroes_screen") as TextureRect
+	background.self_modulate.a = 0.0
+	var page := Design.backdrop(_content, Design.BACKGROUND, Design.BACKGROUND)
+	page.name = "ModernMapSurface"
+	var title := _content.get_node("Titulo/MAPA") as Label
+	Design.label_style(title, Design.display_heavy(), 56, Design.TEXT)
+	_content.get_node("Titulo/heroes_heading_rule").hide()
+	var header := get_parent().get_node("Cabecalho") as Control
+	var header_texture := header.get_node("panel_player_info") as TextureRect
+	header_texture.self_modulate.a = 0.0
+	Design.backdrop(header, Design.SURFACE, Design.BORDER)
+	for card in _chapter_cards:
+		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
+		surface.name = "ModernChapterSurface"
+	_panel.get_node("heroes_small_panel").hide()
+	Design.backdrop(_panel, Design.SURFACE, Design.BORDER)
+	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 26, Design.GOLD)
+	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 34, Design.TEXT)
+	Design.label_style(_panel_status, Design.FONT_BODY, 26, Design.MUTED)
+	Design.label_style(_panel_waves, Design.FONT_EMPHASIS, 28, Design.GOLD)
+	Design.label_style(_start_label, Design.display_heavy(), 28, Design.TEXT)
