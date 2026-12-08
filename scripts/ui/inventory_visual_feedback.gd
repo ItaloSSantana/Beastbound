@@ -4,7 +4,7 @@ const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
-const PRESS_SCALE := Vector2(0.96, 0.96)
+const PRESS_SCALE := ModernDesign.PRESS_SCALE
 const VISUAL_TRANSITION := 0.22
 const CLICK_DRAG_DEADZONE := 16.0
 const CARD_WIDTH := 224.0
@@ -1160,7 +1160,7 @@ func _update_filter_visuals(animate: bool = false) -> void:
 	if _category_tween != null and _category_tween.is_valid():
 		_category_tween.kill()
 	if animate and is_inside_tree():
-		_category_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_category_tween = ModernDesign.motion(self, null, true)
 		_category_tween.tween_property(selector, "position:x", float(selected["x"]), VISUAL_TRANSITION)
 		_category_tween.tween_property(selector, "size:x", float(selected["width"]), VISUAL_TRANSITION)
 	else:
@@ -1218,7 +1218,7 @@ func _animate_appearance(target: Control) -> void:
 		original_alpha = float(target.get_meta("transition_alpha"))
 	target.set_meta("transition_alpha", original_alpha)
 	target.modulate.a = original_alpha * 0.65
-	var tween := create_tween().bind_node(target).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tween := ModernDesign.motion(self, target)
 	_visual_tweens[id] = tween
 	tween.tween_property(target, "modulate:a", original_alpha, VISUAL_TRANSITION)
 	tween.finished.connect(func() -> void:
@@ -1555,7 +1555,7 @@ func _open_management_sheet() -> void:
 			_register_target(row, [row], "modal_manage_selection")
 	var final_y := _confirmation_panel.position.y
 	_confirmation_panel.position.y += 100.0
-	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
+	ModernDesign.motion(self).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
 
 
 func _modern_selection_texture() -> Texture2D:
@@ -1596,7 +1596,7 @@ func _clear_inline_selection() -> void:
 	_selected_item_id = &""
 	_apply_card_states()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_inline_close_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_inline_close_tween = ModernDesign.motion(self, null, true)
 	_inline_close_tween.tween_property(panel, "modulate:a", 0.0, 0.18)
 	_inline_close_tween.tween_property(panel, "position:y", panel.position.y + 24.0, 0.18)
 	_inline_close_tween.tween_property(_item_viewport, "offset_bottom", 1280.0, 0.20)
