@@ -465,9 +465,11 @@ func _native_talent(node: Control) -> void:
 	var state: Dictionary = node.get_meta("figma_state", {})
 	var node_id: String = str(state.get("data-node", ""))
 	var offensive: bool = false
+	var talent_state: String = ""
 	for skill: Dictionary in nodes + modifiers:
 		if str(skill.get("id", "")) == node_id:
 			offensive = str(skill.get("path", "")) == "offense"
+			talent_state = str(skill.get("state", ""))
 			break
 	for child: TextureRect in node.find_children("*", "TextureRect", true, false):
 		var asset: String = str(child.get_meta("figma_asset", ""))
@@ -478,10 +480,14 @@ func _native_talent(node: Control) -> void:
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
 			child.scale = Vector2.ONE * 0.98
+			if talent_state == "locked":
+				child.self_modulate.a = 0.58
 		elif asset.contains("/skill_atlas/frames/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
 			child.scale = Vector2.ONE
+			if talent_state == "locked":
+				child.self_modulate.a = 0.72
 	for part: Control in node.find_children("*", "Control", true, false):
 		if str(part.get_meta("figma_name", "")) in ["atlas-node-fill", "atlas-medal"]:
 			part.self_modulate.a = 0.0
