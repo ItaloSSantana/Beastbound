@@ -27,6 +27,7 @@ var _phase_label: Label
 var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
+var _status_dot: Panel
 var _currency_label: Label
 var _end_layer: CanvasLayer
 var _wave_summary_layer: CanvasLayer
@@ -153,18 +154,23 @@ func set_battle_status(status: StringName) -> void:
 	match status:
 		&"walking":
 			_combat_status_label.text = "Explorando"
+			_set_status_dot(Color("#68d88b"))
 			_combat_status_label.add_theme_color_override("font_color", Color(0.76, 0.91, 0.72, 1.0))
 		&"encounter":
 			_combat_status_label.text = "Encontro"
+			_set_status_dot(Color("#e9b65f"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.83, 0.62, 1.0))
 		&"defeat":
 			_combat_status_label.text = "DERROTA"
+			_set_status_dot(Color("#e47780"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.58, 1.0))
 		&"victory":
 			_combat_status_label.text = "VITÓRIA"
+			_set_status_dot(Color("#e9b65f"))
 			_combat_status_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
 		_:
 			_combat_status_label.text = "Em combate"
+			_set_status_dot(Color("#68d88b"))
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
 
 func restore_unit(unit: CombatantData) -> void:
@@ -645,6 +651,17 @@ func _apply_modern_adventure_surfaces() -> void:
 		var holder := control.get_parent() as Control
 		holder.position.x += -24.0 if holder.position.x < 160.0 else 8.0
 		control.size = Vector2(159.0, 136.0)
+		var hue := Design.GOLD if holder.name == &"Habilidade_Rasgar" else Color("#9b77c9")
+		if holder.name == &"Habilidade_Brasa":
+			hue = Color("#d47b91")
+		var gradient := TextureRect.new()
+		gradient.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gradient.texture = Design.rarity_texture(hue)
+		gradient.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		control.add_child(gradient)
+		control.move_child(gradient, 1)
+		gradient.position = Vector2(3.0, 3.0)
+		gradient.size = control.size - Vector2(6.0, 6.0)
 		for child in control.get_children():
 			if String(child.name).begins_with("icon_skill_"):
 				var artwork := child as TextureRect
@@ -670,21 +687,31 @@ func _apply_modern_adventure_surfaces() -> void:
 	Design.backdrop(status_chip, Color(Design.BACKGROUND, 0.94), Design.BORDER)
 	var status_label := indicators.get_node("EM_COMBATE") as Label
 	status_label.add_theme_font_override("font", Design.FONT_EMPHASIS)
-	status_label.add_theme_font_size_override("font_size", 24)
+	status_label.add_theme_font_size_override("font_size", 29)
+	status_label.position.y = 13.0
+	status_label.size.y = 46.0
+	var old_dot := indicators.get_node("indicator_combat") as TextureRect
+	old_dot.hide()
+	_status_dot = Panel.new()
+	_status_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	indicators.add_child(_status_dot)
+	_status_dot.position = Vector2(18.0, 25.0)
+	_status_dot.size = Vector2(22.0, 22.0)
+	_set_status_dot(Color("#68d88b"))
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.position.x = 46.0
 	status_label.size.x = 198.0
 
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
-	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 23, Design.TEXT)
+	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 65.0)
+	map_caption.position = Vector2(0.0, 62.0)
 	map_caption.size = Vector2(map_button.size.x, 28.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
 
 	# The active battle phase can differ from the next unlocked phase.
-	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 26, Design.GOLD)
+	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
 	_phase_label.position = Vector2(162.0, 112.0)
 	_phase_label.size = Vector2(550.0, 32.0)
@@ -697,6 +724,13 @@ func _apply_modern_adventure_surfaces() -> void:
 		segment.texture = null
 		segment.add_child(fill)
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _set_status_dot(ink: Color) -> void:
+	if _status_dot == null:
+		return
+	var style := Design.surface(ink, ink)
+	style.set_corner_radius_all(11)
+	_status_dot.add_theme_stylebox_override("panel", style)
 
 func _refresh_active_phase() -> void:
 	if _phase_label == null:
