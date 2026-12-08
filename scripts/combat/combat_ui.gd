@@ -332,7 +332,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		line.add_theme_font_size_override("font_size", 21)
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
-	panel.custom_minimum_size = Vector2(560.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
+	panel.custom_minimum_size = Vector2(480.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
 	var lifetime := 6.0 if over_end_screen else 3.2
 	var tween := create_tween()
 	tween.tween_interval(maxf(0.5, lifetime - 0.8))
@@ -670,6 +670,10 @@ func _apply_modern_adventure_surfaces() -> void:
 		var gradient := TextureRect.new()
 		gradient.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		gradient.texture = Design.rarity_texture(hue)
+		gradient.modulate.a = 1.0
+		var slot_surface := control.get_child(0) as Panel
+		if slot_surface != null:
+			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, hue.darkened(0.25)))
 		gradient.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		control.add_child(gradient)
 		control.move_child(gradient, 1)
@@ -702,7 +706,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	for artwork in _root.find_children("panel_character_status", "TextureRect", true, false):
 		var status := artwork.get_parent() as Control
 		(artwork as TextureRect).hide()
-		Design.backdrop(status, Color(Design.BACKGROUND, 0.94), Design.ACTION_OUTLINE)
+		Design.backdrop(status, Color(Design.BACKGROUND, 0.97), Design.ACTION_OUTLINE.lightened(0.12))
 
 	# Keep the status label and icon driven by the existing combat state.
 	var indicators := _root.get_node("Combate/Indicadores_do_Combate") as Control
@@ -716,11 +720,13 @@ func _apply_modern_adventure_surfaces() -> void:
 	status_label.size.y = 46.0
 	var old_dot := indicators.get_node("indicator_combat") as TextureRect
 	old_dot.hide()
+	old_dot.texture = null
 	_status_dot = Panel.new()
 	_status_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	indicators.add_child(_status_dot)
 	_status_dot.position = Vector2(18.0, 25.0)
-	_status_dot.size = Vector2(22.0, 22.0)
+	_status_dot.size = Vector2(24.0, 24.0)
+	_status_dot.z_index = 2
 	_set_status_dot(Color("#68d88b"))
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.position.x = 46.0
@@ -729,8 +735,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	var map_button := region.get_node("Botao_Mapa") as TextureRect
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
 	map_button.add_child(map_caption)
-	map_caption.position = Vector2(0.0, 62.0)
-	map_caption.size = Vector2(map_button.size.x, 28.0)
+	map_caption.position = Vector2(0.0, 64.0)
+	map_caption.size = Vector2(map_button.size.x, 30.0)
 	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
 
@@ -738,7 +744,9 @@ func _apply_modern_adventure_surfaces() -> void:
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
 	_phase_label.position = Vector2(162.0, 106.0)
-	_phase_label.size = Vector2(550.0, 38.0)
+	_phase_label.size = Vector2(190.0, 38.0)
+	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Design.backdrop(_phase_label, Design.BACKGROUND, Design.GOLD.darkened(0.35))
 	_refresh_active_phase()
 	for segment in _wave_segments:
 		var fill := ColorRect.new()
@@ -766,6 +774,7 @@ func _style_party_health(view: Dictionary) -> void:
 		var hp := view[key] as Label
 		Design.label_style(hp, Design.FONT_EMPHASIS, 23, Design.TEXT)
 		hp.position.y = 84.0
+		hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var separator := status.get_node_or_null("Rotulo") as Label
 	if separator != null:
 		separator.position.y = 84.0
@@ -777,7 +786,7 @@ func _set_status_dot(ink: Color) -> void:
 	if _status_dot == null:
 		return
 	var style := Design.surface(ink, ink)
-	style.set_corner_radius_all(11)
+	style.set_corner_radius_all(12)
 	_status_dot.add_theme_stylebox_override("panel", style)
 
 func _refresh_active_phase() -> void:
