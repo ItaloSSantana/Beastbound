@@ -7,12 +7,10 @@ var _value: Label
 func configure(title: String, title_font: Font, value_font: Font, artwork: Texture2D) -> void:
 	var heading := Label.new()
 	heading.text = title
-	heading.add_theme_font_override("font", title_font)
-	heading.add_theme_font_size_override("font_size", 34)
-	heading.add_theme_color_override("font_color", Color("ceb8d6"))
+	Design.label_style(heading, title_font, Design.STAT_TITLE_SIZE, Design.STAT_TITLE_COLOR)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var text_width := title_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+	var text_width := title_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, Design.STAT_TITLE_SIZE).x
 	var left := (size.x - text_width - 48.0) * 0.5
 	var icon := TextureRect.new()
 	icon.texture = artwork
@@ -29,9 +27,7 @@ func configure(title: String, title_font: Font, value_font: Font, artwork: Textu
 	_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_value.add_theme_font_override("font", value_font)
-	_value.add_theme_font_size_override("font_size", 50)
-	_value.add_theme_color_override("font_color", Color("ffe4b4"))
+	Design.label_style(_value, value_font, Design.STAT_VALUE_SIZE, Design.STAT_VALUE_COLOR)
 	add_child(_value)
 	_value.position = Vector2(0, 48)
 	_value.size = Vector2(size.x, 56)
