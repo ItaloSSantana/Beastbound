@@ -441,23 +441,7 @@ func _add_a32_panel(parent: Control, _dimensions: Vector2) -> void:
 
 
 func _set_ink_centered(rect: TextureRect, area: Rect2) -> void:
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	rect.position = area.position
-	rect.size = area.size
-	if rect.texture == null:
-		return
-	var bitmap := rect.texture.get_image()
-	if bitmap == null or bitmap.is_empty():
-		return
-	var ink := bitmap.get_used_rect()
-	if ink.size == Vector2i.ZERO:
-		return
-	var original := Vector2(bitmap.get_size())
-	var factor := minf(area.size.x / original.x, area.size.y / original.y)
-	var ink_center := Vector2(ink.position) + Vector2(ink.size) * 0.5
-	rect.position += (original * 0.5 - ink_center) * factor
+	ModernDesign.center_ink(rect, area)
 
 
 func _center_action_contents(button: Control, icon: TextureRect, label: Label) -> void:
@@ -541,17 +525,6 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
 		panel.position = slot["position"]
 		panel.size = Vector2(206.4, 130.0)
-		var surface := panel.get_node("Surface") as Panel
-		surface.add_theme_stylebox_override("panel", ModernDesign.surface(Color(0.1725, 0.1412, 0.2196, 0.88), ModernDesign.GOLD if selected else ModernDesign.BORDER))
-		if filled and not unavailable:
-			var frame := TextureRect.new()
-			frame.name = "RarityFrame"
-			frame.texture = ModernDesign.rarity_texture(rarity_colors[rarity_index])
-			frame.position = Vector2(8, 8)
-			frame.size = panel.size - Vector2(16, 16)
-			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			panel.add_child(frame)
 		var icon := TextureRect.new()
 		var icon_path: String = EQUIPMENT_SLOT_ICONS[String(slot["name"])]
 		if unavailable:
@@ -564,16 +537,6 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 				icon.texture = ImageTexture.create_from_image(image)
 		else:
 			icon.texture = load(icon_path) as Texture2D
-		_set_ink_centered(icon, Rect2(78.9, 11.5, 48.6, 48.6))
-		panel.add_child(icon)
-		var slot_font := FontVariation.new()
-		slot_font.base_font = EXO_VARIABLE
-		slot_font.variation_opentype = {2003265652: 800}
-		var title := _new_label(String(slot["name"]), 23 if slot["name"] in ["Arma principal", "Mão secundária"] else 27, Color(0.973, 0.89, 0.925), slot_font)
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.position = Vector2(5.0, 68.9)
-		title.size = Vector2(196.4, 31.0)
-		panel.add_child(title)
 		var status_text := "Slot vazio"
 		if unavailable:
 			status_text = "Arma de duas mãos"
@@ -582,25 +545,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 			if equipment_preview == 3 or (equipment_preview == 4 and index == 1):
 				status_text += " +%d" % (equipment_preview_enhancement if index == 1 else index + 1)
 		var status_color: Color = Color("ffb7be") if unavailable else rarity_colors[rarity_index] if filled else Color(0.808, 0.722, 0.839)
-		var status := _new_label(status_text, 22 if unavailable else 25, status_color, NUNITO_EXTRA_BOLD)
-		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		status.position = Vector2(5.0, 100.2)
-		status.size = Vector2(196.4, 27.0)
-		panel.add_child(status)
-		if not filled and not unavailable:
-			status.hide()
-			_set_ink_centered(icon, Rect2(63.2, 9, 80, 76))
-			title.hide()
-			_set_ink_centered(icon, Rect2(53.2, 15, 100, 100))
-		if equipment_preview == 3 and index == 2:
-			var locked := TextureRect.new()
-			locked.name = "ProtectionLock"
-			locked.texture = load("res://icons/heroes_lock.svg") as Texture2D
-			locked.position = Vector2(167.0, 8.0)
-			locked.size = Vector2(31.3, 31.3)
-			locked.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			locked.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			panel.add_child(locked)
+		panel.call("configure", String(slot["name"]), icon.texture, filled, unavailable, selected, rarity_colors[rarity_index], status_text, status_color, equipment_preview == 3 and index == 2)
+		icon.free()
 		sanctuary.add_child(panel)
 
 
