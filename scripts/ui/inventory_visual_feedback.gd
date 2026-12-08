@@ -486,7 +486,18 @@ func _activate_target(target: Dictionary) -> void:
 		return
 	match String(target.get("kind", "")):
 		"item":
-			select_item(StringName(target.get("item_id", &"")))
+			if select_item(StringName(target.get("item_id", &""))) and not _multi_select and _selected_item_id != &"":
+				_open_item_sheet()
+		"modal_item_details":
+			_close_confirmation_overlay()
+			_open_item_preview()
+		"modal_item_lock":
+			_close_confirmation_overlay()
+			toggle_selected_lock()
+			_open_item_sheet()
+		"modal_item_discard":
+			_close_confirmation_overlay()
+			request_discard_selected()
 		"management":
 			_open_management_sheet()
 		"modal_manage_selection":
@@ -1049,7 +1060,12 @@ func confirm_pending_discard() -> bool:
 
 
 func cancel_pending_discard() -> void:
+	var was_item_sheet := is_instance_valid(_confirmation_overlay) and _confirmation_overlay.name == "InventoryItemSheet"
 	_close_confirmation_overlay()
+	if was_item_sheet:
+		_selected_item_id = &""
+		_apply_card_states()
+		_refresh_selected_details()
 
 
 func _close_confirmation_overlay() -> void:
@@ -1211,13 +1227,15 @@ func _refresh_selected_details() -> void:
 		_bulk_discard.modulate.a = 1.0 if selected_count > 0 else 0.54
 		return
 	for action_name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
-		(_screen.get_node("Conteudo/" + action_name) as Control).visible = _selected_item_id != &""
+		(_screen.get_node("Conteudo/" + action_name) as Control).hide()
 	var has_selection := _selected_item_id != &""
 	_selected_item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_selection else HORIZONTAL_ALIGNMENT_CENTER
 	_selected_item_name.size.x = 700.0 if has_selection else 961.2
 	_selected_item_name.add_theme_font_size_override("font_size", 36 if has_selection else 28)
 	_selected_item_name.add_theme_color_override("font_color", Color("#f2edf6") if has_selection else Color("#a99db8"))
-	_item_viewport.offset_bottom = 1200.0 if has_selection else 1280.0
+	_selected_item_name.hide()
+	_selected_quantity.hide()
+	_item_viewport.offset_bottom = 1280.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	call_deferred("_sync_scroll_indicator")
 	_selected_caption.text = "ITEM SELECIONADO"
@@ -1548,3 +1566,80 @@ func _modern_selection_texture() -> Texture2D:
 	if image.load_svg_from_string(svg) != OK:
 		return CHECKBOX_EMPTY_TEXTURE
 	return ImageTexture.create_from_image(image)
+
+
+func _open_item_sheet() -> void:
+	if _confirmation_overlay != null or _multi_select:
+		return
+	var item: Dictionary = {}
+	for entry in _inventory_items:
+		if entry["id"] == _selected_item_id:
+			item = entry
+			break
+	if item.is_empty():
+		return
+	var definition := item["definition"] as ItemDefinition
+	var viewport_size := _screen.get_viewport_rect().size
+	var width := minf(viewport_size.x - 48.0, 1032.0)
+	var height := 510.0
+	_confirmation_overlay = Control.new()
+	_confirmation_overlay.name = "InventoryItemSheet"
+	_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirmation_overlay.z_index = 100
+	_screen.add_child(_confirmation_overlay)
+	_confirmation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.05, 0.025, 0.075, 0.65)
+	_confirmation_overlay.add_child(scrim)
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_confirmation_panel = Panel.new()
+	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	_confirmation_panel.size = Vector2(width, height)
+	_confirmation_panel.position = Vector2((viewport_size.x - width) * 0.5, viewport_size.y - height - 32.0)
+	_confirmation_overlay.add_child(_confirmation_panel)
+	var handle := ColorRect.new()
+	handle.color = Color("#75677e")
+	handle.position = Vector2(width * 0.5 - 48, 16)
+	handle.size = Vector2(96, 6)
+	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_confirmation_panel.add_child(handle)
+	var close := _make_bulk_button("Close", "×", Vector2(width - 100, 36), Vector2(68, 68))
+	_confirmation_panel.add_child(close)
+	_register_target(close, [close], "modal_cancel")
+	var artwork := load(definition.icon_path) as Texture2D
+	var icon := _add_bulk_texture(_confirmation_panel, artwork, Vector2(36, 52), Vector2(140, 140))
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var rarity := String(item.get("rarity", ""))
+	var rarity_names := {"common":"Comum", "uncommon":"Incomum", "rare":"Raro", "epic":"Épico", "legendary":"Lendário", "mythic":"Mítico"}
+	var rarity_colors := {"common":"#929292", "uncommon":"#4caf50", "rare":"#438de5", "epic":"#a66de0", "legendary":"#e3ad43", "mythic":"#e45757"}
+	var hue := Color(String(rarity_colors.get(rarity, "#a99db8")))
+	_add_bulk_label(_confirmation_panel, String(rarity_names.get(rarity, "Material")), Vector2(200, 48), Vector2(width - 320, 42), 30, hue, true)
+	var item_name := definition.display_name
+	if int(item.get("enhancement", 0)) > 0:
+		item_name += " +%d" % int(item["enhancement"])
+	var name_label := _add_bulk_label(_confirmation_panel, item_name, Vector2(200, 90), Vector2(width - 320, 78), 38, Color("#f2edf6"), true)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_add_bulk_label(_confirmation_panel, "%d unidade(s)" % int(item["quantity"]), Vector2(200, 174), Vector2(width - 260, 42), 28, Color("#a99db8"), false)
+	var primary := _make_bulk_button("Details", "Ver detalhes" if preview_mode != 0 else "Material de crafting", Vector2(36, 244), Vector2(width - 72, 82))
+	_confirmation_panel.add_child(primary)
+	if preview_mode != 0:
+		_register_target(primary, [primary], "modal_item_details")
+	else:
+		primary.modulate.a = 0.65
+	var half := (width - 88.0) * 0.5
+	var lock := _make_bulk_button("Lock", "Desbloquear" if _is_selected_item_locked() else "Bloquear", Vector2(36, 350), Vector2(half, 82))
+	_confirmation_panel.add_child(lock)
+	var discard := _make_bulk_button("Discard", "Descartar", Vector2(52 + half, 350), Vector2(half, 82))
+	_confirmation_panel.add_child(discard)
+	if preview_mode == 0:
+		_register_target(lock, [lock], "modal_item_lock")
+		if not _is_selected_item_locked():
+			_register_target(discard, [discard], "modal_item_discard")
+		else:
+			discard.modulate.a = 0.45
+	else:
+		lock.modulate.a = 0.45
+		discard.modulate.a = 0.45
+	var final_y := _confirmation_panel.position.y
+	_confirmation_panel.position.y += 100.0
+	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
