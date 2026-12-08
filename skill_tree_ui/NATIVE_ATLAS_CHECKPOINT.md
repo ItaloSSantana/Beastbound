@@ -44,3 +44,9 @@ Checkpoint de implementação: pronto para teste manual, não aprovado em execu�
 A tela abre com ficha recolhida; selecionar talento abre detalhes automaticamente. Recolher devolve espaço ao mapa. Indicador duplicado de seleção removido. Cabeçalho restaurado ao estilo exportado anterior e TabBar não modificada. Tipografia do conteúdo usa tokens compartilhados. Commits `15a4f2c`, `dede6e1`, `4ce1ed7`, `4224bfc`.
 
 Teste manual: entrada com ficha recolhida, seleção de talento, expansão, recolhimento, zoom, slots e retorno. A geometria exportada ainda é utilizada; não há validação de execução nem reconstrução integral independente.
+
+## Revisão artística — teste manual
+
+Novas silhuetas semânticas para talentos, gradientes, reflexos metálicos e detalhes rúnicos. Remoção dos preenchimentos poligonais antigos. Ficha contextual com sombra, acento superior e cartões de atributos com acento lateral. Cabeçalho global e TabBar fora do escopo. Commits `56cf315`, `83b6bfa`, `7734fca`, `d231f9b`.
+
+Teste: abrir habilidades, verificar renderização das quatro silhuetas, contraste dos ícones, seleção e abertura da ficha, rolagem, equipagem, zoom e retorno. Não houve execução do Godot pelo conector. A geometria exportada permanece como adaptador.
