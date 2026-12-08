@@ -120,7 +120,11 @@ func _add_element(data: Dictionary) -> void:
 			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD.darkened(0.25) if prominent else Design.BORDER, 18))
 			image.add_child(surface)
 		elif asset.ends_with("atlas_grid.svg"):
-			image.self_modulate.a = 0.32
+			image.self_modulate.a = 0.18
+		elif asset.contains("/skill_atlas/icons/"):
+			image.self_modulate = Color(1.15, 1.15, 1.15)
+		elif asset.contains("/connections/"):
+			image.self_modulate = Color(1.12, 1.12, 1.12)
 	else:
 		var panel := Panel.new()
 		var panel_style := _style(data.get("style", {}), rect.size)
@@ -133,7 +137,7 @@ func _add_element(data: Dictionary) -> void:
 			panel_style.bg_color = Design.BACKGROUND
 			panel_style.set_corner_radius_all(7)
 		elif element_name == "atlas-node-fill":
-			panel_style.bg_color = panel_style.bg_color.lightened(0.12)
+			panel_style.bg_color = panel_style.bg_color.lightened(0.20)
 		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
 		if rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
 			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
@@ -246,7 +250,14 @@ func _texture(asset: String) -> Texture2D:
 	var texture: Texture2D
 	if path.ends_with(".svg"):
 		var image := Image.new()
-		if image.load_svg_from_string(FileAccess.get_file_as_string(path), 1.0) == OK:
+		var source := FileAccess.get_file_as_string(path)
+		if asset.contains("/skill_atlas/icons/"):
+			source = source.replace('stroke-width="2.6"', 'stroke-width="4.0"').replace('stroke-width="2.2"', 'stroke-width="3.5"').replace('stroke-width="1.8"', 'stroke-width="3.0"')
+		elif asset.contains("/skill_atlas/connections/"):
+			source = source.replace('stroke-width="2.2"', 'stroke-width="5.0"').replace('opacity=".57"', 'opacity=".85"')
+		elif asset.contains("/skill_atlas/frames/"):
+			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
+		if image.load_svg_from_string(source, 2.0 if asset.contains("/skill_atlas/icons/") else 1.0) == OK:
 			texture = ImageTexture.create_from_image(image)
 	else:
 		var image := Image.load_from_file(path)
