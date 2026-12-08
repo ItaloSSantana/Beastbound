@@ -640,12 +640,12 @@ func _apply_modern_adventure_surfaces() -> void:
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var control := slot as Control
 		var holder := control.get_parent() as Control
-		holder.position.x -= 12.0
+		holder.position.x += -24.0 if holder.position.x < 160.0 else 8.0
 		control.size = Vector2(159.0, 136.0)
 		for child in control.get_children():
 			if String(child.name).begins_with("icon_skill_"):
 				var artwork := child as TextureRect
-				Design.center_ink(artwork, Rect2(26.0, 10.0, 107.0, 107.0))
+				Design.center_ink(artwork, Rect2(20.0, 6.0, 119.0, 119.0))
 			elif child.name == &"chip_cooldown" or child is Label:
 				(child as Control).position += Vector2(24.0, 15.0)
 		for child in holder.get_children():
@@ -671,3 +671,11 @@ func _apply_modern_adventure_surfaces() -> void:
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.position.x = 46.0
 	status_label.size.x = 198.0
+
+	var map_button := region.get_node("Botao_Mapa") as TextureRect
+	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 23, Design.TEXT)
+	map_button.add_child(map_caption)
+	map_caption.position = Vector2(0.0, 75.0)
+	map_caption.size = Vector2(map_button.size.x, 28.0)
+	map_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_button.stretch_mode = TextureRect.STRETCH_SCALE
