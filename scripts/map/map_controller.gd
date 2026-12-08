@@ -328,8 +328,8 @@ func _update_chapter_cards() -> void:
 		if emblem == null:
 			emblem = card.get_node_or_null("chapter_gelo") as TextureRect
 		if emblem != null and chapter != null:
-			emblem.position = Vector2((card.size.x - 90.0) * 0.5, 8)
-			emblem.size = Vector2(90, 66)
+			emblem.position = Vector2((card.size.x - 90.0) * 0.5, 5)
+			emblem.size = Vector2(90, 56)
 			emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			emblem.modulate = Color(0.47, 0.47, 0.52, 1.0) if locked else Color.WHITE
 		var badge := card.get_node_or_null("heroes_diamond") as TextureRect
@@ -379,9 +379,14 @@ func _update_markers() -> void:
 			elif is_boss:
 				fill = Color("#4b3046")
 				outline = Design.ACTION_OUTLINE
-			modern_marker.add_theme_stylebox_override("panel", Design.surface(fill, outline))
+			modern_marker.add_theme_stylebox_override("panel", Design.rpg_surface(fill, outline))
 			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
 			marker_style.set_border_width_all(4)
+			var trim := modern_marker.get_child(0) as Panel
+			if trim != null:
+				var trim_style := Design.surface(Color.TRANSPARENT, Color(outline, 0.55))
+				trim_style.set_corner_radius_all(8)
+				trim.add_theme_stylebox_override("panel", trim_style)
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
 			if marker_node != null:
@@ -521,7 +526,9 @@ func _apply_modern_map() -> void:
 		surface.name = "ModernChapterSurface"
 	_panel.get_node("heroes_small_panel").hide()
 	Design.backdrop(_panel, Design.SURFACE, Design.BORDER)
-	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 26, Design.GOLD)
+	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 36, Design.GOLD)
+	_panel_type.size.x = 110
+	Design.label_style(_panel_id, Design.display_heavy(), 40, Design.TEXT)
 	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 30, Design.TEXT)
 	_panel_title.position = Vector2(390, 22)
 	_panel_title.size = Vector2(589, 48)
@@ -538,7 +545,7 @@ func _apply_modern_map() -> void:
 	_start_label.size.x = 953.65625
 	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_start_icon.self_modulate.a = 0.0
-	Design.backdrop(_start_icon, Design.PRIMARY_BUTTON, Design.GOLD)
+	Design.rpg_frame(_start_icon, Design.PRIMARY_BUTTON, Design.GOLD)
 	Design.label_style(_chapter_title, Design.display_heavy(), 38, Design.TEXT)
 	Design.label_style(_chapter_number, Design.FONT_EMPHASIS, 24, Design.GOLD)
 	Design.label_style(_chapter_completion, Design.FONT_EMPHASIS, 24, Design.TEXT)
@@ -547,11 +554,11 @@ func _apply_modern_map() -> void:
 			if child is Label:
 				var label := child as Label
 				var is_number := String(label.name).begins_with("CAPITULO")
-				label.position = Vector2(8, 78 if is_number else 104)
-				label.size = Vector2(card.size.x - 16, 26 if is_number else 48)
+				label.position = Vector2(8, 65 if is_number else 89)
+				label.size = Vector2(card.size.x - 16, 24 if is_number else 60)
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				label.autowrap_mode = TextServer.AUTOWRAP_OFF if is_number else TextServer.AUTOWRAP_WORD_SMART
-				Design.label_style(label, Design.FONT_EMPHASIS, 23 if is_number else 25, Design.MUTED if is_number else Design.TEXT)
+				Design.label_style(label, Design.FONT_EMPHASIS, 21 if is_number else 23, Design.MUTED if is_number else Design.TEXT)
 	for marker in _phase_markers:
 		for child in marker.get_children():
 			if child is Label:
@@ -569,7 +576,7 @@ func _reflow_modern_map() -> void:
 		if child in _phase_markers:
 			var marker := child as Control
 			marker.position.y = (marker.position.y + marker.size.y * 0.5) * stretch - marker.size.y * 0.5
-			var surface := Design.backdrop(marker, Design.ELEVATED, Design.BORDER)
+			var surface := Design.rpg_frame(marker, Design.ELEVATED, Design.BORDER)
 			surface.name = "ModernPhaseSurface"
 		elif child.name in [&"Fundo", &"forest_terrain", &"forest_details", &"chapter_01_trail"]:
 			var terrain := child as Control
@@ -580,12 +587,12 @@ func _reflow_modern_map() -> void:
 	var chip := _trail.get_node("chip_combat") as TextureRect
 	chip.self_modulate.a = 0.0
 	chip.position = Vector2(20, 14)
-	chip.size = Vector2(540, 82)
+	chip.size = Vector2(400, 82)
 	Design.backdrop(chip, Design.SURFACE, Design.BORDER)
 	_chapter_number.position = Vector2(36, 17)
-	_chapter_number.size = Vector2(500, 30)
+	_chapter_number.size = Vector2(368, 30)
 	_chapter_title.position = Vector2(36, 42)
-	_chapter_title.size = Vector2(510, 42)
+	_chapter_title.size = Vector2(368, 42)
 	Design.label_style(_chapter_title, Design.display_heavy(), 32, Design.TEXT)
 	_chapter_completion.position = Vector2(650, 26)
 	_chapter_completion.size = Vector2(325, 45)
@@ -602,7 +609,7 @@ func _reflow_modern_map() -> void:
 	_panel.position.y = 1250.0
 	_panel.size.y = 304.0
 	_panel_type.position = Vector2(26, 19)
-	_panel_id.position = Vector2(120, 10)
+	_panel_id.position = Vector2(150, 10)
 	_panel_title.position = Vector2(390, 12)
 	_panel_badge.position = Vector2(805, 23)
 	_panel_status.position = Vector2(26, 65)
