@@ -28,6 +28,8 @@ var _wave_number_label: Label
 var _wave_total_label: Label
 var _combat_status_label: Label
 var _status_dot: Panel
+var _battle_status: StringName = &"combat"
+var _paused_visual := false
 var _currency_label: Label
 var _end_layer: CanvasLayer
 var _wave_summary_layer: CanvasLayer
@@ -82,7 +84,7 @@ func configure_party(party: Array) -> void:
 
 		var name_label := view["name_label"] as Label
 		name_label.text = unit.display_name
-		name_label.add_theme_font_size_override("font_size", 33 if unit.display_name.length() <= 6 else 27)
+		name_label.add_theme_font_size_override("font_size", 30 if unit.display_name.length() <= 6 else 25)
 		(view["level_label"] as Label).text = str(unit.level)
 		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
 		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
@@ -151,6 +153,12 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
 		return
+	_battle_status = status
+	if _paused_visual:
+		_combat_status_label.text = "Pausado"
+		_set_status_dot(Design.GOLD)
+		_combat_status_label.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
+		return
 	match status:
 		&"walking":
 			_combat_status_label.text = "Explorando"
@@ -197,6 +205,8 @@ func set_global_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if _combat_control_bar == null:
 		return
 	_combat_control_bar.call("set_control_state", is_paused, repeat_enabled)
+	_paused_visual = is_paused
+	set_battle_status(_battle_status)
 func get_actor_root(unit_id: StringName) -> Control:
 	var view: Dictionary = _unit_views.get(unit_id, {})
 	return view.get("root") as Control
@@ -611,10 +621,13 @@ func _apply_modern_adventure_surfaces() -> void:
 			Design.backdrop(artwork.get_parent() as Control, Design.SURFACE, Design.BORDER)
 	var region := _root.get_node("Regiao/Painel_Regiao") as Control
 	var chapter := region.get_node("CAPITULO_01") as Label
-	chapter.add_theme_color_override("font_color", Design.MUTED)
+	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
+	chapter.position.y = 20.0
 	var heading := region.get_node("Floresta_Encantada") as Label
 	heading.add_theme_color_override("font_color", Design.TEXT)
 	heading.add_theme_font_size_override("font_size", 46)
+	heading.position.y = 49.0
+	heading.size.x = 630.0
 	var wave := region.get_node("Onda/18") as Label
 	wave.add_theme_color_override("font_color", Design.STAT_VALUE_COLOR)
 	var skill_heading := _root.get_node("Habilidades/Painel_Habilidades/HABILIDADES_EQUIPADAS") as Label
@@ -675,6 +688,17 @@ func _apply_modern_adventure_surfaces() -> void:
 				caption.size = Vector2(159.0, 34.0)
 				caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				Design.label_style(caption, Design.FONT_BODY, 28, Design.TEXT)
+	for view in _party_slot_views:
+		_style_party_health(view)
+	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
+		var group := skills.get_node(group_name) as Control
+		for child in group.get_children():
+			if child is Label:
+				var hero_name := child as Label
+				hero_name.add_theme_font_override("font", Design.FONT_EMPHASIS)
+				hero_name.add_theme_font_size_override("font_size", 30)
+	var group_divider := skills.get_node("Habilidades_do_Heroi_Fyra/divider_heroes") as TextureRect
+	group_divider.modulate = Color(1.0, 1.0, 1.0, 0.65)
 	for artwork in _root.find_children("panel_character_status", "TextureRect", true, false):
 		var status := artwork.get_parent() as Control
 		(artwork as TextureRect).hide()
@@ -713,8 +737,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	# The active battle phase can differ from the next unlocked phase.
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
-	_phase_label.position = Vector2(162.0, 112.0)
-	_phase_label.size = Vector2(550.0, 32.0)
+	_phase_label.position = Vector2(162.0, 106.0)
+	_phase_label.size = Vector2(550.0, 38.0)
 	_refresh_active_phase()
 	for segment in _wave_segments:
 		var fill := ColorRect.new()
@@ -724,6 +748,30 @@ func _apply_modern_adventure_surfaces() -> void:
 		segment.texture = null
 		segment.add_child(fill)
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _style_party_health(view: Dictionary) -> void:
+	var name_label := view["name_label"] as Label
+	var status := name_label.get_parent() as Control
+	var level := view["level_label"] as Label
+	Design.label_style(name_label, Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
+	name_label.position = Vector2(14.0, 8.0)
+	name_label.size = Vector2(124.0, 40.0)
+	Design.label_style(level, Design.display_heavy(), 22, Design.MUTED)
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var track := view["track"] as TextureRect
+	var fill := view["fill"] as TextureRect
+	track.size.y = 19.0
+	fill.size.y = 19.0
+	for key in ["current_hp_label", "maximum_hp_label"]:
+		var hp := view[key] as Label
+		Design.label_style(hp, Design.FONT_EMPHASIS, 23, Design.TEXT)
+		hp.position.y = 84.0
+	var separator := status.get_node_or_null("Rotulo") as Label
+	if separator != null:
+		separator.position.y = 84.0
+	var suffix := status.get_node_or_null("HP") as Label
+	if suffix != null:
+		suffix.position.y = 84.0
 
 func _set_status_dot(ink: Color) -> void:
 	if _status_dot == null:
