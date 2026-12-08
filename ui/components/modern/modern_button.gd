@@ -39,3 +39,38 @@ func _apply_style() -> void:
 	add_theme_color_override("font_disabled_color", Design.MUTED.darkened(0.25))
 	add_theme_constant_override("h_separation", 12)
 	add_theme_constant_override("icon_max_width", 48)
+
+
+# Center the icon and caption as one group, including on legacy input targets.
+func set_centered_content(caption: String, artwork: Texture2D, caption_font: Font, caption_size: int) -> void:
+	text = ""
+	icon = null
+	var previous := get_node_or_null("CenteredContent")
+	if previous != null:
+		remove_child(previous)
+		previous.queue_free()
+	var center := CenterContainer.new()
+	center.name = "CenteredContent"
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	center.add_child(row)
+	if artwork != null:
+		var picture := TextureRect.new()
+		picture.texture = artwork
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2(42, 42)
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(picture)
+	var label := Label.new()
+	label.text = caption
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", caption_font)
+	label.add_theme_font_size_override("font_size", caption_size)
+	label.add_theme_color_override("font_color", Design.GOLD.lightened(0.35))
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
