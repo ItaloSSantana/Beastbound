@@ -66,6 +66,7 @@ var _bulk_count: Label
 var _bulk_discard: Control
 var _capacity_fill: TextureRect
 var _management_button: Control
+var _visible_count_label: Label
 var _category_tween: Tween
 var _visual_tweens: Dictionary = {}
 
@@ -1067,8 +1068,8 @@ func _close_confirmation_overlay() -> void:
 
 func _update_mode_visuals() -> void:
 	_selection_checkbox.texture = CHECKBOX_EMPTY_TEXTURE
-	_panel_title.text = "Seleção múltipla" if _multi_select else "Meu inventário"
-	_selection_label.text = "Selecionar"
+	_panel_title.text = "Seleção múltipla" if _multi_select else ""
+	_selection_label.text = ""
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
 		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select
 	(_screen.get_node("Conteudo/SelectedPanel") as Control).hide()
@@ -1115,6 +1116,12 @@ func _is_selected_item_locked() -> bool:
 
 
 func _update_filter_visuals(animate: bool = false) -> void:
+	if is_instance_valid(_visible_count_label):
+		var count := 0
+		for item in _inventory_items:
+			if _active_filter == "all" or String(item["definition"].category) == _active_filter:
+				count += 1
+		_visible_count_label.text = "%d %s" % [count, "equipamentos" if _active_filter == "equipment" else ("materiais" if _active_filter == "materials" else "itens")]
 	var category_data := {
 		"all": {"path": "Conteudo/CategoryLabel1", "x": 59.4, "width": 251.8},
 		"materials": {"path": "Conteudo/CategoryLabel2", "x": 324.2, "width": 307.0},
@@ -1224,7 +1231,7 @@ func _refresh_selected_details() -> void:
 			action.remove_meta("transition_alpha")
 		action.modulate.a = 0.54 if _selected_item_id == &"" else 1.0
 	if _selected_item_id == &"":
-		_selected_item_name.text = "Toque em um item para ver detalhes"
+		_selected_item_name.text = ""
 		_selected_quantity.text = ""
 		return
 	if preview_mode != 0:
@@ -1391,32 +1398,37 @@ func _apply_modern_layout() -> void:
 		var tool := content.get_node(name) as Control
 		tool.position.y = 332.0
 		tool.size.y = 68.0
-		tool.position.x = 395.0 if name == "A2_Filtros" else 710.0
-		tool.size.x = 310.0
+		tool.position.x = 830.0 if name == "A2_Filtros" else 930.0
+		tool.size.x = 90.0
 		for child in tool.get_children():
 			if child is Label:
 				child.position = Vector2.ZERO
 				child.size = tool.size
-				child.text = "Filtros" if name == "A2_Filtros" else "Ordenar"
+				child.text = "≡" if name == "A2_Filtros" else "↕"
+				child.add_theme_font_size_override("font_size", 42)
 			elif child is TextureRect:
 				child.hide()
-	selection.position = Vector2(59.4, 332.0)
-	selection.size = Vector2(320.0, 68.0)
-	_selection_checkbox.position = Vector2(75.0, 345.0)
-	_selection_label.position = Vector2(130.0, 332.0)
-	_selection_label.size = Vector2(240.0, 68.0)
+	selection.position = Vector2(730.0, 332.0)
+	selection.size = Vector2(90.0, 68.0)
+	_selection_checkbox.position = Vector2(752.0, 344.0)
+	_selection_label.position = Vector2(730.0, 332.0)
+	_selection_label.size = Vector2(90.0, 68.0)
+	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 332.0), Vector2(640.0, 68.0), 29, Color("#a99db8"), false)
 	_management_button = Control.new()
 	_management_button.name = "ManagementMenu"
 	_management_button.position = Vector2(930.0, 24.0)
 	_management_button.size = Vector2(90.0, 76.0)
 	content.add_child(_management_button)
 	_modern_backdrop(_management_button, Color("#2c2438"), Color("#483c54"))
-	_add_bulk_label(_management_button, "•••", Vector2.ZERO, _management_button.size, 36, Color("#f2edf6"), true)
+	var menu_label := _add_bulk_label(_management_button, "•••", Vector2.ZERO, _management_button.size, 36, Color("#f2edf6"), true)
+	menu_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var forge := content.get_node("CraftingButton") as Control
 	if forge is TextureRect:
 		forge.self_modulate.a = 0.0
 	_modern_backdrop(forge, Color("#b18a55"), Color("#c5a06b"))
-	(content.get_node("CraftingLabel") as Label).text = "Forja"
+	var forge_label := content.get_node("CraftingLabel") as Label
+	forge_label.text = "Forja"
+	forge_label.add_theme_font_size_override("font_size", 36)
 	for name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
 		var action := content.get_node(name) as Control
 		(action.get_node("Background") as Control).hide()
