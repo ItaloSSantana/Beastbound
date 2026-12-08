@@ -316,7 +316,7 @@ func _update_chapter_cards() -> void:
 			background.self_modulate.a = 0.0
 			var modern := card.get_node_or_null("ModernChapterSurface") as Panel
 			if modern != null:
-				modern.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND if locked else Design.ELEVATED, Design.GOLD if selected and not locked else Design.BORDER))
+				modern.add_theme_stylebox_override("panel", Design.rpg_surface(Design.BACKGROUND if locked else Design.ELEVATED, Design.GOLD if selected and not locked else Design.ACTION_OUTLINE))
 		var lock_icon := card.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = locked
@@ -352,7 +352,11 @@ func _update_chapter_map() -> void:
 		return
 	_chapter_number.text = "CAPÍTULO %02d" % _display_chapter_id
 	_chapter_title.text = chapter.display_name
-	_chapter_completion.text = "%d / 10 concluídas" % int(_progression.call("get_completed_phase_count", _display_chapter_id))
+	var completed := int(_progression.call("get_completed_phase_count", _display_chapter_id))
+	_chapter_completion.text = "%d / 10 concluídas" % completed
+	var progress := _trail.get_node_or_null("ModernChapterProgress") as ProgressBar
+	if progress != null:
+		progress.value = completed
 	_terrain.texture = load(BIOME_ROOT + chapter.biome_asset)
 	_forest_details.visible = _display_chapter_id == 1
 	var chapter_count_background := _trail.get_node_or_null("chip_combat_2") as Control
@@ -522,10 +526,10 @@ func _apply_modern_map() -> void:
 	header_texture.self_modulate.a = 0.0
 	Design.backdrop(header, Design.SURFACE, Design.BORDER)
 	for card in _chapter_cards:
-		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
+		var surface := Design.rpg_frame(card, Design.SURFACE, Design.BORDER)
 		surface.name = "ModernChapterSurface"
 	_panel.get_node("heroes_small_panel").hide()
-	Design.backdrop(_panel, Design.SURFACE, Design.BORDER)
+	Design.rpg_frame(_panel, Design.SURFACE, Design.BORDER)
 	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 36, Design.GOLD)
 	_panel_type.size.x = 110
 	Design.label_style(_panel_id, Design.display_heavy(), 40, Design.TEXT)
@@ -588,7 +592,7 @@ func _reflow_modern_map() -> void:
 	chip.self_modulate.a = 0.0
 	chip.position = Vector2(20, 14)
 	chip.size = Vector2(400, 82)
-	Design.backdrop(chip, Design.SURFACE, Design.BORDER)
+	Design.rpg_frame(chip, Design.SURFACE, Design.ACTION_OUTLINE)
 	_chapter_number.position = Vector2(36, 17)
 	_chapter_number.size = Vector2(368, 30)
 	_chapter_title.position = Vector2(36, 42)
@@ -606,6 +610,23 @@ func _reflow_modern_map() -> void:
 	progress_bg.position = _chapter_completion.position
 	progress_bg.size = _chapter_completion.size
 	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var progress := ProgressBar.new()
+	progress.name = "ModernChapterProgress"
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.show_percentage = false
+	progress.max_value = 10
+	progress.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
+	progress.add_theme_stylebox_override("fill", Design.surface(Design.PRIMARY_BUTTON, Design.GOLD))
+	_trail.add_child(progress)
+	progress.position = Vector2(650, 76)
+	progress.size = Vector2(325, 12)
+	var frame := Panel.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_style := Design.rpg_surface(Color.TRANSPARENT, Design.ACTION_OUTLINE, 12)
+	frame_style.shadow_size = 0
+	frame.add_theme_stylebox_override("panel", frame_style)
+	_trail.add_child(frame)
+	frame.size = _trail.size
 	_panel.position.y = 1250.0
 	_panel.size.y = 304.0
 	_panel_type.position = Vector2(26, 19)
