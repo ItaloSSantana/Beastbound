@@ -33,7 +33,6 @@ var _status_dot: Panel
 var _battle_status: StringName = &"combat"
 var _paused_visual := false
 var _currency_label: Label
-var _end_layer: CanvasLayer
 var _wave_summary_layer: CanvasLayer
 var _wave_summary_tween: Tween
 var _combat_control_bar: Node
@@ -252,7 +251,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		item_line.text = "%s ×%d" % [str(item.get("display_name", "Item")), int(item.get("quantity", 0))]
 		item_line.add_theme_font_override("font", NUNITO_BOLD_FONT)
 		item_line.add_theme_font_size_override("font_size", 20)
-		item_line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
+		item_line.add_theme_color_override("font_color", Design.TEXT)
 		item_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		content.add_child(item_line)
 		item_count += 1
@@ -296,7 +295,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.position = Vector2(260.0, 545.0)
+	panel.position = Vector2(300.0, 545.0)
 	layer.add_child(panel)
 	var style := _make_reward_panel_style()
 	style.content_margin_left = 20.0
@@ -313,7 +312,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
 	heading.add_theme_font_size_override("font_size", 25)
-	heading.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
+	heading.add_theme_color_override("font_color", Design.GOLD)
 	content.add_child(heading)
 	var reward_lines: Array[String] = ["Moedas: +%s" % str(_reward_manager.call("format_currency", int(summary.get("coins", 0))))]
 	for hero_variant in summary.get("experience_by_hero", []):
@@ -338,14 +337,14 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		content.add_child(line)
 	panel.custom_minimum_size = Vector2(480.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
 	var lifetime := 6.0 if over_end_screen else 3.2
-	var tween := create_tween()
+	var tween := Design.motion(self, panel)
 	tween.tween_interval(maxf(0.5, lifetime - 0.8))
 	tween.tween_property(panel, "modulate:a", 0.0, 0.8)
 	_wave_summary_tween = tween
 	tween.finished.connect(_clear_wave_summary)
 
 func _make_reward_panel_style() -> StyleBoxFlat:
-	return Design.surface(Color(Design.SURFACE, 0.96), Design.GOLD)
+	return Design.rpg_surface(Color(Design.SURFACE, 0.96), Design.GOLD)
 
 func _clear_wave_summary() -> void:
 	if _wave_summary_tween != null and _wave_summary_tween.is_running():
@@ -365,108 +364,12 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 	if target_sprite != null:
 		_animate_sprite(target_sprite, true)
 
-func show_battle_end(victory: bool, wave_number: int) -> void:
-	if not victory:
-		return
-	_clear_end_screen()
-	_clear_wave_summary()
-	_end_layer = CanvasLayer.new()
-	_end_layer.name = "CombatEndOverlay"
-	_end_layer.layer = 20
-	add_child(_end_layer)
-
-	var overlay := Control.new()
-	overlay.name = "CombatEndPanelRoot"
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_end_layer.add_child(overlay)
-
-	var backdrop := ColorRect.new()
-	backdrop.name = "Backdrop"
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.055, 0.035, 0.09, 0.84)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	overlay.add_child(backdrop)
-
-	var panel := PanelContainer.new()
-	panel.name = "Panel"
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left = -360.0
-	panel.offset_top = -205.0
-	panel.offset_right = 360.0
-	panel.offset_bottom = 205.0
-	panel.custom_minimum_size = Vector2(720.0, 410.0)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.12, 0.085, 0.17, 0.98)
-	panel_style.border_color = Color(0.79, 0.57, 0.87, 1.0)
-	panel_style.border_width_left = 2
-	panel_style.border_width_top = 2
-	panel_style.border_width_right = 2
-	panel_style.border_width_bottom = 2
-	panel_style.corner_radius_top_left = 22
-	panel_style.corner_radius_top_right = 22
-	panel_style.corner_radius_bottom_left = 22
-	panel_style.corner_radius_bottom_right = 22
-	panel_style.content_margin_left = 36.0
-	panel_style.content_margin_top = 30.0
-	panel_style.content_margin_right = 36.0
-	panel_style.content_margin_bottom = 30.0
-	panel.add_theme_stylebox_override("panel", panel_style)
-	overlay.add_child(panel)
-
-	var content := VBoxContainer.new()
-	content.name = "Content"
-	content.add_theme_constant_override("separation", 20)
-	panel.add_child(content)
-
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "CAMPANHA CONCLUÍDA" if victory else "DERROTA"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.custom_minimum_size = Vector2(0.0, 72.0)
-	title.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
-	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.61, 1.0))
-	content.add_child(title)
-
-	var detail := Label.new()
-	detail.name = "Detail"
-	var party_name_list := " e ".join(PackedStringArray(_party_names))
-	if party_name_list.is_empty():
-		party_name_list = "A equipe"
-	var total_waves := int(get_node("/root/GameManager").call("get_total_waves"))
-	detail.text = "A equipe venceu as %d ondas." % total_waves if victory else "A equipe (%s) foi derrotada na onda %d." % [party_name_list, wave_number]
-	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	detail.custom_minimum_size = Vector2(0.0, 56.0)
-	detail.add_theme_font_override("font", NUNITO_BOLD_FONT)
-	detail.add_theme_font_size_override("font_size", 24)
-	detail.add_theme_color_override("font_color", Color(0.88, 0.79, 0.9, 1.0))
-	content.add_child(detail)
-
-	var restart_button := Button.new()
-	restart_button.name = "RestartButton"
-	restart_button.text = "REINICIAR COMBATE"
-	restart_button.custom_minimum_size = Vector2(480.0, 86.0)
-	restart_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	restart_button.focus_mode = Control.FOCUS_NONE
-	restart_button.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
-	restart_button.add_theme_font_size_override("font_size", 27)
-	restart_button.add_theme_color_override("font_color", Color(1.0, 0.91, 0.78, 1.0))
-	restart_button.add_theme_color_override("font_hover_color", Color.WHITE)
-	restart_button.add_theme_color_override("font_pressed_color", Color(0.94, 0.83, 0.7, 1.0))
-	restart_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.29, 0.19, 0.4, 1.0)))
-	restart_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.38, 0.25, 0.49, 1.0)))
-	restart_button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.14, 0.33, 1.0)))
-	restart_button.pressed.connect(_on_restart_pressed)
-	content.add_child(restart_button)
+func show_battle_end(victory: bool, _wave_number: int) -> void:
+	# Compatibility for terminal states (for example, an empty party).
 	if victory:
-		var last_summary: Dictionary = _reward_manager.call("get_last_wave_summary")
-		if int(last_summary.get("wave", 0)) == wave_number:
-			show_wave_reward_summary(last_summary, true)
+		_show_combat_notice("◆ FASE CONCLUÍDA", Design.SUCCESS_SURFACE, Design.SUCCESS_OUTLINE, Design.SUCCESS_TEXT)
 
 func reset_for_new_battle() -> void:
-	_clear_end_screen()
 	_clear_wave_summary()
 	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
@@ -588,30 +491,6 @@ func _kill_tween(tween_map: Dictionary, target: Control) -> void:
 func _forget_tween(tween_map: Dictionary, target: Control, tween: Tween) -> void:
 	if tween_map.get(target) == tween:
 		tween_map.erase(target)
-
-func _make_button_style(background: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = background
-	style.border_color = Color(0.9, 0.67, 0.43, 1.0)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.corner_radius_top_left = 14
-	style.corner_radius_top_right = 14
-	style.corner_radius_bottom_left = 14
-	style.corner_radius_bottom_right = 14
-	return style
-
-func _clear_end_screen() -> void:
-	if is_instance_valid(_end_layer):
-		_end_layer.queue_free()
-	_end_layer = null
-
-func _on_restart_pressed() -> void:
-	restart_requested.emit()
-
-
 
 # Presentation only: preserve the original node paths and dynamic wave textures.
 func _apply_modern_adventure_surfaces() -> void:
