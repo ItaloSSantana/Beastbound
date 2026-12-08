@@ -118,7 +118,7 @@ func _add_element(data: Dictionary) -> void:
 			surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			surface.size = rect.size
 			var prominent := asset.ends_with("panel_expanded.svg")
-			surface.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED if prominent else Design.SURFACE, Design.GOLD if prominent else Design.BORDER, 18))
+			surface.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED if prominent else Design.SURFACE, Design.BORDER))
 			image.add_child(surface)
 		elif asset.ends_with("atlas_grid.svg"):
 			image.texture = _atlas_ornament()
@@ -126,7 +126,7 @@ func _add_element(data: Dictionary) -> void:
 		elif asset.contains("/skill_atlas/icons/"):
 			image.self_modulate = Color(1.15, 1.15, 1.15)
 		elif asset.contains("/connections/"):
-			image.self_modulate = Color(1.12, 1.12, 1.12)
+			image.self_modulate = Color(0.85, 0.85, 0.85, 0.65)
 	else:
 		var panel := Panel.new()
 		var panel_style := _style(data.get("style", {}), rect.size)
@@ -134,19 +134,19 @@ func _add_element(data: Dictionary) -> void:
 		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
 			panel_style.bg_color = Design.BACKGROUND
 		elif element_name == "atlas-chart":
-			panel_style = Design.rpg_surface(Color("#171321"), Design.GOLD.darkened(0.55), 18)
+			panel_style = Design.surface(Color("#171321"), Design.BORDER)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
 		elif element_name in ["Voltar", "Informações", "Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
-			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 14)
+			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
 		elif element_name == "atlas-medal":
 			panel_style.shadow_color = Color("#100b18")
 			panel_style.shadow_size = 7
 		elif element_name == "atlas-sheet-status":
-			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 10)
+			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
 		elif element_name == "atlas-points":
-			panel_style = Design.rpg_surface(Design.BACKGROUND, Design.GOLD.darkened(0.38), 12)
+			panel_style = Design.surface(Design.BACKGROUND, Design.BORDER)
 		elif element_name in ["atlas-rank", "atlas-node-name"]:
 			panel_style.bg_color = Design.BACKGROUND
 			panel_style.set_corner_radius_all(7)
@@ -177,7 +177,7 @@ func _add_element(data: Dictionary) -> void:
 	var visual_asset := str(data.get("asset", ""))
 	if visual_asset.contains("/skill_atlas/frames/") and rect.size.x >= 55 and rect.size.x <= 115:
 		control.pivot_offset = rect.size * 0.5
-		control.scale = Vector2(1.14, 1.14)
+		control.scale = Vector2(1.03, 1.03)
 	control.set_meta("figma_origin", rect.position)
 	control.set_meta("figma_name", str(data.get("name", "")))
 	control.set_meta("figma_state", data.get("state", {}))
@@ -313,7 +313,7 @@ func _atlas_ornament() -> Texture2D:
 	if textures.has(KEY):
 		return textures[KEY]
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" viewBox="0 0 1000 1120">'
-	svg += '<g fill="none" stroke="#b18a55" opacity=".34">'
+	svg += '<g fill="none" stroke="#b18a55" opacity=".09">'
 	for radius in [210, 330, 420]:
 		svg += '<circle cx="500" cy="560" r="%d" stroke-width="3"/>' % radius
 	for index in range(12):
@@ -322,7 +322,7 @@ func _atlas_ornament() -> Texture2D:
 		var q := Vector2(500, 560) + Vector2.from_angle(angle) * 440.0
 		svg += '<path d="M%.2f %.2f L%.2f %.2f" stroke-width="3"/>' % [p.x, p.y, q.x, q.y]
 	svg += '<path d="M500 100 L960 560 500 1020 40 560Z" stroke-width="1.5"/></g>'
-	svg += '<g fill="#b18a55" opacity=".32"><path d="M500 110 l8 12 -8 12 -8 -12Z M500 986 l8 12 -8 12 -8 -12Z"/></g></svg>'
+	svg += '<g fill="#b18a55" opacity=".12"><path d="M500 110 l8 12 -8 12 -8 -12Z M500 986 l8 12 -8 12 -8 -12Z"/></g></svg>'
 	var image := Image.new()
 	if image.load_svg_from_string(svg) != OK:
 		return null
@@ -395,7 +395,7 @@ func _native_categories(parent: Control) -> void:
 		tile.position = Vector2(i * (width + 12.0), 3)
 		tile.size = Vector2(width, parent.size.y - 6.0)
 		var accent: Color = colors[i]
-		tile.add_theme_stylebox_override("panel", Design.rpg_surface(accent.darkened(0.78), accent.darkened(0.25), 10))
+		tile.add_theme_stylebox_override("panel", Design.surface(accent.darkened(0.86), Color(accent, 0.35)))
 		for child in tile.get_children():
 			if child is TextureRect:
 				child.position = Vector2(20, (tile.size.y - 30) * 0.5)
@@ -410,7 +410,7 @@ func _native_categories(parent: Control) -> void:
 func _native_sheet(target: Control) -> void:
 	# Keep semantic children and their original action bounds; replace the skin.
 	if target is Panel:
-		target.add_theme_stylebox_override("panel", Design.rpg_surface(Design.SURFACE, Design.GOLD, 18))
+		target.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
 	for child in target.get_children():
 		if child is not Control:
 			continue
@@ -418,21 +418,21 @@ func _native_sheet(target: Control) -> void:
 		if role == "atlas-art":
 			child.hide()
 		elif role == "atlas-sheet-heading":
-			Design.rpg_frame(child, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+			Design.backdrop(child, Design.BACKGROUND, Color.TRANSPARENT)
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			_native_sheet_row(child, false)
 			for tile in child.get_children():
 				if tile is Panel:
-					tile.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED, Design.BORDER.lightened(0.18), 10))
+					tile.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
 		elif role == "atlas-requirement" and child is Panel:
-			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Design.BORDER))
+			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
 		elif role == "atlas-sheet-actions":
 			_native_sheet_row(child, true)
 			for action in child.get_children():
 				if action is Panel:
 					var primary := str(action.get_meta("figma_name", "")).contains("action-gold")
-					action.add_theme_stylebox_override("panel", Design.fantasy_action_surface(primary))
+					action.add_theme_stylebox_override("panel", Design.surface(Design.PRIMARY_BUTTON if primary else Design.ELEVATED, Color.TRANSPARENT))
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
 		if role == "atlas-sheet-title":
@@ -458,7 +458,7 @@ func _native_talent(node: Control) -> void:
 		elif asset.contains("/skill_atlas/frames/"):
 			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			child.pivot_offset = child.size * 0.5
-			child.scale = Vector2.ONE * (1.12 if node.size.x >= 95.0 else 1.03)
+			child.scale = Vector2.ONE * (1.03 if node.size.x >= 95.0 else 1.0)
 
 # The heading owns its proportions; exported semantic nodes remain addressable.
 func _native_sheet_heading(heading: Control) -> void:
