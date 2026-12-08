@@ -3,11 +3,11 @@ extends Node
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
 const PRESS_SCALE := Vector2(0.96, 0.96)
-const VISUAL_TRANSITION := 0.15
+const VISUAL_TRANSITION := 0.22
 const CLICK_DRAG_DEADZONE := 16.0
 const CARD_WIDTH := 224.0
-const CARD_HEIGHT := 214.0
-const MULTI_CARD_HEIGHT := 214.0
+const CARD_HEIGHT := 224.0
+const MULTI_CARD_HEIGHT := 224.0
 const CARD_GAP_X := 13.5
 const CARD_GAP_Y := 13.5
 const CARD_STEP_X := CARD_WIDTH + CARD_GAP_X
@@ -81,6 +81,7 @@ func _ready() -> void:
 	_card_template.size = Vector2(CARD_WIDTH, CARD_HEIGHT)
 	_create_bulk_controls()
 	_build_overhaul_layout()
+	_apply_modern_layout()
 	_register_base_targets()
 	_connect_reward_signals()
 	_refresh_inventory()
@@ -697,6 +698,7 @@ func _rebuild_cards() -> void:
 			boost.visible = int(item["enhancement"]) > 0
 			var rarity_names := {"common": "Comum", "uncommon": "Incomum", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "mythic": "Mítico"}
 			(card.get_node("Quantity") as Label).text = rarity_names[item["rarity"]]
+		_style_modern_card(card, item)
 		_add_card_state_icons(card, item["id"])
 		_card_by_item_id[item["id"]] = card
 		_register_target(card, [card], "item", {"item_id": item["id"]})
@@ -1066,8 +1068,8 @@ func _update_mode_visuals() -> void:
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 645.0 if _multi_select else 615.7
-	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1188.0
+	_item_viewport.offset_top = 535.0 if _multi_select else 490.0
+	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	var equip_action := _screen.get_node("Conteudo/ActionEquip") as Control
@@ -1139,6 +1141,9 @@ func _apply_card_states() -> void:
 		slot.texture = SLOT_SELECTED_TEXTURE if is_single_selected else SLOT_OCCUPIED_TEXTURE
 		var name_label := card.get_node("Name") as Label
 		name_label.add_theme_color_override("font_color", SELECTED_ITEM_NAME_COLOR if is_single_selected else ITEM_NAME_COLOR)
+		var surface := card.get_node_or_null("ModernSurface") as Panel
+		if surface != null:
+			surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#c5a06b") if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#483c54")))
 		_add_card_state_icons(card, item_id)
 		if previous_state != state_key:
 			_animate_appearance(slot)
@@ -1274,3 +1279,98 @@ func get_active_filter() -> String:
 
 func has_confirmation_modal() -> bool:
 	return _confirmation_overlay != null
+
+
+# Experimental visual layer. Existing inventory events and data remain authoritative.
+func _modern_surface(fill: Color, outline: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = outline
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(18)
+	return style
+
+func _modern_backdrop(target: Control, fill: Color, outline: Color) -> void:
+	var panel := Panel.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", _modern_surface(fill, outline))
+	target.add_child(panel)
+	target.move_child(panel, 0)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _apply_modern_layout() -> void:
+	var content := _screen.get_node("Conteudo") as Control
+	for node_name in ["PageBackground", "TitleBadge", "TitleRule", "InventoryPanel", "A2FooterPanel"]:
+		(content.get_node(node_name) as Control).hide()
+	var page := ColorRect.new()
+	page.color = Color("#201a2b")
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(page)
+	content.move_child(page, 0)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	(content.get_node("PageTitle") as Label).text = "Inventário"
+	_panel_title.position.y = 105.0
+	_capacity_count.position.y = 143.0
+	_capacity_text.position.y = 151.0
+	var track := content.get_node("CapacityTrackA2") as Control
+	track.position.y = 209.0
+	track.size.y = 12.0
+	for child in content.get_children():
+		if child is Label and child.text == "Capacidade atual do inventário":
+			child.hide()
+	for name in ["A2_Reserva", "A2_Loot_automático", "SelectionButton", "SelectionCheckbox", "SelectionLabel"]:
+		var control := content.get_node(name) as Control
+		control.position.y -= 78.0
+	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
+		(content.get_node(name) as Control).position.y -= 78.0
+	for name in ["A2_Filtros", "A2_Ordenação"]:
+		(content.get_node(name) as Control).position.y -= 105.0
+	_bulk_hint.position.y = 495.0
+	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
+		var button := content.get_node(name) as Control
+		for child in button.get_children():
+			if child is TextureRect and child.size.is_equal_approx(button.size):
+				child.hide()
+		_modern_backdrop(button, Color("#2c2438"), Color("#483c54"))
+	for name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
+		var action := content.get_node(name) as Control
+		(action.get_node("Background") as Control).modulate.a = 0.0
+		_modern_backdrop(action, Color("#2c2438"), Color("#483c54"))
+		(action.get_node("Caption") as Label).add_theme_color_override("font_color", Color("#d98888") if name == "ActionDiscard" else Color("#f2edf6"))
+
+func _style_modern_card(card: Control, item: Dictionary) -> void:
+	var surface := card.get_node_or_null("ModernSurface") as Panel
+	if surface == null:
+		surface = Panel.new()
+		surface.name = "ModernSurface"
+		surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(surface)
+		card.move_child(surface, 0)
+	surface.size = card.size
+	surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	(card.get_node("Slot") as Control).modulate.a = 0.0
+	(card.get_node("Name") as Control).hide()
+	(card.get_node("MaterialCategory") as Control).hide()
+	var icon := card.get_node("Icon") as TextureRect
+	icon.position = Vector2(44.0, 35.0)
+	icon.size = Vector2(136.0, 136.0)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var quantity := card.get_node("Quantity") as Label
+	quantity.position = Vector2(12.0, 181.0)
+	quantity.size = Vector2(CARD_WIDTH - 24.0, 30.0)
+	quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	quantity.visible = not item.has("rarity")
+	var frame := card.get_node_or_null("PreviewRarity") as Control
+	if frame != null:
+		frame.hide()
+	var rarity_line := card.get_node_or_null("ModernRarity") as ColorRect
+	if rarity_line == null:
+		rarity_line = ColorRect.new()
+		rarity_line.name = "ModernRarity"
+		rarity_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(rarity_line)
+	var colors := {"common": Color("#929292"), "uncommon": Color("#4caf50"), "rare": Color("#438de5"), "epic": Color("#a66de0"), "legendary": Color("#e3ad43"), "mythic": Color("#e45757")}
+	rarity_line.color = colors.get(item.get("rarity", "common"), Color("#929292"))
+	rarity_line.position = Vector2(18.0, CARD_HEIGHT - 9.0)
+	rarity_line.size = Vector2(CARD_WIDTH - 36.0, 4.0)
+	rarity_line.visible = item.has("rarity")
