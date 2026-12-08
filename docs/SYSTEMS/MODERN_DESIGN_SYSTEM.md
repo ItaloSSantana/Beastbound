@@ -83,3 +83,7 @@ Validação manual pendente: inicialização, proporções em 1080 × 1920, paus
 Acabamento posterior: badge da fase, contornos cromáticos de habilidades, contraste de HP, indicador circular sem textura legada e largura reduzida do resumo de recompensas. Controles ativos recebem superfície mais clara. Validação visual e execução no Godot continuam pendentes.
 
 Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado, moldura do título de habilidades, ícones de controles dourados e indicador com StyleBoxFlat circular de detalhe 12. Mantidos os limites dos painéis e os sinais de combate. Validação em execução pendente.
+
+### Ilustração regional
+
+`ui/region_forest_backdrop.svg` é uma camada decorativa independente da superfície ModernDesign: silhuetas de árvores em planos roxos, iluminação magenta e máscara escura à esquerda para legibilidade. A textura fica atrás dos controles, ignora eventos de mouse e mantém o contorno do painel. Futuras regiões podem substituir a textura; seleção dinâmica por capítulo ainda não implementada. Validação visual no Godot pendente.
