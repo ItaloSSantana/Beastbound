@@ -1,8 +1,9 @@
 extends Node
 
-const PRESS_DURATION := 0.07
-const RELEASE_DURATION := 0.13
-const DEFAULT_PRESS_SCALE := Vector2(0.96, 0.96)
+const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+const PRESS_DURATION := ModernDesign.PRESS_DURATION
+const RELEASE_DURATION := ModernDesign.RELEASE_DURATION
+const DEFAULT_PRESS_SCALE := ModernDesign.PRESS_SCALE
 
 var _original_transforms: Dictionary = {}
 var _active_pointers: Dictionary = {}
@@ -66,9 +67,7 @@ func _capture_transform(target: Control) -> void:
 func _animate_scale(target: Control, destination: Vector2, duration: float) -> void:
 	var target_id := target.get_instance_id()
 	_kill_tween(target_id)
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_QUAD)
-	tween.set_ease(Tween.EASE_OUT)
+	var tween := ModernDesign.motion(self, target)
 	_active_tweens[target_id] = tween
 	tween.tween_property(target, "scale", destination, duration)
 	tween.finished.connect(_on_tween_finished.bind(target_id, tween))
