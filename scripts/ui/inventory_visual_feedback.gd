@@ -66,6 +66,7 @@ var _bulk_count: Label
 var _bulk_discard: Control
 var _capacity_fill: TextureRect
 var _management_button: Control
+var _inline_item_panel: Panel
 var _visible_count_label: Label
 var _category_tween: Tween
 var _visual_tweens: Dictionary = {}
@@ -382,6 +383,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 			_release_pointer(pointer_id, false)
 		var target := _target_at(point)
 		if target.is_empty():
+			if _confirmation_overlay == null and is_instance_valid(_inline_item_panel) and not _inline_item_panel.get_global_rect().has_point(point) and not _item_viewport.get_global_rect().has_point(point):
+				_clear_inline_selection()
 			if _confirmation_overlay != null:
 				if not _confirmation_panel.get_global_rect().has_point(point):
 					cancel_pending_discard()
@@ -486,17 +489,20 @@ func _activate_target(target: Dictionary) -> void:
 		return
 	match String(target.get("kind", "")):
 		"item":
-			if select_item(StringName(target.get("item_id", &""))) and not _multi_select and _selected_item_id != &"":
+			if select_item(StringName(target.get("item_id", &""))) and not _multi_select:
+				_refresh_selected_details()
 				_open_item_sheet()
-		"modal_item_details":
-			_close_confirmation_overlay()
+		"inline_close":
+			_clear_inline_selection()
+		"inline_details":
+			_remove_inline_panel()
 			_open_item_preview()
-		"modal_item_lock":
-			_close_confirmation_overlay()
+		"inline_lock":
+			_remove_inline_panel()
 			toggle_selected_lock()
 			_open_item_sheet()
-		"modal_item_discard":
-			_close_confirmation_overlay()
+		"inline_discard":
+			_remove_inline_panel()
 			request_discard_selected()
 		"management":
 			_open_management_sheet()
@@ -578,11 +584,12 @@ func _refresh_inventory() -> void:
 			var rarities := ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
 			var names := ["Elmo de Bronze", "Armadura", "Espada de Ferro", "Lâmina de Geada", "Lâmina Ancestral", "Machado do Eclipse"]
 			var icons := ["helmet", "armor", "sword", "sword", "sword", "axe"]
-			for i in rarities.size():
+			for i in range(18):
+				var variant_index := i % rarities.size()
 				var preview_id := StringName("preview_%d" % i)
-				var path := ("res://inventory_ui/Components/beastbound/equipment/icons/%s.svg" if i < 2 else "res://inventory_ui/Components/beastbound/item_system/icons/%s.svg") % icons[i]
-				var definition := ItemDefinition.new(preview_id, names[i], "", "equipment", path)
-				_inventory_items.append({"id": preview_id, "quantity": 1, "definition": definition, "rarity": rarities[i], "enhancement": i * 2})
+				var path := ("res://inventory_ui/Components/beastbound/equipment/icons/%s.svg" if variant_index < 2 else "res://inventory_ui/Components/beastbound/item_system/icons/%s.svg") % icons[variant_index]
+				var definition := ItemDefinition.new(preview_id, names[variant_index] + (" %d" % (i / 6 + 1) if i >= 6 else ""), "", "equipment", path)
+				_inventory_items.append({"id": preview_id, "quantity": 1, "definition": definition, "rarity": rarities[variant_index], "enhancement": i % 16, "demo_state": variant_index})
 			for material_id in [&"slime_jelly", &"mushroom_spore"]:
 				var material := ItemCatalogScript.get_item(material_id) as ItemDefinition
 				if material != null:
@@ -811,6 +818,7 @@ func select_item(item_id: StringName) -> bool:
 
 
 func toggle_multi_select() -> void:
+	_remove_inline_panel()
 	if _multi_select:
 		_multi_select = false
 		_selected_item_ids.clear()
@@ -1214,6 +1222,8 @@ func _animate_appearance(target: Control) -> void:
 
 
 func _refresh_selected_details() -> void:
+	if _multi_select or _selected_item_id == &"":
+		_remove_inline_panel()
 	if _multi_select:
 		var selected_count := _selected_item_ids.size()
 		_bulk_count.text = "%d %s selecionados" % [selected_count, "item" if selected_count == 1 else "itens"]
@@ -1235,7 +1245,7 @@ func _refresh_selected_details() -> void:
 	_selected_item_name.add_theme_color_override("font_color", Color("#f2edf6") if has_selection else Color("#a99db8"))
 	_selected_item_name.hide()
 	_selected_quantity.hide()
-	_item_viewport.offset_bottom = 1280.0
+	_item_viewport.offset_bottom = minf(1280.0, _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else 1280.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	call_deferred("_sync_scroll_indicator")
 	_selected_caption.text = "ITEM SELECIONADO"
@@ -1568,8 +1578,29 @@ func _modern_selection_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
+func _remove_inline_panel() -> void:
+	for index in range(_targets.size() - 1, -1, -1):
+		if String(_targets[index].get("kind", "")).begins_with("inline_"):
+			_targets.remove_at(index)
+	if is_instance_valid(_inline_item_panel):
+		_inline_item_panel.hide()
+		_inline_item_panel.queue_free()
+	_inline_item_panel = null
+	if not _multi_select:
+		_item_viewport.offset_bottom = 1280.0
+
+
+func _clear_inline_selection() -> void:
+	_remove_inline_panel()
+	_selected_item_id = &""
+	_apply_card_states()
+	_refresh_selected_details()
+
+
 func _open_item_sheet() -> void:
-	if _confirmation_overlay != null or _multi_select:
+	var previous_scroll := _item_viewport.scroll_vertical
+	_remove_inline_panel()
+	if _confirmation_overlay != null or _multi_select or _selected_item_id == &"":
 		return
 	var item: Dictionary = {}
 	for entry in _inventory_items:
@@ -1579,67 +1610,43 @@ func _open_item_sheet() -> void:
 	if item.is_empty():
 		return
 	var definition := item["definition"] as ItemDefinition
-	var viewport_size := _screen.get_viewport_rect().size
-	var width := minf(viewport_size.x - 48.0, 1032.0)
-	var height := 510.0
-	_confirmation_overlay = Control.new()
-	_confirmation_overlay.name = "InventoryItemSheet"
-	_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirmation_overlay.z_index = 100
-	_screen.add_child(_confirmation_overlay)
-	_confirmation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var scrim := ColorRect.new()
-	scrim.color = Color(0.05, 0.025, 0.075, 0.65)
-	_confirmation_overlay.add_child(scrim)
-	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
-	_confirmation_panel.size = Vector2(width, height)
-	_confirmation_panel.position = Vector2((viewport_size.x - width) * 0.5, viewport_size.y - height - 32.0)
-	_confirmation_overlay.add_child(_confirmation_panel)
-	var handle := ColorRect.new()
-	handle.color = Color("#75677e")
-	handle.position = Vector2(width * 0.5 - 48, 16)
-	handle.size = Vector2(96, 6)
-	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_confirmation_panel.add_child(handle)
-	var close := _make_bulk_button("Close", "×", Vector2(width - 100, 36), Vector2(68, 68))
-	_confirmation_panel.add_child(close)
-	_register_target(close, [close], "modal_cancel")
+	var content := _screen.get_node("Conteudo") as Control
+	var forge := content.get_node("CraftingButton") as Control
+	var width := 961.2
+	_inline_item_panel = Panel.new()
+	_inline_item_panel.name = "InlineItemPanel"
+	_inline_item_panel.position = Vector2(59.4, forge.position.y - 280.0)
+	_inline_item_panel.size = Vector2(width, 260.0)
+	_inline_item_panel.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	content.add_child(_inline_item_panel)
+	var panel := _inline_item_panel
 	var artwork := load(definition.icon_path) as Texture2D
-	var icon := _add_bulk_texture(_confirmation_panel, artwork, Vector2(36, 52), Vector2(140, 140))
+	var icon := _add_bulk_texture(panel, artwork, Vector2(20, 20), Vector2(112, 112))
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var rarity := String(item.get("rarity", ""))
-	var rarity_names := {"common":"Comum", "uncommon":"Incomum", "rare":"Raro", "epic":"Épico", "legendary":"Lendário", "mythic":"Mítico"}
-	var rarity_colors := {"common":"#929292", "uncommon":"#4caf50", "rare":"#438de5", "epic":"#a66de0", "legendary":"#e3ad43", "mythic":"#e45757"}
-	var hue := Color(String(rarity_colors.get(rarity, "#a99db8")))
-	_add_bulk_label(_confirmation_panel, String(rarity_names.get(rarity, "Material")), Vector2(200, 48), Vector2(width - 320, 42), 30, hue, true)
+	var names := {"common":"Comum", "uncommon":"Incomum", "rare":"Raro", "epic":"Épico", "legendary":"Lendário", "mythic":"Mítico"}
+	var colors := {"common":"#929292", "uncommon":"#4caf50", "rare":"#438de5", "epic":"#a66de0", "legendary":"#e3ad43", "mythic":"#e45757"}
+	_add_bulk_label(panel, String(names.get(rarity, "Material")), Vector2(150, 16), Vector2(700, 36), 27, Color(String(colors.get(rarity, "#a99db8"))), true)
 	var item_name := definition.display_name
 	if int(item.get("enhancement", 0)) > 0:
 		item_name += " +%d" % int(item["enhancement"])
-	var name_label := _add_bulk_label(_confirmation_panel, item_name, Vector2(200, 90), Vector2(width - 320, 78), 38, Color("#f2edf6"), true)
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_add_bulk_label(_confirmation_panel, "%d unidade(s)" % int(item["quantity"]), Vector2(200, 174), Vector2(width - 260, 42), 28, Color("#a99db8"), false)
-	var primary := _make_bulk_button("Details", "Ver detalhes" if preview_mode != 0 else "Material de crafting", Vector2(36, 244), Vector2(width - 72, 82))
-	_confirmation_panel.add_child(primary)
-	if preview_mode != 0:
-		_register_target(primary, [primary], "modal_item_details")
-	else:
-		primary.modulate.a = 0.65
-	var half := (width - 88.0) * 0.5
-	var lock := _make_bulk_button("Lock", "Desbloquear" if _is_selected_item_locked() else "Bloquear", Vector2(36, 350), Vector2(half, 82))
-	_confirmation_panel.add_child(lock)
-	var discard := _make_bulk_button("Discard", "Descartar", Vector2(52 + half, 350), Vector2(half, 82))
-	_confirmation_panel.add_child(discard)
-	if preview_mode == 0:
-		_register_target(lock, [lock], "modal_item_lock")
-		if not _is_selected_item_locked():
-			_register_target(discard, [discard], "modal_item_discard")
+	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(700, 54), 35, Color("#f2edf6"), true)
+	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, Color("#a99db8"), false)
+	var close := _make_bulk_button("Close", "×", Vector2(875, 16), Vector2(66, 66))
+	panel.add_child(close)
+	_register_target(close, [close], "inline_close")
+	var actions := [["Detalhes", "inline_details"], ["Desbloquear" if _is_selected_item_locked() else "Bloquear", "inline_lock"], ["Descartar", "inline_discard"]]
+	for index in range(actions.size()):
+		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * 310, 170), Vector2(300, 70))
+		panel.add_child(button)
+		var enabled := (index == 0 and preview_mode != 0) or (index == 1 and preview_mode == 0) or (index == 2 and preview_mode == 0 and not _is_selected_item_locked())
+		if enabled:
+			_register_target(button, [button], actions[index][1])
 		else:
-			discard.modulate.a = 0.45
-	else:
-		lock.modulate.a = 0.45
-		discard.modulate.a = 0.45
-	var final_y := _confirmation_panel.position.y
-	_confirmation_panel.position.y += 100.0
-	create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
+			button.modulate.a = 0.45
+	_item_viewport.offset_bottom = minf(1280.0, panel.position.y - 16.0)
+	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
+	call_deferred("_restore_scroll_position", previous_scroll)
+	call_deferred("_sync_scroll_indicator")
+	panel.modulate.a = 0.0
+	create_tween().tween_property(panel, "modulate:a", 1.0, 0.18)
