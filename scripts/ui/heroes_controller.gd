@@ -1253,14 +1253,14 @@ func _mount_modern_button(action: Control) -> void:
 	button.custom_minimum_size = Vector2.ZERO
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.focus_mode = Control.FOCUS_NONE
-	button.text = caption.text
-	button.add_theme_font_override("font", caption.get_theme_font("font"))
-	button.add_theme_font_size_override("font_size", caption.get_theme_font_size("font_size"))
-	if artwork != null:
-		button.icon = artwork.texture
-	button.expand_icon = true
-	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var caption_size := mini(caption.get_theme_font_size("font_size"), 33)
+	var caption_font := caption.get_theme_font("font")
+	var artwork_texture: Texture2D = artwork.texture if artwork != null else null
+	if artwork_texture != null:
+		var available := action.size.x - 42.0 - 12.0 - 24.0
+		while caption_size > 24 and caption_font.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, caption_size).x > available:
+			caption_size -= 1
+	button.call("set_centered_content", caption.text, artwork_texture, caption_font, caption_size)
 	for child in action.get_children():
 		if child is CanvasItem:
 			child.hide()
