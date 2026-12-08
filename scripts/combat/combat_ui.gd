@@ -364,6 +364,8 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 		_animate_sprite(target_sprite, true)
 
 func show_battle_end(victory: bool, wave_number: int) -> void:
+	if not victory:
+		return
 	_clear_end_screen()
 	_clear_wave_summary()
 	_end_layer = CanvasLayer.new()
@@ -880,3 +882,37 @@ func _refresh_active_phase() -> void:
 	var manager := get_node_or_null("/root/GameManager")
 	if manager != null:
 		_phase_label.text = "Fase %s" % str(manager.call("get_active_phase_id"))
+
+func show_defeat_notice() -> void:
+	var area := _root.get_node_or_null("Combate") as Control
+	if area == null:
+		return
+	var previous := area.get_node_or_null("DefeatNotice")
+	if previous != null:
+		previous.name = "ExpiredDefeatNotice"
+		previous.queue_free()
+	var panel := PanelContainer.new()
+	panel.name = "DefeatNotice"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 15
+	var style := Design.rpg_surface(Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE)
+	style.content_margin_left = 20
+	style.content_margin_right = 20
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", style)
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text = "◆ EQUIPE DERROTADA\nReiniciando a fase"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Design.label_style(label, NUNITO_EXTRABOLD_FONT, 26, Color("#ffb7be"))
+	panel.add_child(label)
+	area.add_child(panel)
+	panel.size = Vector2(440, 90)
+	panel.position = Vector2((area.size.x - 440) * 0.5, area.size.y * 0.22)
+	panel.modulate.a = 0.0
+	var tween := Design.motion(self, panel)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
+	tween.tween_interval(1.5)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(panel.queue_free)
