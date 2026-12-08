@@ -1,6 +1,8 @@
 @tool
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 signal close_requested
 
 @export_enum("Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico", "Aprimorado", "Bloqueado", "Equipado", "Gelatina", "Esporo", "Nível insuficiente", "Classe incompatível") var estado: int = 0:
@@ -195,13 +197,13 @@ func _create_scrollbar() -> void:
 	if _max_scroll_offset <= 0.0:
 		return
 	var track := ColorRect.new()
-	track.color = Color(0.25, 0.16, 0.26, 0.8)
+	track.color = Design.BACKGROUND
 	track.position = Vector2(_scroll_element.size.x - 12.0, 0.0)
 	track.size = Vector2(10.0, _scroll_element.size.y)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scroll_element.add_child(track)
 	_scrollbar_thumb = ColorRect.new()
-	_scrollbar_thumb.color = Color(0.94, 0.72, 0.40)
+	_scrollbar_thumb.color = Design.GOLD
 	_scrollbar_thumb.size = Vector2(10.0, maxf(35.0, track.size.y * track.size.y / (track.size.y + _max_scroll_offset)))
 	_scrollbar_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_child(_scrollbar_thumb)
@@ -266,6 +268,9 @@ func _add_element(data: Dictionary) -> void:
 	else:
 		var panel := Panel.new()
 		var panel_style := _style(data.get("style", {}), rect.size)
+		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
+		if rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
+			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
 		if data.get("name") == "atlas-node-fill" and data.get("style", {}).get("borderRadius") == "0px":
 			var fill := Polygon2D.new()
 			fill.color = panel_style.bg_color
