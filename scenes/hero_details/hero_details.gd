@@ -9,7 +9,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 		if is_inside_tree():
 			call_deferred("_build")
 
-const GOLD := Design.GOLD
+const GOLD := Color("#e8c58f")
 const TEXT := Design.TEXT
 const MUTED := Design.MUTED
 const PANEL := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
@@ -92,7 +92,8 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 12)
 	scroll.add_child(stack)
 	var profile := _block(stack, Vector2(925, 181))
-	_texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
+	var scenery := _texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
+	scenery.modulate = Color(0.45, 0.45, 0.45, 1.0)
 	_icon(profile, "characters/placeholder_tigran.svg", Rect2(20, 20, 138, 138))
 	_label(profile, "TIGRAN", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
 	_label(profile, "Guerreiro  ◆  Nível 1", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
@@ -111,7 +112,7 @@ func _build() -> void:
 	for index in CATEGORIES.size():
 		var category: Array = CATEGORIES[index]
 		var expanded: bool = bool(expanded_categories.get(index, false)) if interactive_mode else estado == 4 or (estado == 5 and index == 0) or (estado >= 1 and estado <= 3 and index == estado - 1)
-		var height := 88 if estado != 0 else 132
+		var height := 88
 		var row_count: int = category[2].size() if expanded else 0
 		var section := _block(stack, Vector2(925, height + row_count * 53))
 		section.clip_contents = interactive_mode
@@ -145,8 +146,8 @@ func _build() -> void:
 						_button(section, Rect2(0, height, 925, 53), "AttributeBreakdown", _open_popup)
 	var close := _block(panel, Vector2(950, 80))
 	close.position = Vector2(33, 1600)
-	Design.rpg_frame(close, Design.ELEVATED, Design.GOLD)
-	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, GOLD, NUNITO)
+	Design.rpg_frame(close, Design.PRIMARY_BUTTON, Design.GOLD)
+	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.BACKGROUND, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
 	if popup_open or (not interactive_mode and estado == 5):
