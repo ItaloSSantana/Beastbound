@@ -413,7 +413,12 @@ func _native_categories(parent: Control) -> void:
 func _native_sheet(target: Control) -> void:
 	# Keep semantic children and their original action bounds; replace the skin.
 	if target is Panel:
-		target.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Color.TRANSPARENT))
+		var sheet_style: StyleBoxFlat = Design.surface(Design.SURFACE, Design.BORDER)
+		sheet_style.border_width_top = 3
+		sheet_style.border_color = Design.GOLD.darkened(0.35)
+		sheet_style.shadow_color = Color(0.06, 0.04, 0.09, 0.5)
+		sheet_style.shadow_size = 8
+		target.add_theme_stylebox_override("panel", sheet_style)
 	for child in target.get_children():
 		if child is not Control:
 			continue
@@ -421,13 +426,16 @@ func _native_sheet(target: Control) -> void:
 		if role == "atlas-art":
 			child.hide()
 		elif role == "atlas-sheet-heading":
-			Design.backdrop(child, Design.ELEVATED, Color.TRANSPARENT)
+			Design.backdrop(child, Design.SURFACE, Color.TRANSPARENT)
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			_native_sheet_row(child, false)
 			for tile in child.get_children():
 				if tile is Panel:
-					tile.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
+					var stat_style: StyleBoxFlat = Design.surface(Design.BACKGROUND, Color.TRANSPARENT)
+					stat_style.border_width_left = 3
+					stat_style.border_color = Design.GOLD.darkened(0.45)
+					tile.add_theme_stylebox_override("panel", stat_style)
 		elif role == "atlas-requirement" and child is Panel:
 			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
 		elif role == "atlas-sheet-actions":
@@ -435,7 +443,7 @@ func _native_sheet(target: Control) -> void:
 			for action in child.get_children():
 				if action is Panel:
 					var primary: bool = str(action.get_meta("figma_name", "")).contains("action-gold")
-					action.add_theme_stylebox_override("panel", Design.surface(Design.PRIMARY_BUTTON if primary else Design.ELEVATED, Color.TRANSPARENT))
+					action.add_theme_stylebox_override("panel", Design.fantasy_action_surface(primary))
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
 		if role == "atlas-sheet-title":
