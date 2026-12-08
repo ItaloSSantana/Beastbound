@@ -4,7 +4,6 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 
 const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
-const IDLE_ICON_COLOR := Color(0.74, 0.65, 0.78, 1.0)
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
 const BUTTON_PRESS_SCALE := Design.PRESS_SCALE
 const PRESS_DURATION := Design.PRESS_DURATION
@@ -22,6 +21,7 @@ const RELEASE_DURATION := Design.RELEASE_DURATION
 var _button_scale_tweens: Dictionary = {}
 var _action_surfaces: Dictionary = {}
 var _controls_ready := false
+var _last_visual_state := Vector2i(-1, -1)
 var _has_pending_state := false
 var _pending_paused := false
 var _pending_repeat := false
@@ -46,6 +46,8 @@ func _ready() -> void:
 	for caption in [_pause_label, _repeat_label]:
 		Design.label_style(caption, Design.FONT_EMPHASIS, 23, Design.TEXT)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	get_tree().root.focus_exited.connect(_cancel_button_feedback)
+	visibility_changed.connect(_on_visibility_changed)
 	_controls_ready = true
 	if _has_pending_state:
 		set_control_state(_pending_paused, _pending_repeat)
@@ -94,6 +96,10 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		_pending_paused = is_paused
 		_pending_repeat = repeat_enabled
 		return
+	var visual_state := Vector2i(int(is_paused), int(repeat_enabled))
+	if visual_state == _last_visual_state:
+		return
+	_last_visual_state = visual_state
 	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
 	_pause_selected_chip.hide()
@@ -109,3 +115,15 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
 	if _button_scale_tweens.get(button) == tween:
 		_button_scale_tweens.erase(button)
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_cancel_button_feedback()
+
+func _cancel_button_feedback() -> void:
+	for button in [_pause_button, _repeat_button]:
+		var tween := _button_scale_tweens.get(button) as Tween
+		if tween != null and tween.is_running():
+			tween.kill()
+		button.scale = Vector2.ONE
+	_button_scale_tweens.clear()
