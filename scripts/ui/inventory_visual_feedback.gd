@@ -1143,7 +1143,7 @@ func _apply_card_states() -> void:
 		name_label.add_theme_color_override("font_color", SELECTED_ITEM_NAME_COLOR if is_single_selected else ITEM_NAME_COLOR)
 		var surface := card.get_node_or_null("ModernSurface") as Panel
 		if surface != null:
-			surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#c5a06b") if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#483c54")))
+			surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#c5a06b") if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#40364b")))
 		_add_card_state_icons(card, item_id)
 		if previous_state != state_key:
 			_animate_appearance(surface if surface != null else slot)
@@ -1198,6 +1198,14 @@ func _refresh_selected_details() -> void:
 		return
 	for action_name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
 		(_screen.get_node("Conteudo/" + action_name) as Control).visible = _selected_item_id != &""
+	var has_selection := _selected_item_id != &""
+	_selected_item_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_selection else HORIZONTAL_ALIGNMENT_CENTER
+	_selected_item_name.size.x = 700.0 if has_selection else 961.2
+	_selected_item_name.add_theme_font_size_override("font_size", 36 if has_selection else 28)
+	_selected_item_name.add_theme_color_override("font_color", Color("#f2edf6") if has_selection else Color("#a99db8"))
+	_item_viewport.offset_bottom = 1200.0 if has_selection else 1280.0
+	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
+	call_deferred("_sync_scroll_indicator")
 	_selected_caption.text = "ITEM SELECIONADO"
 	for action_name in ["ActionDiscard", "ActionLock", "ActionDetails"]:
 		var action := _screen.get_node("Conteudo/" + action_name) as Control
@@ -1209,7 +1217,7 @@ func _refresh_selected_details() -> void:
 			action.remove_meta("transition_alpha")
 		action.modulate.a = 0.54 if _selected_item_id == &"" else 1.0
 	if _selected_item_id == &"":
-		_selected_item_name.text = "Selecione um item na grade"
+		_selected_item_name.text = "Toque em um item para ver detalhes"
 		_selected_quantity.text = ""
 		return
 	if preview_mode != 0:
@@ -1289,7 +1297,7 @@ func _modern_surface(fill: Color, outline: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = outline
-	style.set_border_width_all(3)
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(18)
 	return style
 
@@ -1303,7 +1311,7 @@ func _modern_backdrop(target: Control, fill: Color, outline: Color) -> void:
 
 func _apply_modern_layout() -> void:
 	var content := _screen.get_node("Conteudo") as Control
-	for node_name in ["PageBackground", "TitleBadge", "TitleRule", "InventoryPanel", "A2FooterPanel"]:
+	for node_name in ["PageBackground", "TitleBadge", "TitleIcon", "TitleRule", "InventoryPanel", "A2FooterPanel"]:
 		(content.get_node(node_name) as Control).hide()
 	var page := ColorRect.new()
 	page.color = Color("#201a2b")
@@ -1311,7 +1319,15 @@ func _apply_modern_layout() -> void:
 	content.add_child(page)
 	content.move_child(page, 0)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	(content.get_node("PageTitle") as Label).text = "Inventário"
+	var title := content.get_node("PageTitle") as Label
+	title.text = "Inventário"
+	title.position.x = 59.4
+	var category_track := content.get_node("CategoryTrack") as Control
+	category_track.self_modulate.a = 0.0
+	_modern_backdrop(category_track, Color("#2c2438"), Color("#483c54"))
+	var category_selected := content.get_node("CategorySelected") as Control
+	category_selected.self_modulate.a = 0.0
+	_modern_backdrop(category_selected, Color("#483c54"), Color("#483c54"))
 	_panel_title.position.y = 105.0
 	_capacity_count.position.y = 143.0
 	_capacity_text.position.y = 151.0
@@ -1380,7 +1396,7 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 		card.add_child(surface)
 		card.move_child(surface, 0)
 	surface.size = card.size
-	surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#483c54")))
+	surface.add_theme_stylebox_override("panel", _modern_surface(Color("#2c2438"), Color("#40364b")))
 	(card.get_node("Slot") as Control).modulate.a = 0.0
 	(card.get_node("Name") as Control).hide()
 	(card.get_node("MaterialCategory") as Control).hide()
@@ -1405,5 +1421,5 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	var colors := {"common": Color("#929292"), "uncommon": Color("#4caf50"), "rare": Color("#438de5"), "epic": Color("#a66de0"), "legendary": Color("#e3ad43"), "mythic": Color("#e45757")}
 	rarity_line.color = colors.get(item.get("rarity", "common"), Color("#929292"))
 	rarity_line.position = Vector2(18.0, CARD_HEIGHT - 9.0)
-	rarity_line.size = Vector2(CARD_WIDTH - 36.0, 4.0)
+	rarity_line.size = Vector2(CARD_WIDTH - 36.0, 5.0)
 	rarity_line.visible = item.has("rarity")
