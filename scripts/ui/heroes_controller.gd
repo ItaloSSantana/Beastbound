@@ -364,6 +364,12 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	xp.add_theme_font_size_override("font_size", 30)
 	xp.add_theme_color_override("font_color", Color("ceb8d6"))
+	var xp_counter := _new_label("", 30, Color("ceb8d6"), NUNITO_BOLD)
+	xp_counter.name = "ExperienceCounter"
+	xp_counter.position = Vector2(ModernDesign.CONTENT_INSET + sanctuary.size.x * 0.5, 120)
+	xp_counter.size = Vector2(sanctuary.size.x * 0.5, 32)
+	xp_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	attributes.add_child(xp_counter)
 	var xp_track := preload("res://ui/components/modern/ExperienceBar.tscn").instantiate() as TextureRect
 	attributes.add_child(xp_track)
 	xp_track.position = Vector2(ModernDesign.CONTENT_INSET, 160)
@@ -994,6 +1000,14 @@ func _refresh_selection() -> void:
 	(focus.get_node("Identidade/ClassRow/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
 
 	var attributes := get_node("../Conteudo/HeroScroll/ScrollContent/Atributos")
+	var xp_required := maxi(1, profile.experience_needed_for_next_level())
+	var xp_label := attributes.get_node("ExperienceLabel") as Label
+	xp_label.text = "Experiência"
+	var xp_counter := attributes.get_node("ExperienceCounter") as Label
+	xp_counter.text = "%d / %d" % [profile.experience, xp_required]
+	var xp_track := attributes.get_node("ExperienceTrackA31") as TextureRect
+	var xp_fill := xp_track.get_node("ExperienceFillA31") as TextureRect
+	xp_fill.size.x = xp_track.size.x * clampf(float(profile.experience) / float(xp_required), 0.0, 1.0)
 	(attributes.get_node("HP/120") as Label).text = str(profile.max_hp)
 	(attributes.get_node("Ataque/24") as Label).text = str(profile.attack)
 	(attributes.get_node("Defesa/16") as Label).text = str(profile.defense)
