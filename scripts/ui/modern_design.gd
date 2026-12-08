@@ -167,3 +167,33 @@ static func fantasy_action_surface(active: bool = false) -> StyleBoxFlat:
 	style.shadow_size = 3
 	style.shadow_offset = Vector2(0, 3)
 	return style
+
+
+# Ornamental RPG surfaces, opt-in across screens.
+static func rpg_surface(fill: Color, outline: Color, radius: int = 14) -> StyleBoxFlat:
+	var style := surface(fill, outline)
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(3)
+	style.border_width_top = 5
+	style.border_width_bottom = 5
+	style.shadow_color = Color("#160f20")
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0, 3)
+	return style
+
+static func rpg_frame(target: Control, fill: Color, outline: Color) -> Panel:
+	var panel := backdrop(target, fill, outline)
+	panel.add_theme_stylebox_override("panel", rpg_surface(fill, outline))
+	var inner := Panel.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trim := surface(Color.TRANSPARENT, Color(outline, 0.45))
+	trim.set_corner_radius_all(9)
+	trim.set_border_width_all(2)
+	inner.add_theme_stylebox_override("panel", trim)
+	panel.add_child(inner)
+	inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner.offset_left = 8
+	inner.offset_top = 8
+	inner.offset_right = -8
+	inner.offset_bottom = -8
+	return panel
