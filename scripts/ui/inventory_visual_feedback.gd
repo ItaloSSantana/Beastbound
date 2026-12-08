@@ -926,10 +926,7 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.name = "ConfirmationPanel"
 	_confirmation_panel.texture = MODAL_PANEL_TEXTURE
 	_confirmation_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_confirmation_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirmation_panel.position = (viewport_size - panel_size) * 0.5
-	_confirmation_panel.size = panel_size
-	_confirmation_overlay.add_child(_confirmation_panel)
+	_confirmation_overlay.call("mount_panel", _confirmation_panel, panel_size, viewport_size)
 
 	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 29, Color(1, 0.83, 0.55), true)
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 56, Color(1, 0.94, 0.91), true)
@@ -1074,8 +1071,11 @@ func _close_confirmation_overlay() -> void:
 		if String(_targets[target_index].get("kind", "")).begins_with("modal_"):
 			_targets.remove_at(target_index)
 	if is_instance_valid(_confirmation_overlay):
-		_confirmation_overlay.hide()
-		_confirmation_overlay.queue_free()
+		if _confirmation_overlay.has_method("dismiss"):
+			_confirmation_overlay.call("dismiss")
+		else:
+			_confirmation_overlay.hide()
+			_confirmation_overlay.queue_free()
 	_confirmation_overlay = null
 	_confirmation_panel = null
 	_confirmation_items.clear()
@@ -1513,9 +1513,7 @@ func _open_management_sheet() -> void:
 	var height := 690.0
 	_confirmation_panel = Panel.new()
 	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.BORDER))
-	_confirmation_panel.size = Vector2(width, height)
-	_confirmation_panel.position = Vector2((viewport_size.x - width) * 0.5, viewport_size.y - height - 32.0)
-	_confirmation_overlay.add_child(_confirmation_panel)
+	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, ModernDesign.TEXT, true)
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
 	_confirmation_panel.add_child(close)
@@ -1531,9 +1529,7 @@ func _open_management_sheet() -> void:
 		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, ModernDesign.MUTED, false)
 		if index == 3:
 			_register_target(row, [row], "modal_manage_selection")
-	var final_y := _confirmation_panel.position.y
-	_confirmation_panel.position.y += 100.0
-	ModernDesign.motion(self).tween_property(_confirmation_panel, "position:y", final_y, 0.22)
+	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
 
 
 func _modern_selection_texture() -> Texture2D:
