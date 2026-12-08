@@ -941,13 +941,7 @@ func _create_confirmation_overlay() -> void:
 	var count := _confirmation_items.size()
 	_add_bulk_label(summary, "%d %s selecionado%s" % [count, "item" if count == 1 else "itens", "" if count == 1 else "s"], Vector2(105, 20), Vector2(panel_size.x - 220, 50), 38, Color(1, 0.83, 0.55), true)
 	_add_bulk_label(summary, "Revise os espaços que serão descartados.", Vector2(105, 73), Vector2(panel_size.x - 220, 45), 28, Color(0.9, 0.83, 0.91), false)
-	var list := ScrollContainer.new()
-	list.name = "ItemList"
-	list.position = Vector2(40, 305)
-	list.size = Vector2(panel_size.x - 80, list_height)
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_confirmation_panel.add_child(list)
+	var list := _confirmation_overlay.call("mount_scroll", _confirmation_panel, Rect2(40, 305, panel_size.x - 80, list_height), "ItemList") as ScrollContainer
 	var rows := VBoxContainer.new()
 	rows.custom_minimum_size.x = panel_size.x - 110
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
