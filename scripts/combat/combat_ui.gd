@@ -746,7 +746,8 @@ func _apply_modern_adventure_surfaces() -> void:
 	_phase_label.position = Vector2(162.0, 106.0)
 	_phase_label.size = Vector2(190.0, 38.0)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Design.backdrop(_phase_label, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+	var phase_surface := Design.backdrop(_phase_label, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+	phase_surface.show_behind_parent = true
 	_refresh_active_phase()
 	for segment in _wave_segments:
 		var fill := ColorRect.new()
