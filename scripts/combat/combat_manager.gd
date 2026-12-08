@@ -405,11 +405,8 @@ func _handle_party_defeat() -> void:
 	var active_wave := int(_reward_manager.call("get_active_wave"))
 	if active_wave > 0:
 		_reward_manager.call("complete_wave", active_wave)
-	if _repeat_enabled:
-		automatic_restart_started.emit(&"defeat")
-		_start_new_battle(true)
-	else:
-		_finish_battle(false)
+	automatic_restart_started.emit(&"defeat")
+	_start_new_battle(true)
 
 func _finish_battle(victory: bool) -> void:
 	if not _battle_active:
