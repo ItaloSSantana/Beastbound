@@ -82,7 +82,7 @@ func _build_layout() -> void:
 		remove_child(layout_root)
 		layout_root.queue_free()
 	layout_root = Control.new()
-	layout_root.name = "FigmaLayout"
+	layout_root.name = "AtlasLayout"
 	layout_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layout_root)
@@ -93,6 +93,7 @@ func _build_layout() -> void:
 		_add_element(raw)
 	for raw in data.get("texts", []):
 		_add_text(raw)
+	_rebuild_native_presentation()
 	if is_instance_valid(interactions):
 		interactions.call("bind_layout")
 
@@ -366,3 +367,92 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 		_:
 			return fallback
 	return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="' + ink + '" stroke="#201725" stroke-width="1.5" stroke-linejoin="round">' + shape + '</g></svg>'
+
+# Native presentation pass. Export metadata remains the interaction/data adapter.
+func _rebuild_native_presentation() -> void:
+	for item: Control in elements.values():
+		var role := str(item.get_meta("figma_name", ""))
+		if role == "atlas-branches":
+			_native_categories(item)
+		elif role.begins_with("Ficha:"):
+			_native_sheet(item)
+		elif item.get_meta("figma_state", {}).has("data-node"):
+			_native_talent(item)
+
+func _native_categories(parent: Control) -> void:
+	var categories: Array[Control] = []
+	for child in parent.get_children():
+		if child is Control and str(child.get_meta("figma_name", "")) in ["atlas-offense", "atlas-defense", "atlas-utility"]:
+			categories.append(child)
+	if categories.size() != 3:
+		return
+	var colors := [Color("#e49a79"), Color("#82c8ed"), Color("#9bd58a")]
+	var width := Design.column_width(parent.size.x, 3, 12.0)
+	for i in range(3):
+		var tile := categories[i] as Panel
+		if tile == null:
+			continue
+		tile.position = Vector2(i * (width + 12.0), 3)
+		tile.size = Vector2(width, parent.size.y - 6.0)
+		var accent: Color = colors[i]
+		tile.add_theme_stylebox_override("panel", Design.rpg_surface(accent.darkened(0.78), accent.darkened(0.25), 10))
+		for child in tile.get_children():
+			if child is TextureRect:
+				child.position = Vector2(20, (tile.size.y - 30) * 0.5)
+				child.size = Vector2(30, 30)
+				child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			elif child is Label:
+				child.position = Vector2(58, 0)
+				child.size = Vector2(width - 70, tile.size.y)
+				Design.label_style(child, Design.display_heavy(), 25, accent)
+				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _native_sheet(target: Control) -> void:
+	# Keep semantic children and their original action bounds; replace the skin.
+	if target is Panel:
+		target.add_theme_stylebox_override("panel", Design.rpg_surface(Design.SURFACE, Design.GOLD, 18))
+	for child in target.get_children():
+		if child is not Control:
+			continue
+		var role := str(child.get_meta("figma_name", ""))
+		if role == "atlas-art":
+			child.hide()
+		elif role == "atlas-sheet-heading":
+			Design.rpg_frame(child, Design.BACKGROUND, Design.GOLD.darkened(0.35))
+		elif role == "atlas-effects":
+			for tile in child.get_children():
+				if tile is Panel:
+					tile.add_theme_stylebox_override("panel", Design.rpg_surface(Design.ELEVATED, Design.BORDER.lightened(0.18), 10))
+		elif role == "atlas-requirement" and child is Panel:
+			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Design.BORDER))
+		elif role == "atlas-sheet-actions":
+			for action in child.get_children():
+				if action is Panel:
+					var primary := str(action.get_meta("figma_name", "")).contains("action-gold")
+					action.add_theme_stylebox_override("panel", Design.fantasy_action_surface(primary))
+	for label in target.find_children("*", "Label", true, false):
+		var role := str(label.get_parent().get_meta("figma_name", ""))
+		if role == "atlas-sheet-title":
+			Design.label_style(label, Design.display_heavy(), 38, Design.TEXT)
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		elif role == "revision-overline":
+			Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.GOLD.lightened(0.2))
+		elif role == "atlas-desc":
+			Design.label_style(label, Design.FONT_BODY, 27, Design.TEXT)
+		elif role.contains("atlas-action"):
+			Design.label_style(label, Design.display_heavy(), 30, Design.TEXT)
+		elif role == "strong":
+			Design.label_style(label, Design.FONT_EMPHASIS, 27, Design.GOLD.lightened(0.35))
+
+func _native_talent(node: Control) -> void:
+	# Scale artwork, not the topology or touch target. Small modifiers stay compact.
+	for child in node.find_children("*", "TextureRect", true, false):
+		var asset := str(child.get_meta("figma_asset", ""))
+		if asset.contains("/skill_atlas/icons/"):
+			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			child.pivot_offset = child.size * 0.5
+			child.scale = Vector2.ONE * (1.12 if node.size.x >= 95.0 else 1.06)
+		elif asset.contains("/skill_atlas/frames/"):
+			child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			child.pivot_offset = child.size * 0.5
+			child.scale = Vector2.ONE * (1.12 if node.size.x >= 95.0 else 1.03)
