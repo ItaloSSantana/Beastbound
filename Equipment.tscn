@@ -1152,7 +1152,7 @@ autowrap_mode = 0
 
 [node name="VisualFeedback" type="Node" parent="."]
 script = ExtResource("r50")
-preview_mode = 1
+preview_mode = 0
 
 [node name="PressFeedback" type="Node" parent="VisualFeedback"]
 script = ExtResource("r51")
