@@ -18,3 +18,14 @@ func enter_sheet(panel: Control) -> void:
 func dismiss() -> void:
 	hide()
 	queue_free()
+
+
+func mount_scroll(parent: Control, area: Rect2, scroll_name: String = "ContentScroll") -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = scroll_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	parent.add_child(scroll)
+	scroll.position = area.position
+	scroll.size = area.size
+	return scroll
