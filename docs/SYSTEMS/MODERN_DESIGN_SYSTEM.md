@@ -97,3 +97,7 @@ Acabamento fino: gradientes de habilidades com modulação 0.85, base roxa levem
 ## Consolidação técnica — primeira rodada
 
 Referência visual da Aventura aceita pelo usuário após 387fbf8. Isso não equivale a aprovação funcional ou Android. Controles de combate agora evitam reconstruir estilos quando o estado não muda e restauram a escala ao perder foco ou visibilidade. A aparência e os sinais existentes são preservados. Validar pausa, repetição, alternância de abas e perda de foco durante pressão. Auditoria das demais telas e adoção global do tema ainda pendentes. Usar F5 no projeto experimental para validação.
+
+### Ciclo de vida das interações compartilhadas
+
+PressFeedback cancela tweens e restaura transformações na saída do controle da árvore, removendo referências e conexões temporárias. ModalOverlay cancela entradas concorrentes e interrompe o tween ao dispensar o modal. Preservados tempos, estilos, posicionamento final e descarte imediato. Revisão estática dos scripts realizada; testes de execução pendentes, incluindo troca de abas durante pressão, abertura/fechamento rápido de modais e reentrada de controles. Tema global e Safe Area ainda não auditados nesta rodada.
