@@ -614,7 +614,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		if not filled and not unavailable:
 			status.hide()
 			_set_ink_centered(icon, Rect2(63.2, 9, 80, 76))
-			title.position.y = 88.0
+			title.hide()
+			_set_ink_centered(icon, Rect2(53.2, 15, 100, 100))
 		if equipment_preview == 3 and index == 2:
 			var locked := TextureRect.new()
 			locked.name = "ProtectionLock"
@@ -882,6 +883,14 @@ func _select_team_slot(target: Dictionary) -> void:
 	_select_hero_if_needed(hero_id)
 
 func _target_at(point: Vector2) -> Dictionary:
+	for direction in [-1, 1]:
+		var arrow := get_node_or_null("../Conteudo/Escolha_Seu_Heroi/ModernArrow%d" % direction) as Control
+		if is_instance_valid(arrow) and arrow.get_global_rect().has_point(point):
+			var current := HERO_IDS.find(_roster.call("get_selected_hero_id"))
+			for step in range(1, HERO_IDS.size()):
+				var candidate = HERO_IDS[posmod(current + direction * step, HERO_IDS.size())]
+				if bool(_roster.call("is_unlocked", candidate)):
+					return {"kind": &"hero", "id": candidate, "node": arrow}
 	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
 	if _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
 		return {"kind": &"visual_only", "node": equipment}
@@ -989,6 +998,7 @@ func _refresh_selection() -> void:
 	var profile := _roster.call("get_profile", hero_id) as HeroProfile
 	if profile == null:
 		return
+	_update_modern_roster_indicator(hero_id)
 
 	var focus := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque")
 	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name
@@ -1148,11 +1158,27 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	title.add_theme_color_override("font_color", ModernDesign.TEXT)
 	var focus := scroll_content.get_node("Destaque") as Control
 	(focus.get_node("EquipmentSubtitle") as Control).hide()
+	var sanctuary := focus.get_node("Santuario") as Control
+	_modern_sanctuary_finish(sanctuary)
+	_modern_roster_finish(content.get_node("Escolha_Seu_Heroi") as Control)
+	for child in focus.get_children():
+		if child is Label and String(child.text).to_lower().contains("personagem"):
+			child.text = "Personagem e Equipamentos"
+			child.add_theme_font_size_override("font_size", 34)
+			child.add_theme_color_override("font_color", ModernDesign.TEXT)
 	var equipment := focus.get_node("EquipmentAction") as Control
 	for child in equipment.get_children():
 		if child is Label:
 			child.text = "Equipamentos"
 	var identity := focus.get_node("Identidade") as Control
+	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly")]:
+		for child in action.get_children():
+			if child is Label:
+				child.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+				child.add_theme_font_size_override("font_size", 33)
+			elif child is TextureRect and child.visible:
+				child.size = Vector2(54, 54)
+				child.position.y = 16
 	var hero_name := identity.get_node("Tigran") as Label
 	hero_name.add_theme_font_size_override("font_size", 58)
 	(hero_name).add_theme_color_override("font_color", ModernDesign.TEXT)
@@ -1168,3 +1194,68 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 		elif child is TextureRect and child == _team_manage_button.get_child(0):
 			child.hide()
 	ModernDesign.backdrop(_team_manage_button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+
+
+func _modern_sanctuary_finish(sanctuary: Control) -> void:
+	var fade := TextureRect.new()
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.size = sanctuary.size
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
+	gradient.colors = PackedColorArray([Color("#201a2b"), Color(0.125, 0.102, 0.169, 0.42), Color(0.125, 0.102, 0.169, 0.0), Color(0.125, 0.102, 0.169, 0.42), Color("#201a2b")])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	fade.texture = texture
+	sanctuary.add_child(fade)
+	sanctuary.move_child(fade, sanctuary.get_node("placeholder_tigran").get_index())
+	var outline := Panel.new()
+	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := ModernDesign.surface(Color.TRANSPARENT, Color("#69546f"))
+	style.set_border_width_all(3)
+	outline.add_theme_stylebox_override("panel", style)
+	outline.size = sanctuary.size
+	sanctuary.add_child(outline)
+
+
+func _modern_roster_finish(roster: Control) -> void:
+	for index in HERO_IDS.size():
+		var card := roster.get_node(PORTRAIT_NAMES[HERO_IDS[index]]) as Control
+		card.position = Vector2(76 + index * 172, 8)
+		card.size = Vector2(160, 136)
+		var frame := card.get_child(0) as Control
+		frame.position = Vector2(3, 0)
+		frame.size = Vector2(154, 136)
+		for child in card.get_children():
+			if child is TextureRect and String(child.name).begins_with("placeholder_"):
+				_set_ink_centered(child, Rect2(35, 6, 90, 90))
+			elif child is Label and child.visible:
+				child.position = Vector2(0, 99)
+				child.size = Vector2(160, 32)
+	for direction in [-1, 1]:
+		var arrow := _new_label("‹" if direction < 0 else "›", 64, ModernDesign.GOLD, NUNITO_EXTRA_BOLD)
+		arrow.name = "ModernArrow%d" % direction
+		arrow.position = Vector2(4 if direction < 0 else 944, 40)
+		arrow.size = Vector2(56, 80)
+		arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		roster.add_child(arrow)
+	for index in HERO_IDS.size():
+		var dot := Panel.new()
+		dot.name = "ModernDot%d" % index
+		dot.position = Vector2(450 + index * 24, 153)
+		dot.size = Vector2(14, 14)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roster.add_child(dot)
+	_update_modern_roster_indicator(StringName(_roster.call("get_selected_hero_id")))
+
+
+func _update_modern_roster_indicator(hero_id: StringName) -> void:
+	for index in HERO_IDS.size():
+		var dot := get_node_or_null("../Conteudo/Escolha_Seu_Heroi/ModernDot%d" % index) as Panel
+		if dot != null:
+			var style := StyleBoxFlat.new()
+			style.bg_color = ModernDesign.GOLD if HERO_IDS[index] == hero_id else ModernDesign.BORDER
+			style.set_corner_radius_all(7)
+			dot.add_theme_stylebox_override("panel", style)
