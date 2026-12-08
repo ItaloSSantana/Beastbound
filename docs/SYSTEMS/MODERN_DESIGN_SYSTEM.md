@@ -117,3 +117,7 @@ Shell reutiliza BACKGROUND, SURFACE, BORDER, GOLD e STANDARD_TRANSITION com valo
 ### Encerramento do pacote de consolidação conservadora
 
 Heróis usa ACTION_OUTLINE no gerenciamento de equipe; Inventário usa PRIMARY_BUTTON no crafting e DESTRUCTIVE_TEXT no descarte. Os valores são idênticos aos literais substituídos. Revisão estática focada dos consumidores de ModernDesign, dependências de inicialização e shell realizada. Não houve migração integral de componentes legados nem reintrodução das mudanças de ciclo de vida revertidas. Próximo gate: executar regressão headless e validar manualmente navegação, combate, modais e inventário pelo F5; Android separado. Não declarar aprovação funcional ou realizar merge antes desses resultados.
+
+### Correções da validação manual do inventário
+
+Equipment.tscn volta ao preview_mode = 0 (dados reais). A prévia de raridades permanece disponível para testes visuais, mas não permite mutações de inventário. Em seleção múltipla, PageTitle substitui o título Inventário e o subtítulo fica vazio, evitando sobreposição com capacidade. Validar descarte individual e em lote com drops reais, incluindo cancelamento e proteção de itens bloqueados. Execução Godot pendente.
