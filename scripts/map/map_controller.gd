@@ -328,6 +328,9 @@ func _update_chapter_cards() -> void:
 		if emblem == null:
 			emblem = card.get_node_or_null("chapter_gelo") as TextureRect
 		if emblem != null and chapter != null:
+			emblem.position = Vector2((card.size.x - 90.0) * 0.5, 8)
+			emblem.size = Vector2(90, 66)
+			emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			emblem.modulate = Color(0.47, 0.47, 0.52, 1.0) if locked else Color.WHITE
 		var badge := card.get_node_or_null("heroes_diamond") as TextureRect
 		if badge == null and not locked:
@@ -543,7 +546,12 @@ func _apply_modern_map() -> void:
 		for child in card.get_children():
 			if child is Label:
 				var label := child as Label
-				Design.label_style(label, Design.FONT_EMPHASIS, maxi(22, label.get_theme_font_size("font_size")), Design.TEXT)
+				var is_number := String(label.name).begins_with("CAPITULO")
+				label.position = Vector2(8, 78 if is_number else 104)
+				label.size = Vector2(card.size.x - 16, 26 if is_number else 48)
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				label.autowrap_mode = TextServer.AUTOWRAP_OFF if is_number else TextServer.AUTOWRAP_WORD_SMART
+				Design.label_style(label, Design.FONT_EMPHASIS, 23 if is_number else 25, Design.MUTED if is_number else Design.TEXT)
 	for marker in _phase_markers:
 		for child in marker.get_children():
 			if child is Label:
