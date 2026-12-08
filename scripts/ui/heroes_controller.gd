@@ -30,9 +30,9 @@ const DEFENSE_BAR_MAX := 70.0
 const ADD_COLOR := Color(1.0, 0.88, 0.67, 1.0)
 const FULL_COLOR := Color(0.63, 0.60, 0.69, 1.0)
 const ACTIVE_COLOR := Color(0.78, 0.93, 0.74, 1.0)
-const SCROLL_TRACK_TEXTURE = preload("res://Beastbound_UI_Export/Components/beastbound/scrollbars/track.svg")
-const SCROLL_THUMB_TEXTURE = preload("res://Beastbound_UI_Export/Components/beastbound/scrollbars/thumb.svg")
-const EMPTY_SLOT_TEXTURE = preload("res://Beastbound_UI_Export/Components/beastbound/equipment/slot_unequipped.svg")
+const SCROLL_TRACK_TEXTURE = preload("res://inventory_ui/Components/beastbound/scrollbars/track.svg")
+const SCROLL_THUMB_TEXTURE = preload("res://inventory_ui/Components/beastbound/scrollbars/thumb.svg")
+const EMPTY_SLOT_TEXTURE = preload("res://equipment_ui_assets/equipment/slot_unequipped.svg")
 const EQUIPMENT_SLOT_ICONS := {
 	"Capacete": "res://inventory_ui/Components/beastbound/equipment/icons/helmet.svg",
 	"Calça": "res://inventory_ui/Components/beastbound/equipment/icons/pants.svg",
@@ -49,7 +49,7 @@ const SCROLL_CONTENT_HEIGHT := 1231.6
 const PANEL_WIDTH := 1004.4
 const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const NUNITO_EXTRA_BOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
-const EXO_VARIABLE = preload("res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf")
+const EXO_VARIABLE = preload("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf")
 
 var _roster: Node
 var _portrait_nodes: Dictionary = {}
@@ -530,7 +530,7 @@ func _build_focus_header(focus: Control) -> void:
 	subtitle.position = Vector2(27.0, 48.0)
 	subtitle.size = Vector2(360.0, 34.0)
 	focus.add_child(subtitle)
-	var equipment_action := _make_action_button("Ver equipamentos", "res://Beastbound_UI_Export/Components/beastbound/icons/heroes_details.svg")
+	var equipment_action := _make_action_button("Ver equipamentos", "res://inventory_ui/Components/beastbound/icons/heroes_details.svg")
 	equipment_action.name = "EquipmentAction"
 	(equipment_action.get_child(1) as Control).visible = false
 	var equipment_label := equipment_action.get_child(2) as Label
@@ -638,7 +638,7 @@ func _equipment_svg(path: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 func _build_skills_button(identity: Control) -> void:
-	var button := _make_action_button("HABILIDADES", "res://Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tree.svg")
+	var button := _make_action_button("HABILIDADES", "res://skill_tree_ui/figma/Components/beastbound/skill_tree/icons/tree.svg")
 	button.name = "SkillsVisualOnly"
 	button.position = Vector2(490.3, 119.0)
 	button.size = Vector2(410.0, 88.0)

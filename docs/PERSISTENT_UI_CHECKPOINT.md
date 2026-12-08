@@ -108,4 +108,26 @@ Complemento A3.2: seletor ampliado em 10% e integrante selecionado destacado na 
 
 Feedback compartilhado de pressão, transições de cor e entrada/saída dos destaques implementados na tela de Heróis; arrasto acumulado cancela a pressão. Testes focados de pressão/liberação, trocas rápidas, término dos Tweens, equipe, arrasto, navegação, detalhes, habilidades e cinco prévias passaram. Aprovação manual e Android físico pendentes; sem commit.
 
-A4 aprovada manualmente: modais de detalhes, prévias, integração demonstrativa e rolagem. Permanecem pendentes Android físico, exclusão da referência do pacote e os sistemas reais de equipamentos e persistência.
+## Registro da A3
+
+O trabalho de Heróis foi registrado no commit `4b18ad1` da branch `feature/inventory-equipment-overhaul`; as referências anteriores a “sem commit” são históricas. A composição A3.1 foi aprovada, e a aprovação manual das interações A3.3 permanece pendente. O documento `docs/SYSTEMS/INVENTORY_EQUIPMENT_OVERHAUL.md` contém caminhos, prévias, componentes, testes executados e limitações. Persistem as pendências de validação física em Android e verificação de exclusão da referência do pacote; não iniciar A4 sem nova instrução.
+
+### A4 — detalhes de equipamentos e materiais
+
+Prévia visual isolada criada em `item_details_ui/item_details_preview.tscn`, com 13 estados selecionáveis no Inspector e recursos oficiais existentes. Os estados de incompatibilidade e nível insuficiente são adaptações demonstrativas, pois os quadros correspondentes da exportação são seletores. Não foram implementadas interações, integração ao inventário ou regras de equipamentos. Teste focado carregou os 13 estados e confirmou 20 recursos; capturas de comum, mítico, aprimorado e material foram comparadas com os quadros originais em 1080 × 1920. A prévia usa fundo isolado; há diferenças pontuais de divisórias e tipografia. Aguardam aprovação visual manual, refinamentos anteriores de Heróis e teste físico em Android.
+
+Atualização de validação A4: modo de raridades ativado temporariamente em `Equipment.tscn`, com seis equipamentos e dois materiais demonstrativos; DETALHES abre a prévia selecionada e X/FECHAR retornam. Teste focado confirmou os exemplos, quatro prévias e inventário real intacto. Restaurar `preview_mode = 0` em `VisualFeedback` para usar dados reais.
+
+A4.2 implementou o ciclo visual dos detalhes: abertura/fechamento com tween, scrim bloqueando o fundo, clique fora, X/FECHAR, rolagem demonstrativa e encaminhamento de slots ocupados de Heróis. Não há equipagem, comparação, bloqueio ou persistência funcionais. Teste focado passou com quatro estados, fechamento por clique e dados reais preservados.
+
+Correção posterior: a rolagem agora atua exclusivamente nos filhos do painel de conteúdo e mantém cabeçalho e botões fixos. O teste verificou deslocamento interno sem alterar a posição do modal.
+
+A4.2.1: substituído o deslocamento manual por ScrollContainer; o trilho exportado era ilustrativo e foi ocultado. Nos cinco quadros exportados, o conteúdo cabe na área disponível. Com conteúdo artificialmente estendido em teste headless, a roda alterou scroll_vertical e foi possível alcançar o final. Validação gráfica de arraste e toque ainda pendente.
+
+A4.2.1 atualização: dimensões externas padronizadas em 967,7 × 1326 na referência 1080 × 1920, com área central de 938,5 e rodapé fixo. Verificados os 13 estados em headless; eventos de roda alteraram `scroll_vertical` nos estados com conteúdo excedente e os estados curtos não possuem excesso. Ainda falta validar graficamente arraste, toque e integração completa no jogo.
+
+A4 aprovada manualmente pelo usuário. Permanecem as pendências anteriores de teste em Android físico, exclusão da referência do pacote e funcionalidades reais de equipamentos e persistência.
+
+## Consolidação do repositório — 2026-12-07
+
+As referências runtime que apontavam para `Beastbound_UI_Export/` foram migradas para `inventory_ui`, `equipment_ui_assets` e `skill_tree_ui/figma`. A exportação antiga e a pasta de referência Figma não são dependências de execução e ficam fora do pacote versionado; a varredura final encontrou apenas `res://work`, saída temporária de teste, e nenhum asset runtime ausente.
