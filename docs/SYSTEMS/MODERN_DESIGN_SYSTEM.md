@@ -121,3 +121,7 @@ Heróis usa ACTION_OUTLINE no gerenciamento de equipe; Inventário usa PRIMARY_B
 ### Correções da validação manual do inventário
 
 Equipment.tscn volta ao preview_mode = 0 (dados reais). A prévia de raridades permanece disponível para testes visuais, mas não permite mutações de inventário. Em seleção múltipla, PageTitle substitui o título Inventário e o subtítulo fica vazio, evitando sobreposição com capacidade. Validar descarte individual e em lote com drops reais, incluindo cancelamento e proteção de itens bloqueados. Execução Godot pendente.
+
+### Descarte individual e saída da seleção múltipla
+
+Confirmação individual permite aumento de quantidade durante o modal, descartando somente a quantidade exibida na confirmação. Quantidade insuficiente e bloqueio continuam impedindo a operação; lote mantém validação anterior. Toque em área vazia de Conteudo fora da barra de seleção e sem modal encerra seleção múltipla na soltura, respeitando o limiar de arraste e alvos registrados. Validar com combate ativo e rolagem. Hipótese de concorrência de drops ainda depende de confirmação em execução.
