@@ -59,8 +59,6 @@ func set_centered_content(caption: String, artwork: Texture2D, caption_font: Fon
 	var label := Label.new()
 	label.text = caption
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", caption_font)
-	label.add_theme_font_size_override("font_size", caption_size)
-	label.add_theme_color_override("font_color", Design.action_caption() if variant == 1 else Design.button_palette(variant)[2])
+	Design.label_style(label, caption_font, caption_size, Design.action_caption() if variant == 1 else Design.button_palette(variant)[2])
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(label)
