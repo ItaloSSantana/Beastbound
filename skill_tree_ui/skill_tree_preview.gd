@@ -136,7 +136,7 @@ func _add_element(data: Dictionary) -> void:
 			panel_style = Design.rpg_surface(Color("#171321"), Design.GOLD.darkened(0.55), 18)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
-			panel_style = Design.rpg_surface(accent.darkened(0.82), accent.darkened(0.28), 10)
+			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
 		elif element_name in ["Voltar", "Informações"]:
 			panel_style = Design.rpg_surface(Design.ELEVATED, Design.GOLD.darkened(0.25), 14)
 		elif element_name == "atlas-sheet-status":
@@ -147,7 +147,10 @@ func _add_element(data: Dictionary) -> void:
 			panel_style.bg_color = Design.BACKGROUND
 			panel_style.set_corner_radius_all(7)
 		elif element_name == "atlas-node-fill":
-			panel_style.bg_color = panel_style.bg_color.lightened(0.20)
+			panel_style.bg_color = panel_style.bg_color.lightened(0.30)
+			panel_style.shadow_color = panel_style.bg_color.darkened(0.15)
+			panel_style.shadow_color.a = 0.35
+			panel_style.shadow_size = 8
 		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
 		if element_name != "atlas-chart" and rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
 			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
@@ -265,7 +268,7 @@ func _texture(asset: String) -> Texture2D:
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.0"').replace('stroke-width="2.2"', 'stroke-width="3.5"').replace('stroke-width="1.8"', 'stroke-width="3.0"')
 			source = _native_skill_icon(asset.get_file().get_basename(), source)
 		elif asset.contains("/skill_atlas/connections/"):
-			source = source.replace('stroke-width="2.2"', 'stroke-width="5.0"').replace('opacity=".57"', 'opacity=".85"')
+			source = source.replace('stroke-width="2.2"', 'stroke-width="6.0"').replace('opacity=".57"', 'opacity=".85"')
 		elif asset.contains("/skill_atlas/frames/"):
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
 			if asset.ends_with("/active.svg"):
@@ -301,9 +304,9 @@ func _atlas_ornament() -> Texture2D:
 	if textures.has(KEY):
 		return textures[KEY]
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1120" viewBox="0 0 1000 1120">'
-	svg += '<g fill="none" stroke="#b18a55" opacity=".19">'
+	svg += '<g fill="none" stroke="#b18a55" opacity=".34">'
 	for radius in [210, 330, 420]:
-		svg += '<circle cx="500" cy="560" r="%d" stroke-width="2"/>' % radius
+		svg += '<circle cx="500" cy="560" r="%d" stroke-width="3"/>' % radius
 	for index in range(12):
 		var angle := TAU * float(index) / 12.0
 		var p := Vector2(500, 560) + Vector2.from_angle(angle) * 420.0
