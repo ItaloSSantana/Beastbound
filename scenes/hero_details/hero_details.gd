@@ -1,15 +1,17 @@
 @tool
 extends Control
 
+const Design = preload("res://scripts/ui/modern_design.gd")
+
 @export_enum("Recolhido", "Ofensivo", "Defensivo", "Elemental", "Todos", "Composição") var estado: int = 0:
 	set(value):
 		estado = value
 		if is_inside_tree():
 			call_deferred("_build")
 
-const GOLD := Color("f5d299")
-const TEXT := Color("fff0eb")
-const MUTED := Color("ceb8d6")
+const GOLD := Design.GOLD
+const TEXT := Design.TEXT
+const MUTED := Design.MUTED
 const PANEL := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
 const SMALL := preload("res://ui/heroes_small_panel.svg")
 const EXO := preload("res://fonts/typography_test/Exo2-Bold.ttf")
@@ -64,6 +66,8 @@ func _build() -> void:
 	add_child(veil)
 	veil_node = veil
 	var panel := _texture(self, PANEL, Rect2(32, 95, 1016, 1730))
+	panel.self_modulate.a = 0.0
+	Design.rpg_frame(panel, Design.SURFACE, Design.ACTION_OUTLINE)
 	panel_node = panel
 	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
 	_label(panel, "DETALHES DO HERÓI", Rect2(115, 55, 700, 55), 52, TEXT, EXO)
@@ -141,6 +145,7 @@ func _build() -> void:
 						_button(section, Rect2(0, height, 925, 53), "AttributeBreakdown", _open_popup)
 	var close := _block(panel, Vector2(950, 80))
 	close.position = Vector2(33, 1600)
+	Design.rpg_frame(close, Design.ELEVATED, Design.GOLD)
 	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, GOLD, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
@@ -155,6 +160,8 @@ func _create_popup() -> void:
 	popup_scrim = scrim
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	var popup := _texture(self, PANEL, Rect2(97, 580, 886, 760))
+	popup.self_modulate.a = 0.0
+	Design.rpg_frame(popup, Design.SURFACE, Design.GOLD)
 	popup_panel = popup
 	_label(popup, "COMPOSIÇÃO DE ATRIBUTO", Rect2(40, 30, 740, 40), 24, GOLD, NUNITO)
 	_label(popup, "Dano físico", Rect2(40, 74, 700, 60), 48, TEXT, EXO)
@@ -321,7 +328,7 @@ func _block(parent: Node, dimensions: Vector2, background: bool = true) -> Contr
 	block.size = dimensions
 	parent.add_child(block)
 	if background:
-		_texture(block, SMALL, Rect2(Vector2.ZERO, dimensions))
+		Design.backdrop(block, Design.ELEVATED, Design.BORDER)
 	return block
 
 func _texture(parent: Node, texture: Texture2D, rect: Rect2) -> TextureRect:
