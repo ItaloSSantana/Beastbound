@@ -2,7 +2,6 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 
-signal restart_requested
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
 const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
@@ -22,7 +21,6 @@ var _bar_tweens: Dictionary = {}
 var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
 var _party_slot_views: Array[Dictionary] = []
-var _party_names: Array[String] = []
 var _phase_label: Label
 var _chapter_label: Label
 var _region_heading: Label
@@ -53,7 +51,6 @@ func _ready() -> void:
 	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
 
 func configure_party(party: Array) -> void:
-	_party_names.clear()
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
 		_unit_views.erase(hero_id)
 		_sprites.erase(hero_id)
@@ -92,7 +89,6 @@ func configure_party(party: Array) -> void:
 		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
 		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
 		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
-		_party_names.append(unit.display_name)
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
 
