@@ -627,21 +627,21 @@ func select_node(id: String) -> void:
 	selection_active = true
 	var kind := str(found.kind)
 	var state := 1 if kind == "basic" else 2 if kind == "passive" else 5 if kind == "modifier" else 7 if kind == "ultimate" else 3 if id == "brutal" or id == "quake" else 4 if id == "rush" else 6 if kind == "active" else 2
-	if sheet_open:
-		preview.set("estado", state)
-	else:
-		_update_selection()
-		_update_sheet()
+	if not sheet_open:
+		sheet_open = true
+		sheet_transition = true
+	preview.set("estado", state)
 
 func _update_selection() -> void:
 	for id in interactive_nodes:
 		var node := interactive_nodes[id] as Control
 		var previous := node.get_node_or_null("TemporarySelection")
 		if previous != null:
+			node.remove_child(previous)
 			previous.queue_free()
 		for child in node.find_children("*", "TextureRect", true, false):
 			if str(child.get_meta("figma_name", "")) == "atlas-focus":
-				child.visible = id == selected_id
+				child.visible = false
 		if id == selected_id:
 			var focus := TextureRect.new()
 			focus.name = "TemporarySelection"
@@ -702,9 +702,10 @@ func _update_sheet() -> void:
 func toggle_sheet() -> void:
 	sheet_open = not sheet_open
 	sheet_transition = true
-	if sheet_open:
+	if sheet_open and not selected_id.is_empty():
 		select_node(selected_id)
 	else:
+		sheet_open = false
 		preview.set("estado", 0)
 
 func _open_export_popup(state: int) -> void:
