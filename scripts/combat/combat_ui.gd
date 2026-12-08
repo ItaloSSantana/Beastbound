@@ -680,7 +680,10 @@ func _apply_modern_adventure_surfaces() -> void:
 	skill_heading.position.x = 110.0
 	skill_heading.size.x = skills.size.x - 220.0
 	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var title_surface := Design.backdrop(skill_heading, Design.ELEVATED, Design.ACTION_OUTLINE)
+	var title_surface := Design.backdrop(skill_heading, Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
+	var title_style := Design.surface(Design.BACKGROUND, Design.ACTION_OUTLINE.darkened(0.18))
+	title_style.set_corner_radius_all(9)
+	title_surface.add_theme_stylebox_override("panel", title_style)
 	title_surface.show_behind_parent = true
 	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var control := slot as Control
@@ -693,10 +696,10 @@ func _apply_modern_adventure_surfaces() -> void:
 		var gradient := TextureRect.new()
 		gradient.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		gradient.texture = Design.rarity_texture(hue)
-		gradient.modulate.a = 0.55
+		gradient.modulate.a = 0.85
 		var slot_surface := control.get_child(0) as Panel
 		if slot_surface != null:
-			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE.lerp(hue, 0.35)))
+			slot_surface.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE.lerp(hue, 0.055), Design.ACTION_OUTLINE.lerp(hue, 0.48)))
 		gradient.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		control.add_child(gradient)
 		control.move_child(gradient, 1)
