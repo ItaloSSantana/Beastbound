@@ -1,0 +1,71 @@
+# Beastbound — Design System moderno
+
+Status: experimental. Branch: experiment/modern-inventory-ui.
+Referência: 1080 × 1920, orientação vertical, respeitando Safe Area.
+Não representa aprovação para merge na main.
+
+## Arquitetura
+
+- scripts/ui/modern_design.gd: tokens, superfícies, fontes, alinhamento óptico, cache de raridade, criação de labels e Tweens.
+- ui/components/modern/ModernTheme.tres: tema base, ainda parcialmente adotado.
+- ModernButton.tscn / modern_button.gd: variantes Primary, Secondary, Tertiary, Destructive; conteúdo centralizado.
+- ActionSurface.tscn, StatSurface.tscn, ItemSurface.tscn: superfícies reutilizáveis.
+- StatCard.tscn / stat_card.gd: título, ícone e valor; configure e set_value.
+- EquipmentSlot.tscn / equipment_slot.gd: apresentação de estados, raridade e bloqueio; sem regras de equipamento.
+- ExperienceBar.tscn: apresentação da experiência; atualização ainda coordenada pela tela.
+- ModalOverlay.tscn / modal_overlay.gd: scrim, posicionamento central ou inferior, entrada de sheet, montagem de scroll e descarte da camada.
+- scripts/ui/press_feedback.gd: feedback de pressão, cancelamento e restauração.
+
+Controladores fornecem dados e coordenam interações. Componentes não devem alterar inventário, economia, combate ou progressão.
+
+## Tokens
+
+| Token | Valor |
+|---|---|
+| Background | #201A2B |
+| Surface | #2C2438 |
+| Elevated | #372D44 |
+| Border | #483C54 |
+| Gold | #C5A06B |
+| Text | #F2EDF6 |
+| Muted | #A99DB8 |
+| Primary button | #B18A55 |
+| Destructive text | #D98888 |
+| Radius | 18 |
+| Border width | 2 |
+| Content inset | 18 |
+| Control gap | 16 |
+
+Usar Exo 2 para identidade e Nunito para leitura, respeitando as fontes específicas já aprovadas. Títulos de atributos 34, valores 50, nomes de slots 27 ou 23 quando longos, status 25 ou 22 quando indisponível. Valores são unidades da resolução de referência, não dp Android.
+
+## Movimento
+
+Pressão: escala 0,96, 70 ms; retorno 130 ms. Seleção 150 ms, transição rápida 180 ms, padrão 220 ms. Tween quadrático Ease Out. Reutilizar press_feedback e ModernDesign.motion. Cancelar animações concorrentes e preservar comportamento de drag, foco e navegação. Não reconstruir a tela inteira para uma seleção.
+
+## Regras de integração
+
+1. Consultar os componentes existentes antes de criar novos.
+2. Preservar aparência aprovada, assets originais, cabeçalho e TabBar persistentes.
+3. Usar tokens e helpers compartilhados; evitar estilos locais duplicados. Superfícies em cenas ainda precisam de sincronização com tokens.
+4. Manter dados reais separados de previews. Não implementar regras futuras de equipamento ou forja em refatorações visuais.
+5. Não remover nós legados sem revisar caminhos, sinais, testes e consumidores.
+6. Não depender de exports Figma em runtime nem copiar projetos React para o jogo.
+7. Manter modais com bloqueio de navegação, confirmação explícita de ações destrutivas e scroll apenas no conteúdo quando necessário.
+8. Preservar o painel contextual inline do Inventário; não convertê-lo em modal.
+9. Validar proporcionalmente ao risco. Alterações em componentes compartilhados exigem regressão das telas consumidoras. Validar Android antes da aprovação final.
+
+## Estado e pendências
+
+Heróis e Inventário adotam parte dos componentes. A validação manual anterior à migração dos modais foi relatada como OK pelo usuário. Alterações posteriores de modais, botões, tipografia e labels ainda exigem execução no Godot.
+
+Pendências: migração dos botões e modais restantes, adoção global do tema, eliminação segura de nós legados, sincronização de estilos duplicados entre cenas e tokens, validação integrada e Android. Aventura ainda não migrada. Animação de saída dos modais não padronizada. Não declarar a migração completa antes dessas verificações.
+
+## Checklist de regressão
+
+- Inicialização sem erros de parser ou recursos.
+- Heróis: seleção, atributos reais, XP, oito slots, detalhes, habilidades, equipe.
+- Inventário: categorias, seleção, rolagem, painel inline, descarte individual e múltiplo.
+- Modais: abrir, cancelar, confirmar quando aplicável, scroll, bloqueio da TabBar, retorno.
+- Navegação: alternância entre telas, combate e recompensas preservados.
+- Verificar ausência de botões presos, sobreposição e alterações visuais inesperadas.
+- Android: toque, safe area, resolução e desempenho.
