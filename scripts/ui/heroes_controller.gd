@@ -258,7 +258,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	subtitle.add_theme_font_size_override("font_size", 33)
 	subtitle.add_theme_color_override("font_color", Color("fae9f0"))
 	var sanctuary := focus.get_node("Santuario") as Control
-	sanctuary.position = Vector2(18.0, 116.0)
+	sanctuary.position = Vector2(ModernDesign.CONTENT_INSET, 116.0)
 	sanctuary.size = Vector2(968.4, 592.0)
 	for part in ["heroes_sanctuary", "heroes_sanctuary_trim"]:
 		_resize_texture(sanctuary.get_node(part) as TextureRect, sanctuary.size)
@@ -267,15 +267,15 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	sprite.position = Vector2(265.0, 40.0)
 	sprite.size = Vector2(438.4, 510.0)
 	var identity := focus.get_node("Identidade") as Control
-	identity.position = Vector2(30.0, 716.3)
-	identity.size = Vector2(944.4, 100.0)
+	identity.position = Vector2(ModernDesign.CONTENT_INSET, 716.3)
+	identity.size = Vector2(sanctuary.size.x, 100.0)
 	var hero_name := identity.get_node("Tigran") as Label
 	hero_name.position = Vector2(0, 31.1)
 	hero_name.size = Vector2(337.4, 56.2)
 	hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	(identity.get_node("heroes_diamond") as Control).hide()
 	var details := identity.get_node("Ver_Detalhes") as Control
-	details.position = Vector2(356.4, 0.4)
+	details.position = Vector2(identity.size.x - 590.8 - ModernDesign.CONTROL_GAP, 0.4)
 	details.size = Vector2(295.4, 86.4)
 	_resize_action(details, details.size)
 	(details.get_node("heroes_action_details") as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
@@ -285,7 +285,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	details_label.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
 	details_label.add_theme_font_size_override("font_size", 25)
 	var skills := identity.get_node("SkillsVisualOnly") as Control
-	skills.position = Vector2(665.8, 0.4)
+	skills.position = Vector2(identity.size.x - 295.4, 0.4)
 	skills.size = Vector2(295.4, 86.4)
 	(skills.get_child(1) as Control).position = Vector2(18, 21)
 	(skills.get_child(2) as Control).position = Vector2(69, 24)
@@ -294,7 +294,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	(skills.get_child(2) as Label).add_theme_font_override("font", NUNITO_EXTRA_BOLD)
 	(skills.get_child(2) as Label).add_theme_font_size_override("font_size", 25)
 	var equipment_button := focus.get_node("EquipmentAction") as Control
-	equipment_button.position = Vector2(604.7, 21.6)
+	equipment_button.position = Vector2(sanctuary.position.x + sanctuary.size.x - 378.1, 21.6)
 	equipment_button.size = Vector2(378.1, 86.4)
 	(equipment_button.get_child(0) as TextureRect).texture = load("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg") as Texture2D
 	(equipment_button.get_child(1) as Control).show()
@@ -325,14 +325,12 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	(attributes.get_node("ExperienceIconA31") as Control).hide()
 	for index in 3:
 		var stat := attributes.get_node(["HP", "Ataque", "Defesa"][index]) as Control
-		stat.position = Vector2(30.0 + 320.0 * index, 0)
+		var card_width := ModernDesign.column_width(sanctuary.size.x, 3)
+		stat.position = Vector2(ModernDesign.CONTENT_INSET + (card_width + ModernDesign.CONTROL_GAP) * index, 0)
 		stat.scale = Vector2.ONE
-		stat.size = Vector2(304, 108)
+		stat.size = Vector2(card_width, 108)
 		var bg := Panel.new()
-		var style := ModernDesign.surface(ModernDesign.ELEVATED, ModernDesign.BORDER)
-		style.set_border_width_all(3)
-		style.border_color = Color("#69546f")
-		style.set_corner_radius_all(18)
+		var style := ModernDesign.stat_surface()
 		bg.add_theme_stylebox_override("panel", style)
 		bg.size = stat.size
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -345,7 +343,7 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat_label.position = Vector2(0, 14)
 		stat_label.size = Vector2(304, 40)
 		var stat_text_width := stat_label.get_theme_font("font").get_string_size(stat_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		var stat_left := (304.0 - stat_text_width - 48.0) * 0.5
+		var stat_left := (card_width - stat_text_width - 48.0) * 0.5
 		_modern_symbol(stat, ["heart", "sword", "shield"][index], Rect2(stat_left, 15, 38, 38))
 		stat_label.position.x = stat_left + 48
 		stat_label.size.x = stat_text_width + 4
@@ -354,13 +352,13 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 		stat_label.add_theme_color_override("font_color", Color("ceb8d6"))
 		var value := stat.get_node(["120", "24", "16"][index]) as Label
 		value.position = Vector2(0, 48)
-		value.size = Vector2(304, 56)
+		value.size = Vector2(card_width, 56)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value.add_theme_color_override("font_color", Color("ffe4b4"))
 		value.add_theme_font_override("font", action_font)
 		value.add_theme_font_size_override("font_size", 50)
 	var xp := attributes.get_node("ExperienceLabel") as Label
-	xp.position = Vector2(30, 120)
+	xp.position = Vector2(ModernDesign.CONTENT_INSET, 120)
 	xp.size = Vector2(961.2, 32)
 	xp.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	xp.add_theme_font_size_override("font_size", 30)
@@ -369,8 +367,8 @@ func _apply_a31_layout(content: Control, scroll_content: Control) -> void:
 	xp_track.name = "ExperienceTrackA31"
 	xp_track.texture = load("res://ui/bar_track.svg") as Texture2D
 	xp_track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	xp_track.position = Vector2(30, 160)
-	xp_track.size = Vector2(944.4, 21)
+	xp_track.position = Vector2(ModernDesign.CONTENT_INSET, 160)
+	xp_track.size = Vector2(sanctuary.size.x, 21)
 	attributes.add_child(xp_track)
 	var xp_fill := TextureRect.new()
 	xp_fill.name = "ExperienceFillA31"
@@ -570,13 +568,7 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		if filled and not unavailable:
 			var frame := TextureRect.new()
 			frame.name = "RarityFrame"
-			var gradient := Gradient.new()
-			gradient.colors = PackedColorArray([Color(rarity_colors[rarity_index], 0.015), Color(rarity_colors[rarity_index], 0.23)])
-			var tint := GradientTexture2D.new()
-			tint.gradient = gradient
-			tint.fill_from = Vector2(0.5, 0.0)
-			tint.fill_to = Vector2(0.5, 1.0)
-			frame.texture = tint
+			frame.texture = ModernDesign.rarity_texture(rarity_colors[rarity_index])
 			frame.position = Vector2(8, 8)
 			frame.size = panel.size - Vector2(16, 16)
 			frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1249,7 +1241,7 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly")]:
 		for child in action.get_children():
 			if child is Panel:
-				child.add_theme_stylebox_override("panel", ModernDesign.surface(Color("#3b3047"), Color("#80657b")))
+				child.add_theme_stylebox_override("panel", ModernDesign.action_surface())
 	for child in equipment.get_children():
 		if child is TextureRect and child.visible:
 			child.texture = _equipment_svg(EQUIPMENT_SLOT_ICONS["Armadura"])
