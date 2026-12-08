@@ -87,3 +87,7 @@ Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado,
 ### Ilustração regional
 
 `ui/region_forest_backdrop.svg` é uma camada decorativa independente da superfície ModernDesign: silhuetas de árvores em planos roxos, iluminação magenta e máscara escura à esquerda para legibilidade. A textura fica atrás dos controles, ignora eventos de mouse e mantém o contorno do painel. Futuras regiões podem substituir a textura; seleção dinâmica por capítulo ainda não implementada. Validação visual no Godot pendente.
+
+### Acabamento dos controles de Aventura
+
+`fantasy_action_surface(active)` é uma variante opt-in compartilhada, com base roxa escura, contorno bronze/dourado e sombra discreta. Mapa usa ícone SVG independente e legenda centralizada; pausa e repetição usam a variante conforme estado real. Habilidades mantêm a superfície roxa padrão com gradientes cromáticos atenuados. Nenhuma alteração de sinais ou mecânicas. Validação no Godot pendente.
