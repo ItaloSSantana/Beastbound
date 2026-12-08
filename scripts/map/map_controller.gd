@@ -64,6 +64,7 @@ func _ready() -> void:
 	_setup_chapter_cards()
 	_cache_phase_markers()
 	_apply_modern_map()
+	_reflow_modern_map()
 	_confirmation = ConfirmationDialog.new()
 	_confirmation.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE))
 	_confirmation.title = "Iniciar outra fase?"
@@ -395,7 +396,8 @@ func _update_phase_panel() -> void:
 	_difficulty.visible = phase_state != &"locked"
 	_difficulty.call("set_phase_id", _selected_phase_id)
 	_phase_button_enabled = phase_state != &"locked"
-	_start_icon.visible = _phase_button_enabled
+	_start_icon.visible = true
+	_start_icon.modulate = Color.WHITE if _phase_button_enabled else Color(0.55, 0.55, 0.62)
 	_start_label.visible = true
 	match phase_state:
 		&"completed":
@@ -430,7 +432,8 @@ func _show_locked_chapter() -> void:
 	_panel_badge.texture = load("res://map_assets/chapters/" + chapter.emblem_asset)
 	_panel_badge.visible = true
 	_difficulty.visible = false
-	_start_icon.visible = false
+	_start_icon.visible = true
+	_start_icon.modulate = Color(0.55, 0.55, 0.62)
 	_start_label.visible = true
 	_start_label.text = "CAPÍTULO BLOQUEADO"
 	_phase_button_enabled = false
@@ -527,3 +530,25 @@ func _apply_modern_map() -> void:
 			if child is Label:
 				var label := child as Label
 				Design.label_style(label, Design.display_heavy(), label.get_theme_font_size("font_size"), Design.TEXT)
+
+
+func _reflow_modern_map() -> void:
+	# Keep the illustrated trail and all its hit targets in the same coordinate space.
+	# Expand vertically as a unit, rather than moving markers independently.
+	_trail.scale = Vector2(1.0, 1.30)
+	_panel.position.y = 1250.0
+	_panel.size.y = 304.0
+	_panel_type.position = Vector2(26, 19)
+	_panel_id.position = Vector2(120, 10)
+	_panel_title.position = Vector2(390, 12)
+	_panel_badge.position = Vector2(350, 23)
+	_panel_status.position = Vector2(26, 65)
+	_panel_waves.position.y = 65
+	_difficulty.position.y = 116
+	_start_icon.position.y = 207
+	_start_icon.size.y = 76
+	_start_label.position.y = 207
+	_start_label.size.y = 76
+	# The disabled action retains its surface; only its color changes.
+	_start_icon.show()
+
