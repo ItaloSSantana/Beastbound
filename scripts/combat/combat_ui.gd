@@ -276,7 +276,9 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		clampf(enemy_root.position.x + 54.0 - popup_width * 0.5, 12.0, combat_area.size.x - popup_width - 12.0),
 		maxf(118.0, enemy_root.position.y - 255.0)
 	)
-	var tween := create_tween()
+	panel.modulate.a = 0.0
+	var tween := Design.motion(self, panel)
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
 	tween.tween_interval(0.45)
 	tween.tween_property(panel, "position:y", panel.position.y - 42.0, 1.15)
 	tween.parallel().tween_property(panel, "modulate:a", 0.0, 1.15)
@@ -292,7 +294,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.position = Vector2(300.0, 545.0)
+	panel.position = Vector2(0.0, 545.0)
 	layer.add_child(panel)
 	var style := _make_reward_panel_style()
 	style.content_margin_left = 20.0
@@ -333,9 +335,13 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
 	panel.custom_minimum_size = Vector2(480.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
+	panel.size = panel.custom_minimum_size
+	panel.position.x = (get_viewport().get_visible_rect().size.x - panel.size.x) * 0.5
+	panel.modulate.a = 0.0
 	var lifetime := 6.0 if over_end_screen else 3.2
 	var tween := Design.motion(self, panel)
-	tween.tween_interval(maxf(0.5, lifetime - 0.8))
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
+	tween.tween_interval(maxf(0.5, lifetime - 0.8 - Design.FAST_TRANSITION))
 	tween.tween_property(panel, "modulate:a", 0.0, 0.8)
 	_wave_summary_tween = tween
 	tween.finished.connect(_clear_wave_summary)
@@ -364,7 +370,9 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 func show_battle_end(victory: bool, _wave_number: int) -> void:
 	# Compatibility for terminal states (for example, an empty party).
 	if victory:
-		_show_combat_notice("◆ FASE CONCLUÍDA", Design.SUCCESS_SURFACE, Design.SUCCESS_OUTLINE, Design.SUCCESS_TEXT)
+		_show_combat_notice("FASE CONCLUÍDA", Design.SUCCESS_SURFACE, Design.SUCCESS_OUTLINE, Design.SUCCESS_TEXT)
+	else:
+		_show_combat_notice("EQUIPE DERROTADA", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Design.DESTRUCTIVE_TEXT)
 
 func reset_for_new_battle() -> void:
 	_clear_wave_summary()
@@ -815,18 +823,27 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	style.content_margin_top = 12
 	style.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", style)
-	var label := Label.new()
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.text = message
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Design.label_style(label, NUNITO_EXTRABOLD_FONT, 26, ink)
-	panel.add_child(label)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 6)
+	panel.add_child(stack)
+	var lines := message.split("\n", false, 1)
+	var heading := Design.make_label(lines[0].trim_prefix("◆ ").trim_prefix("✓ "), Design.display_heavy(), 32, ink)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(heading)
+	if lines.size() > 1:
+		var detail := Design.make_label(lines[1], Design.FONT_BODY, 24, Design.TEXT)
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stack.add_child(detail)
 	area.add_child(panel)
-	panel.size = Vector2(440, 90)
+	panel.size = Vector2(560, 100)
 	panel.position = Vector2((area.size.x - panel.size.x) * 0.5, area.size.y * 0.22)
 	panel.modulate.a = 0.0
 	var tween := Design.motion(self, panel)
-	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
+	var resting_y := panel.position.y
+	panel.position.y += 18.0
+	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
+	tween.parallel().tween_property(panel, "position:y", resting_y, Design.STANDARD_TRANSITION)
 	tween.tween_interval(1.5)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(panel.queue_free)
