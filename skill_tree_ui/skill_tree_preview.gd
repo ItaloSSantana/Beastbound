@@ -370,6 +370,7 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 func _rebuild_native_presentation() -> void:
 	_native_screen_surfaces()
 	_native_screen_geometry()
+	_native_content_typography()
 	for item: Control in elements.values():
 		var role := str(item.get_meta("figma_name", ""))
 		if role == "atlas-branches":
@@ -636,3 +637,29 @@ func _shift_origin_tree(section: Control, delta: float) -> void:
 	for child: Node in section.get_children():
 		if child is Control:
 			_shift_origin_tree(child as Control, delta)
+
+# Content-only typography and spacing. Keep header and navigation untouched.
+func _native_content_typography() -> void:
+	for item: Control in elements.values():
+		var role: String = str(item.get_meta("figma_name", ""))
+		if role == "atlas-hero":
+			for label: Label in item.find_children("*", "Label", true, false):
+				var parent_role: String = str(label.get_parent().get_meta("figma_name", ""))
+				Design.label_style(label, Design.FONT_EMPHASIS if parent_role == "strong" else Design.FONT_BODY, 38 if parent_role == "strong" else 25, Design.TEXT if parent_role == "strong" else Design.MUTED)
+		elif role == "atlas-points":
+			for label: Label in item.find_children("*", "Label", true, false):
+				var parent_role: String = str(label.get_parent().get_meta("figma_name", ""))
+				Design.label_style(label, Design.display_heavy() if parent_role == "strong" else Design.FONT_BODY, 40 if parent_role == "strong" else 23, Design.GOLD if parent_role == "strong" else Design.MUTED)
+		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
+			for label: Label in item.find_children("*", "Label", true, false):
+				var parent_role: String = str(label.get_parent().get_meta("figma_name", ""))
+				Design.label_style(label, Design.FONT_EMPHASIS, 29 if parent_role == "strong" else 23, Design.TEXT if parent_role == "strong" else Design.MUTED)
+				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		elif role == "atlas-map-heading":
+			for label: Label in item.find_children("*", "Label", true, false):
+				if label.text.to_lower().contains("mapa"):
+					Design.label_style(label, Design.display_heavy(), 30, Design.TEXT)
+		elif role == "atlas-sheet-status":
+			for label: Label in item.find_children("*", "Label", true, false):
+				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.TEXT)
