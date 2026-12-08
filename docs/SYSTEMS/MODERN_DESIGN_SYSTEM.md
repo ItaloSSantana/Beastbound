@@ -113,3 +113,7 @@ O checkpoint 3095c3e restaurou persistent_shell.gd, press_feedback.gd, scene_nav
 ### Checkpoint de validação pós-correção
 
 Shell reutiliza BACKGROUND, SURFACE, BORDER, GOLD e STANDARD_TRANSITION com valores idênticos aos anteriores; nenhuma alteração no ciclo de navegação ou easing. O teste tests/test_modern_navigation_regression.gd cobre três ciclos de Heróis, Inventário, Aventura, Mapa e retorno, dependências dos controladores e aplicação repetida/restauração dos insets globais. Executar com Godot --headless --path . --script res://tests/test_modern_navigation_regression.gd. Teste ainda não executado. Insets simulados não substituem validação Android. Tema global continua opt-in; migração integral de componentes legados não concluída.
+
+### Encerramento do pacote de consolidação conservadora
+
+Heróis usa ACTION_OUTLINE no gerenciamento de equipe; Inventário usa PRIMARY_BUTTON no crafting e DESTRUCTIVE_TEXT no descarte. Os valores são idênticos aos literais substituídos. Revisão estática focada dos consumidores de ModernDesign, dependências de inicialização e shell realizada. Não houve migração integral de componentes legados nem reintrodução das mudanças de ciclo de vida revertidas. Próximo gate: executar regressão headless e validar manualmente navegação, combate, modais e inventário pelo F5; Android separado. Não declarar aprovação funcional ou realizar merge antes desses resultados.
