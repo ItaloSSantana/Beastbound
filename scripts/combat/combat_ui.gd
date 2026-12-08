@@ -322,12 +322,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	tween.finished.connect(_clear_wave_summary)
 
 func _make_reward_panel_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.085, 0.17, 0.96)
-	style.border_color = Color(0.86, 0.67, 0.39, 1.0)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(16)
-	return style
+	return Design.surface(Color(Design.SURFACE, 0.96), Design.GOLD)
 
 func _clear_wave_summary() -> void:
 	if _wave_summary_tween != null and _wave_summary_tween.is_running():
@@ -618,3 +613,20 @@ func _apply_modern_adventure_surfaces() -> void:
 	var track := region.get_node("Progresso/Segmentos/wave_track") as TextureRect
 	track.hide()
 	Design.backdrop(track.get_parent() as Control, Design.BACKGROUND, Design.BORDER)
+
+	# Keep original skill icons, cooldown labels and input targets intact.
+	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
+	for slot in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
+		var slot_control := slot as Control
+		for child in slot_control.get_children():
+			if String(child.name).ends_with("_backing") or child.name == &"skill_slot":
+				(child as CanvasItem).hide()
+		Design.backdrop(slot_control, Design.ELEVATED, Design.ACTION_OUTLINE)
+		var cooldown := slot_control.get_node_or_null("chip_cooldown") as TextureRect
+		if cooldown != null:
+			cooldown.texture = null
+			Design.backdrop(cooldown, Design.BACKGROUND, Design.BORDER)
+	for divider_name in ["divider_heading", "divider_heading_2"]:
+		var divider := skills.get_node_or_null(divider_name) as CanvasItem
+		if divider != null:
+			divider.hide()
