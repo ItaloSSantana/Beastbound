@@ -50,3 +50,7 @@ Teste manual: entrada com ficha recolhida, seleção de talento, expansão, reco
 Novas silhuetas semânticas para talentos, gradientes, reflexos metálicos e detalhes rúnicos. Remoção dos preenchimentos poligonais antigos. Ficha contextual com sombra, acento superior e cartões de atributos com acento lateral. Cabeçalho global e TabBar fora do escopo. Commits `56cf315`, `83b6bfa`, `7734fca`, `d231f9b`.
 
 Teste: abrir habilidades, verificar renderização das quatro silhuetas, contraste dos ícones, seleção e abertura da ficha, rolagem, equipagem, zoom e retorno. Não houve execução do Godot pelo conector. A geometria exportada permanece como adaptador.
+
+## Checkpoint de interação
+
+Cor ofensiva coral, remoção do fundo residual, contraste de talentos bloqueados, animação de seleção, reabertura da ficha, atualização de talentos do mesmo tipo e sincronização dos slots e da rolagem. Testar seleção consecutiva, recolher/reabrir, equipar/desequipar, zoom e retorno. Sem execução do Godot neste ambiente.
