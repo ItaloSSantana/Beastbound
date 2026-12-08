@@ -61,6 +61,8 @@ func configure_party(party: Array) -> void:
 	for slot_index in range(_party_slot_views.size()):
 		var view: Dictionary = _party_slot_views[slot_index]
 		var slot_root := view["root"] as Control
+		var skill_unit: CombatantData = party[slot_index] as CombatantData if slot_index < party.size() else null
+		_refresh_skill_preview(slot_index, skill_unit)
 		if slot_index >= party.size():
 			slot_root.visible = false
 			continue
@@ -142,13 +144,13 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 		if index < full_segments:
 			segment.texture = null
 			segment.self_modulate = Color.WHITE
-			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.GOLD
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.GOLD))
 		elif index == full_segments and partial_segment > 0.0:
 			segment.texture = null
-			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.BORDER.lerp(Design.GOLD, partial_segment)
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.BORDER.lerp(Design.GOLD, partial_segment)))
 		else:
 			segment.texture = null
-			(segment.get_node("ModernWaveFill") as ColorRect).color = Design.BORDER
+			(segment.get_node("ModernWaveFill") as Panel).add_theme_stylebox_override("panel", _wave_style(Design.BORDER))
 
 func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
@@ -747,20 +749,42 @@ func _apply_modern_adventure_surfaces() -> void:
 	# The active battle phase can differ from the next unlocked phase.
 	_phase_label = Design.make_label("", Design.FONT_EMPHASIS, 30, Design.STAT_VALUE_COLOR)
 	region.add_child(_phase_label)
-	_phase_label.position = Vector2(162.0, 106.0)
+	_phase_label.position = Vector2(784.0, 8.0)
 	_phase_label.size = Vector2(190.0, 38.0)
+	var wave_chip := region.get_node("Onda") as Control
+	wave_chip.position.y = 53.0
+	wave_chip.scale = Vector2(1.0, 0.85)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var phase_surface := Design.backdrop(_phase_label, Design.BACKGROUND, Design.GOLD.darkened(0.35))
 	phase_surface.show_behind_parent = true
 	_refresh_active_phase()
 	for segment in _wave_segments:
-		var fill := ColorRect.new()
+		var fill := Panel.new()
 		fill.name = "ModernWaveFill"
 		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fill.color = Design.BORDER
+		fill.add_theme_stylebox_override("panel", _wave_style(Design.BORDER))
 		segment.texture = null
 		segment.add_child(fill)
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func _wave_style(ink: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = ink
+	style.set_corner_radius_all(5)
+	return style
+
+func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
+	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
+	var group := skills.get_node("Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra") as Control
+	var title := group.get_node("TIGRAN" if index == 0 else "FYRA") as Label
+	var original_id: StringName = &"tigran" if index == 0 else &"fyra"
+	group.visible = unit != null
+	if unit == null:
+		return
+	title.text = unit.display_name.to_upper()
+	for child in group.get_children():
+		if String(child.name).begins_with("Habilidade_"):
+			(child as Control).visible = unit.id == original_id
 
 func _add_adventure_tint(target: Control, hue: Color) -> void:
 	var tint := TextureRect.new()
