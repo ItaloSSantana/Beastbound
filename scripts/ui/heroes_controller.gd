@@ -1224,11 +1224,13 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 	team_title.position.x += 56
 	team_title.add_theme_font_size_override("font_size", 39)
 	var class_label := identity.get_node("Guerreiro") as Label
-	class_label.position = Vector2(46, 0)
+	class_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	class_label.position = Vector2(40, 0)
 	class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	class_label.size = Vector2(174, 34)
-	class_label.add_theme_font_size_override("font_size", 26)
-	_modern_symbol(identity, "sword", Rect2(0, 3, 28, 28))
+	class_label.size = Vector2(180, 34)
+	class_label.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+	class_label.add_theme_font_size_override("font_size", 25)
+	_modern_symbol(class_label, "sword", Rect2(-40, 3, 27, 27))
 	var level_label := identity.get_node("Nivel_1") as Label
 	level_label.position = Vector2(222, 0)
 	level_label.size = Vector2(125, 34)
