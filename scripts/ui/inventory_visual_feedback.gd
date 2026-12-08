@@ -968,6 +968,8 @@ func _create_confirmation_overlay() -> void:
 		row.custom_minimum_size.y = row_heights[index] - 1.0
 		row.add_theme_constant_override("separation", 10)
 		row_box.add_child(row)
+		var row_surface := ModernDesign.backdrop(row, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		row_surface.show_behind_parent = true
 		var name_label := _new_modal_label(String(item["name"]), 30, Color(1, 0.92, 0.94), false)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -983,7 +985,7 @@ func _create_confirmation_overlay() -> void:
 			divider.custom_minimum_size.y = 1
 			divider.color = Color(0.68, 0.53, 0.67, 0.35)
 			row_box.add_child(divider)
-	_modal_text("Esta ação é permanente e não poderá ser desfeita.", Vector2(40, 320 + list_height), Vector2(panel_size.x - 80, 60), 28, Color(0.9, 0.83, 0.91), false)
+	_modal_text("Esta ação é permanente e não poderá ser desfeita.", Vector2(40, 320 + list_height), Vector2(panel_size.x - 80, 60), 28, ModernDesign.DESTRUCTIVE_TEXT, false)
 	var button_y := panel_size.y - 135.0
 	var usable := panel_size.x - 100.0
 	_add_confirmation_button("CANCELAR", "modal_cancel", Vector2(40, button_y), Vector2(usable * 0.34, 95), false)
@@ -1012,10 +1014,10 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	button.add_child(background)
 	background.self_modulate.a = 0.0
 	if highlighted:
-		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_TEXT)
+		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_OUTLINE, ModernDesign.DESTRUCTIVE_TEXT)
 	else:
 		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
-	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.DESTRUCTIVE_TEXT if highlighted else ModernDesign.TEXT, true)
+	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.TEXT, true)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
