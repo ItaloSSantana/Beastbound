@@ -610,6 +610,7 @@ func _native_screen_geometry() -> void:
 			_resize_section_height(item, 144.0)
 		elif role.begins_with("Uma árvore,"):
 			_shift_section(item, -34.0)
+			var old_map_height := item.size.y
 			item.size.y += 34.0
 			for child in item.get_children():
 				if child is not Control:
@@ -617,7 +618,7 @@ func _native_screen_geometry() -> void:
 				var name := str(child.get_meta("figma_name", ""))
 				if name == "Recorte do mapa de talentos":
 					child.size.y += 34.0
-				elif child.position.y > 800.0:
+				elif child.position.y >= old_map_height - 90.0:
 					_shift_section(child, 34.0)
 
 func _shift_section(section: Control, delta: float) -> void:
@@ -639,6 +640,8 @@ func _resize_section_height(section: Control, height: float) -> void:
 	section.size.y = height
 	for child in section.get_children():
 		if child is not Control:
+			continue
+		if not child.visible:
 			continue
 		var target_y := child.position.y * height / old_height
 		var delta := target_y - child.position.y
