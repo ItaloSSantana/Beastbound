@@ -57,7 +57,6 @@ func _capture_transform(target: Control) -> void:
 	var target_id := target.get_instance_id()
 	if _original_transforms.has(target_id):
 		return
-	target.tree_exiting.connect(_on_target_exiting.bind(target_id), CONNECT_ONE_SHOT)
 	_original_transforms[target_id] = {
 		"reference": weakref(target),
 		"scale": target.scale,
@@ -113,16 +112,8 @@ func _restore_transform(target_id: int) -> void:
 	var target_variant: Variant = reference.get_ref() if reference != null else null
 	if target_variant is Control and is_instance_valid(target_variant):
 		var target := target_variant as Control
-		var exit_callback := _on_target_exiting.bind(target_id)
-		if target.tree_exiting.is_connected(exit_callback):
-			target.tree_exiting.disconnect(exit_callback)
 		target.scale = transform["scale"]
 		target.pivot_offset = transform["pivot_offset"]
 	_original_transforms.erase(target_id)
 	_active_pointers.erase(target_id)
 	_active_tweens.erase(target_id)
-
-
-func _on_target_exiting(target_id: int) -> void:
-	_kill_tween(target_id)
-	_restore_transform(target_id)
