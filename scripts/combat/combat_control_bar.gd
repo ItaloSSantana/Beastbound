@@ -20,6 +20,7 @@ const RELEASE_DURATION := Design.RELEASE_DURATION
 @onready var _repeat_label: Label = $ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatLabel
 
 var _button_scale_tweens: Dictionary = {}
+var _action_surfaces: Dictionary = {}
 var _controls_ready := false
 var _has_pending_state := false
 var _pending_paused := false
@@ -30,7 +31,9 @@ func _ready() -> void:
 	panel.hide()
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
-		Design.backdrop(button, Design.ELEVATED, Design.ACTION_OUTLINE.lightened(0.15))
+		var surface := Design.backdrop(button)
+		surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
+		_action_surfaces[button] = surface
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
 		chip.texture = null
 		Design.backdrop(chip, Design.ELEVATED.lightened(0.08), Design.GOLD)
@@ -93,13 +96,15 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		return
 	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
-	_pause_selected_chip.visible = is_paused
+	_pause_selected_chip.hide()
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(is_paused))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
-	_repeat_selected_chip.visible = repeat_enabled
+	_repeat_selected_chip.hide()
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(repeat_enabled))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
 	_repeat_label.text = "Ativo" if repeat_enabled else "Repetir"
-	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR)
+	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Design.TEXT)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
 	if _button_scale_tweens.get(button) == tween:
