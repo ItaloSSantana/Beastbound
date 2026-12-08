@@ -16,7 +16,7 @@ const MAP_BUTTON_PRESSED_TEXTURE = preload("res://map_assets/ui/button_map_press
 
 @onready var _root: Control = get_parent() as Control
 @onready var _navigation: Control = _root.get_node_or_null("Navegacao") as Control
-@onready var _map_button: TextureRect = _root.get_node("Combate/Botao_Mapa") as TextureRect
+@onready var _map_button: TextureRect = _root.get_node("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
 
 var _navigation_items: Array[Control] = []
 var _skill_slots: Array[Control] = []
