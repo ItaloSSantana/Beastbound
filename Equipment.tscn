@@ -2,101 +2,101 @@
 
 [ext_resource type="Script" path="res://scripts/ui_safe_area.gd" id="r1"]
 
-[ext_resource type="FontFile" path="res://Beastbound_UI_Export/Components/beastbound/fonts/Nunito.ttf" id="r2"]
+[ext_resource type="FontFile" path="res://inventory_ui/Components/beastbound/fonts/Nunito.ttf" id="r2"]
 
-[ext_resource type="FontFile" path="res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf" id="r3"]
+[ext_resource type="FontFile" path="res://inventory_ui/Components/beastbound/fonts/Exo2.ttf" id="r3"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/panel_player_info.svg" id="r4"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_player_info.svg" id="r4"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/avatar_domador.svg" id="r5"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/avatar_domador.svg" id="r5"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/chip_level.svg" id="r6"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/chip_level.svg" id="r6"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_experience.svg" id="r7"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_experience.svg" id="r7"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/bar_track.svg" id="r8"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/bar_track.svg" id="r8"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/bar_xp_fill.svg" id="r9"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/bar_xp_fill.svg" id="r9"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/chip_currency.svg" id="r10"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/chip_currency.svg" id="r10"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_gold.svg" id="r11"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_gold.svg" id="r11"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/resources/icon_crystal.svg" id="r12"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_crystal.svg" id="r12"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_equipment.svg" id="r15"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_equipment.svg" id="r15"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/panel_expanded.svg" id="r17"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg" id="r17"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/heroes_action_add.svg" id="r18"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_action_add.svg" id="r18"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_empty.svg" id="r19"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/checkbox_empty.svg" id="r19"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/category_track.svg" id="r20"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/category_track.svg" id="r20"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/category_current.svg" id="r21"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/category_current.svg" id="r21"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory_slots/slot_selected.svg" id="r22"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory_slots/slot_selected.svg" id="r22"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/slime.svg" id="r23"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/slime.svg" id="r23"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/quantity_chip.svg" id="r24"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/quantity_chip.svg" id="r24"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/slot_occupied.svg" id="r25"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/slot_occupied.svg" id="r25"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/spore.svg" id="r26"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/spore.svg" id="r26"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/helmet.svg" id="r27"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/helmet.svg" id="r27"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/inventory_equip_armor.svg" id="r28"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/armor.svg" id="r29"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/armor.svg" id="r29"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/pants.svg" id="r30"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/pants.svg" id="r30"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/boots.svg" id="r31"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/boots.svg" id="r31"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/ring.svg" id="r32"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/ring.svg" id="r32"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/equipment/icons/amulet.svg" id="r33"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg" id="r33"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/heroes_lock.svg" id="r34"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_lock.svg" id="r34"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/root.svg" id="r35"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/root.svg" id="r35"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/materials/quartz.svg" id="r36"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/quartz.svg" id="r36"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/scrollbars/track.svg" id="r37"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/scrollbars/track.svg" id="r37"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/scrollbars/thumb.svg" id="r38"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/scrollbars/thumb.svg" id="r38"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory/panel_selected_item.svg" id="r39"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/panel_selected_item.svg" id="r39"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/inventory_actions/button_secondary.svg" id="r40"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg" id="r40"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg" id="r41"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/inventory_discard.svg" id="r41"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/icons/heroes_details.svg" id="r42"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_details.svg" id="r42"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/crafting_combine.svg" id="r43"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/panel_navigation.svg" id="r44"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_navigation.svg" id="r44"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_adventure.svg" id="r45"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_adventure.svg" id="r45"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_heroes.svg" id="r46"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_heroes.svg" id="r46"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/ui/nav_selected.svg" id="r47"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/nav_selected.svg" id="r47"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_missions.svg" id="r48"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_missions.svg" id="r48"]
 
-[ext_resource type="Texture2D" path="res://Beastbound_UI_Export/Components/beastbound/navigation/nav_shop.svg" id="r49"]
+[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_shop.svg" id="r49"]
 
 [ext_resource type="Script" path="res://scripts/ui/inventory_visual_feedback.gd" id="r50"]
 

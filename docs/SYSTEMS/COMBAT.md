@@ -2,6 +2,8 @@
 
 As posições originais dos nós de personagens e sprites são mantidas por instância visual durante a jornada. Antes desta correção, cada reinício recapturava a posição já deslocada pela caminhada, acumulando avanço até que o personagem e sua barra saíssem da área de combate. O teste `test_hero_visual_lifecycle.gd` verifica repetidas transições e reinícios, visibilidade, posição, escala e transparência.
 
+Após a correção, `test_global_combat.gd` foi executado integralmente no Godot 4.7.2 em modo headless, com limite de 180 segundos: terminou com código 0 e resumo de zero falhas. Cobriu navegação, continuidade das ondas, recompensas, pausa, repetição, derrota e mudança de equipe.
+
 ## Responsabilidade e fluxo
 
 GameManager (scripts/combat/combat_manager.gd) é o Autoload e autoridade da simulação. Controla estados, timers, pausa, repetição, ataques, derrotas e fim de batalha. WaveManager agenda e conclui ondas; EnemyCatalog monta inimigos; CombatBalance calcula composições e atributos; CombatantData contém regras de unidades e habilidades especiais. Presenter, jornada visual e UI refletem o estado sem criar outra simulação.
@@ -43,3 +45,7 @@ A equipe de até dois heróis vem de HeroRoster. RewardManager recebe derrotas, 
 - scripts/combat/combat_control_bar.gd — controles da barra.
 
 Testes relacionados e limites de cobertura estão em [Testes](../TECHNICAL/TESTING.md).
+
+### Repositório
+
+Os testes podem gerar artefatos temporários em `res://work`; esse diretório não é recurso de runtime e permanece fora do versionamento. A consolidação de assets não altera regras de combate.

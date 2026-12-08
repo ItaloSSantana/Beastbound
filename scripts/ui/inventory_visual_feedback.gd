@@ -18,14 +18,14 @@ const ITEM_NAME_COLOR := Color(0.972549, 0.901961, 0.933333, 1.0)
 const SELECTED_ITEM_NAME_COLOR := Color(1.0, 0.898039, 0.709804, 1.0)
 const FILTER_SELECTED_COLOR := Color(1.0, 0.878431, 0.662745, 1.0)
 const FILTER_IDLE_COLOR := Color(0.862745, 0.772549, 0.87451, 1.0)
-const CHECKBOX_EMPTY_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_empty.svg")
-const CHECKBOX_MARKED_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/checkbox_marked.svg")
-const LOCK_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/icons/heroes_lock.svg")
+const CHECKBOX_EMPTY_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/checkbox_empty.svg")
+const CHECKBOX_MARKED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/checkbox_marked.svg")
+const LOCK_TEXTURE := preload("res://inventory_ui/Components/beastbound/icons/heroes_lock.svg")
 const SLOT_OCCUPIED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg")
 const SLOT_SELECTED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/category_current.svg")
-const CATEGORY_SELECTED_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/category_current.svg")
-const MODAL_PANEL_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory/panel_expanded.svg")
-const MODAL_BUTTON_TEXTURE := preload("res://Beastbound_UI_Export/Components/beastbound/inventory_actions/button_secondary.svg")
+const CATEGORY_SELECTED_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/category_current.svg")
+const MODAL_PANEL_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
+const MODAL_BUTTON_TEXTURE := preload("res://inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 
 @onready var _screen: Control = get_parent() as Control
@@ -71,8 +71,8 @@ var _visual_tweens: Dictionary = {}
 
 func _ready() -> void:
 	_reward_manager = get_node("/root/RewardManager")
-	_font_exo = load("res://Beastbound_UI_Export/Components/beastbound/fonts/Exo2.ttf") as Font
-	_font_nunito = load("res://Beastbound_UI_Export/Components/beastbound/fonts/Nunito.ttf") as Font
+	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
+	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
 	_card_template = _item_grid.get_node_or_null("ItemCard01") as Control
 	if _card_template == null:
 		push_error("A cena de Inventário não contém o cartão visual ItemCard01.")
@@ -254,7 +254,7 @@ func _create_bulk_controls() -> void:
 	_bulk_panel.position = Vector2(64.8, 1269.4)
 	_bulk_panel.size = Vector2(950.4, 235.9)
 	content.add_child(_bulk_panel)
-	_add_bulk_texture(_bulk_panel, preload("res://Beastbound_UI_Export/Components/beastbound/ui/heroes_small_panel.svg"), Vector2.ZERO, _bulk_panel.size)
+	_add_bulk_texture(_bulk_panel, preload("res://equipment_ui_assets/ui/heroes_small_panel.svg"), Vector2.ZERO, _bulk_panel.size)
 	var select := Control.new()
 	select.name = "SelectAll"
 	select.position = Vector2(25.9, 18.9)
@@ -268,7 +268,7 @@ func _create_bulk_controls() -> void:
 	_bulk_panel.add_child(cancel)
 	_bulk_discard = _make_bulk_button("Discard", "DESCARTAR\nSELECIONADOS", Vector2(345.7, 111.2), Vector2(585.8, 105.8))
 	_bulk_panel.add_child(_bulk_discard)
-	_add_bulk_texture(_bulk_discard, preload("res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg"), Vector2(57.5, 31.9), Vector2(42.1, 42.1))
+	_add_bulk_texture(_bulk_discard, preload("res://inventory_ui/Components/beastbound/icons/inventory_discard.svg"), Vector2(57.5, 31.9), Vector2(42.1, 42.1))
 
 
 func _add_bulk_texture(parent: Control, texture: Texture2D, pos: Vector2, dimensions: Vector2) -> TextureRect:
@@ -915,12 +915,12 @@ func _create_confirmation_overlay() -> void:
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 56, Color(1, 0.94, 0.91), true)
 	_add_confirmation_button("×", "modal_cancel", Vector2(panel_size.x - 112, 34), Vector2(72, 72), false)
 	var summary := TextureRect.new()
-	summary.texture = preload("res://Beastbound_UI_Export/Components/beastbound/ui/heroes_small_panel.svg")
+	summary.texture = preload("res://equipment_ui_assets/ui/heroes_small_panel.svg")
 	summary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	summary.position = Vector2(40, 145)
 	summary.size = Vector2(panel_size.x - 80, 140)
 	_confirmation_panel.add_child(summary)
-	_add_bulk_texture(summary, preload("res://Beastbound_UI_Export/Components/beastbound/icons/inventory_discard.svg"), Vector2(30, 45), Vector2(45, 45))
+	_add_bulk_texture(summary, preload("res://inventory_ui/Components/beastbound/icons/inventory_discard.svg"), Vector2(30, 45), Vector2(45, 45))
 	var count := _confirmation_items.size()
 	_add_bulk_label(summary, "%d %s selecionado%s" % [count, "item" if count == 1 else "itens", "" if count == 1 else "s"], Vector2(105, 20), Vector2(panel_size.x - 220, 50), 38, Color(1, 0.83, 0.55), true)
 	_add_bulk_label(summary, "Revise os espaços que serão descartados.", Vector2(105, 73), Vector2(panel_size.x - 220, 45), 28, Color(0.9, 0.83, 0.91), false)

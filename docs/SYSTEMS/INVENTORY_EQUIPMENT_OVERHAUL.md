@@ -72,6 +72,17 @@ Complemento A3.2: seletor superior ampliado em 10%, sem deslocar o painel princi
 
 O controlador de Heróis reutiliza `press_feedback.gd` para retratos, slots e botões, cancela a pressão durante arrasto acumulado e bloqueia o slot secundário indisponível. Molduras do seletor e indicadores inferiores usam transições curtas; a cor dos nomes acompanha a seleção, e a moldura e o losango inferiores desaparecem suavemente. Tweens anteriores são cancelados por alvo. Testes focados passaram para pressão/liberação, trocas rápidas dos cinco heróis, término dos Tweens, seleção dentro e fora da equipe, arrasto, navegação, modal de detalhes, árvore de habilidades e cinco prévias. A validação manual das animações e em Android físico permanece pendente.
 
+### A3 — detalhes para continuidade
+
+- **Registro:** commit `4b18ad1` na branch `feature/inventory-equipment-overhaul`. As notas anteriores de “sem commit” descrevem o estado histórico anterior a esse registro.
+- **Cena e controle:** `Heroes.tscn` usa `scripts/ui/heroes_controller.gd`; `scripts/ui/hero_progress_view.gd` atualiza nível e experiência a partir do `HeroRoster`. A tela continua no shell persistente e utiliza cabeçalho e TabBar globais.
+- **Composição:** seletor de cinco heróis; painel com oito slots, personagem, detalhes, habilidades, atributos e XP; painel inferior com equipe e gerenciamento. A seleção do integrante usa o estado existente do `HeroRoster` e não altera a equipe.
+- **Prévia:** no Inspector de `HeroSelectionController`, `equipment_preview` oferece dados reais (padrão), slots vazios, raridades, aprimorados/bloqueados e arma de duas mãos. `equipment_preview_enhancement` varia de +1 a +15. Nenhuma prévia equipa itens ou altera atributos, inventário, recompensas ou combate.
+- **Assets:** `equipment_ui_assets/equipment/slot_equipped.svg` e `slot_selected.svg`, ícones e molduras em `inventory_ui/Components/beastbound/`, sprites em `characters/`, além de recursos de UI existentes. Não há dependência de execução da pasta `Beastbound_UI_Export-NAO-E-PROJETO` para os recursos adicionados.
+- **Interações:** `scripts/ui/press_feedback.gd` fornece o feedback de pressão; Tweens locais fazem transições de seleção e são substituídos por alvo. O arrasto cancela a pressão; o slot secundário indisponível não recebe feedback. Detalhes e Habilidades mantêm as cenas existentes.
+- **Validação já executada:** testes focados de cinco prévias, seleção e equipe, XP em sessão isolada, pressão e liberação, trocas rápidas, arrasto, navegação, modal de detalhes e árvore de habilidades passaram. Capturas A3.2 e comparações com os quadros renderizados foram realizadas em 1080 × 1920; existem diferenças de acabamento e fontes documentadas acima.
+- **Pendências:** aprovação manual das microanimações A3.3; teste físico em Android; confirmação de exclusão da pasta de referência do pacote Android. Equipamentos funcionais, bônus, persistência e sistemas futuros ainda não foram implementados.
+
 ### A2.2 — refinamento aguardando aprovação
 
 Os traços nos cartões vinham do SVG `slot_occupied`: o fundo utiliza agora outro asset oficial, sem os traços, preservando as molduras de raridade. A categoria foi afastada da borda, o trilho de rolagem recebeu recuo, o painel inferior usa nove regiões do mesmo SVG ornamental e o botão Equipar desabilitado usa o mesmo fundo discreto das demais ações. A altura das quatro ações foi ajustada aos 99,4 px do JSON exportado. Uma captura gráfica e uma verificação localizada de dimensões, barra e estado do botão foram realizadas; aprovação visual pendente.
@@ -102,4 +113,22 @@ Por autorização do usuário, a consolidação incorpora as alterações anteri
 
 As funcionalidades reais, persistência e integração com sistemas de jogo pertencem a etapas futuras.
 
-A4 aprovada manualmente: 13 prévias de detalhes, dimensões padronizadas e rolagem nativa. A prévia do inventário permanece ativada temporariamente. Pendentes Android físico, exclusão da referência do pacote e funcionalidades reais de equipamentos e persistência.
+### A4 — prévia visual de detalhes de itens
+
+A cena isolada `item_details_ui/item_details_preview.tscn` reúne prévias estáticas de equipamentos e materiais, selecionáveis pela propriedade `estado` no Inspector. Os layouts foram extraídos dos quadros exportados; fontes Nunito e Exo 2 e 20 recursos gráficos são reutilizados dos diretórios oficiais do projeto. Não há dependência de execução da pasta de referência. Os estados de nível insuficiente e classe incompatível são variações demonstrativas do quadro raro; os quadros de origem correspondentes mostram seleção, não detalhes. Os controles e a barra de rolagem são apenas visuais, sem integração ou alteração dos dados reais. A prévia não abre pelo inventário nesta etapa.
+
+Verificação focada: os 13 estados e os 20 caminhos de recursos carregaram em Godot 4.7.2; quatro capturas gráficas em 1080 × 1920 foram comparadas com os respectivos quadros da exportação. Permanecem diferenças na apresentação isolada (sem inventário ao fundo) e em detalhes de linhas e renderização tipográfica. Aprovação visual manual, pequenos refinamentos anteriores da tela de Heróis e validação em Android físico permanecem pendentes.
+
+Atualização para validação manual: a cena `Equipment.tscn` está temporariamente configurada em `preview_mode = 1`, apresentando seis equipamentos demonstrativos e dois materiais. Selecionar um exemplo e pressionar DETALHES abre a respectiva prévia; X e FECHAR retornam ao inventário. Os exemplos não alteram o RewardManager; descarte e bloqueio continuam desabilitados na prévia. Para voltar ao inventário real, definir `preview_mode` como `Dados reais` no nó `VisualFeedback`. A rolagem e as ações internas dos detalhes permanecem visuais. Teste focado confirmou oito exemplos, abertura e fechamento por clique simulado em quatro estados e preservação dos dados reais.
+
+### A4.2 — interações da prévia de detalhes
+
+Os detalhes agora abrem pelo botão DETALHES do inventário em modo de prévia, com bloqueio da interface ao fundo, abertura e fechamento por opacidade/escala, clique fora do painel, X e FECHAR. A prévia aceita roda do mouse e toque para deslocar o conteúdo demonstrativo, mantendo uma faixa de limites e sem alterar dados. Slots preenchidos dos equipamentos demonstrativos de Heróis também encaminham para o mesmo componente; slots vazios e indisponíveis continuam sem ação. Equipar, comparar, bloquear e demais ações permanecem visuais. O teste focado confirmou abertura/fechamento, ciclo de vida e preservação do inventário real.
+
+Correção A4.2.1: a rolagem passou a deslocar somente os filhos do contêiner `item-dialog-content`, que permanece recortado pelo modal. Cabeçalho, moldura e ações inferiores ficam fixos; mouse wheel e arraste por toque são consumidos pelo modal e não movem a tela do inventário. O teste focado confirmou que a posição do modal não muda enquanto o conteúdo interno se desloca.
+
+A4 aprovada manualmente pelo usuário. Os modais utilizam dimensões externas padronizadas e ScrollContainer nativo; a prévia do inventário permanece ativada temporariamente. Permanecem pendentes o teste em Android físico, a exclusão da referência do pacote e os sistemas reais de equipamentos e persistência.
+
+### Consolidação de recursos
+
+As cenas e controladores não dependem mais de `res://Beastbound_UI_Export/`. Ícones, fontes, molduras e texturas usados pelo Inventário/Heróis foram remapeados para os diretórios oficiais `inventory_ui`, `equipment_ui_assets` e `skill_tree_ui/figma`. A pasta de exportação permanece somente como referência visual local.

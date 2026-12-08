@@ -1,2 +1,11 @@
 # Godot editor and import cache
 .godot/
+
+# Figma reference export (visual source only; never loaded at runtime)
+Beastbound_UI_Export-NAO-E-PROJETO/
+
+# Retired export assets; runtime references were migrated to official project assets
+Beastbound_UI_Export/
+
+# Temporary screenshots and reports created by focused tests
+work/
