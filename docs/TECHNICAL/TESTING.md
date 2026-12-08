@@ -51,3 +51,6 @@ A primeira execução encontrou referências antigas aos controles de combate, p
 
 ## Terceira regressão local
 19/20 scripts aprovados; todas as verificações funcionais de loadout passaram, mas o executor detectou acesso absoluto fora da árvore ativa durante transição de telas. Desconexão dos sinais globais em _exit_tree e teste determinístico de desligamento antes da liberação da cena. Carregamento raster da árvore de habilidades convertido para Texture2D importada, evitando o aviso de exportação observado. Nova validação local necessária; APK ainda não validado.
+
+## Etapa 3 — aprovação final (2026-12-08)
+Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
