@@ -261,7 +261,7 @@ func _position_popup() -> void:
 
 func _get_map_root() -> Node:
 	var map_root: Node = self
-	while map_root.get_parent() != null and not (map_root.get_parent() is Viewport):
+	while map_root.get_parent() != null and not map_root.has_node("Conteudo/Trilha") and not (map_root.get_parent() is Viewport):
 		map_root = map_root.get_parent()
 	return map_root
 
