@@ -627,7 +627,18 @@ func _apply_modern_adventure_surfaces() -> void:
 		var region_style := Design.surface(Color("#34263f"), Design.GOLD.darkened(0.42))
 		region_style.set_border_width_all(3)
 		region_surface.add_theme_stylebox_override("panel", region_style)
-	_add_adventure_tint(region, Color("#a15caa"))
+	var region_art := TextureRect.new()
+	region_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	region_art.texture = preload("res://ui/region_forest_backdrop.svg")
+	region_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	region_art.stretch_mode = TextureRect.STRETCH_SCALE
+	region.add_child(region_art)
+	region.move_child(region_art, 1)
+	region_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	region_art.offset_left = 3.0
+	region_art.offset_top = 3.0
+	region_art.offset_right = -3.0
+	region_art.offset_bottom = -3.0
 	var chapter := region.get_node("CAPITULO_01") as Label
 	Design.label_style(chapter, Design.FONT_EMPHASIS, 27, Design.MUTED)
 	chapter.position.y = 20.0
