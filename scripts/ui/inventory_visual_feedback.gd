@@ -1076,7 +1076,7 @@ func _update_mode_visuals() -> void:
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 480.0 if _multi_select else 425.0
+	_item_viewport.offset_top = 462.0 if _multi_select else 407.0
 	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
@@ -1343,10 +1343,10 @@ func _apply_modern_layout() -> void:
 	category_selected.self_modulate.a = 0.0
 	_modern_backdrop(category_selected, Color("#483c54"), Color("#483c54"))
 	_panel_title.position.y = 105.0
-	_capacity_count.position.y = 143.0
-	_capacity_text.position.y = 151.0
+	_capacity_count.position.y = 115.0
+	_capacity_text.position.y = 123.0
 	var track := content.get_node("CapacityTrackA2") as Control
-	track.position.y = 218.0
+	track.position.y = 190.0
 	track.size.y = 10.0
 	track.self_modulate.a = 0.0
 	_modern_backdrop(track, Color("#483c54"), Color("#483c54"))
@@ -1383,7 +1383,7 @@ func _apply_modern_layout() -> void:
 		(content.get_node(name) as Control).position.y -= 65.0
 	for name in ["A2_Filtros", "A2_Ordenação"]:
 		(content.get_node(name) as Control).position.y -= 65.0
-	_bulk_hint.position.y = 430.0
+	_bulk_hint.position.y = 412.0
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
 		var button := content.get_node(name) as Control
 		for child in button.get_children():
@@ -1393,10 +1393,10 @@ func _apply_modern_layout() -> void:
 	for name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático"]:
 		(content.get_node(name) as Control).hide()
 	for name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
-		(content.get_node(name) as Control).position.y -= 112.0
+		(content.get_node(name) as Control).position.y -= 130.0
 	for name in ["A2_Filtros", "A2_Ordenação"]:
 		var tool := content.get_node(name) as Control
-		tool.position.y = 332.0
+		tool.position.y = 314.0
 		tool.size.y = 68.0
 		tool.position.x = 830.0 if name == "A2_Filtros" else 930.0
 		tool.size.x = 90.0
@@ -1404,16 +1404,18 @@ func _apply_modern_layout() -> void:
 			if child is Label:
 				child.position = Vector2.ZERO
 				child.size = tool.size
-				child.text = "≡" if name == "A2_Filtros" else "↕"
+				child.text = ""
 				child.add_theme_font_size_override("font_size", 42)
 			elif child is TextureRect:
 				child.hide()
-	selection.position = Vector2(730.0, 332.0)
+		var glyph := _add_bulk_texture(tool, _a2_icon("filter" if name == "A2_Filtros" else "sort"), Vector2(23, 12), Vector2(44, 44))
+		glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	selection.position = Vector2(730.0, 314.0)
 	selection.size = Vector2(90.0, 68.0)
-	_selection_checkbox.position = Vector2(752.0, 344.0)
-	_selection_label.position = Vector2(730.0, 332.0)
+	_selection_checkbox.position = Vector2(752.0, 326.0)
+	_selection_label.position = Vector2(730.0, 314.0)
 	_selection_label.size = Vector2(90.0, 68.0)
-	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 332.0), Vector2(640.0, 68.0), 29, Color("#a99db8"), false)
+	_visible_count_label = _add_bulk_label(content, "", Vector2(59.4, 314.0), Vector2(640.0, 68.0), 34, Color("#a99db8"), false)
 	_management_button = Control.new()
 	_management_button.name = "ManagementMenu"
 	_management_button.position = Vector2(930.0, 24.0)
