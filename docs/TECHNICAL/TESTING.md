@@ -48,3 +48,6 @@ A primeira execução encontrou referências antigas aos controles de combate, p
 
 ## Segunda regressão local
 20 scripts executados; 13 aprovados, 7 reprovados. Combate e recompensas aprovados. Quatro reprovações compartilhavam o acesso a metadado opcional phase_glow. Corrigida a consulta do metadado, a remoção imediata de painéis inline substituídos, e as expectativas dos testes para direção do dropdown e painel de habilidades inicialmente recolhido. A rolagem passa a validar tanto conteúdo que cabe quanto conteúdo que excede o viewport. Sem alteração intencional do design. Validação local pendente.
+
+## Terceira regressão local
+19/20 scripts aprovados; todas as verificações funcionais de loadout passaram, mas o executor detectou acesso absoluto fora da árvore ativa durante transição de telas. Desconexão dos sinais globais em _exit_tree e teste determinístico de desligamento antes da liberação da cena. Carregamento raster da árvore de habilidades convertido para Texture2D importada, evitando o aviso de exportação observado. Nova validação local necessária; APK ainda não validado.

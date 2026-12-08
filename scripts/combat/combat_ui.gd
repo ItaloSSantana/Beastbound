@@ -767,7 +767,7 @@ func _set_status_dot(ink: Color) -> void:
 	_status_dot.add_theme_stylebox_override("panel", style)
 
 func _refresh_active_phase() -> void:
-	if _phase_label == null:
+	if not is_inside_tree() or _phase_label == null:
 		return
 	var manager := get_node_or_null("/root/GameManager")
 	if manager != null:

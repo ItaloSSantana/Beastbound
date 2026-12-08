@@ -4,6 +4,8 @@ extends Node
 @onready var _combat_ui: Node = get_parent().get_node("CombatUI")
 @onready var _journey: Node = get_parent().get_node("JourneyController")
 
+var _manager_connections: Dictionary = {}
+
 func _ready() -> void:
 	_connect_manager_signal(&"battle_reset", Callable(self, "_on_battle_reset"))
 	_connect_manager_signal(&"unit_updated", Callable(self, "_on_unit_updated"))
@@ -23,6 +25,16 @@ func _ready() -> void:
 func _connect_manager_signal(signal_name: StringName, callback: Callable) -> void:
 	if not _manager.is_connected(signal_name, callback):
 		_manager.connect(signal_name, callback)
+	_manager_connections[signal_name] = callback
+
+func _exit_tree() -> void:
+	# The global battle continues while a detached scene awaits queue_free().
+	if is_instance_valid(_manager):
+		for signal_name in _manager_connections:
+			var callback: Callable = _manager_connections[signal_name]
+			if _manager.is_connected(signal_name, callback):
+				_manager.disconnect(signal_name, callback)
+	_manager_connections.clear()
 
 func _synchronize_from_manager() -> void:
 	var state: Dictionary = _manager.call("get_battle_state")

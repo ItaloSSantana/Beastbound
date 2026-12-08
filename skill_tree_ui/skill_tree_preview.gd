@@ -286,9 +286,7 @@ func _texture(asset: String) -> Texture2D:
 		if image.load_svg_from_string(source, 2.0 if asset.contains("/skill_atlas/icons/") else 1.0) == OK:
 			texture = ImageTexture.create_from_image(image)
 	else:
-		var image := Image.load_from_file(path)
-		if image != null:
-			texture = ImageTexture.create_from_image(image)
+		texture = load(path) as Texture2D
 	textures[asset] = texture
 	return texture
 
