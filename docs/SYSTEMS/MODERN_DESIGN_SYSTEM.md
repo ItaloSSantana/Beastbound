@@ -81,3 +81,5 @@ A apresentação reutiliza ModernDesign para superfícies, gradientes de habilid
 Validação manual pendente: inicialização, proporções em 1080 × 1920, pausa/retomada, repetição, troca de equipe, HP com quatro dígitos, ondas, mapa, habilidades e navegação. Cooldowns preservam a apresentação existente; este checkpoint não implementa lógica nova de habilidades. Android pendente.
 
 Acabamento posterior: badge da fase, contornos cromáticos de habilidades, contraste de HP, indicador circular sem textura legada e largura reduzida do resumo de recompensas. Controles ativos recebem superfície mais clara. Validação visual e execução no Godot continuam pendentes.
+
+Refinamento de superfícies da Aventura: tinturas com o gradiente compartilhado, moldura do título de habilidades, ícones de controles dourados e indicador com StyleBoxFlat circular de detalhe 12. Mantidos os limites dos painéis e os sinais de combate. Validação em execução pendente.
