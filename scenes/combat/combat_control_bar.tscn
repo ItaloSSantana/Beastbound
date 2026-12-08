@@ -78,11 +78,11 @@ mouse_filter = 2
 
 [node name="PauseRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="PauseIcon" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(58, 58)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("3_pause_icon")
@@ -142,11 +142,11 @@ mouse_filter = 2
 
 [node name="RepeatRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="RepeatIcon" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
-custom_minimum_size = Vector2(46, 46)
+custom_minimum_size = Vector2(58, 58)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("5_repeat_icon")
