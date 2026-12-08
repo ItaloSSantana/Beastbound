@@ -227,6 +227,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		return
 	var panel := PanelContainer.new()
 	panel.name = "EnemyRewardPopup"
+	panel.set_meta("combat_reward_popup", true)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -383,7 +384,9 @@ func _clear_enemy_reward_popups() -> void:
 	if combat_area == null:
 		return
 	for child in combat_area.get_children():
-		if String(child.name) == "EnemyRewardPopup":
+		if child.has_meta("combat_reward_popup"):
+			if child is CanvasItem:
+				child.hide()
 			child.queue_free()
 
 func _setup_unit_views() -> void:
@@ -797,7 +800,7 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	var area := _root.get_node_or_null("Combate") as Control
 	if area == null:
 		return
-	var previous := area.get_node_or_null("CombatNotice")
+	var previous := area.get_node_or_null("CombatNotice") as Control
 	if previous != null:
 		previous.name = "ExpiredCombatNotice"
 		previous.hide()
@@ -820,7 +823,7 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	panel.add_child(label)
 	area.add_child(panel)
 	panel.size = Vector2(440, 90)
-	panel.position = Vector2((area.size.x - 440) * 0.5, area.size.y * 0.22)
+	panel.position = Vector2((area.size.x - panel.size.x) * 0.5, area.size.y * 0.22)
 	panel.modulate.a = 0.0
 	var tween := Design.motion(self, panel)
 	tween.tween_property(panel, "modulate:a", 1.0, 0.18)
