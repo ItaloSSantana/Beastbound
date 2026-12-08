@@ -5,8 +5,8 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
 const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
-const NUNITO_BOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-Bold.ttf")
-const NUNITO_EXTRABOLD_FONT: Font = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const NUNITO_BOLD_FONT: Font = Design.FONT_BODY
+const NUNITO_EXTRABOLD_FONT: Font = Design.FONT_EMPHASIS
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
@@ -799,7 +799,7 @@ func show_phase_notice(completed_id: StringName, next_id: StringName, reason: St
 			message = "◆ CAPÍTULO CONCLUÍDO\n%s → %s" % [completed_id, next_id]
 		fill = Design.SURFACE
 		outline = Design.GOLD
-		ink = Color("#e8c58f")
+		ink = Design.MODAL_GOLD
 	elif reason == &"campaign_end":
 		message = "◆ CAMPANHA CONCLUÍDA\nRepetindo a última fase"
 	_show_combat_notice(message, fill, outline, ink)

@@ -9,23 +9,23 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 		if is_inside_tree():
 			call_deferred("_build")
 
-const GOLD := Color("#e8c58f")
+const GOLD := Design.MODAL_GOLD
 const TEXT := Design.TEXT
 const MUTED := Design.MUTED
 const PANEL := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
 const SMALL := preload("res://ui/heroes_small_panel.svg")
-const EXO := preload("res://fonts/typography_test/Exo2-Bold.ttf")
-const NUNITO := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const EXO := Design.FONT_DISPLAY_FIXED
+const NUNITO := Design.FONT_EMPHASIS
 var expanded_categories: Dictionary = {}
 var interactive_mode := false
 var popup_open := false
 var saved_scroll := 0
 var scroll_view: ScrollContainer
-const TRANSITION_TIME := 0.20
-const CATEGORY_TIME := 0.22
-const PRESS_TIME := 0.07
-const RELEASE_TIME := 0.13
-const START_SCALE := Vector2(0.97, 0.97)
+const TRANSITION_TIME := Design.MODAL_TRANSITION
+const CATEGORY_TIME := Design.STANDARD_TRANSITION
+const PRESS_TIME := Design.PRESS_DURATION
+const RELEASE_TIME := Design.RELEASE_DURATION
+const START_SCALE := Design.MODAL_START_SCALE
 var veil_node: ColorRect
 var panel_node: Control
 var popup_scrim: ColorRect

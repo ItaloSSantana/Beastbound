@@ -32,7 +32,7 @@ var _closing := false
 var _scroll_offset := 0.0
 var _scroll_tween: Tween
 var _layout_factor := 1.0
-const TRANSITION_TIME := 0.2
+const TRANSITION_TIME := Design.MODAL_TRANSITION
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

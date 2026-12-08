@@ -1,0 +1,11 @@
+# Beastbound — Design System / checkpoint 2
+
+## Etapa 1
+Validação manual do usuário: 8/8 OK (mapa, bloqueios, dificuldade, confirmação, vitória/derrota, recompensas, descarte, navegação). Commits d1ed4e4, 9c3a613, 2f61f7a.
+
+## Etapa 2 — Consolidação de tokens
+Fonte principal: `scripts/ui/modern_design.gd`. Fundo #201a2b, superfície #2c2438, elevado #372d44, borda #483c54, ouro #c5a06b, texto #f2edf6, secundário #a99db8. Usar tokens semânticos para sucesso, destruição, ofensivo, defensivo e utilidade. Nunito Bold/ExtraBold para leitura; Exo 2 para títulos. Os valores existentes foram preservados para evitar regressões visuais.
+
+Usar `surface`, `rpg_surface`, `rpg_frame`, `backdrop`, `make_label`, `label_style`, `center_ink`, `button_palette` e `motion` para novas interfaces; preferir os componentes de `ui/components/modern`. Referência de layout: 1080×1920. Preservar Safe Area existente e testar em Android. Não substituir geometria específica de telas por espaçamentos genéricos sem validação.
+
+Migração neste lote: shell, heróis, inventário, mapa, combate, habilidades, detalhes e microanimações. Não altera regras de combate, progressão, inventário ou navegação. Estilos específicos de raridade e arte permanecem locais. Testes Godot e Android pendentes; não considerar a migração de todos os valores locais concluída apenas por este checkpoint.

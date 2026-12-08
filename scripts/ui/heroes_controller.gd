@@ -49,9 +49,9 @@ const SCROLL_TOP := 309.5
 const SCROLL_VIEW_HEIGHT := 1257.0
 const SCROLL_CONTENT_HEIGHT := 1231.6
 const PANEL_WIDTH := 1004.4
-const NUNITO_BOLD = preload("res://fonts/typography_test/Nunito-Bold.ttf")
-const NUNITO_EXTRA_BOLD = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
-const EXO_VARIABLE = preload("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf")
+const NUNITO_BOLD = ModernDesign.FONT_BODY
+const NUNITO_EXTRA_BOLD = ModernDesign.FONT_EMPHASIS
+const EXO_VARIABLE = ModernDesign.FONT_DISPLAY
 
 var _roster: Node
 var _portrait_nodes: Dictionary = {}
@@ -1219,7 +1219,7 @@ func _modern_sanctuary_finish(sanctuary: Control) -> void:
 	fade.size = sanctuary.size
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75, 1.0])
-	gradient.colors = PackedColorArray([Color("#201a2b"), Color(0.125, 0.102, 0.169, 0.42), Color(0.125, 0.102, 0.169, 0.0), Color(0.125, 0.102, 0.169, 0.42), Color("#201a2b")])
+	gradient.colors = PackedColorArray([ModernDesign.BACKGROUND, Color(0.125, 0.102, 0.169, 0.42), Color(0.125, 0.102, 0.169, 0.0), Color(0.125, 0.102, 0.169, 0.42), ModernDesign.BACKGROUND])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill_from = Vector2(0, 0.5)

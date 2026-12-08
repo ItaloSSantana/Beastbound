@@ -1376,7 +1376,7 @@ func _apply_modern_layout() -> void:
 	track.self_modulate.a = 0.0
 	_modern_backdrop(track, ModernDesign.BORDER, ModernDesign.BORDER)
 	_capacity_fill.texture = null
-	_modern_backdrop(_capacity_fill, Color("#b18a55"), Color("#b18a55"))
+	_modern_backdrop(_capacity_fill, ModernDesign.PRIMARY_BUTTON, ModernDesign.PRIMARY_BUTTON)
 	var expand := content.get_node("A2_Expandir_inventário") as Control
 	expand.position = Vector2(790.0, 128.0)
 	expand.size = Vector2(230.0, 68.0)

@@ -9,8 +9,8 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 		if is_node_ready():
 			call_deferred("_build_layout")
 
-const EXO := preload("res://fonts/typography_test/Exo2-Bold.ttf")
-const NUNITO := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const EXO := Design.FONT_DISPLAY_FIXED
+const NUNITO := Design.FONT_EMPHASIS
 const STATES := ["Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada"]
 const FILES := ["arvore-tigran", "arvore-atributo", "arvore-passiva", "arvore-equipada", "arvore-desbloqueada", "arvore-modificador", "arvore-bloqueada", "arvore-suprema", "arvore-substituicao", "arvore-redefinicao", "arvore-pendentes", "arvore-aproximada"]
 const ASSETS := "res://skill_tree_ui/figma/"
@@ -134,7 +134,7 @@ func _add_element(data: Dictionary) -> void:
 		elif element_name == "atlas-chart":
 			panel_style = Design.surface(Color("#15121e"), Color.TRANSPARENT)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
-			var accent := Color("#e49a79") if element_name == "atlas-offense" else Color("#82c8ed") if element_name == "atlas-defense" else Color("#9bd58a")
+			var accent := Design.OFFENSE if element_name == "atlas-offense" else Design.DEFENSE if element_name == "atlas-defense" else Design.UTILITY
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
 		elif element_name in ["Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
 			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
@@ -390,7 +390,7 @@ func _native_categories(parent: Control) -> void:
 			categories.append(child)
 	if categories.size() != 3:
 		return
-	var colors := [Color("#e49a79"), Color("#82c8ed"), Color("#9bd58a")]
+	var colors := [Design.OFFENSE, Design.DEFENSE, Design.UTILITY]
 	var width := Design.column_width(parent.size.x, 3, 12.0)
 	for i in range(3):
 		var tile := categories[i] as Panel
@@ -709,7 +709,7 @@ func _offensive_icon(asset: String, original: Texture2D) -> Texture2D:
 	if image == null or image.is_empty():
 		return original
 	image.convert(Image.FORMAT_RGBA8)
-	var accent := Color("#e49a79")
+	var accent := Design.OFFENSE
 	for y in range(image.get_height()):
 		for x in range(image.get_width()):
 			var pixel: Color = image.get_pixel(x, y)

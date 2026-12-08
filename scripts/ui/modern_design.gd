@@ -14,6 +14,17 @@ const RADIUS := 18
 const BORDER_WIDTH := 2
 const FAST_TRANSITION := 0.18
 const STANDARD_TRANSITION := 0.22
+const MODAL_TRANSITION := 0.20
+const MODAL_START_SCALE := Vector2(0.97, 0.97)
+const OFFENSE := Color("#e49a79")
+const DEFENSE := Color("#82c8ed")
+const UTILITY := Color("#9bd58a")
+const COMPLETED := UTILITY
+const BOSS := OFFENSE
+const SHELL_HEADER := Color("#30243e")
+const SHELL_NAVIGATION := Color("#292135")
+const MODAL_GOLD := Color("#e8c58f")
+const REFERENCE_SIZE := Vector2(1080, 1920)
 
 static func surface(fill: Color = SURFACE, outline: Color = BORDER) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -127,6 +138,7 @@ static func button_palette(variant: int) -> Array[Color]:
 
 
 # Typography tokens retain the approved 1080x1920 reference sizes.
+const FONT_DISPLAY_FIXED = preload("res://fonts/typography_test/Exo2-Bold.ttf")
 const FONT_BODY = preload("res://fonts/typography_test/Nunito-Bold.ttf")
 const FONT_EMPHASIS = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const FONT_DISPLAY = preload("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf")

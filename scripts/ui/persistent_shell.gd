@@ -127,7 +127,7 @@ func _apply_modern_shell() -> void:
 	var header_bg := global_header.get_node("PlayerInfoPanel") as TextureRect
 	var gradient := Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-	gradient.colors = PackedColorArray([Color("#30243e"), Color("#292135"), Design.BACKGROUND])
+	gradient.colors = PackedColorArray([Design.SHELL_HEADER, Design.SHELL_NAVIGATION, Design.BACKGROUND])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.width = 8

@@ -32,8 +32,8 @@ var _pending_phase_id: StringName = &""
 var _pending_difficulty_id: StringName = &""
 var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
-const COMPLETED_COLOR := Color("#9bd58a")
-const BOSS_COLOR := Color("#e49a79")
+const COMPLETED_COLOR := Design.COMPLETED
+const BOSS_COLOR := Design.BOSS
 
 @onready var _content: Control = get_node("../Conteudo") as Control
 @onready var _chapter_rail: Control = get_node("../Conteudo/Capitulos") as Control

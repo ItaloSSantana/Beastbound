@@ -1,12 +1,14 @@
 extends Node
 
-const BUTTON_PRESS_SCALE := Vector2(0.96, 0.96)
+const SharedDesign = preload("res://scripts/ui/modern_design.gd")
+
+const BUTTON_PRESS_SCALE := SharedDesign.PRESS_SCALE
 const SKILL_PRESS_SCALE := Vector2(0.975, 0.975)
 const NAV_PRESS_SCALE := Vector2(0.97, 0.97)
 const HIGHLIGHT_PULSE_SCALE := Vector2(1.025, 1.025)
-const PRESS_DURATION := 0.07
-const RELEASE_DURATION := 0.13
-const NAV_TRANSITION_DURATION := 0.18
+const PRESS_DURATION := SharedDesign.PRESS_DURATION
+const RELEASE_DURATION := SharedDesign.RELEASE_DURATION
+const NAV_TRANSITION_DURATION := SharedDesign.FAST_TRANSITION
 const SELECTED_LABEL_COLOR := Color(1.0, 0.886275, 0.682353, 1.0)
 const IDLE_LABEL_COLOR := Color(0.803922, 0.705882, 0.831373, 1.0)
 const HEROES_SCENE_PATH := "res://Heroes.tscn"
