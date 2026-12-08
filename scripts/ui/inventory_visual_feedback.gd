@@ -263,7 +263,7 @@ func _create_bulk_controls() -> void:
 	_bulk_panel.position = Vector2(64.8, 1269.4)
 	_bulk_panel.size = Vector2(950.4, 235.9)
 	content.add_child(_bulk_panel)
-	_add_bulk_texture(_bulk_panel, preload("res://equipment_ui_assets/ui/heroes_small_panel.svg"), Vector2.ZERO, _bulk_panel.size)
+	ModernDesign.backdrop(_bulk_panel, ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE)
 	var select := Control.new()
 	select.name = "SelectAll"
 	select.position = Vector2(25.9, 18.9)
@@ -307,8 +307,15 @@ func _make_bulk_button(node_name: String, value: String, pos: Vector2, dimension
 	button.name = node_name
 	button.position = pos
 	button.size = dimensions
-	_add_bulk_texture(button, MODAL_BUTTON_TEXTURE, Vector2.ZERO, dimensions)
-	var label := _add_bulk_label(button, value, Vector2.ZERO, dimensions, 30, Color(0.961, 0.875, 0.922), true)
+	var destructive := node_name == "Discard" or value == "Descartar"
+	if destructive:
+		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_TEXT)
+	else:
+		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+	var label := _add_bulk_label(button, value, Vector2.ZERO, dimensions, 30, ModernDesign.DESTRUCTIVE_TEXT if destructive else ModernDesign.TEXT, true)
+	if node_name == "Discard":
+		label.position.x = 110
+		label.size.x = dimensions.x - 125
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return button
 
@@ -1513,7 +1520,7 @@ func _open_management_sheet() -> void:
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var height := 690.0
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.BORDER))
+	_confirmation_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, ModernDesign.TEXT, true)
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
@@ -1525,8 +1532,8 @@ func _open_management_sheet() -> void:
 		row.position = Vector2(32, 112 + index * 132)
 		row.size = Vector2(width - 64, 116)
 		_confirmation_panel.add_child(row)
-		_modern_backdrop(row, ModernDesign.ELEVATED, ModernDesign.BORDER)
-		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, ModernDesign.TEXT, true)
+		_modern_backdrop(row, ModernDesign.ELEVATED if index == 3 else ModernDesign.SURFACE, ModernDesign.GOLD if index == 3 else ModernDesign.BORDER)
+		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, ModernDesign.TEXT if index == 3 else ModernDesign.MUTED, true)
 		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, ModernDesign.MUTED, false)
 		if index == 3:
 			_register_target(row, [row], "modal_manage_selection")
@@ -1604,7 +1611,7 @@ func _open_item_sheet() -> void:
 	_inline_item_panel.name = "InlineItemPanel"
 	_inline_item_panel.position = Vector2(59.4, forge.position.y - 280.0)
 	_inline_item_panel.size = Vector2(width, 260.0)
-	_inline_item_panel.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.BORDER))
+	_inline_item_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	content.add_child(_inline_item_panel)
 	var panel := _inline_item_panel
 	var artwork := load(definition.icon_path) as Texture2D
