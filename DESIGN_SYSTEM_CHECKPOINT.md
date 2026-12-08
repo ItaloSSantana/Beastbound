@@ -12,3 +12,6 @@ Migração neste lote: shell, heróis, inventário, mapa, combate, habilidades, 
 
 ## Encerramento do escopo revisado
 Por decisão do usuário, a modernização visual está congelada. A limpeza remove somente o grupo legado de inventário expandido/equipamentos e dados demo, sem remover assets de referência. A documentação oficial permanece indexada em `docs/README.md`. A regressão no Godot após a limpeza ainda é necessária; este registro não representa aprovação de merge na main.
+
+## Validação manual final — 2026-12-08
+Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.

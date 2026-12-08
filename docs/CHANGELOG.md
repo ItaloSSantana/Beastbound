@@ -38,3 +38,6 @@
 - Adicionado botão Mapa na Aventura e rotas de retorno para Aventura, Heróis e Equipamentos.
 - GameManager usa ondas configuradas por fase e exige confirmação antes de substituir batalha ativa.
 - Adicionados testes de progressão e integração; atualizada a suíte de regressão e a documentação do sistema.
+
+## Validação manual final — 2026-12-08
+Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.

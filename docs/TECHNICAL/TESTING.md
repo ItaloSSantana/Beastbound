@@ -39,3 +39,6 @@ Não foi feita validação física em Android/touchscreen nem uma revisão visua
 
 ## Checkpoint de limpeza — 2026-12-08
 A Etapa 1 recebeu aprovação manual do usuário (8/8). Após a centralização visual e a remoção dos arquivos legados, executar importação headless e todos os scripts `tests/test_*.gd` com Godot 4.7.2, além de F5 e validação Android. A auditoria de referências foi estática; a suíte não foi executada pelo conector GitHub.
+
+## Validação manual final — 2026-12-08
+Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.
