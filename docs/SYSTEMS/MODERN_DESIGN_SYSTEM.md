@@ -129,3 +129,7 @@ Confirmação individual permite aumento de quantidade durante o modal, descarta
 ### Aceite manual e preparação de integração
 
 Usuário confirmou descarte individual com combate ativo e pausado, descarte em lote, saída da seleção múltipla por área vazia e seleção/filtros. Rolagem em seleção múltipla não testada por quantidade insuficiente de itens reais. Testes headless e Android não executados. Comparação prévia com main: 156 commits à frente, nenhum atrás, 244 arquivos reportados; inclui remoção da pasta de referência Beastbound_UI_Export. Revisar essa remoção e executar testes antes de autorizar merge. Manter main intacta até aprovação explícita.
+
+### Checkpoint visual — Mapa
+
+Mapa usa superfícies, cores e tipografia compartilhadas para cabeçalho, capítulos, painel de fase, ação principal e seletor de dificuldade. Biomas e marcadores ilustrados preservados; confirmação de troca de batalha recebe tema local. Overlay de dificuldade pertence à cena Mapa, não ao shell persistente. Validação manual pendente: capítulos bloqueados, fases, chefes, dropdown, confirmação/cancelamento, retorno à Aventura e reabertura do Mapa. Sem execução Godot nesta sessão.
