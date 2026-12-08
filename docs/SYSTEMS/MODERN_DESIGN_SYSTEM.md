@@ -125,3 +125,7 @@ Equipment.tscn volta ao preview_mode = 0 (dados reais). A prévia de raridades p
 ### Descarte individual e saída da seleção múltipla
 
 Confirmação individual permite aumento de quantidade durante o modal, descartando somente a quantidade exibida na confirmação. Quantidade insuficiente e bloqueio continuam impedindo a operação; lote mantém validação anterior. Toque em área vazia de Conteudo fora da barra de seleção e sem modal encerra seleção múltipla na soltura, respeitando o limiar de arraste e alvos registrados. Validar com combate ativo e rolagem. Hipótese de concorrência de drops ainda depende de confirmação em execução.
+
+### Aceite manual e preparação de integração
+
+Usuário confirmou descarte individual com combate ativo e pausado, descarte em lote, saída da seleção múltipla por área vazia e seleção/filtros. Rolagem em seleção múltipla não testada por quantidade insuficiente de itens reais. Testes headless e Android não executados. Comparação prévia com main: 156 commits à frente, nenhum atrás, 244 arquivos reportados; inclui remoção da pasta de referência Beastbound_UI_Export. Revisar essa remoção e executar testes antes de autorizar merge. Manter main intacta até aprovação explícita.
