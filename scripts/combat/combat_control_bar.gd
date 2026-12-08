@@ -28,7 +28,9 @@ var _pending_repeat := false
 func _ready() -> void:
 	var panel := $Panel as TextureRect
 	panel.hide()
-	Design.backdrop(self, Design.SURFACE, Design.BORDER)
+	$ContentMargin/ButtonRow/SeparatorMargin.hide()
+	for button in [_pause_button, _repeat_button]:
+		Design.backdrop(button, Design.ELEVATED, Design.ACTION_OUTLINE)
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
 		chip.texture = null
 		Design.backdrop(chip, Design.ELEVATED, Design.GOLD)
@@ -89,11 +91,11 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Color.WHITE
 	_pause_selected_chip.visible = is_paused
-	_pause_label.text = "RETOMAR" if is_paused else "PAUSE"
+	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
 	_repeat_selected_chip.visible = repeat_enabled
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR
-	_repeat_label.text = "REPETIR - ON" if repeat_enabled else "REPETIR"
+	_repeat_label.text = "Repetir ✓" if repeat_enabled else "Repetir"
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else IDLE_ICON_COLOR)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
