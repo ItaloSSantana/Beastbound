@@ -17,9 +17,6 @@ func _ready() -> void:
 	_connect_manager_signal(&"repeat_changed", Callable(self, "_on_repeat_changed"))
 	_connect_manager_signal(&"automatic_restart_started", Callable(self, "_on_automatic_restart_started"))
 	_connect_manager_signal(&"phase_completed_notice", Callable(self, "_on_phase_completed_notice"))
-	var restart_callable := Callable(self, "_on_restart_requested")
-	if not _combat_ui.is_connected("restart_requested", restart_callable):
-		_combat_ui.connect("restart_requested", restart_callable)
 	if not bool(_manager.call("apply_pending_team_formation")):
 		_synchronize_from_manager()
 
@@ -122,9 +119,6 @@ func _on_pause_changed(is_paused: bool) -> void:
 
 func _on_repeat_changed(is_enabled: bool) -> void:
 	_combat_ui.call("set_global_control_state", bool(_manager.call("is_paused")), is_enabled)
-
-func _on_restart_requested() -> void:
-	_manager.call("restart_battle")
 
 func _sync_control_state() -> void:
 	_combat_ui.call(
