@@ -371,6 +371,7 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 # Native presentation pass. Export metadata remains the interaction/data adapter.
 func _rebuild_native_presentation() -> void:
 	_native_screen_surfaces()
+	_native_screen_geometry()
 	for item: Control in elements.values():
 		var role := str(item.get_meta("figma_name", ""))
 		if role == "atlas-branches":
@@ -596,3 +597,51 @@ func _hide_section_art(section: Control) -> void:
 	for child in section.get_children():
 		if child is TextureRect and str(child.get_meta("figma_name", "")) == "atlas-art":
 			child.hide()
+
+# Reclaim vertical space from the profile and loadout without changing atlas topology.
+# Apply to every exported state, including dialogs, before interaction binding.
+func _native_screen_geometry() -> void:
+	for item: Control in elements.values():
+		var role := str(item.get_meta("figma_name", ""))
+		if role.begins_with("Perfil e pontos"):
+			_resize_section_height(item, 108.0)
+		elif role == "Habilidades equipadas":
+			_shift_section(item, -18.0)
+			_resize_section_height(item, 144.0)
+		elif role.begins_with("Uma árvore,"):
+			_shift_section(item, -34.0)
+			item.size.y += 34.0
+			for child in item.get_children():
+				if child is not Control:
+					continue
+				var name := str(child.get_meta("figma_name", ""))
+				if name == "Recorte do mapa de talentos":
+					child.size.y += 34.0
+				elif child.position.y > 800.0:
+					_shift_section(child, 34.0)
+
+func _shift_section(section: Control, delta: float) -> void:
+	section.position.y += delta
+	_shift_origin_tree(section, delta)
+
+func _shift_origin_tree(section: Control, delta: float) -> void:
+	if section.has_meta("figma_origin"):
+		var origin: Vector2 = section.get_meta("figma_origin")
+		section.set_meta("figma_origin", origin + Vector2(0, delta))
+	for child in section.get_children():
+		if child is Control:
+			_shift_origin_tree(child, delta)
+
+func _resize_section_height(section: Control, height: float) -> void:
+	var old_height := section.size.y
+	if old_height <= 0.0:
+		return
+	section.size.y = height
+	for child in section.get_children():
+		if child is not Control:
+			continue
+		var target_y := child.position.y * height / old_height
+		var delta := target_y - child.position.y
+		_shift_section(child, delta)
+		if child.size.y > height - target_y:
+			child.size.y = maxf(1.0, height - target_y)
