@@ -399,13 +399,13 @@ func _native_categories(parent: Control) -> void:
 		tile.add_theme_stylebox_override("panel", Design.surface(accent.darkened(0.86), Color(accent, 0.35)))
 		for child in tile.get_children():
 			if child is TextureRect:
-				child.position = Vector2(20, (tile.size.y - 30) * 0.5)
+				child.position = Vector2(24, (tile.size.y - 30) * 0.5)
 				child.size = Vector2(30, 30)
 				child.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			elif child is Label:
 				child.position = Vector2(58, 0)
 				child.size = Vector2(width - 70, tile.size.y)
-				Design.label_style(child, Design.display_heavy(), 25, accent)
+				Design.label_style(child, Design.FONT_EMPHASIS, 27, accent)
 				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _native_sheet(target: Control) -> void:
@@ -580,6 +580,17 @@ func _native_screen_surfaces() -> void:
 				Design.label_style(label, Design.FONT_EMPHASIS, 22, Design.TEXT)
 		elif role == "atlas-rank" and item is Panel:
 			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
+		elif role == "atlas-node-fill" and item is Panel:
+			var fill := item.get_theme_stylebox("panel") as StyleBoxFlat
+			if fill != null:
+				var quiet := fill.duplicate() as StyleBoxFlat
+				quiet.shadow_size = 0
+				quiet.bg_color = quiet.bg_color.darkened(0.15)
+				item.add_theme_stylebox_override("panel", quiet)
+		elif role == "atlas-portrait" and item is Panel:
+			item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
+			_hide_section_art(item)
+
 
 func _hide_section_art(section: Control) -> void:
 	for child in section.get_children():
