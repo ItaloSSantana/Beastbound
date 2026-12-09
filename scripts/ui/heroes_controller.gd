@@ -965,13 +965,15 @@ func _refresh_selection() -> void:
 			placeholder.texture = _portrait_texture(portrait_id)
 			_set_ink_centered(placeholder, Rect2(35, 6, 90, 90))
 			placeholder.modulate = Color.WHITE if unlocked else LOCKED_PLACEHOLDER_MODULATE
-		if portrait_id == HeroVisuals.MAERON_ID:
-			var name_label := portrait.get_node_or_null("Tigran") as Label
-			var class_label := portrait.get_node_or_null("Guerreiro") as Label
-			if name_label != null:
-				name_label.text = "Maeron"
-			if class_label != null:
-				class_label.text = "Cavaleiro"
+		var card_profile := _roster.call("get_profile", portrait_id) as HeroProfile
+		if card_profile != null:
+			for child in portrait.get_children():
+				if child is Label:
+					var card_label := child as Label
+					if String(card_label.name).to_lower() == String(portrait_id):
+						card_label.text = card_profile.display_name
+					else:
+						card_label.text = card_profile.hero_class
 
 		if unlocked:
 			frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME

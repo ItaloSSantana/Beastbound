@@ -243,7 +243,7 @@ func play_attack(attacker_id: StringName, target_id: StringName) -> void:
 	var attacker_base: Vector2 = _sprite_anchors.get(attacker_id, attacker_sprite.position)
 	var direction := -1.0 if attacker_id in [&"slime", &"mushroom"] else 1.0
 	var animated := HeroVisuals.animation(attacker_sprite)
-	if animated != null:
+	if animated != null and animated.sprite_frames.has_animation(&"attack"):
 		var timing: Vector2 = get_node("/root/GameManager").call("get_attack_visual_timing", attacker_id)
 		animated.call("impact", timing.x)
 	else:

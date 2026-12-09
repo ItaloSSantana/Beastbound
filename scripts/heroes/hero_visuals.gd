@@ -1,14 +1,26 @@
 extends RefCounted
-## The legacy roster key is kept during the visual migration to preserve XP,
-## team slots, loadouts and existing references. New artwork has its own path.
+## Legacy roster keys preserve XP, team slots, loadouts and existing references.
 const HeroSpriteAnimationScript = preload("res://scripts/heroes/hero_sprite_animation.gd")
 const MAERON_ID := &"tigran"
+const NYRELLE_ID := &"fyra"
+const BRAMOR_ID := &"brutus"
 const ASSET_DIR := "res://characters/maeron/"
 const ANIMATION_NODE := "HeroSpriteAnimation"
+const ART_DIRS := {
+	MAERON_ID: ASSET_DIR,
+	NYRELLE_ID: "res://characters/nyrelle/",
+	BRAMOR_ID: "res://characters/bramor/",
+}
+# Original 256px cells; keep a fixed foot anchor across all frames.
+const WALK_ONLY := {
+	NYRELLE_ID: {"count": 16, "size": Vector2(1024, 1024), "anchor": Vector2(128, 191), "height": 123.0, "relative_height": 0.85},
+	BRAMOR_ID: {"count": 10, "size": Vector2(1024, 768), "anchor": Vector2(128, 194), "height": 104.0, "relative_height": 0.76},
+}
 
 static func portrait(hero_id: StringName) -> Texture2D:
-	if hero_id == MAERON_ID and ResourceLoader.exists(ASSET_DIR + "portrait.webp", "Texture2D"):
-		return load(ASSET_DIR + "portrait.webp") as Texture2D
+	var directory: String = ART_DIRS.get(hero_id, "")
+	if not directory.is_empty() and ResourceLoader.exists(directory + "portrait.webp", "Texture2D"):
+		return load(directory + "portrait.webp") as Texture2D
 	return load("res://characters/placeholder_%s.svg" % String(hero_id)) as Texture2D
 
 static func animation(sprite: TextureRect) -> AnimatedSprite2D:
@@ -22,16 +34,29 @@ static func configure(sprite: TextureRect, hero_id: StringName) -> void:
 		sprite.remove_child(previous)
 		previous.queue_free()
 	sprite.texture = portrait(hero_id)
-	if hero_id != MAERON_ID:
+	var directory: String = ART_DIRS.get(hero_id, "")
+	if directory.is_empty() or not ResourceLoader.exists(directory + "walk.webp", "Texture2D"):
 		return
-	if not ResourceLoader.exists(ASSET_DIR + "walk.webp", "Texture2D") or not ResourceLoader.exists(ASSET_DIR + "attack.webp", "Texture2D"):
+	var walk := load(directory + "walk.webp") as Texture2D
+	if walk == null:
 		return
-	var walk := load(ASSET_DIR + "walk.webp") as Texture2D
-	var attack := load(ASSET_DIR + "attack.webp") as Texture2D
-	if walk == null or attack == null or walk.get_size() != Vector2(1408, 640) or attack.get_size() != Vector2(1408, 640):
-		return
-	var animated := HeroSpriteAnimationScript.new()
-	animated.name = ANIMATION_NODE
-	sprite.add_child(animated)
-	animated.setup(walk, attack, sprite.size)
-	sprite.texture = null
+	if hero_id == MAERON_ID:
+		if not ResourceLoader.exists(directory + "attack.webp", "Texture2D"):
+			return
+		var attack := load(directory + "attack.webp") as Texture2D
+		if attack == null or walk.get_size() != Vector2(1408, 640) or attack.get_size() != Vector2(1408, 640):
+			return
+		var animated := HeroSpriteAnimationScript.new()
+		animated.name = ANIMATION_NODE
+		sprite.add_child(animated)
+		animated.setup(walk, attack, sprite.size)
+		sprite.texture = null
+	elif WALK_ONLY.has(hero_id):
+		var config: Dictionary = WALK_ONLY[hero_id]
+		if walk.get_size() != config["size"]:
+			return
+		var animated := HeroSpriteAnimationScript.new()
+		animated.name = ANIMATION_NODE
+		sprite.add_child(animated)
+		animated.setup_walk_only(walk, sprite.size, int(config["count"]), config["anchor"], float(config["height"]), float(config["relative_height"]))
+		sprite.texture = null

@@ -18,7 +18,7 @@ const HERO_DEFINITIONS := {
 		"experience": 0,
 	},
 	&"fyra": {
-		"name": "Fyra",
+		"name": "Nyrelle",
 		"class": "Maga",
 		"unlocked": true,
 		"hp": 780,
@@ -42,7 +42,7 @@ const HERO_DEFINITIONS := {
 		"experience": 0,
 	},
 	&"brutus": {
-		"name": "Brutus",
+		"name": "Bramor",
 		"class": "Guardião",
 		"unlocked": false,
 		"hp": 1200,

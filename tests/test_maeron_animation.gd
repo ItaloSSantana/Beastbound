@@ -38,7 +38,7 @@ func run_checks() -> void:
 	animated.call("set_alive", false)
 	animated.call("advance", 0.2, &"walking", Vector2.ZERO)
 	check(animated.animation == &"idle", "derrotado não caminha")
-	Visuals.configure(sprite, &"fyra")
+	Visuals.configure(sprite, &"luma")
 	check(Visuals.animation(sprite) == null and sprite.texture != null, "troca de herói remove animação")
 	sprite.queue_free()
 	quit(1 if failures else 0)

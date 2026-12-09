@@ -6,36 +6,51 @@ const IMPACT_FRAME := 7 # eighth frame, maximum spear extension
 const CELL := Vector2i(352, 160)
 const FOOT_ANCHOR := Vector2(100, 148)
 
+var _walk_frame_count := FRAME_COUNT
+var _has_attack := true
 var _walk_time := 0.0
 var _recovery := -1.0
 var _attack_duration := float(FRAME_COUNT) / FPS
 var _alive := true
 
 func setup(walk_sheet: Texture2D, attack_sheet: Texture2D, area: Vector2) -> void:
+	_walk_frame_count = FRAME_COUNT
+	_has_attack = true
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	_add_atlas(frames, &"walk", walk_sheet, true)
-	_add_atlas(frames, &"attack", attack_sheet, false)
+	_add_atlas(frames, &"walk", walk_sheet, true, CELL, FRAME_COUNT)
+	_add_atlas(frames, &"attack", attack_sheet, false, CELL, FRAME_COUNT)
+	_finish_setup(frames, area, FOOT_ANCHOR, 136.0, 0.92)
+
+func setup_walk_only(walk_sheet: Texture2D, area: Vector2, count: int, anchor: Vector2, visible_height: float, relative_height: float) -> void:
+	_walk_frame_count = count
+	_has_attack = false
+	var frames := SpriteFrames.new()
+	frames.remove_animation(&"default")
+	_add_atlas(frames, &"walk", walk_sheet, true, Vector2i(256, 256), count)
+	_finish_setup(frames, area, anchor, visible_height, relative_height)
+
+func _finish_setup(frames: SpriteFrames, area: Vector2, anchor: Vector2, visible_height: float, relative_height: float) -> void:
 	frames.add_animation(&"idle")
 	frames.set_animation_loop(&"idle", true)
 	frames.set_animation_speed(&"idle", FPS)
 	frames.add_frame(&"idle", frames.get_frame_texture(&"walk", 0))
 	sprite_frames = frames
 	centered = false
-	offset = -FOOT_ANCHOR
+	offset = -anchor
 	position = Vector2(area.x * 0.5, area.y * 0.96)
-	scale = Vector2.ONE * (area.y * 0.92 / 136.0)
+	scale = Vector2.ONE * (area.y * relative_height / visible_height)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_pose()
 
-func _add_atlas(frames: SpriteFrames, key: StringName, sheet: Texture2D, loop: bool) -> void:
+func _add_atlas(frames: SpriteFrames, key: StringName, sheet: Texture2D, loop: bool, cell: Vector2i, count: int) -> void:
 	frames.add_animation(key)
 	frames.set_animation_loop(key, loop)
 	frames.set_animation_speed(key, FPS)
-	for index in FRAME_COUNT:
+	for index in count:
 		var tile := AtlasTexture.new()
 		tile.atlas = sheet
-		tile.region = Rect2(Vector2((index % 4) * CELL.x, floori(float(index) / 4.0) * CELL.y), Vector2(CELL))
+		tile.region = Rect2(Vector2((index % 4) * cell.x, floori(float(index) / 4.0) * cell.y), Vector2(cell))
 		tile.filter_clip = true
 		frames.add_frame(key, tile)
 
@@ -50,7 +65,7 @@ func set_alive(alive: bool) -> void:
 		reset_pose()
 
 func impact(interval: float) -> void:
-	if not _alive:
+	if not _alive or not _has_attack:
 		return
 	_attack_duration = _duration(interval)
 	_recovery = 0.0
@@ -62,10 +77,13 @@ func advance(delta: float, state: StringName, timing: Vector2) -> void:
 	if state == &"walking":
 		_recovery = -1.0
 		_walk_time += delta
-		_show(&"walk", int(_walk_time * FPS) % FRAME_COUNT)
+		_show(&"walk", int(_walk_time * FPS) % _walk_frame_count)
 		return
 	if state == &"defeat" or state == &"encounter":
 		reset_pose()
+		return
+	if not _has_attack:
+		_show(&"idle", 0)
 		return
 	if _recovery >= 0.0:
 		_recovery += delta
