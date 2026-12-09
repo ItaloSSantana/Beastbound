@@ -54,3 +54,7 @@ A primeira execução encontrou referências antigas aos controles de combate, p
 
 ## Etapa 3 — aprovação final (2026-12-08)
 Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
+
+
+### Aproximação melee (protótipo)
+`tests/test_melee_approach.gd` verifica alcance, bloqueio de dano antes da chegada, caminhada quando o atlas local existe, pausa, retaguarda, cenário parado, troca de alvo e reconstrução da posição ao voltar à Aventura. Executar também `test_hero_attack_in_combat.gd` com os atlases locais e a suíte de regressão; validação no Godot e ajuste visual pendentes.
