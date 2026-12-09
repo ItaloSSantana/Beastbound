@@ -295,6 +295,13 @@ func _start_attack_timer(unit: CombatantData) -> void:
 	timer.timeout.connect(_on_attack_timer_timeout.bind(unit.id))
 	timer.start()
 
+# Read-only timing for visual anticipation; never changes the attack cadence.
+func get_attack_visual_timing(unit_id: StringName) -> Vector2:
+	var timer := _attack_timers.get(unit_id) as Timer
+	if not is_instance_valid(timer) or timer.is_stopped():
+		return Vector2.ZERO
+	return Vector2(timer.wait_time, timer.time_left)
+
 func _stop_attack_timer(unit_id: StringName) -> void:
 	if not _attack_timers.has(unit_id):
 		return

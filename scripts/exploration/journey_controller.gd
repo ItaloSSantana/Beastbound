@@ -1,5 +1,7 @@
 extends Node
 
+const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+
 signal encounter_ready
 signal victory_exit_finished
 signal state_changed(state: StringName)
@@ -48,11 +50,21 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _is_paused:
 		return
+	_update_animated_heroes(delta)
 	if current_state != WALKING and _walk_mix <= 0.001:
 		return
 	_walk_progress += delta * _walk_mix
 	_scroll_backgrounds(delta)
 	_update_hero_walk_pose()
+
+func _update_animated_heroes(delta: float) -> void:
+	var manager := get_node("/root/GameManager")
+	for hero_id in _hero_ids:
+		var animated := HeroVisuals.animation(_actor_sprite(hero_id))
+		if animated == null:
+			continue
+		var timing: Vector2 = manager.call("get_attack_visual_timing", hero_id)
+		animated.call("advance", delta, current_state, timing)
 
 func set_paused(paused: bool) -> void:
 	if _is_paused == paused:
@@ -220,10 +232,15 @@ func play_attack(attacker_id: StringName, target_id: StringName) -> void:
 	if attacker_sprite == null:
 		return
 	var attacker_base: Vector2 = _sprite_anchors.get(attacker_id, attacker_sprite.position)
-	var target_base: Vector2 = _sprite_anchors.get(target_id, target_sprite.position)
 	var direction := -1.0 if attacker_id in [&"slime", &"mushroom"] else 1.0
-	_animate_lunge(attacker_sprite, attacker_base, direction * 10.0)
-	if target_sprite != null:
+	var animated := HeroVisuals.animation(attacker_sprite)
+	if animated != null:
+		var timing: Vector2 = get_node("/root/GameManager").call("get_attack_visual_timing", attacker_id)
+		animated.call("impact", timing.x)
+	else:
+		_animate_lunge(attacker_sprite, attacker_base, direction * 10.0)
+	if target_sprite != null and HeroVisuals.animation(target_sprite) == null:
+		var target_base: Vector2 = _sprite_anchors.get(target_id, target_sprite.position)
 		_animate_lunge(target_sprite, target_base, -direction * 4.0)
 
 func reset_enemy(enemy_id: StringName) -> void:
@@ -308,6 +325,9 @@ func _reset_actor_positions() -> void:
 		if sprite != null:
 			sprite.position = _sprite_anchors[actor_id]
 			sprite.rotation = 0.0
+			var animated := HeroVisuals.animation(sprite)
+			if animated != null:
+				animated.call("reset_pose")
 
 func _settle_heroes() -> void:
 	for hero_id in _hero_ids:
@@ -329,8 +349,13 @@ func _update_hero_walk_pose() -> void:
 		hero_root.position.x = anchor.x + minf(_walk_progress * WALK_FORWARD_SPEED, MAX_HERO_ADVANCE)
 		var bob := sin(_walk_progress * HERO_BOB_SPEED + float(index) * 1.7) * HERO_BOB_HEIGHT * _walk_mix
 		var sprite_anchor: Vector2 = _sprite_anchors.get(hero_id, hero_sprite.position)
-		hero_sprite.position.y = sprite_anchor.y + bob
-		hero_sprite.rotation = sin(_walk_progress * 2.4 + float(index)) * 0.018 * _walk_mix
+		if HeroVisuals.animation(hero_sprite) != null:
+			# The supplied frames already contain weight transfer and body motion.
+			hero_sprite.position = sprite_anchor
+			hero_sprite.rotation = 0.0
+		else:
+			hero_sprite.position.y = sprite_anchor.y + bob
+			hero_sprite.rotation = sin(_walk_progress * 2.4 + float(index)) * 0.018 * _walk_mix
 
 func _animate_lunge(sprite: TextureRect, base_position: Vector2, distance: float) -> void:
 	_kill_attack_tween(sprite)

@@ -1,6 +1,7 @@
 extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
@@ -71,11 +72,11 @@ func configure_party(party: Array) -> void:
 
 		slot_root.visible = true
 		var sprite := view["sprite"] as TextureRect
-		var portrait_path := "res://characters/placeholder_%s.svg" % String(unit.id)
-		var portrait := load(portrait_path) as Texture2D
-		if portrait == null:
-			portrait = load("res://characters/placeholder_tigran.svg") as Texture2D
-		sprite.texture = portrait
+		_kill_tween(_sprite_tweens, sprite)
+		HeroVisuals.configure(sprite, unit.id)
+		var animated := HeroVisuals.animation(sprite)
+		if animated != null:
+			animated.call("set_alive", unit.is_alive())
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
 		sprite.pivot_offset = sprite.size * 0.5
@@ -117,6 +118,9 @@ func update_unit(unit: CombatantData) -> void:
 	_animate_health_bar(view, unit.current_hp, unit.max_hp)
 	var sprite := _sprites.get(unit.id) as TextureRect
 	if sprite != null:
+		var animated := HeroVisuals.animation(sprite)
+		if animated != null:
+			animated.call("set_alive", unit.is_alive())
 		if not unit.is_alive():
 			_kill_tween(_sprite_tweens, sprite)
 			sprite.scale = _base_sprite_scales[unit.id]
@@ -199,6 +203,9 @@ func restore_unit(unit: CombatantData) -> void:
 		_kill_tween(_sprite_tweens, sprite)
 		sprite.scale = _base_sprite_scales.get(unit.id, Vector2.ONE)
 		sprite.modulate = Color.WHITE if unit.is_alive() else DEFEATED_TINT
+		var animated := HeroVisuals.animation(sprite)
+		if animated != null:
+			animated.call("set_alive", unit.is_alive())
 
 func set_global_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if _combat_control_bar == null:
@@ -359,7 +366,7 @@ func _clear_wave_summary() -> void:
 
 func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damage: int, target_defeated: bool) -> void:
 	var attacker_sprite := _sprites.get(attacker_id) as TextureRect
-	if attacker_sprite != null:
+	if attacker_sprite != null and HeroVisuals.animation(attacker_sprite) == null:
 		_animate_sprite(attacker_sprite, false)
 	if target_defeated:
 		return
@@ -473,7 +480,7 @@ func _animate_sprite(sprite: TextureRect, takes_damage: bool) -> void:
 	tween.set_trans(Tween.TRANS_QUAD)
 	tween.set_ease(Tween.EASE_OUT)
 	_sprite_tweens[sprite] = tween
-	tween.tween_property(sprite, "scale", base_scale * 1.045, 0.07)
+	tween.tween_property(sprite, "scale", base_scale if HeroVisuals.animation(sprite) != null else base_scale * 1.045, 0.07)
 	if takes_damage:
 		tween.parallel().tween_property(sprite, "modulate", HIT_TINT, 0.06)
 	tween.tween_property(sprite, "scale", base_scale, 0.12)

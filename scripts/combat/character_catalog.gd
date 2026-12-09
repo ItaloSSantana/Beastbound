@@ -6,8 +6,8 @@ const TEMPORARY_UNLOCK_ALL := true
 
 const HERO_DEFINITIONS := {
 	&"tigran": {
-		"name": "Tigran",
-		"class": "Guerreiro",
+		"name": "Maeron",
+		"class": "Cavaleiro",
 		"unlocked": true,
 		"hp": 960,
 		"current_hp": 840,

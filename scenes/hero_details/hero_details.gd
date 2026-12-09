@@ -2,6 +2,7 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 
 @export_enum("Recolhido", "Ofensivo", "Defensivo", "Elemental", "Todos", "Composição") var estado: int = 0:
 	set(value):
@@ -94,14 +95,21 @@ func _build() -> void:
 	var profile := _block(stack, Vector2(925, 181))
 	var scenery := _texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
 	scenery.modulate = Color(0.45, 0.45, 0.45, 1.0)
-	_icon(profile, "characters/placeholder_tigran.svg", Rect2(20, 20, 138, 138))
-	_label(profile, "TIGRAN", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
-	_label(profile, "Guerreiro  ◆  Nível 1", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
+	var selected: HeroProfile
+	if not Engine.is_editor_hint():
+		var roster := get_node_or_null("/root/HeroRoster")
+		if roster != null:
+			selected = roster.call("get_profile", roster.call("get_selected_hero_id")) as HeroProfile
+	var selected_id := selected.id if selected != null else HeroVisuals.MAERON_ID
+	var portrait := _texture(profile, HeroVisuals.portrait(selected_id), Rect2(20, 20, 138, 138))
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_label(profile, selected.display_name.to_upper() if selected != null else "MAERON", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
+	_label(profile, "%s  ◆  Nível %d" % [selected.hero_class, selected.level] if selected != null else "Cavaleiro  ◆  Nível 12", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
 	_label(profile, "PODER DE COMBATE\n1.480", Rect2(620, 38, 270, 90), 26, GOLD, EXO)
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 12)
 	stack.add_child(stats)
-	for item in [["VIDA MÁXIMA", "960", "icons/heroes_hp.svg"], ["ATAQUE", "240", "icons/heroes_attack.svg"], ["DEFESA", "118", "icons/heroes_defense.svg"]]:
+	for item in [["VIDA MÁXIMA", str(selected.max_hp) if selected != null else "960", "icons/heroes_hp.svg"], ["ATAQUE", str(selected.attack) if selected != null else "130", "icons/heroes_attack.svg"], ["DEFESA", str(selected.defense) if selected != null else "48", "icons/heroes_defense.svg"]]:
 		var block := _block(stats, Vector2(300, 103))
 		_icon(block, item[2], Rect2(16, 29, 45, 45))
 		_label(block, item[0], Rect2(72, 15, 220, 30), 23, MUTED, NUNITO)

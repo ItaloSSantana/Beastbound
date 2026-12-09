@@ -1,6 +1,7 @@
 extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 
 @export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
 @export_range(1, 15) var equipment_preview_enhancement: int = 15
@@ -920,6 +921,7 @@ func _refresh_selection() -> void:
 	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name
 	var focus_portrait := focus.get_node("Santuario/placeholder_tigran") as TextureRect
 	focus_portrait.texture = _portrait_texture(hero_id)
+	focus_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	(focus.get_node("Identidade/Tigran") as Label).text = profile.display_name
 	(focus.get_node("Identidade/ClassRow/Guerreiro") as Label).text = profile.hero_class.to_upper()
 	(focus.get_node("Identidade/ClassRow/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
@@ -960,7 +962,16 @@ func _refresh_selection() -> void:
 				placeholder = child as TextureRect
 				break
 		if placeholder != null:
+			placeholder.texture = _portrait_texture(portrait_id)
+			_set_ink_centered(placeholder, Rect2(35, 6, 90, 90))
 			placeholder.modulate = Color.WHITE if unlocked else LOCKED_PLACEHOLDER_MODULATE
+		if portrait_id == HeroVisuals.MAERON_ID:
+			var name_label := portrait.get_node_or_null("Tigran") as Label
+			var class_label := portrait.get_node_or_null("Guerreiro") as Label
+			if name_label != null:
+				name_label.text = "Maeron"
+			if class_label != null:
+				class_label.text = "Cavaleiro"
 
 		if unlocked:
 			frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME
@@ -1063,7 +1074,7 @@ func _set_bar(relative_path: String, value: float, maximum: float) -> void:
 	fill.offset_right = bar.size.x * clampf(value / maximum, 0.0, 1.0)
 
 func _portrait_texture(hero_id: StringName) -> Texture2D:
-	return load("res://characters/placeholder_%s.svg" % String(hero_id)) as Texture2D
+	return HeroVisuals.portrait(hero_id)
 
 
 func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> void:
