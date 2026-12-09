@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 — Diagnóstico de ataques em combate
+- Avisos explícitos para atlas de ataque ausente, não importado ou incompatível; caminhada válida preservada.
+- Recuperação visual mantém o intervalo da unidade quando o timer não está disponível, sem alterar dano ou cadência.
+- Teste de integração com a cena real, timers e eventos de ataque de Maeron e Dastan. Validação local pendente.
+
 ## 2026-12-09 — Ataque de Dastan
 - Ataque básico de 16 quadros, sem loop, alinhado à caminhada existente; atlas WebP em pacote separado.
 - Impacto visual configurável por herói, sincronizado ao primeiro corte de Dastan; segundo corte apenas visual, sem alteração de dano ou velocidade.

@@ -44,15 +44,16 @@ static func configure(sprite: TextureRect, hero_id: StringName) -> void:
 	if walk == null:
 		return
 	if hero_id == MAERON_ID:
-		if not ResourceLoader.exists(directory + "attack.webp", "Texture2D"):
+		if walk.get_size() != Vector2(1408, 640):
 			return
-		var attack := load(directory + "attack.webp") as Texture2D
-		if attack == null or walk.get_size() != Vector2(1408, 640) or attack.get_size() != Vector2(1408, 640):
-			return
+		var attack := _load_attack_atlas(directory, Vector2(1408, 640))
 		var animated := HeroSpriteAnimationScript.new()
 		animated.name = ANIMATION_NODE
 		sprite.add_child(animated)
-		animated.setup(walk, attack, sprite.size)
+		if attack != null:
+			animated.setup(walk, attack, sprite.size)
+		else:
+			animated.setup_walk_only(walk, sprite.size, 16, Vector2(100, 148), 136.0, 0.92, Vector2i(352, 160))
 		sprite.texture = null
 	elif HERO_ATLASES.has(hero_id):
 		var config: Dictionary = HERO_ATLASES[hero_id]
@@ -63,10 +64,25 @@ static func configure(sprite: TextureRect, hero_id: StringName) -> void:
 		sprite.add_child(animated)
 		var cell: Vector2i = config.get("cell", Vector2i(256, 256))
 		animated.setup_walk_only(walk, sprite.size, int(config["count"]), config["anchor"], float(config["height"]), float(config["relative_height"]), cell)
-		if config.has("attack_count") and ResourceLoader.exists(directory + "attack.webp", "Texture2D"):
-			var attack := load(directory + "attack.webp") as Texture2D
+		if config.has("attack_count"):
 			var attack_count := int(config["attack_count"])
 			var attack_size := Vector2(cell.x * 4, cell.y * ceili(float(attack_count) / 4.0))
-			if attack != null and attack.get_size() == attack_size:
+			var attack := _load_attack_atlas(directory, attack_size)
+			if attack != null:
 				animated.add_attack_atlas(attack, cell, attack_count, int(config["attack_impact"]))
 		sprite.texture = null
+
+# Expected attack assets must never fail silently. Keep the valid walk atlas.
+static func _load_attack_atlas(directory: String, expected_size: Vector2) -> Texture2D:
+	var path := directory + "attack.webp"
+	if not ResourceLoader.exists(path, "Texture2D"):
+		push_warning("Beastbound: ataque indisponível em %s. %s" % [path, "Arquivo existe, mas ainda não foi importado pelo Godot." if FileAccess.file_exists(path) else "Arquivo não encontrado na pasta do projeto."])
+		return null
+	var texture := load(path) as Texture2D
+	if texture == null:
+		push_warning("Beastbound: falha ao carregar atlas de ataque: %s" % path)
+		return null
+	if texture.get_size() != expected_size:
+		push_warning("Beastbound: atlas de ataque %s tem tamanho %s; esperado %s." % [path, texture.get_size(), expected_size])
+		return null
+	return texture

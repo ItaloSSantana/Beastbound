@@ -1,0 +1,73 @@
+extends SceneTree
+
+const Visuals = preload("res://scripts/heroes/hero_visuals.gd")
+const HERO_IDS := [&"tigran", &"niko"]
+const IMPACT_FRAMES := {&"tigran": 7, &"niko": 5}
+var failures := 0
+var sprites: Dictionary = {}
+var windup_seen: Dictionary = {}
+var impact_seen: Dictionary = {}
+var recovery_seen: Dictionary = {}
+
+func _initialize() -> void:
+	call_deferred("run_checks")
+
+func check(ok: bool, message: String) -> void:
+	print("%s %s" % ["PASS" if ok else "FAIL", message])
+	if not ok:
+		failures += 1
+
+func run_checks() -> void:
+	await process_frame
+	var roster := root.get_node("HeroRoster")
+	var manager := root.get_node("GameManager")
+	manager.call("set_paused", false)
+	manager.call("set_repeat_enabled", false)
+	roster.call("remove_from_team", &"fyra")
+	check(bool(roster.call("add_to_team", &"niko")), "Dastan na equipe com Maeron")
+	var scene := (load("res://Gameplay_Mobile_1080x1920.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	await process_frame
+	var ui := scene.get_node("CombatRuntime/CombatUI")
+	for hero_id in HERO_IDS:
+		var sprite := ui.call("get_actor_sprite", hero_id) as TextureRect
+		var animated := Visuals.animation(sprite)
+		var installed := animated != null and animated.sprite_frames.has_animation(&"attack")
+		check(installed, "%s: atlas de ataque carregado na Aventura" % hero_id)
+		if installed:
+			sprites[hero_id] = animated
+			check(animated.sprite_frames.get_frame_count(&"attack") == 16, "%s: 16 quadros" % hero_id)
+	if sprites.size() != HERO_IDS.size():
+		quit(1)
+		return
+	# The presenter connected first, so this observer sees the actual impact pose.
+	manager.connect("attack_resolved", Callable(self, "_on_attack_resolved"))
+	var deadline := Time.get_ticks_msec() + 10000
+	while Time.get_ticks_msec() < deadline:
+		for hero_id in HERO_IDS:
+			var animated := sprites[hero_id] as AnimatedSprite2D
+			if animated.animation != &"attack":
+				continue
+			var impact_index := int(IMPACT_FRAMES[hero_id])
+			if animated.frame < impact_index and StringName(manager.call("get_battle_status")) == &"combat":
+				windup_seen[hero_id] = true
+			if impact_seen.has(hero_id) and animated.frame > impact_index:
+				recovery_seen[hero_id] = true
+		if windup_seen.size() == 2 and impact_seen.size() == 2 and recovery_seen.size() == 2:
+			break
+		await process_frame
+	for hero_id in HERO_IDS:
+		check(windup_seen.has(hero_id), "%s: preparação visível antes do dano" % hero_id)
+		check(impact_seen.has(hero_id), "%s: quadro de impacto no evento real de dano" % hero_id)
+		check(recovery_seen.has(hero_id), "%s: recuperação avança após impacto" % hero_id)
+	manager.call("set_paused", true)
+	print("Resumo ataques em combate: %d falha(s)" % failures)
+	quit(1 if failures else 0)
+
+func _on_attack_resolved(attacker_id: StringName, _target_id: StringName, damage: int, _defeated: bool) -> void:
+	if not sprites.has(attacker_id):
+		return
+	var animated := sprites[attacker_id] as AnimatedSprite2D
+	if damage > 0 and animated.animation == &"attack" and animated.frame == int(IMPACT_FRAMES[attacker_id]):
+		impact_seen[attacker_id] = true

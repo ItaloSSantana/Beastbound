@@ -299,6 +299,11 @@ func _start_attack_timer(unit: CombatantData) -> void:
 func get_attack_visual_timing(unit_id: StringName) -> Vector2:
 	var timer := _attack_timers.get(unit_id) as Timer
 	if not is_instance_valid(timer) or timer.is_stopped():
+		# A resolved hit can be presented while its timer is being stopped.
+		# Preserve the real interval for recovery, but do not predict another hit.
+		var unit := _units_by_id.get(unit_id) as CombatantData
+		if unit != null and unit.attack_speed > 0.0:
+			return Vector2(1.0 / unit.attack_speed, 0.0)
 		return Vector2.ZERO
 	return Vector2(timer.wait_time, timer.time_left)
 
