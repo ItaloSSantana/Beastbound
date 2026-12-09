@@ -311,7 +311,13 @@ func _melee_target() -> CombatantData:
 	return nearest
 
 func _melee_goal(hero_id: StringName, target: CombatantData) -> Vector2:
-	return Battlefield.melee_goal(hero_id, _active_team_ids.find(hero_id), target.id)
+	var partner_id: StringName = &""
+	for other in _party:
+		if other.id != hero_id and Battlefield.is_melee(other.id):
+			partner_id = other.id
+			break
+	# Use the formation, not current HP, to avoid shifting the survivor backwards.
+	return Battlefield.melee_goal(hero_id, _active_team_ids.find(hero_id), target.id, partner_id)
 
 func _melee_ready(hero_id: StringName, target: CombatantData) -> bool:
 	if target == null or not _hero_positions.has(hero_id):

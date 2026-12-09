@@ -37,6 +37,8 @@ func run_checks() -> void:
 	var mushroom := ui.call("get_actor_root", &"mushroom") as Control
 	check(is_equal_approx(slime.position.y, mushroom.position.y) and mushroom.position.x - slime.position.x > 180.0, "inimigos lado a lado")
 	check(first.position.y > second.position.y and first.z_index > second.z_index, "ordem por profundidade dos pés")
+	check(absf(first.position.y - slime.position.y) <= 28.0 and absf(second.position.y - slime.position.y) <= 28.0, "todos os pés na mesma faixa de chão")
+	check(first.position.x > second.position.x, "formação de exploração com dianteiro à direita")
 	check(bool(manager.call("is_hero_approaching", &"tigran")), "Maeron começa aproximando")
 	var enemies: Array = manager.call("get_enemies")
 	for enemy in enemies:
@@ -67,7 +69,17 @@ func run_checks() -> void:
 	var rear_bar := ui.call("get_actor_health", &"brutus") as Control
 	check(not front_bar.z_as_relative and front_bar.z_index > first.z_index and rear_bar.z_index > first.z_index, "barras independentes acima dos sprites")
 	check(not front_bar.get_global_rect().intersects(rear_bar.get_global_rect()), "barras não se sobrepõem")
-	check(front_bar.position.y > 0.0 and rear_bar.position.y < 0.0, "painel dianteiro abaixo dos pés, traseiro acima")
+	var front_body: Rect2 = ui.call("get_actor_body_rect", &"tigran")
+	var rear_body: Rect2 = ui.call("get_actor_body_rect", &"brutus")
+	check(first.position.y + front_bar.position.y + front_bar.size.y * front_bar.scale.y <= front_body.position.y and second.position.y + rear_bar.position.y + rear_bar.size.y * rear_bar.scale.y <= rear_body.position.y, "ambos os painéis acima da cabeça")
+	check(absf(first.position.x - second.position.x) >= Layout.MIN_MELEE_HORIZONTAL_GAP - 1.0, "melee escalonados horizontalmente por alcance")
+	for hero_id in [&"tigran", &"brutus", &"niko"]:
+		for partner_id in [&"tigran", &"brutus", &"niko"]:
+			if hero_id == partner_id:
+				continue
+			var p := Layout.melee_goal(hero_id, 0, &"slime", partner_id)
+			var q := Layout.melee_goal(partner_id, 1, &"slime", hero_id)
+			check(absf(p.x - q.x) >= Layout.MIN_MELEE_HORIZONTAL_GAP - 0.1 and absf(p.y - q.y) <= 50.0, "espaçamento: %s + %s" % [hero_id, partner_id])
 	var camera: float = manager.call("get_battle_camera_offset")
 	check(camera > 0.0 and camera <= Layout.MAX_CAMERA_SHIFT, "câmera acompanha avanço com limite")
 	check(not Layout.is_melee(&"fyra") and not Layout.is_melee(&"luma"), "magos e suporte não avançam")

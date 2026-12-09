@@ -12,7 +12,7 @@ const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
 const HERO_HEALTH_SCALE := 0.78
-const HEALTH_GAP := 12.0
+const HEALTH_GAP := 8.0
 const HEALTH_TOP_LIMIT := 145.0
 
 @onready var _root: Control = get_parent().get_parent() as Control
@@ -94,6 +94,7 @@ func configure_party(party: Array) -> void:
 		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
 		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
 		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
+		view["body_rect"] = _stable_body_rect(sprite)
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
 
@@ -259,6 +260,58 @@ func _update_enemy_visibility(unit: CombatantData) -> void:
 	if shadow != null:
 		shadow.visible = unit.is_alive()
 
+func _stable_body_rect(sprite: TextureRect) -> Rect2:
+	var animated := HeroVisuals.animation(sprite)
+	if animated != null:
+		var body: Rect2 = animated.call("get_idle_body_rect")
+		body.position += sprite.position
+		return body
+	return Rect2(sprite.position, sprite.size)
+
+func get_actor_body_rect(unit_id: StringName) -> Rect2:
+	var actor := get_actor_root(unit_id)
+	if actor == null:
+		return Rect2()
+	var view: Dictionary = _unit_views.get(unit_id, {})
+	var body: Rect2 = view.get("body_rect", Rect2())
+	body.position += actor.position
+	return body
+
+func _health_position(preferred: Vector2, extent: Vector2, area_width: float, obstacles: Array[Rect2]) -> Vector2:
+	var best := preferred
+	var best_score := INF
+	# Favor a small lateral adjustment over lifting a card far from its owner.
+	# Use stable idle bounds, so attack frames cannot make the card jump.
+	for lift in range(13):
+		for shift in [0.0, -24.0, 24.0, -48.0, 48.0, -72.0, 72.0, -96.0, 96.0, -120.0, 120.0]:
+			var pos := Vector2(clampf(preferred.x + float(shift), 8.0, area_width - extent.x - 8.0), maxf(HEALTH_TOP_LIMIT, preferred.y - float(lift) * 16.0))
+			var rect := Rect2(pos, extent).grow(4.0)
+			var blocked := false
+			for obstacle in obstacles:
+				if rect.intersects(obstacle):
+					blocked = true
+					break
+			if blocked:
+				continue
+			var score := absf(pos.x - preferred.x) + absf(pos.y - preferred.y) * 1.6
+			if score < best_score:
+				best_score = score
+				best = pos
+		if best_score <= float(lift + 1) * 16.0 * 1.6:
+			break
+	# Unusually crowded fallback: lift above the obstacles, never below the feet.
+	if best_score == INF:
+		for attempt in range(obstacles.size() + 1):
+			var next_y := best.y
+			for obstacle in obstacles:
+				if Rect2(best, extent).grow(4.0).intersects(obstacle):
+					next_y = minf(next_y, obstacle.position.y - extent.y - HEALTH_GAP)
+			if is_equal_approx(next_y, best.y):
+				break
+			best.y = next_y
+		best.y = maxf(HEALTH_TOP_LIMIT, best.y)
+	return best
+
 func layout_actor_overlays() -> void:
 	var area := _root.get_node("Combate") as Control
 	var actors: Array[Dictionary] = []
@@ -268,8 +321,8 @@ func layout_actor_overlays() -> void:
 		var health := get_actor_health(unit_id)
 		if actor == null or sprite == null or health == null or not actor.visible or not sprite.visible:
 			continue
-		actors.append({"actor": actor, "sprite": sprite, "health": health, "body": Rect2(actor.position + sprite.position, sprite.size)})
-	# Painter's order is based on ground contact, never on roster or scene-tree order.
+		actors.append({"actor": actor, "health": health, "body": get_actor_body_rect(unit_id)})
+	# Painter's order follows the ground contact, independent of attack frames.
 	actors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var pa: Vector2 = (a["actor"] as Control).position
 		var pb: Vector2 = (b["actor"] as Control).position
@@ -282,41 +335,24 @@ func layout_actor_overlays() -> void:
 		var health := entry["health"] as Control
 		var body: Rect2 = entry["body"]
 		actor.z_index = 10 + index
-		# Absolute z keeps the HP/name above all bodies, without changing body depth.
 		health.z_as_relative = false
 		health.z_index = 30 + index
 		if not health.visible:
 			continue
-		var center_x := actor.position.x + actor.size.x * 0.5
-		# An entering/exiting actor must not leave a detached HP bar at the screen edge.
+		var center_x := body.get_center().x
 		var on_screen := center_x >= 0.0 and center_x <= area.size.x
 		health.modulate.a = 1.0 if on_screen else 0.0
 		if not on_screen:
 			continue
 		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
 		var extent := health.size * health.scale
-		var pos := Vector2(clampf(center_x - extent.x * 0.5, 8.0, area.size.x - extent.x - 8.0), body.position.y - extent.y - HEALTH_GAP)
-		# Foreground hero's card stays below the feet, away from the rear hero's body.
-		# The rear hero and enemies retain overhead cards. Fixed lanes avoid HP jumping.
-		if health.name == &"Status" and actor.position.y >= 780.0:
-			pos.y = minf(body.end.y + HEALTH_GAP, area.size.y - extent.y - 8.0)
-		# Lift only when necessary: no card may cover another body or health card.
-		for attempt in range(12):
-			var rect := Rect2(pos, extent).grow(5.0)
-			var next_y := pos.y
-			for other in actors:
-				if other["actor"] == actor:
-					continue
-				var obstacle: Rect2 = other["body"]
-				if rect.intersects(obstacle):
-					next_y = minf(next_y, obstacle.position.y - extent.y - HEALTH_GAP)
-			for obstacle in placed:
-				if rect.intersects(obstacle):
-					next_y = minf(next_y, obstacle.position.y - extent.y - HEALTH_GAP)
-			if is_equal_approx(next_y, pos.y):
-				break
-			pos.y = next_y
-		pos.y = maxf(HEALTH_TOP_LIMIT, pos.y)
+		var preferred := Vector2(clampf(center_x - extent.x * 0.5, 8.0, area.size.x - extent.x - 8.0), maxf(HEALTH_TOP_LIMIT, body.position.y - extent.y - HEALTH_GAP))
+		var obstacles: Array[Rect2] = []
+		obstacles.append_array(placed)
+		for other in actors:
+			if other["actor"] != actor:
+				obstacles.append(other["body"])
+		var pos := _health_position(preferred, extent, area.size.x, obstacles)
 		health.position = pos - actor.position
 		placed.append(Rect2(pos, extent))
 
@@ -548,6 +584,7 @@ func _setup_unit_views() -> void:
 		var sprite := _sprites[unit_id] as TextureRect
 		sprite.pivot_offset = sprite.size * 0.5
 		_base_sprite_scales[unit_id] = sprite.scale
+		_unit_views[unit_id]["body_rect"] = _stable_body_rect(sprite)
 
 func _setup_wave_views() -> void:
 	var segments_root := _root.get_node("Regiao/Painel_Regiao/Progresso/Segmentos")

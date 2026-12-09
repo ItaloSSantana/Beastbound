@@ -72,3 +72,8 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 - Aproximação melee global por alcance, com duas faixas de profundidade e recuperação do golpe antes de perseguir outro alvo; Nyrelle e Luma permanecem à distância. Inimigos lado a lado na mesma linha de chão. Atributos e recompensas preservados.
 - Parallax de floresta e terreno com deslocamento adicional de câmera durante a aproximação, estabilizado durante ataques; todos os atores acompanham a câmera. Retorno suave à formação.
 - Ordenação por posição dos pés, barras compactas em camada independente (herói dianteiro abaixo dos pés, traseiro e inimigos acima), resolução de sobreposição e ocultação fora da tela; inimigos derrotados liberam espaço. Cabeçalho, TabBar e assets preservados.
+
+
+### Ajuste visual da formação após teste no Godot
+- Faixa de chão compartilhada: pés dos heróis a apenas 24 px da linha dos inimigos, em vez de 80 px; dianteiro à direita durante exploração. Melee escalonados horizontalmente por alcance, sem mudar dano por golpe.
+- Ambos os painéis de vida acima da cabeça, usando limites estáveis do corpo sem margens transparentes do atlas. Prioriza pequenos ajustes laterais para evitar colisões com outros painéis e corpos. Preserva parallax, ordenação por pés e assets.

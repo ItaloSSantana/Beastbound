@@ -14,6 +14,7 @@ var _walk_time := 0.0
 var _recovery := -1.0
 var _attack_duration := float(FRAME_COUNT) / FPS
 var _alive := true
+var _idle_body_size := Vector2.ZERO
 
 func setup(walk_sheet: Texture2D, attack_sheet: Texture2D, area: Vector2) -> void:
 	_walk_frame_count = FRAME_COUNT
@@ -54,9 +55,15 @@ func _finish_setup(frames: SpriteFrames, area: Vector2, anchor: Vector2, visible
 	centered = false
 	offset = -anchor
 	position = Vector2(area.x * 0.5, area.y * 0.96)
+	_idle_body_size = Vector2(area.x * 0.86, area.y * relative_height)
 	scale = Vector2.ONE * (area.y * relative_height / visible_height)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_pose()
+
+# Stable approximate body bounds in the parent TextureRect coordinates.
+# Exclude transparent atlas padding and extended attack weapons.
+func get_idle_body_rect() -> Rect2:
+	return Rect2(position - Vector2(_idle_body_size.x * 0.5, _idle_body_size.y), _idle_body_size)
 
 func _add_atlas(frames: SpriteFrames, key: StringName, sheet: Texture2D, loop: bool, cell: Vector2i, count: int) -> void:
 	frames.add_animation(key)
