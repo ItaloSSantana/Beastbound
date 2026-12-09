@@ -66,3 +66,9 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 - Integra atlas de ataque de 16 quadros, 1024×1024, com impacto no oitavo quadro e a mesma escala/âncora da caminhada.
 - Reutiliza a sincronização de ataque existente, sem alterar combate, movimentação, atributos ou assets dos demais heróis. Pacote binário separado; instalar `characters/bramor/attack.webp`.
 - Atualiza testes de atlas e adiciona teste de ataque na Aventura com Maeron e Bramor. Validação no Godot pendente.
+
+
+### Protótipo de campo de batalha com profundidade
+- Aproximação melee global por alcance, com duas faixas de profundidade e recuperação do golpe antes de perseguir outro alvo; Nyrelle e Luma permanecem à distância. Inimigos lado a lado na mesma linha de chão. Atributos e recompensas preservados.
+- Parallax de floresta e terreno com deslocamento adicional de câmera durante a aproximação, estabilizado durante ataques; todos os atores acompanham a câmera. Retorno suave à formação.
+- Ordenação por posição dos pés, barras compactas em camada independente (herói dianteiro abaixo dos pés, traseiro e inimigos acima), resolução de sobreposição e ocultação fora da tela; inimigos derrotados liberam espaço. Cabeçalho, TabBar e assets preservados.

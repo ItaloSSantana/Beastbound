@@ -11,6 +11,9 @@ const NUNITO_EXTRABOLD_FONT: Font = Design.FONT_EMPHASIS
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
+const HERO_HEALTH_SCALE := 0.78
+const HEALTH_GAP := 12.0
+const HEALTH_TOP_LIMIT := 145.0
 
 @onready var _root: Control = get_parent().get_parent() as Control
 @onready var _reward_manager: Node = get_node("/root/RewardManager")
@@ -71,6 +74,7 @@ func configure_party(party: Array) -> void:
 			continue
 
 		slot_root.visible = true
+		(slot_root.get_node("Status") as Control).show()
 		var sprite := view["sprite"] as TextureRect
 		_kill_tween(_sprite_tweens, sprite)
 		HeroVisuals.configure(sprite, unit.id)
@@ -98,8 +102,9 @@ func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int)
 	var track := view.get("track") as TextureRect
 	if fill == null or track == null:
 		return
+	_kill_tween(_bar_tweens, fill)
 	var ratio := clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-	var available_width := maxf(0.0, track.size.x - fill.position.x)
+	var available_width := maxf(0.0, track.size.x - 2.0 * fill.position.x)
 	fill.size = Vector2(available_width * ratio, fill.size.y)
 
 func update_unit(unit: CombatantData) -> void:
@@ -116,6 +121,7 @@ func update_unit(unit: CombatantData) -> void:
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_animate_health_bar(view, unit.current_hp, unit.max_hp)
+	_update_enemy_visibility(unit)
 	var sprite := _sprites.get(unit.id) as TextureRect
 	if sprite != null:
 		var animated := HeroVisuals.animation(sprite)
@@ -198,6 +204,7 @@ func restore_unit(unit: CombatantData) -> void:
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
+	_update_enemy_visibility(unit)
 	var sprite := _sprites.get(unit.id) as TextureRect
 	if sprite != null:
 		_kill_tween(_sprite_tweens, sprite)
@@ -211,6 +218,14 @@ func set_global_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if _combat_control_bar == null:
 		return
 	_combat_control_bar.call("set_control_state", is_paused, repeat_enabled)
+	if _paused_visual != is_paused:
+		for tween_variant in _bar_tweens.values() + _sprite_tweens.values():
+			var tween := tween_variant as Tween
+			if tween != null and tween.is_valid():
+				if is_paused:
+					tween.pause()
+				else:
+					tween.play()
 	_paused_visual = is_paused
 	set_battle_status(_battle_status)
 func get_actor_root(unit_id: StringName) -> Control:
@@ -219,6 +234,91 @@ func get_actor_root(unit_id: StringName) -> Control:
 
 func get_actor_sprite(unit_id: StringName) -> TextureRect:
 	return _sprites.get(unit_id) as TextureRect
+
+func get_actor_health(unit_id: StringName) -> Control:
+	var actor := get_actor_root(unit_id)
+	if actor == null:
+		return null
+	var health := actor.get_node_or_null("Status") as Control
+	if health == null:
+		health = actor.get_node_or_null("Barra_HP_Inimigo") as Control
+	return health
+
+func _update_enemy_visibility(unit: CombatantData) -> void:
+	if not unit.is_enemy:
+		return
+	var actor := get_actor_root(unit.id)
+	var sprite := get_actor_sprite(unit.id)
+	var health := get_actor_health(unit.id)
+	if actor == null or sprite == null or health == null:
+		return
+	# Keep the root for reward popups and wave exit; a defeated body no longer blocks the lane.
+	sprite.visible = unit.is_alive()
+	health.visible = unit.is_alive()
+	var shadow := actor.get_node_or_null("sprite_shadow") as Control
+	if shadow != null:
+		shadow.visible = unit.is_alive()
+
+func layout_actor_overlays() -> void:
+	var area := _root.get_node("Combate") as Control
+	var actors: Array[Dictionary] = []
+	for unit_id in _unit_views:
+		var actor := get_actor_root(unit_id)
+		var sprite := get_actor_sprite(unit_id)
+		var health := get_actor_health(unit_id)
+		if actor == null or sprite == null or health == null or not actor.visible or not sprite.visible:
+			continue
+		actors.append({"actor": actor, "sprite": sprite, "health": health, "body": Rect2(actor.position + sprite.position, sprite.size)})
+	# Painter's order is based on ground contact, never on roster or scene-tree order.
+	actors.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: Vector2 = (a["actor"] as Control).position
+		var pb: Vector2 = (b["actor"] as Control).position
+		return pa.x < pb.x if is_equal_approx(pa.y, pb.y) else pa.y < pb.y
+	)
+	var placed: Array[Rect2] = []
+	for index in range(actors.size()):
+		var entry: Dictionary = actors[index]
+		var actor := entry["actor"] as Control
+		var health := entry["health"] as Control
+		var body: Rect2 = entry["body"]
+		actor.z_index = 10 + index
+		# Absolute z keeps the HP/name above all bodies, without changing body depth.
+		health.z_as_relative = false
+		health.z_index = 30 + index
+		if not health.visible:
+			continue
+		var center_x := actor.position.x + actor.size.x * 0.5
+		# An entering/exiting actor must not leave a detached HP bar at the screen edge.
+		var on_screen := center_x >= 0.0 and center_x <= area.size.x
+		health.modulate.a = 1.0 if on_screen else 0.0
+		if not on_screen:
+			continue
+		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
+		var extent := health.size * health.scale
+		var pos := Vector2(clampf(center_x - extent.x * 0.5, 8.0, area.size.x - extent.x - 8.0), body.position.y - extent.y - HEALTH_GAP)
+		# Foreground hero's card stays below the feet, away from the rear hero's body.
+		# The rear hero and enemies retain overhead cards. Fixed lanes avoid HP jumping.
+		if health.name == &"Status" and actor.position.y >= 780.0:
+			pos.y = minf(body.end.y + HEALTH_GAP, area.size.y - extent.y - 8.0)
+		# Lift only when necessary: no card may cover another body or health card.
+		for attempt in range(12):
+			var rect := Rect2(pos, extent).grow(5.0)
+			var next_y := pos.y
+			for other in actors:
+				if other["actor"] == actor:
+					continue
+				var obstacle: Rect2 = other["body"]
+				if rect.intersects(obstacle):
+					next_y = minf(next_y, obstacle.position.y - extent.y - HEALTH_GAP)
+			for obstacle in placed:
+				if rect.intersects(obstacle):
+					next_y = minf(next_y, obstacle.position.y - extent.y - HEALTH_GAP)
+			if is_equal_approx(next_y, pos.y):
+				break
+			pos.y = next_y
+		pos.y = maxf(HEALTH_TOP_LIMIT, pos.y)
+		health.position = pos - actor.position
+		placed.append(Rect2(pos, extent))
 
 func _refresh_currency(balance: int) -> void:
 	if _currency_label != null:
@@ -234,6 +334,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		return
 	var panel := PanelContainer.new()
 	panel.name = "EnemyRewardPopup"
+	panel.z_index = 25
 	panel.set_meta("combat_reward_popup", true)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var content := VBoxContainer.new()
@@ -463,7 +564,7 @@ func _animate_health_bar(view: Dictionary, current_hp: int, max_hp: int) -> void
 	if fill == null or track == null:
 		return
 	var ratio := clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-	var available_width := maxf(0.0, track.size.x - fill.position.x)
+	var available_width := maxf(0.0, track.size.x - 2.0 * fill.position.x)
 	var destination := Vector2(available_width * ratio, fill.size.y)
 	_kill_tween(_bar_tweens, fill)
 	var tween := create_tween()
@@ -472,6 +573,8 @@ func _animate_health_bar(view: Dictionary, current_hp: int, max_hp: int) -> void
 	_bar_tweens[fill] = tween
 	tween.tween_property(fill, "size", destination, BAR_TWEEN_DURATION)
 	tween.finished.connect(_forget_tween.bind(_bar_tweens, fill, tween))
+	if _paused_visual:
+		tween.pause()
 
 func _animate_sprite(sprite: TextureRect, takes_damage: bool) -> void:
 	_kill_tween(_sprite_tweens, sprite)
@@ -499,7 +602,7 @@ func _kill_tween(tween_map: Dictionary, target: Control) -> void:
 		return
 	var tween := tween_map[target] as Tween
 	tween_map.erase(target)
-	if tween != null and tween.is_running():
+	if tween != null and tween.is_valid():
 		tween.kill()
 
 func _forget_tween(tween_map: Dictionary, target: Control, tween: Tween) -> void:
@@ -640,6 +743,7 @@ func _apply_modern_adventure_surfaces() -> void:
 
 	# Keep the status label and icon driven by the existing combat state.
 	var indicators := _root.get_node("Combate/Indicadores_do_Combate") as Control
+	indicators.z_index = 50
 	var status_chip := indicators.get_node("chip_combat") as TextureRect
 	status_chip.texture = null
 	Design.backdrop(status_chip, Color(Design.BACKGROUND, 0.94), Design.BORDER)
@@ -823,7 +927,7 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	var panel := PanelContainer.new()
 	panel.name = "CombatNotice"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 15
+	panel.z_index = 60
 	var style := Design.rpg_surface(fill, outline)
 	style.content_margin_left = 20
 	style.content_margin_right = 20

@@ -54,3 +54,7 @@ A primeira execução encontrou referências antigas aos controles de combate, p
 
 ## Etapa 3 — aprovação final (2026-12-08)
 Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
+
+
+### Campo de batalha com profundidade
+Executar `tests/test_battlefield_depth.gd`, os testes de ataque real, `test_emerald_forest_scroll.gd`, `test_hero_visual_lifecycle.gd` e a regressão global. O protótipo altera a temporização inicial dos melee e a seleção de alvo (inimigo vivo mais próximo); atributos e dano por golpe permanecem. Conferir visualmente escala, distância, ordenação dos pés, barras e transições no Godot com os assets locais. Sem execução local nesta sessão.

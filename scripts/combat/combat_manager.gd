@@ -17,6 +17,7 @@ signal phase_completed_notice(completed_id: StringName, next_id: StringName, rea
 const ENCOUNTER_DURATION := 1.45
 const VICTORY_EXIT_DURATION := 0.72
 const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
+const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 
 var _hero_roster: Node
 var _wave_manager: Node
@@ -29,6 +30,8 @@ var _party: Array[CombatantData] = []
 var _enemies: Array[CombatantData] = []
 var _units_by_id: Dictionary = {}
 var _attack_timers: Dictionary = {}
+var _hero_positions: Dictionary = {}
+var _melee_recovery: Dictionary = {}
 var _target_cursors: Dictionary = {&"party": 0, &"enemies": 0}
 var _active_team_ids: Array[StringName] = []
 var _battle_status: StringName = &"walking"
@@ -201,6 +204,8 @@ func _start_new_battle(restore_health: bool) -> void:
 	_victory_exit_timer.stop()
 	_stop_all_attack_timers()
 	_wave_manager.call("stop")
+	_hero_positions.clear()
+	_melee_recovery.clear()
 	_party = _get_active_party()
 	_active_team_ids = _to_string_names(_hero_roster.call("get_team_ids"))
 	_set_formation_pending(false)
@@ -270,8 +275,78 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 func _on_encounter_timer_timeout() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"encounter":
 		return
+	_initialize_battlefield()
 	_set_battle_status(&"combat")
 	_start_combat_timers()
+
+func _initialize_battlefield() -> void:
+	_hero_positions.clear()
+	_melee_recovery.clear()
+	for index in range(_party.size()):
+		_hero_positions[_party[index].id] = Battlefield.formation(index) + Vector2(Battlefield.WALK_ADVANCE, 0.0)
+
+func get_hero_battle_position(hero_id: StringName) -> Vector2:
+	var initial := Battlefield.formation(_active_team_ids.find(hero_id)) + Vector2(Battlefield.WALK_ADVANCE, 0.0)
+	return _hero_positions.get(hero_id, initial)
+
+func get_battle_camera_offset() -> float:
+	var advance := 0.0
+	for index in range(_party.size()):
+		var hero := _party[index]
+		if _hero_positions.has(hero.id):
+			var feet: Vector2 = _hero_positions[hero.id]
+			advance = maxf(advance, feet.x - Battlefield.formation(index).x - Battlefield.WALK_ADVANCE)
+	return clampf(advance * 0.12, 0.0, Battlefield.MAX_CAMERA_SHIFT)
+
+func _melee_target() -> CombatantData:
+	var nearest: CombatantData = null
+	var nearest_x := INF
+	for enemy in _enemies:
+		if not enemy.is_alive():
+			continue
+		var feet := Battlefield.enemy_feet(enemy.id)
+		if feet.x < nearest_x:
+			nearest = enemy
+			nearest_x = feet.x
+	return nearest
+
+func _melee_goal(hero_id: StringName, target: CombatantData) -> Vector2:
+	return Battlefield.melee_goal(hero_id, _active_team_ids.find(hero_id), target.id)
+
+func _melee_ready(hero_id: StringName, target: CombatantData) -> bool:
+	if target == null or not _hero_positions.has(hero_id):
+		return false
+	var feet: Vector2 = _hero_positions[hero_id]
+	return feet.distance_to(_melee_goal(hero_id, target)) <= Battlefield.POSITION_EPSILON
+
+func is_hero_approaching(hero_id: StringName) -> bool:
+	if _battle_status != &"combat" or not Battlefield.is_melee(hero_id):
+		return false
+	var hero := _units_by_id.get(hero_id) as CombatantData
+	var target := _melee_target()
+	return hero != null and hero.is_alive() and target != null and _hero_positions.has(hero_id) and not _melee_ready(hero_id, target) and float(_melee_recovery.get(hero_id, 0.0)) <= 0.0
+
+func _process(delta: float) -> void:
+	# The global simulation owns positions, even while Adventure is unloaded.
+	if not _battle_active or _is_paused or _battle_status != &"combat":
+		return
+	for hero in _party:
+		if not hero.is_alive() or not Battlefield.is_melee(hero.id) or not _hero_positions.has(hero.id):
+			continue
+		var target := _melee_target()
+		if target == null:
+			_stop_attack_timer(hero.id)
+			continue
+		var recovery := maxf(0.0, float(_melee_recovery.get(hero.id, 0.0)) - delta)
+		_melee_recovery[hero.id] = recovery
+		if not _melee_ready(hero.id, target):
+			_stop_attack_timer(hero.id)
+			if recovery > 0.0:
+				continue
+			var feet: Vector2 = _hero_positions[hero.id]
+			_hero_positions[hero.id] = feet.move_toward(_melee_goal(hero.id, target), float(Battlefield.MELEE_SPEED[hero.id]) * delta)
+		if _melee_ready(hero.id, target) and not _attack_timers.has(hero.id):
+			_start_attack_timer(hero)
 
 func _start_combat_timers() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
@@ -283,6 +358,8 @@ func _start_combat_timers() -> void:
 
 func _start_attack_timer(unit: CombatantData) -> void:
 	if not _battle_active or _is_paused or not unit.is_alive() or _battle_status != &"combat":
+		return
+	if Battlefield.is_melee(unit.id) and not _melee_ready(unit.id, _melee_target()):
 		return
 	_stop_attack_timer(unit.id)
 	var timer := Timer.new()
@@ -327,7 +404,14 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if attacker == null or not attacker.is_alive():
 		_stop_attack_timer(unit_id)
 		return
-	var target := _choose_target(attacker)
+	var target: CombatantData
+	if Battlefield.is_melee(attacker.id):
+		target = _melee_target()
+		if not _melee_ready(attacker.id, target):
+			_stop_attack_timer(attacker.id)
+			return
+	else:
+		target = _choose_target(attacker)
 	if target == null:
 		return
 	var damage := attacker.damage_against(target)
@@ -336,10 +420,17 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		return
 	unit_updated.emit(target)
 	var defeated := not target.is_alive()
+	if Battlefield.is_melee(attacker.id):
+		# Preserve recovery even if another hero defeats the current target.
+		_melee_recovery[attacker.id] = Battlefield.recovery_duration(attacker.id, attacker.attack_speed)
 	attack_resolved.emit(attacker.id, target.id, applied_damage, defeated)
 	if defeated:
 		_stop_attack_timer(target.id)
 		if target.is_enemy:
+			# No stale timer may strike the next enemy before its new approach.
+			for hero in _party:
+				if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
+					_stop_attack_timer(hero.id)
 			_enemy_reward_serial += 1
 			var reward_key := "%d:%d:%d:%s" % [
 				_battle_generation,
