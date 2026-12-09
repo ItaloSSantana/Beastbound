@@ -36,8 +36,16 @@ func run_checks() -> void:
 			continue
 		check(sprite.texture == null and animated.sprite_frames.get_frame_count(&"walk") == count, "quadros corretos, sem células vazias")
 		check(animated.sprite_frames.get_animation_loop(&"walk") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"walk"), 12.0), "loop a 12 FPS")
-		if hero_id != &"niko":
+		if hero_id == &"fyra":
 			check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
+		if hero_id == &"brutus":
+			check(animated.sprite_frames.has_animation(&"attack"), "Bramor: atlas de ataque instalado")
+			if animated.sprite_frames.has_animation(&"attack"):
+				check(animated.sprite_frames.get_frame_count(&"attack") == 16, "Bramor: 16 quadros de ataque")
+				check(not animated.sprite_frames.get_animation_loop(&"attack") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"attack"), 12.0), "Bramor: ataque sem loop a 12 FPS nominal")
+				var shield_last := animated.sprite_frames.get_frame_texture(&"attack", 15) as AtlasTexture
+				check(shield_last != null and shield_last.region == Rect2(768, 768, 256, 256), "Bramor: última célula do ataque")
+			check(animated.offset == Vector2(-128, -194), "Bramor: âncora fixa dos pés")
 		if hero_id == &"niko":
 			check(animated.sprite_frames.has_animation(&"attack"), "Dastan: atlas de ataque instalado")
 			if animated.sprite_frames.has_animation(&"attack"):
@@ -57,8 +65,16 @@ func run_checks() -> void:
 		animated.call("advance", 0.1, &"combat", Vector2(1.0, 0.2))
 		if hero_id == &"niko":
 			check(animated.animation == &"attack" and animated.frame < 5, "Dastan: preparação antes do dano")
+		if hero_id == &"brutus":
+			check(animated.animation == &"attack" and animated.frame < 7, "Bramor: preparação antes do dano")
 		animated.call("impact", 1.0)
-		if hero_id == &"niko":
+		if hero_id == &"brutus":
+			check(animated.animation == &"attack" and animated.frame == 7, "Bramor: impacto do escudo no oitavo quadro")
+			animated.call("advance", 0.2501, &"combat", Vector2(1.0, 0.7499))
+			check(animated.animation == &"attack" and animated.frame == 11, "Bramor: recuperação após impacto")
+			animated.call("advance", 0.4, &"victory", Vector2.ZERO)
+			check(animated.animation == &"idle", "Bramor: retorno ao idle sem loop")
+		elif hero_id == &"niko":
 			check(animated.animation == &"attack" and animated.frame == 5, "Dastan: impacto no sexto quadro")
 			animated.call("advance", 0.3126, &"combat", Vector2(1.0, 0.6874))
 			check(animated.animation == &"attack" and animated.frame == 10, "Dastan: segundo corte visual na recuperação")

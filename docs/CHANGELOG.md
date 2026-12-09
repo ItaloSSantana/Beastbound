@@ -60,3 +60,9 @@ Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, h
 
 ## Etapa 3 — aprovação final (2026-12-08)
 Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
+
+
+### Bramor — ataque de escudo
+- Integra atlas de ataque de 16 quadros, 1024×1024, com impacto no oitavo quadro e a mesma escala/âncora da caminhada.
+- Reutiliza a sincronização de ataque existente, sem alterar combate, movimentação, atributos ou assets dos demais heróis. Pacote binário separado; instalar `characters/bramor/attack.webp`.
+- Atualiza testes de atlas e adiciona teste de ataque na Aventura com Maeron e Bramor. Validação no Godot pendente.
