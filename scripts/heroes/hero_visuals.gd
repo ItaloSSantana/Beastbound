@@ -1,7 +1,7 @@
 extends RefCounted
 ## The legacy roster key is kept during the visual migration to preserve XP,
 ## team slots, loadouts and existing references. New artwork has its own path.
-const Animation = preload("res://scripts/heroes/hero_sprite_animation.gd")
+const HeroSpriteAnimationScript = preload("res://scripts/heroes/hero_sprite_animation.gd")
 const MAERON_ID := &"tigran"
 const ASSET_DIR := "res://characters/maeron/"
 const ANIMATION_NODE := "HeroSpriteAnimation"
@@ -30,7 +30,7 @@ static func configure(sprite: TextureRect, hero_id: StringName) -> void:
 	var attack := load(ASSET_DIR + "attack.webp") as Texture2D
 	if walk == null or attack == null or walk.get_size() != Vector2(1408, 640) or attack.get_size() != Vector2(1408, 640):
 		return
-	var animated := Animation.new()
+	var animated := HeroSpriteAnimationScript.new()
 	animated.name = ANIMATION_NODE
 	sprite.add_child(animated)
 	animated.setup(walk, attack, sprite.size)
