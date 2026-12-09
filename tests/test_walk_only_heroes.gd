@@ -20,6 +20,7 @@ func run_checks() -> void:
 		{"id": &"fyra", "name": "Nyrelle", "count": 16, "hp": 780, "attack": 142, "defense": 34, "speed": 1.15},
 		{"id": &"brutus", "name": "Bramor", "count": 10, "hp": 1200, "attack": 96, "defense": 64, "speed": 0.72},
 		{"id": &"niko", "name": "Dastan", "count": 13, "hp": 840, "attack": 116, "defense": 39, "speed": 0.9},
+		{"id": &"luma", "name": "Serenna", "count": 16, "hp": 720, "attack": 126, "defense": 31, "speed": 1.05},
 	]:
 		var hero_id := StringName(config["id"])
 		var count := int(config["count"])
@@ -36,8 +37,13 @@ func run_checks() -> void:
 			continue
 		check(sprite.texture == null and animated.sprite_frames.get_frame_count(&"walk") == count, "quadros corretos, sem células vazias")
 		check(animated.sprite_frames.get_animation_loop(&"walk") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"walk"), 12.0), "loop a 12 FPS")
-		if hero_id == &"fyra":
+		if hero_id == &"fyra" or hero_id == &"luma":
 			check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
+		if hero_id == &"luma":
+			check(profile.hero_class == "Druida", "classe Serenna")
+			var last := animated.sprite_frames.get_frame_texture(&"walk", 15) as AtlasTexture
+			check(last != null and last.region == Rect2(942, 942, 314, 314), "Serenna: última célula da caminhada")
+			check(animated.offset == Vector2(-170, -287), "Serenna: âncora fixa dos pés")
 		if hero_id == &"brutus":
 			check(animated.sprite_frames.has_animation(&"attack"), "Bramor: atlas de ataque instalado")
 			if animated.sprite_frames.has_animation(&"attack"):
@@ -85,7 +91,7 @@ func run_checks() -> void:
 		animated.call("set_alive", false)
 		animated.call("advance", 0.25, &"walking", Vector2.ZERO)
 		check(animated.animation == &"idle", "derrotado não caminha")
-	Visuals.configure(sprite, &"luma")
-	check(Visuals.animation(sprite) == null and sprite.texture != null, "troca remove animação anterior")
+	Visuals.configure(sprite, &"slime")
+	check(Visuals.animation(sprite) == null and sprite.texture != null, "troca para placeholder remove animação anterior")
 	sprite.queue_free()
 	quit(1 if failures else 0)

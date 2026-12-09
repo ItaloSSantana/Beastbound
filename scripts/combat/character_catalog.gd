@@ -30,8 +30,8 @@ const HERO_DEFINITIONS := {
 		"experience": 0,
 	},
 	&"luma": {
-		"name": "Luma",
-		"class": "Arqueira",
+		"name": "Serenna",
+		"class": "Druida",
 		"unlocked": false,
 		"hp": 720,
 		"current_hp": 720,

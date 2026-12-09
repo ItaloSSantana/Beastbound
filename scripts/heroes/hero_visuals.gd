@@ -5,6 +5,7 @@ const MAERON_ID := &"tigran"
 const NYRELLE_ID := &"fyra"
 const BRAMOR_ID := &"brutus"
 const DASTAN_ID := &"niko"
+const SERENNA_ID := &"luma"
 const ASSET_DIR := "res://characters/maeron/"
 const ANIMATION_NODE := "HeroSpriteAnimation"
 const ART_DIRS := {
@@ -12,12 +13,14 @@ const ART_DIRS := {
 	NYRELLE_ID: "res://characters/nyrelle/",
 	BRAMOR_ID: "res://characters/bramor/",
 	DASTAN_ID: "res://characters/dastan/",
+	SERENNA_ID: "res://characters/serenna/",
 }
 # Native atlas cell sizes; keep a fixed foot anchor across all frames.
 const HERO_ATLASES := {
 	NYRELLE_ID: {"count": 16, "size": Vector2(1024, 1024), "anchor": Vector2(128, 191), "height": 123.0, "relative_height": 0.85},
 	BRAMOR_ID: {"count": 10, "size": Vector2(1024, 768), "anchor": Vector2(128, 194), "height": 104.0, "relative_height": 0.76, "attack_count": 16, "attack_impact": 7},
 	DASTAN_ID: {"count": 13, "size": Vector2(1256, 1256), "cell": Vector2i(314, 314), "anchor": Vector2(157, 262), "height": 214.0, "relative_height": 0.88, "attack_count": 16, "attack_impact": 5},
+	SERENNA_ID: {"count": 16, "size": Vector2(1256, 1256), "cell": Vector2i(314, 314), "anchor": Vector2(170, 287), "height": 274.0, "relative_height": 0.86},
 }
 
 static func portrait(hero_id: StringName) -> Texture2D:

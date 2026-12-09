@@ -82,3 +82,8 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 ### Continuidade da caminhada entre ondas
 - Posições, progresso da caminhada e deslocamento acumulado da câmera pertencem ao GameManager. Ao sair do combate, a câmera é rebaseada sem salto visual; os heróis caminham a partir da posição final, e a formação se recompõe pelo avanço do cenário e aproximação da retaguarda.
 - O encontro seguinte usa as posições reais ao terminar a caminhada, sem recolocar os heróis na formação inicial. A pausa congela o movimento; reabrir Aventura restaura o progresso global do cenário. Preserva as animações e barras existentes. O intervalo de vitória só é estendido se a recuperação do golpe exigir.
+
+
+### Serenna — caminhada
+- Substitui o visual de Luma por Serenna (Druida), preservando ID legado e atributos. Atlas de caminhada de 16 quadros em 4×4, 12 FPS, resolução nativa e âncora fixa; retrato do primeiro quadro.
+- Mantém combate à distância e não adiciona atlas de ataque nem habilidades novas. Assets binários fornecidos separadamente. Teste focal de caminhada na Aventura; execução Godot pendente.
