@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 — Integração visual de Dastan
+- Dastan substitui Niko, mantendo ID legado e atributos; classe visível Assassino.
+- Caminhada original de 13 quadros, células nativas de 314 px, 12 FPS; três células vazias ignoradas.
+- Retrato e atlas distribuídos em pacote separado; ataque provisório e equipe inicial preservados.
+- Teste focal ampliado; execução local pendente.
+
 ## 2026-12-08 — Encerramento da modernização e limpeza técnica
 - Etapa 1 validada manualmente pelo usuário (8/8 verificações).
 - Centralização inicial do Design System em `modern_design.gd`; UI aprovada congelada por decisão do usuário.

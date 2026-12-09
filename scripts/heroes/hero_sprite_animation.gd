@@ -22,12 +22,12 @@ func setup(walk_sheet: Texture2D, attack_sheet: Texture2D, area: Vector2) -> voi
 	_add_atlas(frames, &"attack", attack_sheet, false, CELL, FRAME_COUNT)
 	_finish_setup(frames, area, FOOT_ANCHOR, 136.0, 0.92)
 
-func setup_walk_only(walk_sheet: Texture2D, area: Vector2, count: int, anchor: Vector2, visible_height: float, relative_height: float) -> void:
+func setup_walk_only(walk_sheet: Texture2D, area: Vector2, count: int, anchor: Vector2, visible_height: float, relative_height: float, cell: Vector2i = Vector2i(256, 256)) -> void:
 	_walk_frame_count = count
 	_has_attack = false
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	_add_atlas(frames, &"walk", walk_sheet, true, Vector2i(256, 256), count)
+	_add_atlas(frames, &"walk", walk_sheet, true, cell, count)
 	_finish_setup(frames, area, anchor, visible_height, relative_height)
 
 func _finish_setup(frames: SpriteFrames, area: Vector2, anchor: Vector2, visible_height: float, relative_height: float) -> void:

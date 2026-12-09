@@ -19,11 +19,14 @@ func run_checks() -> void:
 	for config in [
 		{"id": &"fyra", "name": "Nyrelle", "count": 16, "hp": 780, "attack": 142, "defense": 34, "speed": 1.15},
 		{"id": &"brutus", "name": "Bramor", "count": 10, "hp": 1200, "attack": 96, "defense": 64, "speed": 0.72},
+		{"id": &"niko", "name": "Dastan", "count": 13, "hp": 840, "attack": 116, "defense": 39, "speed": 0.9},
 	]:
 		var hero_id := StringName(config["id"])
 		var count := int(config["count"])
 		var profile := CharacterCatalog.create_profile(hero_id)
 		check(profile.display_name == config["name"], "nome atualizado: %s" % hero_id)
+		if hero_id == &"niko":
+			check(profile.hero_class == "Assassino", "classe Dastan")
 		check(profile.max_hp == config["hp"] and profile.attack == config["attack"] and profile.defense == config["defense"] and is_equal_approx(profile.attack_speed, float(config["speed"])), "atributos preservados")
 		check(Visuals.portrait(hero_id).resource_path.ends_with("/portrait.webp"), "retrato instalado")
 		Visuals.configure(sprite, hero_id)
@@ -34,9 +37,15 @@ func run_checks() -> void:
 		check(sprite.texture == null and animated.sprite_frames.get_frame_count(&"walk") == count, "quadros corretos, sem células vazias")
 		check(animated.sprite_frames.get_animation_loop(&"walk") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"walk"), 12.0), "loop a 12 FPS")
 		check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
+		if hero_id == &"niko":
+			var last := animated.sprite_frames.get_frame_texture(&"walk", count - 1) as AtlasTexture
+			check(last != null and last.region == Rect2(0, 942, 314, 314), "Dastan: última célula válida na quarta linha")
+			check(animated.offset == Vector2(-157, -262), "Dastan: âncora fixa dos pés")
 		animated.call("advance", 0.25, &"walking", Vector2.ZERO)
 		check(animated.animation == &"walk" and animated.frame == 3, "avanço de três quadros")
-		animated.call("advance", float(count - 3) / 12.0 + 0.001, &"walking", Vector2.ZERO)
+		animated.call("advance", float(count - 4) / 12.0 + 0.001, &"walking", Vector2.ZERO)
+		check(animated.frame == count - 1, "último quadro válido")
+		animated.call("advance", 1.0 / 12.0, &"walking", Vector2.ZERO)
 		check(animated.frame == 0, "retorno ao primeiro quadro")
 		animated.call("advance", 0.1, &"combat", Vector2(1.0, 0.2))
 		animated.call("impact", 1.0)

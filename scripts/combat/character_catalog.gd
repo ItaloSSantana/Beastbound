@@ -54,8 +54,8 @@ const HERO_DEFINITIONS := {
 		"experience": 0,
 	},
 	&"niko": {
-		"name": "Niko",
-		"class": "Alquimista",
+		"name": "Dastan",
+		"class": "Assassino",
 		"unlocked": false,
 		"hp": 840,
 		"current_hp": 840,
