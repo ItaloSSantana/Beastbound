@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 — Ataque de Dastan
+- Ataque básico de 16 quadros, sem loop, alinhado à caminhada existente; atlas WebP em pacote separado.
+- Impacto visual configurável por herói, sincronizado ao primeiro corte de Dastan; segundo corte apenas visual, sem alteração de dano ou velocidade.
+- Fallback para idle quando o atlas não estiver instalado; demais heróis preservados. Teste focal ampliado, execução local pendente.
+
 ## 2026-12-09 — Integração visual de Dastan
 - Dastan substitui Niko, mantendo ID legado e atributos; classe visível Assassino.
 - Caminhada original de 13 quadros, células nativas de 314 px, 12 FPS; três células vazias ignoradas.

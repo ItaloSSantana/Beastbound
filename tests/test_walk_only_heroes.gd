@@ -36,8 +36,15 @@ func run_checks() -> void:
 			continue
 		check(sprite.texture == null and animated.sprite_frames.get_frame_count(&"walk") == count, "quadros corretos, sem células vazias")
 		check(animated.sprite_frames.get_animation_loop(&"walk") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"walk"), 12.0), "loop a 12 FPS")
-		check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
+		if hero_id != &"niko":
+			check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
 		if hero_id == &"niko":
+			check(animated.sprite_frames.has_animation(&"attack"), "Dastan: atlas de ataque instalado")
+			if animated.sprite_frames.has_animation(&"attack"):
+				check(animated.sprite_frames.get_frame_count(&"attack") == 16, "Dastan: 16 quadros de ataque")
+				check(not animated.sprite_frames.get_animation_loop(&"attack") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"attack"), 12.0), "Dastan: ataque sem loop a 12 FPS nominal")
+				var attack_last := animated.sprite_frames.get_frame_texture(&"attack", 15) as AtlasTexture
+				check(attack_last != null and attack_last.region == Rect2(942, 942, 314, 314), "Dastan: última célula do ataque")
 			var last := animated.sprite_frames.get_frame_texture(&"walk", count - 1) as AtlasTexture
 			check(last != null and last.region == Rect2(0, 942, 314, 314), "Dastan: última célula válida na quarta linha")
 			check(animated.offset == Vector2(-157, -262), "Dastan: âncora fixa dos pés")
@@ -48,8 +55,17 @@ func run_checks() -> void:
 		animated.call("advance", 1.0 / 12.0, &"walking", Vector2.ZERO)
 		check(animated.frame == 0, "retorno ao primeiro quadro")
 		animated.call("advance", 0.1, &"combat", Vector2(1.0, 0.2))
+		if hero_id == &"niko":
+			check(animated.animation == &"attack" and animated.frame < 5, "Dastan: preparação antes do dano")
 		animated.call("impact", 1.0)
-		check(animated.animation == &"idle", "ataque sem sprites mantém pose")
+		if hero_id == &"niko":
+			check(animated.animation == &"attack" and animated.frame == 5, "Dastan: impacto no sexto quadro")
+			animated.call("advance", 0.3126, &"combat", Vector2(1.0, 0.6874))
+			check(animated.animation == &"attack" and animated.frame == 10, "Dastan: segundo corte visual na recuperação")
+			animated.call("advance", 0.4, &"victory", Vector2.ZERO)
+			check(animated.animation == &"idle", "Dastan: retorno ao idle sem loop")
+		else:
+			check(animated.animation == &"idle", "ataque sem sprites mantém pose")
 		animated.call("set_alive", false)
 		animated.call("advance", 0.25, &"walking", Vector2.ZERO)
 		check(animated.animation == &"idle", "derrotado não caminha")

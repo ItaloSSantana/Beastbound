@@ -7,6 +7,8 @@ const CELL := Vector2i(352, 160)
 const FOOT_ANCHOR := Vector2(100, 148)
 
 var _walk_frame_count := FRAME_COUNT
+var _attack_frame_count := FRAME_COUNT
+var _impact_frame := IMPACT_FRAME
 var _has_attack := true
 var _walk_time := 0.0
 var _recovery := -1.0
@@ -15,6 +17,8 @@ var _alive := true
 
 func setup(walk_sheet: Texture2D, attack_sheet: Texture2D, area: Vector2) -> void:
 	_walk_frame_count = FRAME_COUNT
+	_attack_frame_count = FRAME_COUNT
+	_impact_frame = IMPACT_FRAME
 	_has_attack = true
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
@@ -29,6 +33,17 @@ func setup_walk_only(walk_sheet: Texture2D, area: Vector2, count: int, anchor: V
 	frames.remove_animation(&"default")
 	_add_atlas(frames, &"walk", walk_sheet, true, cell, count)
 	_finish_setup(frames, area, anchor, visible_height, relative_height)
+
+func add_attack_atlas(attack_sheet: Texture2D, cell: Vector2i, count: int, impact_frame: int) -> void:
+	if attack_sheet == null or count < 2 or impact_frame < 1 or impact_frame >= count:
+		return
+	if sprite_frames.has_animation(&"attack"):
+		sprite_frames.remove_animation(&"attack")
+	_add_atlas(sprite_frames, &"attack", attack_sheet, false, cell, count)
+	_attack_frame_count = count
+	_impact_frame = impact_frame
+	_has_attack = true
+	reset_pose()
 
 func _finish_setup(frames: SpriteFrames, area: Vector2, anchor: Vector2, visible_height: float, relative_height: float) -> void:
 	frames.add_animation(&"idle")
@@ -69,7 +84,7 @@ func impact(interval: float) -> void:
 		return
 	_attack_duration = _duration(interval)
 	_recovery = 0.0
-	_show(&"attack", IMPACT_FRAME)
+	_show(&"attack", _impact_frame)
 
 func advance(delta: float, state: StringName, timing: Vector2) -> void:
 	if not _alive:
@@ -87,22 +102,22 @@ func advance(delta: float, state: StringName, timing: Vector2) -> void:
 		return
 	if _recovery >= 0.0:
 		_recovery += delta
-		var recovery_frame := IMPACT_FRAME + int(_recovery * FRAME_COUNT / _attack_duration)
-		if recovery_frame < FRAME_COUNT:
+		var recovery_frame := _impact_frame + int(_recovery * _attack_frame_count / _attack_duration)
+		if recovery_frame < _attack_frame_count:
 			_show(&"attack", recovery_frame)
 			return
 		_recovery = -1.0
 	if state == &"combat" and timing.x > 0.0 and timing.y > 0.0:
 		var duration := _duration(timing.x)
-		var step := duration / FRAME_COUNT
-		var windup := IMPACT_FRAME * step
+		var step := duration / _attack_frame_count
+		var windup := _impact_frame * step
 		if timing.y <= windup:
-			_show(&"attack", clampi(IMPACT_FRAME - ceili(timing.y / step), 0, IMPACT_FRAME - 1))
+			_show(&"attack", clampi(_impact_frame - ceili(timing.y / step), 0, _impact_frame - 1))
 			return
 	_show(&"idle", 0)
 
 func _duration(interval: float) -> float:
-	return minf(float(FRAME_COUNT) / FPS, maxf(0.1, interval))
+	return minf(float(_attack_frame_count) / FPS, maxf(0.1, interval))
 
 func _show(key: StringName, index: int) -> void:
 	if animation != key:
