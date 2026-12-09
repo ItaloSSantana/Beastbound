@@ -14,6 +14,10 @@ const DEFEAT: StringName = &"defeat"
 
 const FOREST_SPEED := 24.0
 const DECORATION_SPEED := 39.0
+const ILLUSTRATED_FOREST_SPEED := 36.0
+const ILLUSTRATED_TERRAIN_SPEED := 64.0
+const FOREST_ART := "res://scenario/emerald_forest/forest.webp"
+const TERRAIN_ART := "res://scenario/emerald_forest/terrain.webp"
 const WALK_FORWARD_SPEED := 10.0
 const MAX_HERO_ADVANCE := 26.0
 const HERO_BOB_HEIGHT := 2.0
@@ -42,8 +46,9 @@ var _attack_tweens: Dictionary = {}
 var _is_paused := false
 
 func _ready() -> void:
-	_setup_background_layer("background_forest", "background_forest_repeat", FOREST_SPEED)
-	_setup_background_layer("background_decorations", "background_decorations_repeat", DECORATION_SPEED)
+	var illustrated := _prepare_illustrated_background()
+	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
+	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
 	_cache_actor_anchors()
 	set_process(true)
 
@@ -64,7 +69,11 @@ func _update_animated_heroes(delta: float) -> void:
 		if animated == null:
 			continue
 		var timing: Vector2 = manager.call("get_attack_visual_timing", hero_id)
-		animated.call("advance", delta, current_state, timing)
+		# Use the same movement blend for the walk frames and the scrolling world.
+		if current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
+			animated.call("advance", delta * _walk_mix, WALKING, timing)
+		else:
+			animated.call("advance", delta, current_state, timing)
 
 func set_paused(paused: bool) -> void:
 	if _is_paused == paused:
@@ -179,7 +188,7 @@ func set_defeat() -> void:
 func get_snapshot() -> Dictionary:
 	var background_offsets: Dictionary = {}
 	for layer in _background_layers:
-		background_offsets[layer["key"]] = _walk_progress * float(layer["speed"])
+		background_offsets[layer["key"]] = float(layer["offset"])
 	return {
 		"journey_state": current_state,
 		"walk_progress": _walk_progress,
@@ -246,32 +255,65 @@ func play_attack(attacker_id: StringName, target_id: StringName) -> void:
 func reset_enemy(enemy_id: StringName) -> void:
 	_reset_enemy(enemy_id, true)
 
-func _setup_background_layer(node_name: String, repeat_name: String, speed: float) -> void:
+func _prepare_illustrated_background() -> bool:
+	# Keep the existing SVG scenery as a complete fallback until both assets are installed.
+	if not ResourceLoader.exists(FOREST_ART, "Texture2D") or not ResourceLoader.exists(TERRAIN_ART, "Texture2D"):
+		return false
+	var forest := load(FOREST_ART) as Texture2D
+	var terrain := load(TERRAIN_ART) as Texture2D
+	var forest_rect := _combat_area.get_node_or_null("background_forest") as TextureRect
+	var terrain_rect := _combat_area.get_node_or_null("background_decorations") as TextureRect
+	if forest == null or terrain == null or forest_rect == null or terrain_rect == null:
+		return false
+	if forest.get_width() != terrain.get_width() or forest.get_height() <= 0 or terrain.get_height() >= forest.get_height():
+		return false
+	var area_size := _combat_area.size
+	if area_size.x <= 0.0 or area_size.y <= 0.0:
+		return false
+	# Preserve the panorama aspect ratio; the ground stays at the actors' existing baseline.
+	var tile_width := area_size.y * float(forest.get_width()) / float(forest.get_height())
+	if tile_width < area_size.x:
+		return false
+	var terrain_height := area_size.y * float(terrain.get_height()) / float(forest.get_height())
+	forest_rect.texture = forest
+	forest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	forest_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	forest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	forest_rect.position = Vector2.ZERO
+	forest_rect.size = Vector2(tile_width, area_size.y)
+	terrain_rect.texture = terrain
+	terrain_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	terrain_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	terrain_rect.position = Vector2(0.0, area_size.y - terrain_height)
+	terrain_rect.size = Vector2(tile_width, terrain_height)
+	return true
+
+func _setup_background_layer(node_name: String, repeat_name: String, speed: float, mirrored: bool = false) -> void:
 	var original := _combat_area.get_node_or_null(node_name) as TextureRect
-	if original == null:
+	if original == null or original.size.x <= 0.0:
 		return
-	var tile_width := original.size.x
 	var repeated := original.duplicate() as TextureRect
 	repeated.name = repeat_name
+	repeated.flip_h = not original.flip_h if mirrored else original.flip_h
 	_combat_area.add_child(repeated)
 	_combat_area.move_child(repeated, original.get_index() + 1)
-	repeated.position = original.position + Vector2(tile_width, 0.0)
-	_background_layers.append({
+	var layer := {
 		"key": StringName(node_name),
 		"first": original,
 		"second": repeated,
 		"start_x": original.position.x,
+		"phase": maxf(0.0, (original.size.x - _combat_area.size.x) * 0.5) if mirrored else 0.0,
 		"speed": speed,
-	})
+		"offset": 0.0,
+	}
+	_background_layers.append(layer)
+	_set_layer_offset(layer, 0.0)
 
 func _scroll_backgrounds(delta: float) -> void:
 	for layer in _background_layers:
 		var travel := delta * float(layer["speed"]) * _walk_mix
-		var first := layer["first"] as TextureRect
-		var second := layer["second"] as TextureRect
-		first.position.x -= travel
-		second.position.x -= travel
-		_wrap_layer(layer)
+		_set_layer_offset(layer, float(layer["offset"]) + travel)
 
 func _apply_background_offsets(forest_offset: float, decoration_offset: float) -> void:
 	for layer in _background_layers:
@@ -284,23 +326,17 @@ func _set_layer_offset(layer: Dictionary, offset: float) -> void:
 	var width := first.size.x
 	if width <= 0.0:
 		return
-	var wrapped_offset := fposmod(offset, width)
-	first.position.x = float(layer["start_x"]) - wrapped_offset
-	second.position.x = first.position.x + width
-	_wrap_layer(layer)
-
-func _wrap_layer(layer: Dictionary) -> void:
-	var first := layer["first"] as TextureRect
-	var second := layer["second"] as TextureRect
-	var width := first.size.x
-	if width <= 0.0:
-		return
-	if first.position.x <= second.position.x:
-		if first.position.x + width <= 0.0:
-			first.position.x = second.position.x + width
+	layer["offset"] = offset
+	# Alternate the two tiles over a full two-width period. For the new art the
+	# second tile is mirrored, so adjacent edges share the exact same pixels.
+	var wrapped := fposmod(offset + float(layer["phase"]), width * 2.0)
+	var start_x := float(layer["start_x"])
+	if wrapped < width:
+		first.position.x = start_x - wrapped
+		second.position.x = first.position.x + width
 	else:
-		if second.position.x + width <= 0.0:
-			second.position.x = first.position.x + width
+		second.position.x = start_x - (wrapped - width)
+		first.position.x = second.position.x + width
 
 func _cache_actor_anchors() -> void:
 	for actor_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko", &"slime", &"mushroom"]:
