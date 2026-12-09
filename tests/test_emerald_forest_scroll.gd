@@ -30,6 +30,12 @@ func _run() -> void:
 	_check(repeat_forest.flip_h != forest.flip_h, "repetição espelhada sem salto de borda")
 	journey.call("start_journey", [])
 	journey.call("set_paused", false)
+	# The global manager now owns walking progress, including when the scene is closed.
+	manager.call("_reset_journey_motion")
+	manager.call("set_paused", false)
+	manager.call("_process", 1.0)
+	manager.call("set_paused", true)
+	journey.call("set_paused", false)
 	journey.call("_process", 1.0)
 	var snapshot: Dictionary = journey.call("get_snapshot")
 	var offsets: Dictionary = snapshot["background_offsets"]

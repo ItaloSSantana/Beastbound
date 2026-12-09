@@ -77,3 +77,8 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 ### Ajuste visual da formação após teste no Godot
 - Faixa de chão compartilhada: pés dos heróis a apenas 24 px da linha dos inimigos, em vez de 80 px; dianteiro à direita durante exploração. Melee escalonados horizontalmente por alcance, sem mudar dano por golpe.
 - Ambos os painéis de vida acima da cabeça, usando limites estáveis do corpo sem margens transparentes do atlas. Prioriza pequenos ajustes laterais para evitar colisões com outros painéis e corpos. Preserva parallax, ordenação por pés e assets.
+
+
+### Continuidade da caminhada entre ondas
+- Posições, progresso da caminhada e deslocamento acumulado da câmera pertencem ao GameManager. Ao sair do combate, a câmera é rebaseada sem salto visual; os heróis caminham a partir da posição final, e a formação se recompõe pelo avanço do cenário e aproximação da retaguarda.
+- O encontro seguinte usa as posições reais ao terminar a caminhada, sem recolocar os heróis na formação inicial. A pausa congela o movimento; reabrir Aventura restaura o progresso global do cenário. Preserva as animações e barras existentes. O intervalo de vitória só é estendido se a recuperação do golpe exigir.

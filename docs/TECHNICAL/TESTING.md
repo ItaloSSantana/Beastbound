@@ -58,3 +58,7 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 
 ### Campo de batalha com profundidade
 Executar `tests/test_battlefield_depth.gd`, os testes de ataque real, `test_emerald_forest_scroll.gd`, `test_hero_visual_lifecycle.gd` e a regressão global. O protótipo altera a temporização inicial dos melee e a seleção de alvo (inimigo vivo mais próximo); atributos e dano por golpe permanecem. Conferir visualmente escala, distância, ordenação dos pés, barras e transições no Godot com os assets locais. Sem execução local nesta sessão.
+
+
+### Continuidade entre ondas
+`tests/test_journey_continuity.gd` verifica a transição vitória/caminhada, ausência de salto na posição e no cenário, avanço relativo ao mundo, pausa e entrada no próximo combate sem reiniciar a formação. Executar também `test_battlefield_depth.gd` e `test_emerald_forest_scroll.gd`. Validação visual e execução Godot pendentes.

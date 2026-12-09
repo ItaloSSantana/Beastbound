@@ -19,10 +19,6 @@ const ILLUSTRATED_FOREST_SPEED := 36.0
 const ILLUSTRATED_TERRAIN_SPEED := 64.0
 const FOREST_ART := "res://scenario/emerald_forest/forest.webp"
 const TERRAIN_ART := "res://scenario/emerald_forest/terrain.webp"
-const WALK_FORWARD_SPEED := 10.0
-const MAX_HERO_ADVANCE := Battlefield.WALK_ADVANCE
-const RETURN_SPEED := 900.0
-const CAMERA_RETURN_SPEED := 95.0
 const FOREST_CAMERA_FACTOR := 0.32
 const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
@@ -59,13 +55,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _is_paused:
 		return
-	if current_state == COMBAT:
-		_apply_combat_positions()
-	elif current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
-		_set_camera_offset(move_toward(_camera_offset, 0.0, CAMERA_RETURN_SPEED * delta))
-		_walk_progress += delta * _walk_mix
-		_scroll_backgrounds(delta)
-		_update_hero_walk_pose(delta)
+	_sync_global_motion()
+	if current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
+		_update_hero_walk_pose()
 	_update_animated_heroes(delta)
 	_combat_ui.call("layout_actor_overlays")
 
@@ -77,8 +69,11 @@ func _update_animated_heroes(delta: float) -> void:
 			continue
 		var timing: Vector2 = manager.call("get_attack_visual_timing", hero_id)
 		# Use the same movement blend for the walk frames and the scrolling world.
-		if current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
+		if (current_state == WALKING or current_state == ENCOUNTER) and _walk_mix > 0.001:
 			animated.call("advance", delta * _walk_mix, WALKING, timing)
+		elif current_state == ENCOUNTER or current_state == WALKING:
+			# Stop on idle without resetting the accumulated walk cycle.
+			animated.call("advance", delta, &"victory", Vector2.ZERO)
 		elif current_state == COMBAT and bool(manager.call("is_hero_approaching", hero_id)):
 			animated.call("advance", delta, WALKING, Vector2.ZERO)
 		else:
@@ -125,14 +120,13 @@ func begin_encounter(enemy_ids: Array) -> void:
 	_enemy_ids.clear()
 	for enemy_id in enemy_ids:
 		_enemy_ids.append(StringName(enemy_id))
-	_set_camera_offset(0.0)
+	_sync_global_motion()
 	_set_state(ENCOUNTER)
 	var token := _motion_serial
 	var tween := create_tween().set_parallel(true)
 	_motion_tween = tween
 	tween.set_trans(Tween.TRANS_QUAD)
 	tween.set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_walk_mix", 0.0, 0.52)
 	var moving_enemies := 0
 	for enemy_id in _enemy_ids:
 		var enemy_root := _actor_root(enemy_id)
@@ -153,17 +147,15 @@ func enter_combat() -> void:
 	_walk_mix = 0.0
 	_settle_heroes()
 	_set_state(COMBAT)
-	_apply_combat_positions()
+	_sync_global_motion()
 	_combat_ui.call("layout_actor_overlays")
 
 func resume_walking() -> void:
 	_cancel_motion()
 	_set_state(WALKING)
-	var tween := create_tween()
-	_motion_tween = tween
-	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "_walk_mix", 1.0, 0.3)
-	tween.finished.connect(_clear_motion_tween.bind(tween))
+	# The manager has already rebased the camera. Keep the exact last combat pose.
+	_sync_global_motion()
+	_combat_ui.call("layout_actor_overlays")
 
 func play_victory_exit() -> void:
 	_cancel_motion()
@@ -250,7 +242,11 @@ func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> 
 		_:
 			_walk_mix = 0.0
 			_set_state(COMBAT)
-	if current_state == COMBAT or current_state == VICTORY:
+	if bool(snapshot.get("global_motion", false)):
+		_sync_global_motion()
+		if current_state == VICTORY:
+			_apply_enemy_positions()
+	elif current_state == COMBAT or current_state == VICTORY:
 		_apply_combat_positions()
 	_combat_ui.call("layout_actor_overlays")
 
@@ -329,11 +325,6 @@ func _setup_background_layer(node_name: String, repeat_name: String, speed: floa
 	_background_layers.append(layer)
 	_set_layer_offset(layer, 0.0)
 
-func _scroll_backgrounds(delta: float) -> void:
-	for layer in _background_layers:
-		var travel := delta * float(layer["speed"]) * _walk_mix
-		_set_layer_offset(layer, float(layer["offset"]) + travel)
-
 func _apply_background_offsets(forest_offset: float, decoration_offset: float) -> void:
 	for layer in _background_layers:
 		var offset := forest_offset if layer["key"] == &"background_forest" else decoration_offset
@@ -365,15 +356,36 @@ func _set_camera_offset(value: float) -> void:
 	for layer in _background_layers:
 		_set_layer_offset(layer, float(layer["offset"]))
 
+func _sync_global_motion() -> void:
+	var manager := get_node("/root/GameManager")
+	var motion: Dictionary = manager.call("get_journey_motion")
+	_walk_progress = float(motion["walk_progress"])
+	_walk_mix = float(motion["walk_mix"])
+	_camera_offset = float(motion["camera_offset"])
+	var travel := float(motion["camera_travel"])
+	for layer in _background_layers:
+		var factor := FOREST_CAMERA_FACTOR if layer["key"] == &"background_forest" else 1.0
+		_set_layer_offset(layer, _walk_progress * float(layer["speed"]) + travel * factor)
+	_apply_hero_positions()
+	if current_state == COMBAT:
+		_apply_enemy_positions()
+
 func _apply_combat_positions() -> void:
 	var manager := get_node("/root/GameManager")
 	_set_camera_offset(float(manager.call("get_battle_camera_offset")))
+	_apply_hero_positions()
+	_apply_enemy_positions()
+
+func _apply_hero_positions() -> void:
+	var manager := get_node("/root/GameManager")
 	for hero_id in _hero_ids:
 		var actor := _actor_root(hero_id)
 		if actor == null:
 			continue
 		var feet: Vector2 = manager.call("get_hero_battle_position", hero_id)
 		actor.position = feet - Vector2(actor.size.x * 0.5 + _camera_offset, 0.0)
+
+func _apply_enemy_positions() -> void:
 	for enemy_id in _enemy_ids:
 		var actor := _actor_root(enemy_id)
 		if actor != null:
@@ -415,16 +427,13 @@ func _settle_heroes() -> void:
 		hero_sprite.position = sprite_anchor
 		hero_sprite.rotation = 0.0
 
-func _update_hero_walk_pose(delta: float) -> void:
+func _update_hero_walk_pose() -> void:
 	for index in range(_hero_ids.size()):
 		var hero_id := _hero_ids[index]
 		var hero_root := _actor_root(hero_id)
 		var hero_sprite := _actor_sprite(hero_id)
 		if hero_root == null or hero_sprite == null:
 			continue
-		var anchor: Vector2 = _actor_anchors.get(hero_id, hero_root.position)
-		var destination := anchor + Vector2(minf(_walk_progress * WALK_FORWARD_SPEED, MAX_HERO_ADVANCE) - _camera_offset, 0.0)
-		hero_root.position = hero_root.position.move_toward(destination, RETURN_SPEED * delta)
 		var bob := sin(_walk_progress * HERO_BOB_SPEED + float(index) * 1.7) * HERO_BOB_HEIGHT * _walk_mix
 		var sprite_anchor: Vector2 = _sprite_anchors.get(hero_id, hero_sprite.position)
 		if HeroVisuals.animation(hero_sprite) != null:

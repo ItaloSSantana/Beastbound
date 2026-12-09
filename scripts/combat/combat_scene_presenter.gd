@@ -63,8 +63,7 @@ func _synchronize_from_manager() -> void:
 		"restore_state",
 		{
 			"journey_state": status,
-			"walk_progress": 0.0,
-			"background_offsets": {},
+			"global_motion": true,
 		},
 		party_ids,
 		enemy_ids

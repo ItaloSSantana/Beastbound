@@ -16,6 +16,10 @@ signal phase_completed_notice(completed_id: StringName, next_id: StringName, rea
 
 const ENCOUNTER_DURATION := 1.45
 const VICTORY_EXIT_DURATION := 0.72
+const WALK_REFRAME_SPEED := 420.0
+const WALK_CATCHUP_SPEED := 200.0
+const WALK_RAMP_TIME := 0.30
+const ENCOUNTER_BRAKE_TIME := 0.52
 const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 
@@ -31,6 +35,11 @@ var _enemies: Array[CombatantData] = []
 var _units_by_id: Dictionary = {}
 var _attack_timers: Dictionary = {}
 var _hero_positions: Dictionary = {}
+var _combat_origin_positions: Dictionary = {}
+var _combat_camera_offset := 0.0
+var _journey_walk_progress := 0.0
+var _journey_camera_travel := 0.0
+var _journey_walk_mix := 1.0
 var _melee_recovery: Dictionary = {}
 var _target_cursors: Dictionary = {&"party": 0, &"enemies": 0}
 var _active_team_ids: Array[StringName] = []
@@ -208,6 +217,7 @@ func _start_new_battle(restore_health: bool) -> void:
 	_melee_recovery.clear()
 	_party = _get_active_party()
 	_active_team_ids = _to_string_names(_hero_roster.call("get_team_ids"))
+	_reset_journey_motion()
 	_set_formation_pending(false)
 	_enemies.clear()
 	_units_by_id.clear()
@@ -279,24 +289,85 @@ func _on_encounter_timer_timeout() -> void:
 	_set_battle_status(&"combat")
 	_start_combat_timers()
 
-func _initialize_battlefield() -> void:
+func _reset_journey_motion() -> void:
 	_hero_positions.clear()
-	_melee_recovery.clear()
+	_combat_origin_positions.clear()
+	_combat_camera_offset = 0.0
+	_journey_walk_progress = 0.0
+	_journey_camera_travel = 0.0
+	_journey_walk_mix = 1.0
 	for index in range(_party.size()):
-		_hero_positions[_party[index].id] = Battlefield.formation(index) + Vector2(Battlefield.WALK_ADVANCE, 0.0)
+		_hero_positions[_party[index].id] = Battlefield.formation(index)
+
+func _initialize_battlefield() -> void:
+	# The encounter begins at the actual end of the walk, not at a fresh formation.
+	_melee_recovery.clear()
+	_journey_walk_mix = 0.0
+	_combat_camera_offset = 0.0
+	_combat_origin_positions = _hero_positions.duplicate()
 
 func get_hero_battle_position(hero_id: StringName) -> Vector2:
-	var initial := Battlefield.formation(_active_team_ids.find(hero_id)) + Vector2(Battlefield.WALK_ADVANCE, 0.0)
-	return _hero_positions.get(hero_id, initial)
+	return _hero_positions.get(hero_id, Battlefield.formation(_active_team_ids.find(hero_id)))
 
 func get_battle_camera_offset() -> float:
-	var advance := 0.0
+	return _combat_camera_offset
+
+func get_journey_motion() -> Dictionary:
+	return {
+		"walk_progress": _journey_walk_progress,
+		"camera_travel": _journey_camera_travel,
+		"camera_offset": _combat_camera_offset,
+		"walk_mix": _journey_walk_mix,
+	}
+
+func _resume_journey_motion() -> void:
+	# Rebase the camera into accumulated scenery travel without changing a single
+	# visible pixel: actor_x - camera and layer_offset + camera remain identical.
+	for hero in _party:
+		var feet := get_hero_battle_position(hero.id)
+		feet.x -= _combat_camera_offset
+		_hero_positions[hero.id] = feet
+	_journey_camera_travel += _combat_camera_offset
+	_combat_camera_offset = 0.0
+	_journey_walk_mix = 0.0
+
+func _advance_journey_motion(delta: float) -> void:
+	var previous_mix := _journey_walk_mix
+	if _battle_status == &"walking":
+		_journey_walk_mix = move_toward(_journey_walk_mix, 1.0, delta / WALK_RAMP_TIME)
+	else:
+		_journey_walk_mix = move_toward(_journey_walk_mix, 0.0, delta / ENCOUNTER_BRAKE_TIME)
+	var walking_delta := delta * (previous_mix + _journey_walk_mix) * 0.5
+	_journey_walk_progress += walking_delta
+	var advance := minf(_journey_walk_progress * 10.0, Battlefield.WALK_ADVANCE)
+	var excess := 0.0
 	for index in range(_party.size()):
 		var hero := _party[index]
-		if _hero_positions.has(hero.id):
-			var feet: Vector2 = _hero_positions[hero.id]
-			advance = maxf(advance, feet.x - Battlefield.formation(index).x - Battlefield.WALK_ADVANCE)
-	return clampf(advance * 0.12, 0.0, Battlefield.MAX_CAMERA_SHIFT)
+		if hero.is_alive():
+			excess = maxf(excess, get_hero_battle_position(hero.id).x - Battlefield.formation(index).x - advance)
+	# Extra camera travel is at least the leftward screen movement of any hero.
+	# Thus even a hero drifting left on screen is still walking forward in the world.
+	var camera_step := minf(excess, minf(WALK_REFRAME_SPEED, excess * 5.0) * walking_delta)
+	_journey_camera_travel += camera_step
+	for index in range(_party.size()):
+		var hero := _party[index]
+		if not hero.is_alive():
+			continue
+		var feet := get_hero_battle_position(hero.id)
+		var goal := Battlefield.formation(index) + Vector2(advance, 0.0)
+		var step := camera_step if feet.x > goal.x else WALK_CATCHUP_SPEED * walking_delta
+		feet.x = move_toward(feet.x, goal.x, step)
+		feet.y = move_toward(feet.y, goal.y, WALK_CATCHUP_SPEED * walking_delta)
+		_hero_positions[hero.id] = feet
+
+func _update_combat_camera() -> void:
+	var advance := 0.0
+	for hero in _party:
+		if not _combat_origin_positions.has(hero.id):
+			continue
+		var origin: Vector2 = _combat_origin_positions[hero.id]
+		advance = maxf(advance, get_hero_battle_position(hero.id).x - origin.x)
+	_combat_camera_offset = maxf(_combat_camera_offset, clampf(advance * 0.12, 0.0, Battlefield.MAX_CAMERA_SHIFT))
 
 func _melee_target() -> CombatantData:
 	var nearest: CombatantData = null
@@ -334,7 +405,12 @@ func is_hero_approaching(hero_id: StringName) -> bool:
 
 func _process(delta: float) -> void:
 	# The global simulation owns positions, even while Adventure is unloaded.
-	if not _battle_active or _is_paused or _battle_status != &"combat":
+	if not _battle_active or _is_paused:
+		return
+	if _battle_status == &"walking" or _battle_status == &"encounter":
+		_advance_journey_motion(delta)
+		return
+	if _battle_status != &"combat":
 		return
 	for hero in _party:
 		if not hero.is_alive() or not Battlefield.is_melee(hero.id) or not _hero_positions.has(hero.id):
@@ -353,6 +429,7 @@ func _process(delta: float) -> void:
 			_hero_positions[hero.id] = feet.move_toward(_melee_goal(hero.id, target), float(Battlefield.MELEE_SPEED[hero.id]) * delta)
 		if _melee_ready(hero.id, target) and not _attack_timers.has(hero.id):
 			_start_attack_timer(hero)
+	_update_combat_camera()
 
 func _start_combat_timers() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
@@ -484,7 +561,10 @@ func _begin_victory_exit() -> void:
 	_victory_resolving = true
 	_stop_all_attack_timers()
 	_set_battle_status(&"victory")
-	_victory_exit_timer.start(VICTORY_EXIT_DURATION)
+	var exit_duration := VICTORY_EXIT_DURATION
+	for remaining in _melee_recovery.values():
+		exit_duration = maxf(exit_duration, float(remaining))
+	_victory_exit_timer.start(exit_duration)
 	_victory_exit_timer.paused = _is_paused
 
 func _on_victory_exit_timer_timeout() -> void:
@@ -501,6 +581,7 @@ func _on_victory_exit_timer_timeout() -> void:
 	if wave_number >= get_total_waves():
 		_wave_manager.call("complete_current_wave")
 		return
+	_resume_journey_motion()
 	_set_battle_status(&"walking")
 	_wave_manager.call("complete_current_wave")
 
