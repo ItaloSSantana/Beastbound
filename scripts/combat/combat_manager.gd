@@ -17,14 +17,6 @@ signal phase_completed_notice(completed_id: StringName, next_id: StringName, rea
 const ENCOUNTER_DURATION := 1.45
 const VICTORY_EXIT_DURATION := 0.72
 const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
-# Prototype distances in the 1080-wide combat area's local coordinates.
-# Keep legacy IDs and all existing damage / attack speed stats.
-const MELEE_RANGE := {&"tigran": 185.0, &"brutus": 145.0, &"niko": 125.0}
-const MELEE_SPEED := {&"tigran": 480.0, &"brutus": 400.0, &"niko": 580.0}
-const PARTY_ANCHORS := [Vector2(71.820312, 760.125), Vector2(309.414062, 720.21875)]
-const ENEMY_ANCHORS := {&"slime": Vector2(606.414062, 730.671875), &"mushroom": Vector2(795.414062, 759.171875)}
-const WALK_ADVANCE := 26.0
-const POSITION_EPSILON := 0.5
 
 var _hero_roster: Node
 var _wave_manager: Node
@@ -37,8 +29,6 @@ var _party: Array[CombatantData] = []
 var _enemies: Array[CombatantData] = []
 var _units_by_id: Dictionary = {}
 var _attack_timers: Dictionary = {}
-var _combat_positions: Dictionary = {}
-var _formation_anchors: Dictionary = {}
 var _target_cursors: Dictionary = {&"party": 0, &"enemies": 0}
 var _active_team_ids: Array[StringName] = []
 var _battle_status: StringName = &"walking"
@@ -211,8 +201,6 @@ func _start_new_battle(restore_health: bool) -> void:
 	_victory_exit_timer.stop()
 	_stop_all_attack_timers()
 	_wave_manager.call("stop")
-	_combat_positions.clear()
-	_formation_anchors.clear()
 	_party = _get_active_party()
 	_active_team_ids = _to_string_names(_hero_roster.call("get_team_ids"))
 	_set_formation_pending(false)
@@ -282,89 +270,8 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 func _on_encounter_timer_timeout() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"encounter":
 		return
-	_initialize_combat_positions()
 	_set_battle_status(&"combat")
 	_start_combat_timers()
-
-# Positions belong to the global simulation, not to the disposable Adventure scene.
-func _initialize_combat_positions() -> void:
-	_combat_positions.clear()
-	_formation_anchors.clear()
-	for index in range(_party.size()):
-		var hero := _party[index]
-		var anchor: Vector2 = PARTY_ANCHORS[mini(index, PARTY_ANCHORS.size() - 1)]
-		_formation_anchors[hero.id] = anchor
-		_combat_positions[hero.id] = anchor + Vector2(WALK_ADVANCE, 0.0)
-
-func get_hero_attack_range(hero_id: StringName) -> float:
-	# Zero denotes the existing ranged behavior (no melee approach).
-	return float(MELEE_RANGE.get(hero_id, 0.0))
-
-func get_hero_combat_offset(hero_id: StringName) -> Vector2:
-	var anchor: Vector2 = _formation_anchors.get(hero_id, Vector2.ZERO)
-	var position: Vector2 = _combat_positions.get(hero_id, anchor)
-	return position - anchor
-
-func _get_melee_target() -> CombatantData:
-	var nearest: CombatantData = null
-	var nearest_x := INF
-	for enemy in _enemies:
-		if not enemy.is_alive() or not ENEMY_ANCHORS.has(enemy.id):
-			continue
-		var anchor: Vector2 = ENEMY_ANCHORS[enemy.id]
-		if anchor.x < nearest_x:
-			nearest = enemy
-			nearest_x = anchor.x
-	return nearest
-
-func _melee_goal(hero_id: StringName, target: CombatantData) -> Vector2:
-	var enemy_anchor: Vector2 = ENEMY_ANCHORS[target.id]
-	var slot := _active_team_ids.find(hero_id)
-	# Separate two front-line heroes in depth, without passing through the enemy.
-	var lane := 0.0
-	var other_alive := false
-	var other_melee := false
-	for hero in _party:
-		if hero.id != hero_id and hero.is_alive():
-			other_alive = true
-			other_melee = MELEE_RANGE.has(hero.id)
-	if other_melee:
-		lane = 75.0 if slot == 0 else -75.0
-	elif other_alive and slot == 0:
-		# Leave the second (ranged) slot's health panel and sprite behind.
-		lane = 95.0
-	return Vector2(enemy_anchor.x - get_hero_attack_range(hero_id), enemy_anchor.y + lane)
-
-func is_hero_approaching(hero_id: StringName) -> bool:
-	if _battle_status != &"combat" or not MELEE_RANGE.has(hero_id) or not _combat_positions.has(hero_id):
-		return false
-	var hero := _units_by_id.get(hero_id) as CombatantData
-	var target := _get_melee_target()
-	if hero == null or not hero.is_alive() or target == null:
-		return false
-	var position: Vector2 = _combat_positions[hero_id]
-	return position.distance_to(_melee_goal(hero_id, target)) > POSITION_EPSILON
-
-func _process(delta: float) -> void:
-	if not _battle_active or _is_paused or _battle_status != &"combat":
-		return
-	for hero in _party:
-		if not hero.is_alive() or not MELEE_RANGE.has(hero.id) or not _combat_positions.has(hero.id):
-			continue
-		var target := _get_melee_target()
-		if target == null:
-			_stop_attack_timer(hero.id)
-			continue
-		var goal := _melee_goal(hero.id, target)
-		var position: Vector2 = _combat_positions[hero.id]
-		if position.distance_to(goal) > POSITION_EPSILON:
-			_stop_attack_timer(hero.id)
-			position = position.move_toward(goal, float(MELEE_SPEED[hero.id]) * delta)
-			_combat_positions[hero.id] = position
-		if position.distance_to(goal) <= POSITION_EPSILON:
-			_combat_positions[hero.id] = goal
-			if not _attack_timers.has(hero.id):
-				_start_attack_timer(hero)
 
 func _start_combat_timers() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
@@ -376,8 +283,6 @@ func _start_combat_timers() -> void:
 
 func _start_attack_timer(unit: CombatantData) -> void:
 	if not _battle_active or _is_paused or not unit.is_alive() or _battle_status != &"combat":
-		return
-	if MELEE_RANGE.has(unit.id) and (_get_melee_target() == null or is_hero_approaching(unit.id)):
 		return
 	_stop_attack_timer(unit.id)
 	var timer := Timer.new()
@@ -392,8 +297,6 @@ func _start_attack_timer(unit: CombatantData) -> void:
 
 # Read-only timing for visual anticipation; never changes the attack cadence.
 func get_attack_visual_timing(unit_id: StringName) -> Vector2:
-	if is_hero_approaching(unit_id):
-		return Vector2.ZERO
 	var timer := _attack_timers.get(unit_id) as Timer
 	if not is_instance_valid(timer) or timer.is_stopped():
 		# A resolved hit can be presented while its timer is being stopped.
@@ -424,15 +327,7 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if attacker == null or not attacker.is_alive():
 		_stop_attack_timer(unit_id)
 		return
-	var target: CombatantData
-	if MELEE_RANGE.has(attacker.id):
-		target = _get_melee_target()
-		# Recheck at the actual hit, including a target defeated by another hero.
-		if target == null or not _combat_positions.has(attacker.id) or is_hero_approaching(attacker.id):
-			_stop_attack_timer(attacker.id)
-			return
-	else:
-		target = _choose_target(attacker)
+	var target := _choose_target(attacker)
 	if target == null:
 		return
 	var damage := attacker.damage_against(target)

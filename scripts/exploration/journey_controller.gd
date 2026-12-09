@@ -19,7 +19,6 @@ const ILLUSTRATED_TERRAIN_SPEED := 64.0
 const FOREST_ART := "res://scenario/emerald_forest/forest.webp"
 const TERRAIN_ART := "res://scenario/emerald_forest/terrain.webp"
 const WALK_FORWARD_SPEED := 10.0
-const FORMATION_RETURN_SPEED := 580.0
 const MAX_HERO_ADVANCE := 26.0
 const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
@@ -56,14 +55,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _is_paused:
 		return
-	if current_state == COMBAT or current_state == VICTORY:
-		_apply_combat_positions()
 	_update_animated_heroes(delta)
 	if current_state != WALKING and _walk_mix <= 0.001:
 		return
 	_walk_progress += delta * _walk_mix
 	_scroll_backgrounds(delta)
-	_update_hero_walk_pose(delta)
+	_update_hero_walk_pose()
 
 func _update_animated_heroes(delta: float) -> void:
 	var manager := get_node("/root/GameManager")
@@ -75,8 +72,6 @@ func _update_animated_heroes(delta: float) -> void:
 		# Use the same movement blend for the walk frames and the scrolling world.
 		if current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
 			animated.call("advance", delta * _walk_mix, WALKING, timing)
-		elif current_state == COMBAT and bool(manager.call("is_hero_approaching", hero_id)):
-			animated.call("advance", delta, WALKING, Vector2.ZERO)
 		else:
 			animated.call("advance", delta, current_state, timing)
 
@@ -146,7 +141,6 @@ func enter_combat() -> void:
 	_walk_mix = 0.0
 	_settle_heroes()
 	_set_state(COMBAT)
-	_apply_combat_positions()
 
 func resume_walking() -> void:
 	_cancel_motion()
@@ -240,8 +234,6 @@ func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> 
 		_:
 			_walk_mix = 0.0
 			_set_state(COMBAT)
-	if current_state == COMBAT or current_state == VICTORY:
-		_apply_combat_positions()
 
 func play_attack(attacker_id: StringName, target_id: StringName) -> void:
 	var attacker_sprite := _actor_sprite(attacker_id)
@@ -382,17 +374,7 @@ func _settle_heroes() -> void:
 		hero_sprite.position = sprite_anchor
 		hero_sprite.rotation = 0.0
 
-func _apply_combat_positions() -> void:
-	var manager := get_node("/root/GameManager")
-	for hero_id in _hero_ids:
-		var actor := _actor_root(hero_id)
-		if actor == null:
-			continue
-		var anchor: Vector2 = _actor_anchors.get(hero_id, actor.position)
-		var offset: Vector2 = manager.call("get_hero_combat_offset", hero_id)
-		actor.position = anchor + offset
-
-func _update_hero_walk_pose(delta: float) -> void:
+func _update_hero_walk_pose() -> void:
 	for index in range(_hero_ids.size()):
 		var hero_id := _hero_ids[index]
 		var hero_root := _actor_root(hero_id)
@@ -400,9 +382,7 @@ func _update_hero_walk_pose(delta: float) -> void:
 		if hero_root == null or hero_sprite == null:
 			continue
 		var anchor: Vector2 = _actor_anchors.get(hero_id, hero_root.position)
-		var formation_position := anchor + Vector2(minf(_walk_progress * WALK_FORWARD_SPEED, MAX_HERO_ADVANCE), 0.0)
-		# After a victory, return from melee range smoothly rather than teleporting.
-		hero_root.position = hero_root.position.move_toward(formation_position, FORMATION_RETURN_SPEED * delta)
+		hero_root.position.x = anchor.x + minf(_walk_progress * WALK_FORWARD_SPEED, MAX_HERO_ADVANCE)
 		var bob := sin(_walk_progress * HERO_BOB_SPEED + float(index) * 1.7) * HERO_BOB_HEIGHT * _walk_mix
 		var sprite_anchor: Vector2 = _sprite_anchors.get(hero_id, hero_sprite.position)
 		if HeroVisuals.animation(hero_sprite) != null:

@@ -60,9 +60,3 @@ Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, h
 
 ## Etapa 3 — aprovação final (2026-12-08)
 Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headless, confirmada pelo usuário no commit `1493f991897c91d31722aa9e84eda800dabd71d4`: `Testes: 20; falhas: 0`. Promoção à main autorizada pelo usuário. Modernização visual congelada; próximas alterações focam mecânicas e progressão de habilidades. Validação física e exportação Android continuam pendentes; aprovação headless não equivale a homologação Android.
-
-
-### Protótipo de alcance corpo a corpo
-- Maeron, Bramor e Dastan aproximam-se do primeiro inimigo vivo usando a caminhada; o relógio de ataque só começa no alcance. Nyrelle e Luma mantêm o comportamento à distância.
-- Posições são simuladas no GameManager, inclusive fora da Aventura e respeitando pausa. A apresentação move o ator completo e retorna suavemente à formação na exploração; o cenário não rola durante o combate.
-- Alcances e velocidades são provisórios, em unidades da cena de 1080 px. Inimigos mantêm o ataque abstrato atual; não há colisão física nem projéteis novos. Sem mudanças nos atributos ou nos assets.
