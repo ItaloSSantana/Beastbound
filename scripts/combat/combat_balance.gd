@@ -11,14 +11,21 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 	var offset := maxi(0, wave - 1)
 	var progression := (1.0 + 0.25 * maxi(0, chapter - 1)) * (1.0 + 0.06 * maxi(0, phase - 1))
 	var factor := progression * float(DIFFICULTY.get(difficulty, 1.0))
-	return {"hp": factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
+	# Introductory curve: gradually remove the early campaign handicap.
+	var intro := clampf(float(phase - 1) / 9.0, 0.0, 1.0) if chapter == 1 else 1.0
+	var hp_factor := lerpf(0.48, 1.0, intro)
+	var attack_factor := lerpf(0.48, 1.0, intro)
+	var defense_factor := lerpf(0.65, 1.0, intro)
+	return {"hp": factor * hp_factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * attack_factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor * defense_factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:
 	var result: Array[StringName] = []
 	if phase == 10 and wave == wave_count(phase):
 		result.append(StringName(["emerald_guardian", "crystal_guardian", "phoenix", "glacial_guardian"][clampi(chapter, 1, 4) - 1]))
 		return result
-	if phase <= 2 and chapter == 1 and wave <= 3:
+	if phase == 1 and chapter == 1 and wave <= 5:
+		result.append(&"slime" if wave <= 3 else &"mushroom")
+	elif phase <= 2 and chapter == 1 and wave <= 3:
 		result.append(&"slime")
 	elif (wave + phase) % 3 == 0:
 		result.assign([&"mushroom", &"slime"])
