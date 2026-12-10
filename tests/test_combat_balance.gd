@@ -1,0 +1,41 @@
+extends SceneTree
+
+const Balance = preload("res://scripts/combat/combat_balance.gd")
+const Enemies = preload("res://scripts/combat/enemy_catalog.gd")
+const Rewards = preload("res://scripts/rewards/enemy_reward_catalog.gd")
+var failures := 0
+
+func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var bosses := [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]
+	for chapter in range(1, 5):
+		for phase in range(1, 11):
+			for wave in range(1, Balance.wave_count(phase) + 1):
+				var enemies := Enemies.create_wave(wave, chapter, phase)
+				check(enemies.size() >= 1 and enemies.size() <= 3, "Encounter size")
+				var ids := {}
+				for enemy in enemies:
+					check(not ids.has(enemy.id), "Unique instance ID")
+					ids[enemy.id] = true
+					check(Rewards.has_enemy(enemy.species_id), "Reward catalog")
+				if phase == 10 and wave == 20:
+					check(enemies.size() == 1 and enemies[0].species_id == bosses[chapter - 1], "Chapter boss")
+				else:
+					for enemy in enemies:
+						check(enemy.species_id not in bosses, "No premature boss")
+	var normal := Enemies.create_enemy(&"slime", 1)
+	var hard := Enemies.create_enemy(&"slime", 1, 1, 1, &"hard")
+	var extreme := Enemies.create_enemy(&"slime", 1, 1, 1, &"extreme")
+	check(normal.max_hp < hard.max_hp and hard.max_hp < extreme.max_hp, "Difficulty scaling")
+	check(Enemies.create_enemy(&"slime", 1, 2).max_hp > normal.max_hp, "Chapter scaling")
+	check(Enemies.create_enemy(&"slime", 1, 1, 2).max_hp > normal.max_hp, "Phase scaling")
+	check(Enemies.create_enemy(&"slime", 2).max_hp > normal.max_hp, "Wave scaling")
+	print("Core balance failures: %d" % failures)
+	quit(1 if failures else 0)
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
