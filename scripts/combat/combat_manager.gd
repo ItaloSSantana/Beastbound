@@ -671,7 +671,13 @@ func _on_hero_progress_changed(hero_id: StringName) -> void:
 		return
 	for hero in _party:
 		if hero.id == hero_id:
+			var hp_gain := profile.max_hp - hero.max_hp
 			hero.level = profile.level
+			hero.max_hp = profile.max_hp
+			hero.attack = profile.attack
+			hero.defense = profile.defense
+			if hero.is_alive():
+				hero.current_hp = clampi(hero.current_hp + hp_gain, 0, hero.max_hp)
 			unit_updated.emit(hero)
 
 func _unit_ids(units: Array) -> Array[StringName]:
