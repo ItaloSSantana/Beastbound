@@ -180,30 +180,63 @@ func _setup_energy_header() -> void:
 	amount.size.x = 125
 	amount.add_theme_font_size_override("font_size", 28)
 	amount.add_theme_color_override("font_color", Color("#79dca0"))
-	var countdown := amount.duplicate() as Label
-	countdown.name = "EnergyCountdown"
-	global_header.add_child(countdown)
-	countdown.position = Vector2(910, 96)
-	countdown.size = Vector2(125, 25)
-	countdown.add_theme_font_size_override("font_size", 19)
+	amount.position.y = 72.3
+	var hit := Button.new()
+	hit.name = "EnergyButton"
+	hit.flat = true
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.position = Vector2(863, 50.8)
+	hit.size = Vector2(179, 77.8)
+	global_header.add_child(hit)
+	hit.pressed.connect(_toggle_energy_popup)
+
+var _energy_popup: PopupPanel
+var _energy_details: Label
 
 func _refresh_energy(balance: int) -> void:
 	(global_header.get_node("EnergyAmount") as Label).text = "%d/100" % balance
 	_update_energy_countdown()
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(_energy_popup) and _energy_popup.visible:
+		_update_energy_countdown()
+
+func _toggle_energy_popup() -> void:
+	if is_instance_valid(_energy_popup) and _energy_popup.visible:
+		_energy_popup.hide()
+		return
+	if not is_instance_valid(_energy_popup):
+		_energy_popup = PopupPanel.new()
+		_energy_popup.name = "EnergyDetails"
+		add_child(_energy_popup)
+		var style := StyleBoxFlat.new()
+		style.bg_color = Design.SURFACE
+		style.border_color = Design.BORDER
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(16)
+		style.content_margin_left = 24
+		style.content_margin_right = 24
+		style.content_margin_top = 20
+		style.content_margin_bottom = 20
+		_energy_popup.add_theme_stylebox_override("panel", style)
+		_energy_details = Label.new()
+		_energy_details.add_theme_font_override("font", Design.FONT_BODY)
+		_energy_details.add_theme_font_size_override("font_size", 26)
+		_energy_details.add_theme_color_override("font_color", Design.TEXT)
+		_energy_popup.add_child(_energy_details)
 	_update_energy_countdown()
+	var anchor := global_header.get_node("EnergyButton") as Control
+	var rect := anchor.get_screen_transform() * Rect2(Vector2.ZERO, anchor.size)
+	_energy_popup.popup(Rect2i(Vector2i(maxf(0, rect.end.x - 340), rect.end.y + 8), Vector2i(340, 160)))
 
 func _update_energy_countdown() -> void:
-	if not is_instance_valid(global_header):
-		return
-	var countdown := global_header.get_node_or_null("EnergyCountdown") as Label
-	if countdown == null:
+	if not is_instance_valid(_energy_details):
 		return
 	var rewards := get_node("/root/RewardManager")
+	var balance := int(rewards.call("get_energy"))
 	var seconds := int(rewards.call("get_energy_seconds_left"))
-	countdown.visible = int(rewards.call("get_energy")) < 100
-	var amount := global_header.get_node("EnergyAmount") as Label
-	amount.position.y = 63.0 if countdown.visible else 72.3
-	countdown.text = "%02d:%02d" % [floori(float(seconds) / 60.0), seconds % 60]
-
+	if balance >= 100:
+		_energy_details.text = "Energia: 100/100\nEnergia completa"
+		return
+	var total := seconds + (99 - balance) * 300
+	_energy_details.text = "Energia: %d/100\nPróxima: %02d:%02d\nCompleta em: %dh %02dmin" % [balance, floori(float(seconds) / 60.0), seconds % 60, floori(float(total) / 3600.0), floori(float(total % 3600) / 60.0)]
