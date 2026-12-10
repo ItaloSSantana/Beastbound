@@ -121,7 +121,7 @@ func _save_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	cfg.set_value("roster", "version", 1)
+	cfg.set_value("roster", "version", 2)
 	cfg.set_value("roster", "team", _team_ids)
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
 	for profile in get_roster():
@@ -134,7 +134,7 @@ func _load_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK or cfg.get_value("roster", "version", 0) != 1:
+	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
 		return
 	var saved: Variant = cfg.get_value("roster", "team", [])
 	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
@@ -152,8 +152,12 @@ func _load_roster() -> void:
 	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
 		_selected_hero_id = StringName(selected)
 
+	if cfg.get_value("roster", "version", 0) != 2:
+		_save_roster()
+		return
 	for profile in get_roster():
 		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
 		if progress is Array and progress.size() == 2 and progress[0] is int and progress[1] is int and progress[0] >= 1 and progress[1] >= 0:
 			profile.level = progress[0]
 			profile.experience = progress[1]
+			profile.refresh_level_stats()
