@@ -73,7 +73,11 @@ static func get_item_ids() -> Array[StringName]:
 		ids.append(item_id)
 	return ids
 
+static func equipment_level(progression_level: int) -> int:
+	return maxi(1, floori(float(progression_level) / 10.0) * 10)
+
 static func generate(rng: RandomNumberGenerator, level: int, serial: int) -> StringName:
+	level = equipment_level(level)
 	var templates := [
 		["Lança", "weapon", "physical", 12.0, "tigran"],
 		["Escudo pesado", "weapon", "armor", 10.0, "brutus"],
