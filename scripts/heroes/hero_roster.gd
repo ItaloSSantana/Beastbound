@@ -123,6 +123,8 @@ func _save_roster() -> void:
 	cfg.set_value("roster", "version", 1)
 	cfg.set_value("roster", "team", _team_ids)
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
+	for profile in get_roster():
+		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 	var err := cfg.save(ROSTER_SAVE_PATH)
 	if err != OK:
 		push_warning("Roster save failed: %s" % err)
@@ -148,3 +150,9 @@ func _load_roster() -> void:
 	var selected: Variant = cfg.get_value("roster", "selected", "tigran")
 	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
 		_selected_hero_id = StringName(selected)
+
+	for profile in get_roster():
+		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
+		if progress is Array and progress.size() == 2 and progress[0] is int and progress[1] is int and progress[0] >= 1 and progress[1] >= 0:
+			profile.level = progress[0]
+			profile.experience = progress[1]
