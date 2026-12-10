@@ -26,19 +26,19 @@ func _run() -> void:
 	for chapter_id in [2, 3, 4]:
 		_check(not progression.call("is_chapter_unlocked", chapter_id), "capítulo %d começa bloqueado" % chapter_id)
 
-	_check(progression.call("get_phase_state", &"1-1") == &"completed", "1-1 começa concluída")
-	_check(progression.call("get_phase_state", &"1-2") == &"completed", "1-2 começa concluída")
-	_check(progression.call("get_current_phase_id") == &"1-3", "1-3 começa como fase atual")
+	_check(progression.call("get_phase_state", &"1-1") == &"current", "1-1 começa atual")
+	_check(progression.call("get_phase_state", &"1-2") == &"locked", "1-2 começa bloqueada")
+	_check(progression.call("get_current_phase_id") == &"1-1", "1-1 começa como fase atual")
 	_check(progression.call("get_chapter_requirement", 2) == "Conclua a fase 1-10.", "capítulo bloqueado informa o requisito da fase 10 anterior")
-	_check(progression.call("can_start_phase", &"1-1"), "fase concluída pode ser revisitada")
-	_check(progression.call("can_start_phase", &"1-3"), "fase atual pode ser iniciada")
-	_check(not progression.call("can_start_phase", &"1-4"), "fase bloqueada não pode ser iniciada")
+	_check(progression.call("can_start_phase", &"1-1"), "fase inicial pode ser iniciada")
+	_check(progression.call("can_start_phase", &"1-1"), "fase atual pode ser iniciada")
+	_check(not progression.call("can_start_phase", &"1-2"), "fase bloqueada não pode ser iniciada")
 
 	_check(progression.call("is_difficulty_unlocked", &"normal"), "Normal começa disponível")
-	_check(progression.call("get_selected_difficulty", &"1-3") == &"normal", "Normal é a dificuldade padrão")
+	_check(progression.call("get_selected_difficulty", &"1-1") == &"normal", "Normal é a dificuldade padrão")
 	_check(not progression.call("is_difficulty_unlocked", &"hard"), "Difícil começa bloqueada")
 	_check(not progression.call("is_difficulty_unlocked", &"extreme"), "Extremo começa bloqueada")
-	_check(not progression.call("select_difficulty", &"1-3", &"hard"), "dificuldade bloqueada não pode ser selecionada")
+	_check(not progression.call("select_difficulty", &"1-1", &"hard"), "dificuldade bloqueada não pode ser selecionada")
 
 	wave_manager.call("configure", 9)
 	_check(manager.call("get_total_waves") == 10, "total mínimo de ondas é dez")
@@ -47,14 +47,14 @@ func _run() -> void:
 	wave_manager.call("configure", 15)
 	_check(manager.call("get_total_waves") == 15, "onda total da fase segue os dados da fase")
 
-	_check(progression.call("complete_phase", &"1-3"), "conclusão da fase atual é registrada")
-	_check(progression.call("get_phase_state", &"1-3") == &"completed", "fase concluída muda de estado")
-	_check(progression.call("get_current_phase_id") == &"1-4", "conclusão libera a fase seguinte")
+	_check(progression.call("complete_phase", &"1-1"), "conclusão da fase atual é registrada")
+	_check(progression.call("get_phase_state", &"1-1") == &"completed", "fase concluída muda de estado")
+	_check(progression.call("get_current_phase_id") == &"1-2", "conclusão libera a fase seguinte")
 	_check(not progression.call("can_start_phase", &"2-1"), "capítulo bloqueado mantém suas fases inacessíveis")
 	_check(progression.call("unlock_chapter", 2), "capítulo pode ser liberado por regra futura")
-	_check(progression.call("get_current_phase_id") == &"1-4", "desbloquear capítulo não altera a fase atual")
+	_check(progression.call("get_current_phase_id") == &"1-2", "desbloquear capítulo não altera a fase atual")
 	progression.call("reset_session")
-	for phase_number in range(3, 11):
+	for phase_number in range(1, 11):
 		var phase_id := StringName("1-%d" % phase_number)
 		_check(progression.call("get_current_phase_id") == phase_id, "fase %s passa a ser a atual em sequência" % String(phase_id))
 		_check(progression.call("complete_phase", phase_id), "fase %s pode ser concluída" % String(phase_id))
