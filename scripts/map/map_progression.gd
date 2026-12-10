@@ -2,6 +2,7 @@ extends Node
 
 signal progression_changed
 
+const SAVE_PATH := "user://map_progression.cfg"
 const MapDataScript = preload("res://scripts/map/map_data.gd")
 
 var _chapters: Dictionary = {}
@@ -14,6 +15,7 @@ var _current_phase_id: StringName = &""
 
 func _ready() -> void:
 	reset_session()
+	_load_progress()
 
 func reset_session() -> void:
 	_chapters.clear()
@@ -21,10 +23,10 @@ func reset_session() -> void:
 		_chapters[int(chapter.chapter_id)] = chapter
 	_unlocked_chapters = {1: true}
 	_completed_chapters.clear()
-	_completed_phases = {&"1-1": true, &"1-2": true}
+	_completed_phases.clear()
 	_unlocked_difficulties = {&"normal": true}
 	_difficulty_by_phase.clear()
-	_current_phase_id = &"1-3"
+	_current_phase_id = &"1-1"
 	progression_changed.emit()
 
 func get_chapter_ids() -> Array[int]:
@@ -102,6 +104,7 @@ func complete_phase(phase_id: StringName) -> bool:
 				_current_phase_id = StringName("%d-1" % next_chapter_id)
 			else:
 				_current_phase_id = &""
+	_save_progress()
 	progression_changed.emit()
 	return true
 
@@ -113,6 +116,7 @@ func unlock_chapter(chapter_id: int) -> bool:
 	_unlocked_chapters[chapter_id] = true
 	if _current_phase_id.is_empty():
 		_current_phase_id = StringName("%d-1" % chapter_id)
+	_save_progress()
 	progression_changed.emit()
 	return true
 
@@ -123,6 +127,7 @@ func unlock_difficulty(difficulty_id: StringName) -> bool:
 	if difficulty_id not in [&"normal", &"hard", &"extreme"]:
 		return false
 	_unlocked_difficulties[difficulty_id] = true
+	_save_progress()
 	progression_changed.emit()
 	return true
 
@@ -133,6 +138,7 @@ func select_difficulty(phase_id: StringName, difficulty_id: StringName) -> bool:
 	if not can_start_phase(phase_id) or not is_difficulty_unlocked(difficulty_id):
 		return false
 	_difficulty_by_phase[phase_id] = difficulty_id
+	_save_progress()
 	progression_changed.emit()
 	return true
 
@@ -140,3 +146,65 @@ func get_chapter_requirement(chapter_id: int) -> String:
 	var chapter: Variant = get_chapter(chapter_id)
 	return String(chapter.unlock_requirement) if chapter != null else "Capítulo indisponível."
 
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("campaign", "version", 1)
+	cfg.set_value("campaign", "current", String(_current_phase_id))
+	cfg.set_value("campaign", "completed", _completed_phases.keys())
+	cfg.set_value("campaign", "chapters", _unlocked_chapters.keys())
+	cfg.set_value("campaign", "difficulties", _unlocked_difficulties.keys())
+	cfg.set_value("campaign", "selection", _difficulty_by_phase)
+	var err := cfg.save(SAVE_PATH)
+	if err != OK:
+		push_warning("Campaign save failed: %s" % err)
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK or cfg.get_value("campaign", "version", 0) != 1:
+		return
+	var completed: Variant = cfg.get_value("campaign", "completed", [])
+	var chapters: Variant = cfg.get_value("campaign", "chapters", [])
+	var difficulties: Variant = cfg.get_value("campaign", "difficulties", [])
+	var selection: Variant = cfg.get_value("campaign", "selection", {})
+	var current: Variant = cfg.get_value("campaign", "current", "1-1")
+	if not completed is Array or not chapters is Array or not difficulties is Array or not selection is Dictionary or not current is String:
+		return
+	var valid_completed := {}
+	var valid_chapters := {1: true}
+	var valid_difficulties := {&"normal": true}
+	var valid_selection := {}
+	for id in completed:
+		if not (id is String or id is StringName) or get_phase(StringName(id)) == null:
+			return
+		valid_completed[StringName(id)] = true
+	for id in chapters:
+		if not id is int or not _chapters.has(id):
+			return
+		valid_chapters[id] = true
+	for id in difficulties:
+		if not (id is String or id is StringName) or StringName(id) not in [&"normal", &"hard", &"extreme"]:
+			return
+		valid_difficulties[StringName(id)] = true
+	if not current.is_empty() and get_phase(StringName(current)) == null:
+		return
+	if not current.is_empty():
+		var phase: Variant = get_phase(StringName(current))
+		if not valid_chapters.has(int(phase.chapter_id)) or valid_completed.has(StringName(current)):
+			return
+	for id in selection:
+		if not (id is String or id is StringName) or get_phase(StringName(id)) == null:
+			continue
+		var difficulty: Variant = selection[id]
+		if (difficulty is String or difficulty is StringName) and valid_difficulties.has(StringName(difficulty)):
+			valid_selection[StringName(id)] = StringName(difficulty)
+	_completed_phases = valid_completed
+	_unlocked_chapters = valid_chapters
+	_unlocked_difficulties = valid_difficulties
+	_difficulty_by_phase = valid_selection
+	_current_phase_id = StringName(current)
+	_completed_chapters.clear()
+	for chapter_id in _chapters:
+		if get_completed_phase_count(chapter_id) == 10:
+			_completed_chapters[chapter_id] = true
+	progression_changed.emit()
