@@ -113,7 +113,8 @@ func register_enemy_defeat(
 	wave_number: int,
 	enemy_instance_key: Variant,
 	participant_ids: Array,
-	random_source: RandomNumberGenerator = null
+	random_source: RandomNumberGenerator = null,
+	visual_enemy_id: StringName = &""
 ) -> Dictionary:
 	var reward_key := str(enemy_instance_key)
 	if reward_key.is_empty():
@@ -170,7 +171,7 @@ func register_enemy_defeat(
 		})
 	rewards["experience_by_hero"] = experience_awards
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
-	enemy_rewards_awarded.emit(enemy_id, rewards.duplicate(true))
+	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
 
 func complete_wave(wave_number: int) -> Dictionary:
