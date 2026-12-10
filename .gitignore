@@ -9,3 +9,9 @@ Beastbound_UI_Export/
 
 # Temporary screenshots and reports created by focused tests
 work/
+*.log
+resultado_testes.txt
+
+# Local editor/test artifacts
+*.tmp
+*.bak
