@@ -334,9 +334,10 @@ func _reset_wave_totals() -> void:
 	_wave_participants.clear()
 
 const ECONOMY_SAVE_PATH := "user://economy.cfg"
+var persistence_test_path := ""
 
 func _economy_persistence_enabled() -> bool:
-	return not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s")
+	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
 func _save_economy() -> void:
 	if not _economy_persistence_enabled():
@@ -346,7 +347,7 @@ func _save_economy() -> void:
 	cfg.set_value("economy", "coins", _currency_balance)
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
-	var err := cfg.save(ECONOMY_SAVE_PATH)
+	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Economy save failed: %s" % err)
 
@@ -354,7 +355,7 @@ func _load_economy() -> void:
 	if not _economy_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ECONOMY_SAVE_PATH) != OK or cfg.get_value("economy", "version", 0) != 1:
+	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK or cfg.get_value("economy", "version", 0) != 1:
 		return
 	var coins: Variant = cfg.get_value("economy", "coins", STARTING_CURRENCY)
 	var items: Variant = cfg.get_value("economy", "inventory", {})
