@@ -1,0 +1,25 @@
+# Godot project text files use LF for reproducible imports and diffs.
+* text=auto
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.uid text eol=lf
+*.import text eol=lf
+*.godot text eol=lf
+*.svg text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Binary art and fonts must never be line-normalized.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.wav binary
+*.ogg binary
