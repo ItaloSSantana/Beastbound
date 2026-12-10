@@ -2,6 +2,8 @@ class_name CombatantData
 extends RefCounted
 
 var id: StringName
+var species_id: StringName
+var attacks_performed := 0
 var display_name: String
 var is_enemy: bool
 var max_hp: int
@@ -23,6 +25,7 @@ func _init(
 	p_current_hp: int = -1
 ) -> void:
 	id = p_id
+	species_id = p_id
 	display_name = p_display_name
 	is_enemy = p_is_enemy
 	max_hp = maxi(1, p_max_hp)
