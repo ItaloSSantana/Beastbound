@@ -556,6 +556,27 @@ func _load_economy() -> void:
 	_currency_balance = coins
 	_energy = clampi(int(cfg.get_value("economy", "energy", MAX_ENERGY)), 0, MAX_ENERGY)
 	_next_energy_at = maxi(0, int(cfg.get_value("economy", "next_energy_at", 0)))
+	var migrated := {}
+	for old_id in valid.keys():
+		var old_item := ItemCatalogScript.get_item(old_id)
+		if old_item.category != "equipment" or ItemCatalogScript.instances.has(old_id):
+			continue
+		var ids: Array[StringName] = []
+		for index in range(int(valid[old_id])):
+			_gear_serial += 1
+			var new_id := StringName("gear_%d" % _gear_serial)
+			var data: Dictionary = ItemCatalogScript.ITEM_DEFINITIONS[old_id].duplicate(true)
+			data["slot"] = old_item.equipment_slot
+			data["rarity"] = 0
+			data["level"] = 1
+			ItemCatalogScript.instances[new_id] = data
+			valid[new_id] = 1
+			ids.append(new_id)
+			if valid_locks.has(old_id):
+				valid_locks[new_id] = true
+		migrated[old_id] = ids
+		valid.erase(old_id)
+		valid_locks.erase(old_id)
 	_inventory = valid
 	_locked_items = valid_locks
 	_equipped.clear()
@@ -569,7 +590,15 @@ func _load_economy() -> void:
 			for raw_slot in saved_equipment[raw_hero]:
 				var raw_item: Variant = saved_equipment[raw_hero][raw_slot]
 				if (raw_item is String or raw_item is StringName) and (raw_slot is String or raw_slot is StringName):
-					var item := ItemCatalogScript.get_item(StringName(raw_item))
+					var restored_id := StringName(raw_item)
+					if migrated.has(restored_id):
+						var candidates: Array = migrated[restored_id]
+						if candidates.is_empty():
+							continue
+						restored_id = candidates.pop_front()
+					var item := ItemCatalogScript.get_item(restored_id)
 					if item != null and item.equipment_slot == ItemCatalogScript.canonical_slot(StringName(raw_slot)):
 						equip_item(hero_id, item.id)
 	_loading_equipment = false
+	if not migrated.is_empty():
+		_save_economy()

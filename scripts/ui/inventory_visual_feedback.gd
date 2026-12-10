@@ -651,7 +651,10 @@ func _refresh_inventory() -> void:
 
 
 func _open_item_preview() -> void:
-	if preview_mode == 0 or _confirmation_overlay != null:
+	if _confirmation_overlay != null:
+		return
+	if preview_mode == 0:
+		_open_live_item_details()
 		return
 	var state := -1
 	for item in _inventory_items:
@@ -1690,3 +1693,52 @@ func _mount_modal_overlay(overlay_name: String, opacity: float) -> Control:
 	var scrim := overlay.get_node("Scrim") as ColorRect
 	scrim.color.a = opacity
 	return overlay
+
+
+func _open_live_item_details() -> void:
+	var item := ItemCatalogScript.get_item(_selected_item_id)
+	if item == null:
+		return
+	var viewport_size := _screen.get_viewport_rect().size
+	var width := minf(viewport_size.x - 48.0, 1032.0)
+	var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
+	var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
+	var current := ItemCatalogScript.get_item(StringName(slots.get(item.equipment_slot, &"")))
+	var old_mods: Dictionary = current.modifiers.duplicate() if current != null else {}
+	if ItemCatalogScript.is_two_handed(item.id):
+		var offhand := ItemCatalogScript.get_item(StringName(slots.get(&"offhand", &"")))
+		if offhand != null:
+			for key in offhand.modifiers:
+				old_mods[key] = float(old_mods.get(key, 0.0)) + float(offhand.modifiers[key])
+	var data: Dictionary = ItemCatalogScript.instances.get(item.id, {})
+	var lines := PackedStringArray()
+	lines.append(item.description)
+	if item.category == "equipment":
+		lines.append("Comparação com os itens substituídos")
+		var keys := item.modifiers.keys()
+		for key in old_mods:
+			if not keys.has(key):
+				keys.append(key)
+		for key in keys:
+			var delta := float(item.modifiers.get(key, 0.0)) - float(old_mods.get(key, 0.0))
+			lines.append("%s: %+.3f" % [str(key), delta])
+		if ItemCatalogScript.is_two_handed(item.id):
+			lines.append("Ocupa as duas mãos.")
+		if not str(data.get("hero", "")).is_empty() and str(data.get("hero")) != str(hero_id):
+			lines.append("Incompatível com o herói selecionado.")
+	_confirmation_overlay = _mount_modal_overlay("LiveItemDetails", 0.72)
+	_confirmation_panel = Panel.new()
+	_confirmation_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	var height := minf(900.0, viewport_size.y - 80.0)
+	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
+	_add_bulk_label(_confirmation_panel, item.display_name, Vector2(32, 24), Vector2(width - 150, 72), 32, ModernDesign.TEXT, true)
+	var body := RichTextLabel.new()
+	body.position = Vector2(32, 110)
+	body.size = Vector2(width - 64, height - 220)
+	body.add_theme_font_size_override("normal_font_size", 28)
+	body.text = "\n\n".join(lines)
+	_confirmation_panel.add_child(body)
+	var close := _make_bulk_button("Close", "Fechar", Vector2(32, height - 92), Vector2(width - 64, 70))
+	_confirmation_panel.add_child(close)
+	_register_target(close, [close], "modal_cancel")
+	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
