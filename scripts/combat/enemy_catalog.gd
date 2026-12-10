@@ -1,6 +1,7 @@
 class_name EnemyCatalog
 extends RefCounted
 
+const Balance = preload("res://scripts/combat/combat_balance.gd")
 const BASE_STATS := {
 	&"slime": {
 		"name": "Slime",
@@ -18,24 +19,20 @@ const BASE_STATS := {
 	},
 }
 
-static func create_wave(wave_number: int) -> Array[CombatantData]:
+static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> Array[CombatantData]:
 	var enemies: Array[CombatantData] = []
-	enemies.append(create_enemy(&"slime", wave_number))
-	enemies.append(create_enemy(&"mushroom", wave_number))
+	for id in Balance.composition(chapter, phase, wave_number):
+		enemies.append(create_enemy(id, wave_number, chapter, phase, difficulty))
 	return enemies
 
-static func create_enemy(enemy_id: StringName, wave_number: int) -> CombatantData:
+static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
 	var base: Dictionary = BASE_STATS.get(enemy_id, BASE_STATS[&"slime"])
 	var wave_level := maxi(1, wave_number)
-	var wave_offset := float(wave_level - 1)
-	var hp_scale := 1.0 + wave_offset * 0.025
-	var attack_scale := 1.0 + wave_offset * 0.012
-	var defense_bonus := floori(wave_offset / 5.0)
-	var speed_scale := 1.0 + minf(wave_offset * 0.003, 0.12)
-	var scaled_hp := roundi(float(base["hp"]) * hp_scale)
-	var scaled_attack := roundi(float(base["attack"]) * attack_scale)
-	var scaled_defense := int(base["defense"]) + defense_bonus
-	var scaled_speed := float(base["attack_speed"]) * speed_scale
+	var scale := Balance.scales(chapter, phase, wave_level, difficulty)
+	var scaled_hp := roundi(float(base["hp"]) * float(scale["hp"]))
+	var scaled_attack := roundi(float(base["attack"]) * float(scale["attack"]))
+	var scaled_defense := roundi(float(base["defense"]) * float(scale["defense"]))
+	var scaled_speed := float(base["attack_speed"]) * float(scale["speed"])
 	return CombatantData.new(
 		enemy_id,
 		str(base["name"]),
