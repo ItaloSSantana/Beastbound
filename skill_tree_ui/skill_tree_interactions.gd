@@ -1,5 +1,7 @@
 extends Node
 
+const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+
 const MIN_ZOOM := 1.0
 const MAX_ZOOM := 2.2
 const ZOOM_STEP := 1.2
@@ -44,6 +46,7 @@ var equipped_slots: Array[String] = ["", ""]
 var loadout_owner: Node
 var loadout_hero := "tigran"
 var replacement_candidate := ""
+var mode_button: Button
 
 func _ready() -> void:
 	preview = get_parent() as Control
@@ -78,6 +81,7 @@ func bind_layout() -> void:
 	chart = null
 	map_window = null
 	sheet = null
+	mode_button = null
 	for item: Control in preview.get("elements").values():
 		var name := str(item.get_meta("figma_name", ""))
 		var state: Dictionary = item.get_meta("figma_state", {})
@@ -125,6 +129,7 @@ func bind_layout() -> void:
 	_add_named_button("Slot 1 · Golpe brutal", func() -> void: _select_slot(0))
 	_add_named_button("Slot 2 · Impacto sísmico", func() -> void: _select_slot(1))
 	_add_sheet_buttons()
+	_add_mode_button()
 	_update_selection()
 	_update_sheet()
 	_update_loadout()
@@ -250,6 +255,39 @@ func _add_sheet_buttons() -> void:
 							_add_hit(child.get_meta("figma_origin", Vector2.ZERO), child.size, toggle_active_skill, child)
 			return
 
+func _add_mode_button() -> void:
+	if not is_instance_valid(sheet):
+		return
+	mode_button = Button.new()
+	mode_button.name = "SkillModeButton"
+	mode_button.position = (sheet.get_meta("figma_origin", Vector2.ZERO) as Vector2) + Vector2(755, 10)
+	mode_button.size = Vector2(210, 70)
+	mode_button.focus_mode = Control.FOCUS_NONE
+	mode_button.add_theme_font_override("font", ModernDesign.FONT_EMPHASIS)
+	mode_button.add_theme_font_size_override("font_size", 23)
+	mode_button.pressed.connect(_toggle_skill_mode)
+	preview.add_child(mode_button)
+	controls.append(mode_button)
+	_update_mode_button()
+
+func _update_mode_button() -> void:
+	if not is_instance_valid(mode_button):
+		return
+	mode_button.visible = sheet_open and selected_id in equipped_slots
+	var roster := get_node_or_null("/root/HeroRoster")
+	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
+	var automatic := bool(profile.skill_modes.get(StringName(selected_id), true)) if profile != null else true
+	mode_button.text = "AUTOMÁTICO" if automatic else "MANUAL"
+
+func _toggle_skill_mode() -> void:
+	var roster := get_node_or_null("/root/HeroRoster")
+	if roster == null or selected_id not in equipped_slots:
+		return
+	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile
+	if profile != null:
+		roster.call("set_skill_mode", profile.id, StringName(selected_id), not bool(profile.skill_modes.get(StringName(selected_id), true)))
+	_update_mode_button()
+
 func _add_popup_buttons() -> void:
 	var replacement_index := 0
 	for element: Control in preview.get("elements").values():
@@ -309,6 +347,10 @@ func _replace_slot(index: int) -> void:
 func _store_loadout() -> void:
 	if not is_instance_valid(loadout_owner):
 		return
+	var roster := get_node_or_null("/root/HeroRoster")
+	if roster != null and not bool(roster.call("set_equipped_skills", StringName(loadout_hero), equipped_slots)):
+		push_warning("Não foi possível sincronizar habilidades de %s" % loadout_hero)
+		return
 	var data: Dictionary = loadout_owner.get_meta(SESSION_LOADOUT_META, {})
 	if _loadout_persistence_enabled():
 		data = _read_saved_loadouts()
@@ -325,6 +367,7 @@ func _refresh_after_loadout_change() -> void:
 	_update_loadout()
 
 func _update_loadout() -> void:
+	_update_mode_button()
 	var slot_index := 0
 	for item: Control in preview.get("elements").values():
 		var name := str(item.get_meta("figma_name", ""))
@@ -361,7 +404,7 @@ func _update_slot(slot: Control, index: int) -> void:
 	var item := _skill(id)
 	var empty := item.is_empty()
 	var original_name := "Golpe brutal" if index == 0 else "Impacto sísmico"
-	var cooldowns := {"brutal": "5 s", "quake": "12 s", "rush": "9 s", "blood": "10 s"}
+	var cooldowns := {"brutal": "8 s", "quake": "12 s", "rush": "9 s", "blood": "10 s"}
 	for label: Label in slot.find_children("*", "Label", true, false):
 		var text := str(label.get_meta("figma_text", ""))
 		label.visible = true

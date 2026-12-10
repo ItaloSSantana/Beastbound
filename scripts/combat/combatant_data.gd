@@ -2,10 +2,28 @@ class_name CombatantData
 extends RefCounted
 
 const Attributes = preload("res://scripts/combat/combat_attributes.gd")
+const StatusEffectsScript = preload("res://scripts/combat/status_effects.gd")
 var attribute_modifiers: Dictionary = {}
+var status_effects := StatusEffectsScript.new()
+var attack_rate_revision := -1
+var equipped_skills: Array[StringName] = []
+var skill_modes: Dictionary = {}
+var skill_cooldowns: Dictionary = {}
+var regeneration_remainder := 0.0
+var regeneration_rate := 0.0
 
 func attributes() -> Dictionary:
-	return Attributes.resolve(Attributes.base_values(species_id, max_hp, attack, defense, attack_speed), attribute_modifiers)
+	var result := Attributes.resolve(Attributes.base_values(species_id, base_max_hp, attack, defense, attack_speed), attribute_modifiers)
+	if status_effects.has(&"slow"):
+		result["speed"] = float(result["speed"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
+		result["movement"] = float(result["movement"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
+	if status_effects.has(&"blind"):
+		result["accuracy"] = maxf(0.0, float(result["accuracy"]) - status_effects.potency(&"blind"))
+	if status_effects.has(&"curse"):
+		var factor := 1.0 - clampf(status_effects.potency(&"curse"), 0.0, 0.8)
+		for key in ["physical", "magic", "armor", "magic_defense"]:
+			result[key] = float(result[key]) * factor
+	return result
 
 var id: StringName
 var species_id: StringName
@@ -13,6 +31,7 @@ var attacks_performed := 0
 var display_name: String
 var is_enemy: bool
 var max_hp: int
+var base_max_hp: int
 var current_hp: int
 var attack: int
 var defense: int
@@ -35,6 +54,7 @@ func _init(
 	display_name = p_display_name
 	is_enemy = p_is_enemy
 	max_hp = maxi(1, p_max_hp)
+	base_max_hp = max_hp
 	current_hp = clampi(p_current_hp if p_current_hp >= 0 else max_hp, 0, max_hp)
 	attack = maxi(0, p_attack)
 	defense = maxi(0, p_defense)
@@ -44,8 +64,29 @@ func _init(
 func is_alive() -> bool:
 	return current_hp > 0
 
-func damage_against(target: CombatantData) -> int:
-	return Attributes.damage(attributes(), target.attributes(), randf(), randf(), randf())
+func refresh_max_hp() -> void:
+	var old_max := max_hp
+	var alive := is_alive()
+	max_hp = maxi(1, roundi(float(attributes()["hp"])))
+	var effective := attributes()
+	regeneration_rate = maxf(0.0, float(effective["regen"])) * maxf(0.0, float(effective["healing_received"]))
+	current_hp = clampi(current_hp + max_hp - old_max, 0, max_hp) if alive else 0
+
+func damage_against(target: CombatantData, multiplier: float = 1.0) -> int:
+	return int(resolve_against(target, multiplier)["damage"])
+
+func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictionary:
+	var offense := attributes()
+	for key in ["physical", "magic"]:
+		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
+	for element in Attributes.ELEMENTS:
+		var key: String = "damage_" + element
+		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
+	return Attributes.resolve_attack(offense, target.attributes(), randf(), randf(), randf())
+
+func advance_skill_cooldowns(delta: float) -> void:
+	for id in skill_cooldowns.keys():
+		skill_cooldowns[id] = maxf(0.0, float(skill_cooldowns[id]) - delta)
 
 func receive_damage(amount: int) -> int:
 	if not is_alive() or amount <= 0:
@@ -53,3 +94,22 @@ func receive_damage(amount: int) -> int:
 	var applied_damage := mini(current_hp, maxi(1, amount))
 	current_hp -= applied_damage
 	return applied_damage
+
+func receive_healing(amount: float, source_efficiency: float = 1.0) -> int:
+	if not is_alive() or amount <= 0.0:
+		return 0
+	var healing := maxi(0, roundi(amount * maxf(0.0, source_efficiency) * maxf(0.0, float(attributes()["healing_received"]))))
+	var applied := mini(healing, max_hp - current_hp)
+	current_hp += applied
+	return applied
+
+func advance_regeneration(delta: float) -> int:
+	if not is_alive() or delta <= 0.0 or current_hp >= max_hp or regeneration_rate <= 0.0:
+		regeneration_remainder = 0.0
+		return 0
+	regeneration_remainder += regeneration_rate * delta
+	var whole := floori(regeneration_remainder)
+	regeneration_remainder -= whole
+	var applied := mini(whole, max_hp - current_hp)
+	current_hp += applied
+	return applied

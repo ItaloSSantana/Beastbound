@@ -3,6 +3,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+const CombatAttributes = preload("res://scripts/combat/combat_attributes.gd")
 
 @export_enum("Recolhido", "Ofensivo", "Defensivo", "Elemental", "Todos", "Composição") var estado: int = 0:
 	set(value):
@@ -37,6 +38,17 @@ var category_nodes: Dictionary = {}
 var category_tweens: Dictionary = {}
 var press_tweens: Dictionary = {}
 var closing := false
+var selected_profile: HeroProfile
+const STAT_KEYS := [
+	["physical", "magic", "speed", "crit", "crit_damage", "physical_pen", "magic_pen", "accuracy"],
+	["hp", "armor", "magic_defense", "block", "block_efficiency", "dodge", "reduction"],
+	[],
+	["element_multiplier", "element_pen", "effect_chance", "effect_duration", "effect_power"],
+	["movement", "cooldown", "regen", "lifesteal", "healing_done", "healing_received", "energy"],
+	["resist_stun", "resist_freeze", "resist_silence", "resist_slow", "resist_bleed", "resist_burn", "resist_root", "resist_blind", "resist_curse"],
+]
+const PERCENT_STATS := ["crit", "crit_damage", "physical_pen", "magic_pen", "accuracy", "block", "block_efficiency", "dodge", "reduction", "element_multiplier", "element_pen", "effect_chance", "effect_duration", "effect_power", "movement", "cooldown", "lifesteal", "healing_done", "healing_received"]
+const ELEMENT_KEYS := ["fire", "ice", "lightning", "nature", "poison", "light", "dark"]
 const CATEGORIES := [
 	["Atributos ofensivos", "icons/heroes_attack.svg", [["Dano físico", "240"], ["Dano mágico", "48"], ["Velocidade de ataque", "1,25 / s"], ["Chance crítica", "18%"], ["Dano crítico", "165%"], ["Penetração física", "12%"], ["Penetração mágica", "6%"], ["Precisão", "94%"]]],
 	["Atributos defensivos", "icons/heroes_defense.svg", [["Vida máxima", "960"], ["Armadura", "118"], ["Defesa mágica", "64"], ["Chance de bloqueio", "14%"], ["Eficiência de bloqueio", "32%"], ["Esquiva", "8%"], ["Redução de dano", "9%"]]],
@@ -100,16 +112,18 @@ func _build() -> void:
 		var roster := get_node_or_null("/root/HeroRoster")
 		if roster != null:
 			selected = roster.call("get_profile", roster.call("get_selected_hero_id")) as HeroProfile
+	selected_profile = selected
+	var actual_stats: Dictionary = selected.effective_attributes() if selected != null else {}
 	var selected_id := selected.id if selected != null else HeroVisuals.MAERON_ID
 	var portrait := _texture(profile, HeroVisuals.portrait(selected_id), Rect2(20, 20, 138, 138))
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_label(profile, selected.display_name.to_upper() if selected != null else "MAERON", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
 	_label(profile, "%s  ◆  Nível %d" % [selected.hero_class, selected.level] if selected != null else "Cavaleiro  ◆  Nível 12", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
-	_label(profile, "PODER DE COMBATE\n1.480", Rect2(620, 38, 270, 90), 26, GOLD, EXO)
+	_label(profile, "PODER DE COMBATE\n%s" % str(CombatAttributes.combat_power(actual_stats)) if selected != null else "PODER DE COMBATE\n1.480", Rect2(620, 38, 270, 90), 26, GOLD, EXO)
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 12)
 	stack.add_child(stats)
-	for item in [["VIDA MÁXIMA", str(selected.max_hp) if selected != null else "960", "icons/heroes_hp.svg"], ["ATAQUE", str(selected.attack) if selected != null else "130", "icons/heroes_attack.svg"], ["DEFESA", str(selected.defense) if selected != null else "48", "icons/heroes_defense.svg"]]:
+	for item in [["VIDA MÁXIMA", str(roundi(actual_stats.get("hp", 960.0))), "icons/heroes_hp.svg"], ["ATAQUE", str(roundi(float(actual_stats.get("physical", 130.0)) + float(actual_stats.get("magic", 0.0)))), "icons/heroes_attack.svg"], ["DEFESA", str(roundi(actual_stats.get("armor", 48.0))), "icons/heroes_defense.svg"]]:
 		var block := _block(stats, Vector2(300, 103))
 		_icon(block, item[2], Rect2(16, 29, 45, 45))
 		_label(block, item[0], Rect2(72, 15, 220, 30), 23, MUTED, NUNITO)
@@ -135,7 +149,15 @@ func _build() -> void:
 		_button(section, Rect2(0, 0, 925, height), "Category%d" % index, _toggle_category.bind(index))
 		if expanded or interactive_mode:
 			for row_index in category[2].size():
-				var row: Array = category[2][row_index]
+				var row: Array = category[2][row_index].duplicate()
+				if selected != null:
+					if index == 2 and row_index > 0:
+						var element: String = ELEMENT_KEYS[row_index - 1]
+						row[1] = "%s     %s%%" % [_stat_number(actual_stats.get("damage_" + element, 0.0)), _stat_number(float(actual_stats.get("resist_" + element, 0.0)) * 100.0)]
+					elif index != 2:
+						var key: String = STAT_KEYS[index][row_index]
+						var percent := key in PERCENT_STATS or key.begins_with("resist_")
+						row[1] = _stat_number(float(actual_stats.get(key, 0.0)) * (100.0 if percent else 1.0)) + ("%" if percent else (" / s" if key in ["speed", "regen", "energy"] else ""))
 				if index == 2:
 					var parts := String(row[1]).split(" ", false)
 					if row_index > 0:
@@ -177,14 +199,21 @@ func _create_popup() -> void:
 	_close_icon(popup, Rect2(790, 29, 62, 62))
 	_label(popup, "Impacto dos ataques físicos do herói antes das defesas do alvo.", Rect2(40, 150, 800, 80), 29, MUTED, NUNITO)
 	var breakdown := [["Valor base", "150"], ["Bônus de equipamentos", "+50"], ["Bônus de habilidades", "+25"], ["Bônus de afinidade", "+10"], ["Bônus temporários", "+5"], ["Valor total", "240"]]
+	if selected_profile != null:
+		var values := selected_profile.attribute_breakdown("physical")
+		breakdown = [["Valor base", _stat_number(values["base"])], ["Crescimento por nível", _stat_number(values["growth"])], ["Bônus de equipamentos", _stat_number(values["equipment"])], ["Bônus de habilidades", _stat_number(values["skills"])], ["Bônus de afinidade", _stat_number(values["affinity"])], ["Bônus temporários", _stat_number(values["temporary"])], ["Valor total", _stat_number(values["total"])]]
 	for index in breakdown.size():
-		_label(popup, breakdown[index][0], Rect2(45, 250 + index * 63, 580, 55), 29, TEXT, NUNITO)
-		var value := _label(popup, breakdown[index][1], Rect2(650, 250 + index * 63, 180, 55), 31, GOLD, EXO)
+		var spacing := 55 if selected_profile != null else 63
+		_label(popup, breakdown[index][0], Rect2(45, 250 + index * spacing, 580, 50), 29, TEXT, NUNITO)
+		var value := _label(popup, breakdown[index][1], Rect2(650, 250 + index * spacing, 180, 50), 31, GOLD, EXO)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var done := _label(popup, "FECHAR", Rect2(40, 660, 806, 65), 32, GOLD, NUNITO)
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(popup, Rect2(780, 20, 80, 80), "PopupCloseX", _close_popup)
 	_button(popup, Rect2(40, 660, 806, 65), "PopupClose", _close_popup)
+
+func _stat_number(value: float) -> String:
+	return str(roundi(value)) if is_equal_approx(value, roundf(value)) else ("%.2f" % value).replace(".", ",")
 
 func _close_icon(parent: Control, rect: Rect2) -> void:
 	var frame := Panel.new()

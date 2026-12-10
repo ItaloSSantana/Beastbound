@@ -20,6 +20,15 @@ func run_checks() -> void:
 	await process_frame
 	var modal := shell.get_node_or_null("HeroDetailsModal")
 	check(modal != null, "modal aberto sobre Heróis")
+	var profile := root.get_node("HeroRoster").call("get_profile", selected) as HeroProfile
+	check(modal.get("selected_profile") == profile, "ficha usa perfil selecionado")
+	var offense: Dictionary = modal.get("category_nodes")[0]
+	var expected_physical := str(roundi(profile.effective_attributes()["physical"]))
+	var matching_labels := 0
+	for label in offense.section.find_children("*", "Label", true, false):
+		if label.text == expected_physical:
+			matching_labels += 1
+	check(matching_labels > 0, "ficha apresenta dano físico efetivo")
 	check(shell.call("navigation_blocked"), "TabBar bloqueada")
 	controller.call("_open_details")
 	check(shell.find_children("HeroDetailsModal", "", false, false).size() == 1, "apenas um modal")

@@ -1,5 +1,15 @@
 # Combate
 
+## Efeitos temporários em desenvolvimento
+
+O combatente possui um registro de efeitos com origem, potência, duração limitada a 10 segundos, resistência e até três aplicações. A duração avança apenas durante combate não pausado. Atordoamento e congelamento impedem ataques e deslocamento; enraizamento impede deslocamento; lentidão reduz velocidade de movimento e ataque; cegueira reduz precisão; maldição reduz ataque e defesa. Sangramento e queimadura emitem pulsos a cada segundo: sangramento considera armadura e queimadura considera resistência a fogo; derrotas seguem o mesmo tratamento de recompensa de ataques. Silêncio impede habilidades. Impacto sísmico pode aplicar lentidão. O sistema ainda exige validação integrada e balanceamento.
+
+## Habilidades em desenvolvimento
+
+Golpe brutal, Impacto sísmico e Investida bestial usam o resolvedor central de dano e recargas provisórias de 8, 12 e 9 segundos. Habilidades selecionadas são automáticas por padrão; o botão na árvore alterna para modo manual, acionado pelo slot de combate. O Impacto sísmico atinge todos os alvos vivos e tem 50% de chance básica de lentidão por dois segundos, sujeita à resistência. Habilidades passivas não estão integradas e esses valores não foram balanceados.
+
+Simulações provisórias usam o combate real em modo headless, velocidade 4× e 60 quadros fixos, dez pares e duas sementes. Com a curva intermediária, equipes sem equipamentos terminaram entre 1-7 e 1-10; algumas com Bramor venceram 1-10. A rodada extrema mais recente completou 40 execuções sem timeout; a normal mais recente foi interrompida a pedido do usuário. Equipamentos são fornecidos desde o início apenas nas rodadas de comparação, e habilidades ainda não são incluídas. Esses resultados não comprovam a curva final desejada.
+
 As posições originais dos nós de personagens e sprites são mantidas por instância visual durante a jornada. Antes desta correção, cada reinício recapturava a posição já deslocada pela caminhada, acumulando avanço até que o personagem e sua barra saíssem da área de combate. O teste `test_hero_visual_lifecycle.gd` verifica repetidas transições e reinícios, visibilidade, posição, escala e transparência.
 
 Após a correção, `test_global_combat.gd` foi executado integralmente no Godot 4.7.2 em modo headless, com limite de 180 segundos: terminou com código 0 e resumo de zero falhas. Cobriu navegação, continuidade das ondas, recompensas, pausa, repetição, derrota e mudança de equipe.

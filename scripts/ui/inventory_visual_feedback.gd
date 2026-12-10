@@ -514,6 +514,17 @@ func _activate_target(target: Dictionary) -> void:
 		"inline_discard":
 			_remove_inline_panel()
 			request_discard_selected()
+		"inline_equip":
+			var roster := get_node("/root/HeroRoster")
+			var hero_id := StringName(roster.call("get_selected_hero_id"))
+			var definition := ItemCatalogScript.get_item(_selected_item_id)
+			if definition != null and definition.equipment_slot != &"":
+				var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
+				if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id:
+					_reward_manager.call("unequip_item", hero_id, definition.equipment_slot)
+				else:
+					_reward_manager.call("equip_item", hero_id, _selected_item_id)
+				_open_item_sheet()
 		"management":
 			_open_management_sheet()
 		"modal_manage_selection":
@@ -770,7 +781,7 @@ func _add_card_state_icons(card: Control, item_id: StringName) -> void:
 	if stale_lock != null:
 		card.remove_child(stale_lock)
 		stale_lock.queue_free()
-	var is_locked := bool(_reward_manager.call("is_item_locked", item_id))
+	var is_locked := bool(_reward_manager.call("is_item_locked", item_id)) or int(_reward_manager.call("equipped_count", item_id)) > 0
 	if _multi_select:
 		var checkbox := TextureRect.new()
 		checkbox.name = "MultiCheckbox"
@@ -812,7 +823,7 @@ func set_filter(filter_id: String) -> void:
 func select_item(item_id: StringName) -> bool:
 	if not _card_by_item_id.has(item_id):
 		return false
-	if _multi_select and bool(_reward_manager.call("is_item_locked", item_id)):
+	if _multi_select and (bool(_reward_manager.call("is_item_locked", item_id)) or int(_reward_manager.call("equipped_count", item_id)) > 0):
 		return false
 	if _multi_select:
 		if _selected_item_ids.has(item_id):
@@ -871,7 +882,7 @@ func _eligible_visible_ids() -> Array[StringName]:
 	var result: Array[StringName] = []
 	for item_id_variant in _card_by_item_id.keys():
 		var item_id := StringName(item_id_variant)
-		if not bool(_reward_manager.call("is_item_locked", item_id)):
+		if not bool(_reward_manager.call("is_item_locked", item_id)) and int(_reward_manager.call("equipped_count", item_id)) == 0:
 			result.append(item_id)
 	return result
 
@@ -1643,10 +1654,17 @@ func _open_item_sheet() -> void:
 	panel.add_child(close)
 	_register_target(close, [close], "inline_close")
 	var actions := [["Detalhes", "inline_details"], ["Desbloquear" if _is_selected_item_locked() else "Bloquear", "inline_lock"], ["Descartar", "inline_discard"]]
+	if preview_mode == 0 and definition.category == "equipment" and definition.equipment_slot != &"":
+		var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
+		var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
+		actions.push_front(["Desequipar" if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id else "Equipar", "inline_equip"])
+	var action_width := 300.0 if actions.size() == 3 else (width - 20.0 * (actions.size() + 1)) / actions.size()
+	var action_step := 310.0 if actions.size() == 3 else action_width + 20.0
 	for index in range(actions.size()):
-		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * 310, 170), Vector2(300, 70))
+		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * action_step, 170), Vector2(action_width, 70))
 		panel.add_child(button)
-		var enabled := (index == 0 and preview_mode != 0) or (index == 1 and preview_mode == 0) or (index == 2 and preview_mode == 0 and not _is_selected_item_locked())
+		var kind: String = actions[index][1]
+		var enabled := (kind == "inline_details" and preview_mode != 0) or (preview_mode == 0 and (kind == "inline_lock" or kind == "inline_equip" or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
 		if enabled:
 			_register_target(button, [button], actions[index][1])
 		else:

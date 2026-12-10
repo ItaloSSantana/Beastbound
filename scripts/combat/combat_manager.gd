@@ -2,6 +2,8 @@ extends Node
 
 signal unit_updated(unit: CombatantData)
 signal attack_resolved(attacker_id: StringName, target_id: StringName, damage: int, target_defeated: bool)
+signal attack_details(attacker_id: StringName, target_id: StringName, result: Dictionary)
+signal skill_used(attacker_id: StringName, skill_id: StringName)
 signal wave_changed(wave_number: int, total_waves: int)
 signal battle_status_changed(status: StringName)
 signal battle_ended(victory: bool, wave_number: int)
@@ -22,6 +24,7 @@ const WALK_RAMP_TIME := 0.30
 const ENCOUNTER_BRAKE_TIME := 0.52
 const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
+const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 var _hero_roster: Node
 var _wave_manager: Node
@@ -421,6 +424,22 @@ func _process(delta: float) -> void:
 		return
 	if _battle_status != &"combat":
 		return
+	for unit in _party:
+		_advance_unit_effects(unit, delta)
+		unit.advance_skill_cooldowns(delta)
+		if unit.advance_regeneration(delta) > 0:
+			unit_updated.emit(unit)
+		if _battle_status != &"combat":
+			return
+		_update_effective_attack_rate(unit)
+	for unit in _enemies:
+		_advance_unit_effects(unit, delta)
+		unit.advance_skill_cooldowns(delta)
+		if unit.advance_regeneration(delta) > 0:
+			unit_updated.emit(unit)
+		if _battle_status != &"combat":
+			return
+		_update_effective_attack_rate(unit)
 	for hero in _party:
 		if not hero.is_alive() or not Battlefield.is_melee(hero.id) or not _hero_positions.has(hero.id):
 			continue
@@ -432,10 +451,10 @@ func _process(delta: float) -> void:
 		_melee_recovery[hero.id] = recovery
 		if not _melee_ready(hero.id, target):
 			_stop_attack_timer(hero.id)
-			if recovery > 0.0:
+			if recovery > 0.0 or hero.status_effects.has(&"root") or hero.status_effects.has(&"stun") or hero.status_effects.has(&"freeze"):
 				continue
 			var feet: Vector2 = _hero_positions[hero.id]
-			_hero_positions[hero.id] = feet.move_toward(_melee_goal(hero.id, target), float(Battlefield.MELEE_SPEED[hero.id]) * delta)
+			_hero_positions[hero.id] = feet.move_toward(_melee_goal(hero.id, target), float(Battlefield.MELEE_SPEED[hero.id]) * maxf(0.0, float(hero.attributes()["movement"])) * delta)
 		if _melee_ready(hero.id, target) and not _attack_timers.has(hero.id):
 			_start_attack_timer(hero)
 	_update_combat_camera()
@@ -448,6 +467,36 @@ func _start_combat_timers() -> void:
 	for enemy in _enemies:
 		_start_attack_timer(enemy)
 
+func _advance_unit_effects(unit: CombatantData, delta: float) -> void:
+	if not unit.is_alive() or unit.status_effects.effects.is_empty():
+		return
+	for tick in unit.status_effects.advance(delta):
+		if not unit.is_alive():
+			break
+		var amount := float(tick["potency"])
+		if amount <= 0.0:
+			continue
+		if tick["kind"] == &"burn":
+			amount *= 1.0 - clampf(float(unit.attributes()["resist_fire"]), -0.75, 0.9)
+		else:
+			amount = maxf(1.0, amount - maxf(0.0, float(unit.attributes()["armor"])))
+		var applied := unit.receive_damage(maxi(1, roundi(amount)))
+		unit_updated.emit(unit)
+		attack_resolved.emit(StringName(tick["source"]), unit.id, applied, not unit.is_alive())
+		if not unit.is_alive():
+			_handle_unit_defeat(unit)
+
+func _update_effective_attack_rate(unit: CombatantData) -> void:
+	var timer := _attack_timers.get(unit.id) as Timer
+	if timer == null:
+		return
+	if unit.attack_rate_revision == unit.status_effects.revision:
+		return
+	unit.attack_rate_revision = unit.status_effects.revision
+	var duration := 1.0 / maxf(0.1, float(unit.attributes()["speed"]))
+	if not is_equal_approx(timer.wait_time, duration):
+		timer.wait_time = duration
+
 func _start_attack_timer(unit: CombatantData) -> void:
 	if not _battle_active or _is_paused or not unit.is_alive() or _battle_status != &"combat":
 		return
@@ -458,7 +507,8 @@ func _start_attack_timer(unit: CombatantData) -> void:
 	timer.name = "AttackTimer_%s" % String(unit.id)
 	timer.one_shot = false
 	timer.process_mode = Node.PROCESS_MODE_ALWAYS
-	timer.wait_time = 1.0 / unit.attack_speed
+	timer.wait_time = 1.0 / maxf(0.1, float(unit.attributes()["speed"]))
+	unit.attack_rate_revision = unit.status_effects.revision
 	_attack_timers[unit.id] = timer
 	add_child(timer)
 	timer.timeout.connect(_on_attack_timer_timeout.bind(unit.id))
@@ -496,6 +546,8 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if attacker == null or not attacker.is_alive():
 		_stop_attack_timer(unit_id)
 		return
+	if attacker.status_effects.has(&"stun") or attacker.status_effects.has(&"freeze"):
+		return
 	var target: CombatantData
 	if Battlefield.is_melee(attacker.id):
 		target = _melee_target()
@@ -506,13 +558,22 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		target = _choose_target(attacker)
 	if target == null:
 		return
+	if not attacker.status_effects.has(&"silence"):
+		for skill_id in attacker.equipped_skills:
+			if bool(attacker.skill_modes.get(skill_id, true)) and _execute_skill(attacker, target, skill_id):
+				return
 	attacker.attacks_performed += 1
 	var area_interval := 4 if attacker.species_id == &"emerald_guardian" else (3 if attacker.species_id == &"glacial_guardian" else 0)
 	if attacker.is_enemy and area_interval > 0 and attacker.attacks_performed % area_interval == 0:
 		for hero in _party:
 			if not hero.is_alive():
 				continue
-			var area_damage := hero.receive_damage(attacker.damage_against(hero))
+			var area_result := attacker.resolve_against(hero)
+			var area_damage := hero.receive_damage(int(area_result["damage"]))
+			area_result["damage"] = area_damage
+			attack_details.emit(attacker.id, hero.id, area_result)
+			if area_damage > 0:
+				_apply_lifesteal(attacker, area_damage)
 			unit_updated.emit(hero)
 			attack_resolved.emit(attacker.id, hero.id, area_damage, not hero.is_alive())
 			if not hero.is_alive():
@@ -520,10 +581,13 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		if _are_all_defeated(_party):
 			_handle_party_defeat()
 		return
-	var damage := attacker.damage_against(target)
-	var applied_damage := target.receive_damage(damage)
+	var result := attacker.resolve_against(target)
+	var applied_damage := target.receive_damage(int(result["damage"]))
+	result["damage"] = applied_damage
+	attack_details.emit(attacker.id, target.id, result)
 	if applied_damage <= 0:
 		return
+	_apply_lifesteal(attacker, applied_damage)
 	unit_updated.emit(target)
 	var defeated := not target.is_alive()
 	if Battlefield.is_melee(attacker.id):
@@ -531,32 +595,72 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		_melee_recovery[attacker.id] = Battlefield.recovery_duration(attacker.id, attacker.attack_speed)
 	attack_resolved.emit(attacker.id, target.id, applied_damage, defeated)
 	if defeated:
-		_stop_attack_timer(target.id)
-		if target.is_enemy:
-			# No stale timer may strike the next enemy before its new approach.
-			for hero in _party:
-				if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
-					_stop_attack_timer(hero.id)
-			_enemy_reward_serial += 1
-			var reward_key := "%d:%d:%d:%s" % [
-				_battle_generation,
-				get_current_wave(),
-				_enemy_reward_serial,
-				String(target.id),
-			]
-			_reward_manager.call(
-				"register_enemy_defeat",
-				target.species_id,
-				get_current_wave(),
-				reward_key,
-				_unit_ids(_party),
-				null,
-				target.id
-			)
-			if _are_all_defeated(_enemies):
-				_begin_victory_exit()
-		elif _are_all_defeated(_party):
-			_handle_party_defeat()
+		_handle_unit_defeat(target)
+
+func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
+	if not _battle_active or _is_paused or _battle_status != &"combat":
+		return false
+	var attacker := _units_by_id.get(unit_id) as CombatantData
+	if attacker == null or not attacker.is_alive() or attacker.status_effects.has(&"stun") or attacker.status_effects.has(&"freeze") or attacker.status_effects.has(&"silence"):
+		return false
+	if skill_id not in attacker.equipped_skills or bool(attacker.skill_modes.get(skill_id, true)):
+		return false
+	var target := _melee_target() if Battlefield.is_melee(attacker.id) else _choose_target(attacker)
+	if target == null or (Battlefield.is_melee(attacker.id) and not _melee_ready(attacker.id, target)):
+		return false
+	return _execute_skill(attacker, target, skill_id)
+
+func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: StringName) -> bool:
+	var definition := SkillCatalogScript.get_skill(skill_id)
+	if definition.is_empty() or float(attacker.skill_cooldowns.get(skill_id, 0.0)) > 0.0:
+		return false
+	var cooldown_reduction := clampf(float(attacker.attributes()["cooldown"]), 0.0, 0.8)
+	attacker.skill_cooldowns[skill_id] = float(definition["cooldown"]) * (1.0 - cooldown_reduction)
+	if Battlefield.is_melee(attacker.id):
+		_melee_recovery[attacker.id] = Battlefield.recovery_duration(attacker.id, attacker.attack_speed)
+	skill_used.emit(attacker.id, skill_id)
+	var targets: Array[CombatantData] = []
+	if bool(definition.get("area", false)):
+		targets.assign(_party if attacker.is_enemy else _enemies)
+	else:
+		targets.append(target)
+	for victim in targets:
+		if not victim.is_alive() or _battle_status != &"combat":
+			continue
+		var result := attacker.resolve_against(victim, float(definition["multiplier"]))
+		var applied := victim.receive_damage(int(result["damage"]))
+		result["damage"] = applied
+		attack_details.emit(attacker.id, victim.id, result)
+		if applied <= 0:
+			continue
+		_apply_lifesteal(attacker, applied)
+		if definition.has("effect") and victim.is_alive() and randf() < clampf(float(definition.get("chance", 0.0)) + float(attacker.attributes()["effect_chance"]), 0.0, 1.0):
+			var effect := StringName(definition["effect"])
+			victim.status_effects.apply(effect, float(definition["duration"]) * float(attacker.attributes()["effect_duration"]), float(definition["potency"]) * float(attacker.attributes()["effect_power"]), attacker.id, float(victim.attributes().get("resist_" + String(effect), 0.0)), randf())
+		unit_updated.emit(victim)
+		attack_resolved.emit(attacker.id, victim.id, applied, not victim.is_alive())
+		if not victim.is_alive():
+			_handle_unit_defeat(victim)
+	return true
+
+func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
+	var rate := clampf(float(attacker.attributes()["lifesteal"]), 0.0, 1.0)
+	if rate > 0.0 and attacker.receive_healing(damage * rate, float(attacker.attributes()["healing_done"])) > 0:
+		unit_updated.emit(attacker)
+
+func _handle_unit_defeat(target: CombatantData) -> void:
+	_stop_attack_timer(target.id)
+	if target.is_enemy:
+		for hero in _party:
+			if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
+				_stop_attack_timer(hero.id)
+		_enemy_reward_serial += 1
+		var reward_key := "%d:%d:%d:%s" % [_battle_generation, get_current_wave(), _enemy_reward_serial, String(target.id)]
+		_reward_manager.call("register_enemy_defeat", target.species_id, get_current_wave(), reward_key, _unit_ids(_party), null, target.id)
+		if _are_all_defeated(_enemies):
+			_begin_victory_exit()
+	elif _are_all_defeated(_party):
+		_handle_party_defeat()
 
 func _choose_target(attacker: CombatantData) -> CombatantData:
 	var candidates: Array[CombatantData] = _party if attacker.is_enemy else _enemies
@@ -671,13 +775,15 @@ func _on_hero_progress_changed(hero_id: StringName) -> void:
 		return
 	for hero in _party:
 		if hero.id == hero_id:
-			var hp_gain := profile.max_hp - hero.max_hp
 			hero.level = profile.level
-			hero.max_hp = profile.max_hp
+			hero.base_max_hp = profile.max_hp
 			hero.attack = profile.attack
 			hero.defense = profile.defense
-			if hero.is_alive():
-				hero.current_hp = clampi(hero.current_hp + hp_gain, 0, hero.max_hp)
+			hero.attribute_modifiers = profile.attribute_modifiers.duplicate(true)
+			hero.equipped_skills = profile.equipped_skills.duplicate()
+			hero.skill_modes = profile.skill_modes.duplicate()
+			hero.attack_rate_revision = -1
+			hero.refresh_max_hp()
 			unit_updated.emit(hero)
 
 func _unit_ids(units: Array) -> Array[StringName]:

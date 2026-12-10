@@ -3,6 +3,9 @@ extends RefCounted
 const PHASE_WAVE_COUNTS := [10, 10, 10, 12, 12, 12, 15, 15, 15, 20]
 # Provisional tuning, not recovered historical values.
 const DIFFICULTY := {&"normal": 1.0, &"hard": 1.35, &"extreme": 1.8}
+const INTRO_HP := Vector2(0.40, 0.56)
+const INTRO_ATTACK := Vector2(0.38, 0.50)
+const INTRO_DEFENSE := Vector2(0.65, 0.80)
 
 static func wave_count(phase: int) -> int:
 	return PHASE_WAVE_COUNTS[clampi(phase, 1, 10) - 1]
@@ -13,9 +16,9 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 	var factor := progression * float(DIFFICULTY.get(difficulty, 1.0))
 	# Introductory curve: gradually remove the early campaign handicap.
 	var intro := clampf(float(phase - 1) / 9.0, 0.0, 1.0) if chapter == 1 else 1.0
-	var hp_factor := lerpf(0.48, 1.0, intro)
-	var attack_factor := lerpf(0.48, 1.0, intro)
-	var defense_factor := lerpf(0.65, 1.0, intro)
+	var hp_factor := lerpf(INTRO_HP.x, INTRO_HP.y, intro) if chapter == 1 else 1.0
+	var attack_factor := lerpf(INTRO_ATTACK.x, INTRO_ATTACK.y, intro) if chapter == 1 else 1.0
+	var defense_factor := lerpf(INTRO_DEFENSE.x, INTRO_DEFENSE.y, intro) if chapter == 1 else 1.0
 	return {"hp": factor * hp_factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * attack_factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor * defense_factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:

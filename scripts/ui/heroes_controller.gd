@@ -91,6 +91,7 @@ func _ready() -> void:
 	_roster.selected_hero_changed.connect(_on_selected_hero_changed)
 	_roster.team_changed.connect(_on_team_changed)
 	_roster.hero_progress_changed.connect(_on_modern_hero_progress_changed)
+	get_node("/root/RewardManager").equipment_changed.connect(_on_equipment_changed)
 	_scroll_container.get_v_scroll_bar().value_changed.connect(_update_scroll_thumb)
 	_scroll_container.resized.connect(_update_scroll_thumb)
 	_refresh_all()
@@ -515,10 +516,13 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 	var rarity_ids := ["common", "rare", "uncommon", "epic", "legendary", "mythic", "rare", "epic"]
 	var rarity_names := ["Comum", "Raro", "Incomum", "Épico", "Lendário", "Mítico", "Raro", "Épico"]
 	var rarity_colors := [Color("c6bfcb"), Color("9dcbf3"), Color("a8d7a2"), Color("d4a4f2"), Color("f2d3a0"), Color("f39b9d"), Color("9dcbf3"), Color("d4a4f2")]
+	var slot_ids := [&"helmet", &"weapon", &"armor", &"offhand", &"pants", &"ring", &"boots", &"amulet"]
+	var actual_equipment: Dictionary = get_node("/root/RewardManager").call("get_equipment", _roster.call("get_selected_hero_id")) if equipment_preview == 0 else {}
 	for index in slots.size():
 		var slot_variant: Variant = slots[index]
 		var slot: Dictionary = slot_variant
-		var filled := equipment_preview >= 2
+		var actual_item: ItemDefinition = preload("res://scripts/rewards/item_catalog.gd").get_item(StringName(actual_equipment.get(slot_ids[index], &"")))
+		var filled := equipment_preview >= 2 or actual_item != null
 		var unavailable := equipment_preview == 4 and index == 3
 		var selected := equipment_preview == 3 and index == 1
 		var rarity_index := 5 if equipment_preview == 4 and index == 1 else index
@@ -528,7 +532,9 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		panel.size = Vector2(206.4, 130.0)
 		var icon := TextureRect.new()
 		var icon_path: String = EQUIPMENT_SLOT_ICONS[String(slot["name"])]
-		if unavailable:
+		if actual_item != null:
+			icon.texture = load(actual_item.icon_path) as Texture2D
+		elif unavailable:
 			icon.texture = load("res://icons/heroes_lock.svg") as Texture2D
 		elif equipment_preview == 4 and index == 1:
 			icon.texture = _equipment_svg("res://inventory_ui/Components/beastbound/item_system/icons/axe.svg")
@@ -541,6 +547,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		var status_text := "Slot vazio"
 		if unavailable:
 			status_text = "Arma de duas mãos"
+		elif actual_item != null:
+			status_text = actual_item.display_name
 		elif filled:
 			status_text = rarity_names[rarity_index]
 			if equipment_preview == 3 or (equipment_preview == 4 and index == 1):
@@ -900,6 +908,21 @@ func _apply_action() -> void:
 
 func _on_selected_hero_changed(_hero_id: StringName) -> void:
 	_refresh_all()
+	_refresh_equipment_slots()
+
+func _on_equipment_changed(hero_id: StringName) -> void:
+	if hero_id == StringName(_roster.call("get_selected_hero_id")):
+		_refresh_equipment_slots()
+
+func _refresh_equipment_slots() -> void:
+	if equipment_preview != 0:
+		return
+	var sanctuary := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
+	for child in sanctuary.get_children():
+		if String(child.name).begins_with("Slot_"):
+			sanctuary.remove_child(child)
+			child.queue_free()
+	_build_equipment_slots(sanctuary)
 
 func _on_team_changed() -> void:
 	_refresh_team()
@@ -935,15 +958,19 @@ func _refresh_selection() -> void:
 	var xp_track := attributes.get_node("ExperienceTrackA31") as TextureRect
 	var xp_fill := xp_track.get_node("ExperienceFillA31") as TextureRect
 	xp_fill.size.x = xp_track.size.x * clampf(float(profile.experience) / float(xp_required), 0.0, 1.0)
-	(attributes.get_node("HP/120") as Label).text = str(profile.max_hp)
-	attributes.get_node("HP/ModernStatCard").call("set_value", str(profile.max_hp))
-	(attributes.get_node("Ataque/24") as Label).text = str(profile.attack)
-	attributes.get_node("Ataque/ModernStatCard").call("set_value", str(profile.attack))
-	(attributes.get_node("Defesa/16") as Label).text = str(profile.defense)
-	attributes.get_node("Defesa/ModernStatCard").call("set_value", str(profile.defense))
-	_set_bar("HP/Barra/bar_hp_fill", profile.max_hp, HP_BAR_MAX)
-	_set_bar("Ataque/Barra/heroes_bar_atk_fill", profile.attack, ATTACK_BAR_MAX)
-	_set_bar("Defesa/Barra/heroes_bar_def_fill", profile.defense, DEFENSE_BAR_MAX)
+	var stats := profile.effective_attributes()
+	var hp := roundi(float(stats["hp"]))
+	var attack := roundi(float(stats["physical"]) + float(stats["magic"]))
+	var defense := roundi(float(stats["armor"]))
+	(attributes.get_node("HP/120") as Label).text = str(hp)
+	attributes.get_node("HP/ModernStatCard").call("set_value", str(hp))
+	(attributes.get_node("Ataque/24") as Label).text = str(attack)
+	attributes.get_node("Ataque/ModernStatCard").call("set_value", str(attack))
+	(attributes.get_node("Defesa/16") as Label).text = str(defense)
+	attributes.get_node("Defesa/ModernStatCard").call("set_value", str(defense))
+	_set_bar("HP/Barra/bar_hp_fill", hp, HP_BAR_MAX)
+	_set_bar("Ataque/Barra/heroes_bar_atk_fill", attack, ATTACK_BAR_MAX)
+	_set_bar("Defesa/Barra/heroes_bar_def_fill", defense, DEFENSE_BAR_MAX)
 
 	for portrait_id in HERO_IDS:
 		var portrait := _portrait_nodes[portrait_id] as Control

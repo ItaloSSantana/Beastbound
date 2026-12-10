@@ -2,6 +2,7 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
@@ -860,14 +861,44 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 	var skills := _root.get_node("Habilidades/Painel_Habilidades") as Control
 	var group := skills.get_node("Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra") as Control
 	var title := group.get_node("TIGRAN" if index == 0 else "FYRA") as Label
-	var original_id: StringName = &"tigran" if index == 0 else &"fyra"
 	group.visible = unit != null
 	if unit == null:
 		return
 	title.text = unit.display_name.to_upper()
+	var slot_index := 0
 	for child in group.get_children():
 		if String(child.name).begins_with("Habilidade_"):
-			(child as Control).visible = unit.id == original_id
+			var holder := child as Control
+			var skill_id: StringName = unit.equipped_skills[slot_index] if slot_index < unit.equipped_skills.size() else &""
+			var definition := SkillCatalogScript.get_skill(skill_id)
+			holder.visible = not definition.is_empty()
+			if not definition.is_empty():
+				var area := holder.get_node("Espaco_da_Habilidade") as Control
+				for artwork in area.get_children():
+					if artwork is TextureRect and String(artwork.name).begins_with("icon_skill_"):
+						artwork.texture = load("res://skill_tree_ui/figma/Components/beastbound/skill_atlas/icons/%s.svg" % definition["icon"]) as Texture2D
+					elif artwork.name == &"indicator_auto":
+						(artwork as Control).visible = bool(unit.skill_modes.get(skill_id, true))
+					elif artwork.name == &"chip_cooldown" or artwork is Label:
+						(artwork as Control).hide()
+				for caption in holder.get_children():
+					if caption is Label:
+						caption.text = str(definition["name"])
+				var button := holder.get_node_or_null("SkillInput") as Button
+				if button != null:
+					holder.remove_child(button)
+					button.queue_free()
+				button = Button.new()
+				button.name = "SkillInput"
+				button.flat = true
+				button.focus_mode = Control.FOCUS_NONE
+				button.size = holder.size
+				button.pressed.connect(_activate_manual_skill.bind(unit.id, skill_id))
+				holder.add_child(button)
+			slot_index += 1
+
+func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
+	get_node("/root/GameManager").call("use_manual_skill", hero_id, skill_id)
 
 func _add_adventure_tint(target: Control, hue: Color) -> void:
 	var tint := TextureRect.new()

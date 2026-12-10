@@ -28,7 +28,7 @@ func _run() -> void:
 	check(Enemies.create_wave(5, 1, 1).size() == 1, "Intro single enemy")
 	check(Enemies.create_wave(6, 1, 1).size() == 2, "Intro paired enemies")
 	var normal := Enemies.create_enemy(&"slime", 1)
-	check(normal.max_hp == 259 and normal.attack == 37, "Intro enemy stats")
+	check(normal.max_hp == 216 and normal.attack == 30, "Intro enemy stats")
 	var hard := Enemies.create_enemy(&"slime", 1, 1, 1, &"hard")
 	var extreme := Enemies.create_enemy(&"slime", 1, 1, 1, &"extreme")
 	check(normal.max_hp < hard.max_hp and hard.max_hp < extreme.max_hp, "Difficulty scaling")

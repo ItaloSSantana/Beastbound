@@ -20,6 +20,7 @@ const REWARDS := {
 				"drop_chance_percent": 40.0,
 				"critical_chance_percent": 10.0,
 			},
+			{"item_id": &"training_staff", "quantity_base": 1, "drop_chance_percent": 5.0, "critical_chance_percent": 0.0},
 		],
 	},
 	&"mushroom": {
@@ -33,6 +34,13 @@ const REWARDS := {
 				"drop_chance_percent": 30.0,
 				"critical_chance_percent": 10.0,
 			},
+			{
+				"item_id": &"training_sword",
+				"quantity_base": 1,
+				"drop_chance_percent": 5.0,
+				"critical_chance_percent": 0.0,
+			},
+			{"item_id": &"training_armor", "quantity_base": 1, "drop_chance_percent": 5.0, "critical_chance_percent": 0.0},
 		],
 	},
 }

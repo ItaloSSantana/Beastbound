@@ -10,6 +10,7 @@ const ACTION_ADD: StringName = &"add"
 const ACTION_FULL: StringName = &"full"
 const ACTION_LOCKED: StringName = &"locked"
 const CharacterCatalogScript = preload("res://scripts/combat/character_catalog.gd")
+const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 var _profiles: Dictionary = {}
 var _selected_hero_id: StringName = &"tigran"
@@ -23,6 +24,34 @@ func _ready() -> void:
 
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
+
+func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
+	var profile := get_profile(hero_id)
+	if profile == null or slots.size() > 2:
+		return false
+	var valid: Array[StringName] = []
+	for raw in slots:
+		if not (raw is String or raw is StringName):
+			return false
+		var id := StringName(raw)
+		if id == &"":
+			continue
+		if SkillCatalogScript.get_skill(id).is_empty() or valid.has(id):
+			return false
+		valid.append(id)
+	profile.equipped_skills = valid
+	_save_roster()
+	hero_progress_changed.emit(hero_id)
+	return true
+
+func set_skill_mode(hero_id: StringName, skill_id: StringName, automatic: bool) -> bool:
+	var profile := get_profile(hero_id)
+	if profile == null or skill_id not in profile.equipped_skills:
+		return false
+	profile.skill_modes[skill_id] = automatic
+	_save_roster()
+	hero_progress_changed.emit(hero_id)
+	return true
 
 func award_experience(hero_id: StringName, amount: int) -> Dictionary:
 	var profile := get_profile(hero_id)
@@ -126,6 +155,7 @@ func _save_roster() -> void:
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
 	for profile in get_roster():
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
+		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
 	var err := cfg.save(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Roster save failed: %s" % err)
@@ -135,6 +165,7 @@ func _load_roster() -> void:
 		return
 	var cfg := ConfigFile.new()
 	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+		_load_legacy_skill_loadouts()
 		return
 	var saved: Variant = cfg.get_value("roster", "team", [])
 	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
@@ -155,9 +186,44 @@ func _load_roster() -> void:
 	if cfg.get_value("roster", "version", 0) != 2:
 		_save_roster()
 		return
+	var legacy_skill_cfg := ConfigFile.new()
+	var legacy_loadouts: Variant = {}
+	if legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
+		legacy_loadouts = legacy_skill_cfg.get_value("skills", "loadouts", {})
 	for profile in get_roster():
 		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
 		if progress is Array and progress.size() == 2 and progress[0] is int and progress[1] is int and progress[0] >= 1 and progress[1] >= 0:
 			profile.level = progress[0]
 			profile.experience = progress[1]
 			profile.refresh_level_stats()
+		var saved_skills: Variant = cfg.get_value("skills", String(profile.id), {})
+		if not cfg.has_section_key("skills", String(profile.id)) and legacy_loadouts is Dictionary:
+			saved_skills = {"equipped": legacy_loadouts.get(String(profile.id), [])}
+		if saved_skills is Dictionary and saved_skills.get("equipped", []) is Array:
+			var saved_selected_skills: Array = saved_skills.get("equipped", [])
+			var valid_skills: Array[StringName] = []
+			for value in saved_selected_skills:
+				if (value is String or value is StringName) and not SkillCatalogScript.get_skill(StringName(value)).is_empty() and StringName(value) not in valid_skills and valid_skills.size() < 2:
+					valid_skills.append(StringName(value))
+			profile.equipped_skills = valid_skills
+			var saved_modes: Variant = saved_skills.get("modes", {})
+			if saved_modes is Dictionary:
+				for id in valid_skills:
+					var mode: Variant = saved_modes.get(id, true)
+					if mode is bool:
+						profile.skill_modes[id] = mode
+
+func _load_legacy_skill_loadouts() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://skill_loadouts.cfg") != OK:
+		return
+	var loadouts: Variant = cfg.get_value("skills", "loadouts", {})
+	if not loadouts is Dictionary:
+		return
+	for profile in get_roster():
+		var slots: Variant = loadouts.get(String(profile.id), [])
+		if not slots is Array:
+			continue
+		for raw in slots:
+			if (raw is String or raw is StringName) and not SkillCatalogScript.get_skill(StringName(raw)).is_empty() and StringName(raw) not in profile.equipped_skills and profile.equipped_skills.size() < 2:
+				profile.equipped_skills.append(StringName(raw))

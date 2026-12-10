@@ -133,8 +133,6 @@ func _test_collection_and_summary(team_ids: Array) -> void:
 
 func _test_progression() -> void:
 	var tigran := _hero_roster.call("get_profile", &"tigran") as HeroProfile
-	var original_attack := tigran.attack
-	var original_defense := tigran.defense
 	tigran.level = 1
 	tigran.experience = 75
 	var one_level := _hero_roster.call("award_experience", &"tigran", 5) as Dictionary
@@ -143,7 +141,11 @@ func _test_progression() -> void:
 	tigran.experience = 0
 	var several_levels := _hero_roster.call("award_experience", &"tigran", 500) as Dictionary
 	_check(int(several_levels.get("levels_gained", 0)) >= 2 and int(several_levels.get("current_experience", -1)) >= 0, "quantidade alta de XP permite vários níveis")
-	_check(tigran.attack == original_attack and tigran.defense == original_defense, "subir de nível preserva atributos atuais de combate")
+	var level_offset := tigran.level - 1
+	_check(tigran.attack == roundi(tigran.base_attack * (1.0 + 0.025 * level_offset)) and tigran.defense == roundi(tigran.base_defense * (1.0 + 0.02 * level_offset)), "atributos crescem a partir da base sem acumulação")
+	var attack_before_refresh := tigran.attack
+	tigran.refresh_level_stats()
+	_check(tigran.attack == attack_before_refresh, "recalcular nível não duplica crescimento")
 	_check(tigran.experience_needed_for_next_level() == 80 + (tigran.level - 1) * 20, "fórmula de XP para o próximo nível é configurável e recalculada")
 
 func _seed_for_item_quantity(enemy_id: StringName, target_quantity: int) -> int:

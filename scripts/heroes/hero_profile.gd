@@ -2,6 +2,11 @@ class_name HeroProfile
 extends RefCounted
 
 const ExperienceProgressionScript = preload("res://scripts/rewards/experience_progression.gd")
+const CombatAttributes = preload("res://scripts/combat/combat_attributes.gd")
+
+var attribute_modifiers: Dictionary = {}
+var equipped_skills: Array[StringName] = []
+var skill_modes: Dictionary = {}
 
 var id: StringName
 var display_name: String
@@ -76,7 +81,7 @@ func award_experience(amount: int) -> Dictionary:
 	}
 
 func create_combatant() -> CombatantData:
-	return CombatantData.new(
+	var unit := CombatantData.new(
 		id,
 		display_name,
 		false,
@@ -87,11 +92,37 @@ func create_combatant() -> CombatantData:
 		level,
 		current_hp
 	)
+	unit.attribute_modifiers = attribute_modifiers.duplicate(true)
+	unit.equipped_skills = equipped_skills.duplicate()
+	unit.skill_modes = skill_modes.duplicate()
+	unit.refresh_max_hp()
+	return unit
+
+func effective_attributes() -> Dictionary:
+	return CombatAttributes.resolve(CombatAttributes.base_values(id, max_hp, attack, defense, attack_speed), attribute_modifiers)
+
+func attribute_breakdown(key: String) -> Dictionary:
+	var initial := CombatAttributes.base_values(id, base_hp, base_attack, base_defense, attack_speed)
+	var leveled := CombatAttributes.base_values(id, max_hp, attack, defense, attack_speed)
+	if not initial.has(key):
+		return {}
+	var base_value := float(initial[key])
+	var previous := float(leveled[key])
+	var result := {"base": base_value, "growth": previous - base_value}
+	var applied := {}
+	for source in CombatAttributes.SOURCES:
+		applied[source] = attribute_modifiers.get(source, {})
+		var next := float(CombatAttributes.resolve(leveled, applied)[key])
+		result[source] = next - previous
+		previous = next
+	result["total"] = previous
+	return result
 
 func refresh_level_stats() -> void:
 	var offset := maxi(0, level - 1)
 	var previous_hp := max_hp
+	var was_alive := current_hp > 0
 	max_hp = roundi(base_hp * (1.0 + 0.03 * offset))
 	attack = roundi(base_attack * (1.0 + 0.025 * offset))
 	defense = roundi(base_defense * (1.0 + 0.02 * offset))
-	current_hp = clampi(current_hp + max_hp - previous_hp, 0, max_hp)
+	current_hp = clampi(current_hp + max_hp - previous_hp, 0, max_hp) if was_alive else 0

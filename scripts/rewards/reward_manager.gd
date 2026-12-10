@@ -5,6 +5,7 @@ signal wave_summary_ready(summary: Dictionary)
 signal currency_changed(balance: int)
 signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
+signal equipment_changed(hero_id: StringName)
 
 const STARTING_CURRENCY := 12450
 const INVENTORY_CAPACITY := 40
@@ -17,6 +18,8 @@ var _rng := RandomNumberGenerator.new()
 var _currency_balance := STARTING_CURRENCY
 var _inventory: Dictionary = {}
 var _locked_items: Dictionary = {}
+var _equipped: Dictionary = {}
+var _loading_equipment := false
 var _processed_enemy_rewards: Dictionary = {}
 var _finalized_waves: Dictionary = {}
 var _run_id := 0
@@ -232,6 +235,68 @@ func get_inventory() -> Dictionary:
 func get_item_quantity(item_id: StringName) -> int:
 	return int(_inventory.get(item_id, 0))
 
+func grant_item(item_id: StringName, quantity: int) -> bool:
+	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
+		return false
+	if get_item_quantity(item_id) == 0 and get_inventory_used_slots() >= INVENTORY_CAPACITY:
+		return false
+	_inventory[item_id] = get_item_quantity(item_id) + quantity
+	_save_economy()
+	inventory_changed.emit(item_id, get_item_quantity(item_id))
+	return true
+
+func equipped_count(item_id: StringName) -> int:
+	var count := 0
+	for slots in _equipped.values():
+		for equipped_id in (slots as Dictionary).values():
+			if StringName(equipped_id) == item_id:
+				count += 1
+	return count
+
+func get_equipment(hero_id: StringName) -> Dictionary:
+	return (_equipped.get(hero_id, {}) as Dictionary).duplicate()
+
+func equip_item(hero_id: StringName, item_id: StringName) -> bool:
+	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
+	var item := ItemCatalogScript.get_item(item_id)
+	if profile == null or not profile.is_unlocked or item == null or item.category != "equipment" or item.equipment_slot == &"":
+		return false
+	var slots: Dictionary = _equipped.get(hero_id, {}).duplicate()
+	if StringName(slots.get(item.equipment_slot, &"")) == item_id:
+		return true
+	if equipped_count(item_id) >= get_item_quantity(item_id):
+		return false
+	slots[item.equipment_slot] = item_id
+	_equipped[hero_id] = slots
+	_refresh_equipment(hero_id)
+	if not _loading_equipment:
+		_save_economy()
+	equipment_changed.emit(hero_id)
+	return true
+
+func unequip_item(hero_id: StringName, slot: StringName) -> bool:
+	var slots: Dictionary = _equipped.get(hero_id, {})
+	if not slots.has(slot):
+		return false
+	slots.erase(slot)
+	_refresh_equipment(hero_id)
+	_save_economy()
+	equipment_changed.emit(hero_id)
+	return true
+
+func _refresh_equipment(hero_id: StringName) -> void:
+	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
+	if profile == null:
+		return
+	var bonuses := {}
+	for item_id in (_equipped.get(hero_id, {}) as Dictionary).values():
+		var item := ItemCatalogScript.get_item(StringName(item_id))
+		if item != null:
+			for key in item.modifiers:
+				bonuses[key] = float(bonuses.get(key, 0.0)) + float(item.modifiers[key])
+	profile.attribute_modifiers["equipment"] = bonuses
+	_hero_roster.hero_progress_changed.emit(hero_id)
+
 func get_inventory_capacity() -> int:
 	return INVENTORY_CAPACITY
 
@@ -264,7 +329,7 @@ func discard_item(item_id: StringName, quantity: int = 1) -> bool:
 	if quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
 		return false
 	var current_quantity := get_item_quantity(item_id)
-	if current_quantity < quantity:
+	if current_quantity - quantity < equipped_count(item_id):
 		return false
 	var remaining_quantity := current_quantity - quantity
 	if remaining_quantity == 0:
@@ -286,7 +351,7 @@ func discard_items(item_ids: Array) -> bool:
 		if quantities_by_id.has(item_id):
 			return false
 		var quantity := get_item_quantity(item_id)
-		if quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
+		if quantity <= 0 or equipped_count(item_id) > 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
 			return false
 		quantities_by_id[item_id] = quantity
 	for item_id_variant in quantities_by_id.keys():
@@ -347,6 +412,7 @@ func _save_economy() -> void:
 	cfg.set_value("economy", "coins", _currency_balance)
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
+	cfg.set_value("economy", "equipped", _equipped)
 	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Economy save failed: %s" % err)
@@ -375,3 +441,18 @@ func _load_economy() -> void:
 	_currency_balance = coins
 	_inventory = valid
 	_locked_items = valid_locks
+	_equipped.clear()
+	var saved_equipment: Variant = cfg.get_value("economy", "equipped", {})
+	_loading_equipment = true
+	if saved_equipment is Dictionary:
+		for raw_hero in saved_equipment:
+			if not (raw_hero is String or raw_hero is StringName) or not saved_equipment[raw_hero] is Dictionary:
+				continue
+			var hero_id := StringName(raw_hero)
+			for raw_slot in saved_equipment[raw_hero]:
+				var raw_item: Variant = saved_equipment[raw_hero][raw_slot]
+				if (raw_item is String or raw_item is StringName) and (raw_slot is String or raw_slot is StringName):
+					var item := ItemCatalogScript.get_item(StringName(raw_item))
+					if item != null and item.equipment_slot == StringName(raw_slot):
+						equip_item(hero_id, item.id)
+	_loading_equipment = false
