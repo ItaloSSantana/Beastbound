@@ -1,0 +1,27 @@
+{
+	"anchor": [
+		180.0,
+		353.0
+	],
+	"cell": 384,
+	"clips": {
+		"attack": {
+			"duration": 1.33333333333333,
+			"frames": 16,
+			"impact_frame_zero_based": 8,
+			"loop": false
+		},
+		"walk": {
+			"duration": 1.33333333333333,
+			"frames": 16,
+			"loop": true
+		}
+	},
+	"columns": 4,
+	"effect_enabled": true,
+	"fps": 12,
+	"hero_id": "nyrelle",
+	"rows": 4,
+	"soft_mesh_enabled": true,
+	"soft_mesh_strength": 1.0
+}
