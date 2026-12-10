@@ -521,6 +521,7 @@ func show_battle_end(victory: bool, _wave_number: int) -> void:
 		_show_combat_notice("EQUIPE DERROTADA", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Design.DESTRUCTIVE_TEXT)
 
 func reset_for_new_battle() -> void:
+	prepare_enemy_views([])
 	_clear_wave_summary()
 	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
@@ -1011,6 +1012,9 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	_unit_views[unit.id] = {"root": actor, "track": actor.get_node("Barra_HP_Inimigo/bar_enemy_track"), "fill": actor.get_node("Barra_HP_Inimigo/bar_enemy_fill"), "body_rect": _stable_body_rect(sprite)}
 	_sprites[unit.id] = sprite
 	_base_sprite_scales[unit.id] = sprite.scale
+	sprite.modulate = Color.WHITE
+	sprite.show()
+	(actor.get_node("Barra_HP_Inimigo") as Control).show()
 	if unit.species_id not in [&"slime", &"mushroom"]:
 		var label := Label.new()
 		label.text = unit.display_name
