@@ -212,6 +212,7 @@ func start_phase(phase_id: StringName, difficulty_id: StringName, replacement_co
 	_start_new_battle(true)
 	return true
 func _start_new_battle(restore_health: bool) -> void:
+	_final_chest_deadline_msec = 0
 	_battle_generation += 1
 	_battle_active = true
 	_victory_resolving = false
@@ -416,6 +417,9 @@ func is_hero_approaching(hero_id: StringName) -> bool:
 	return hero != null and hero.is_alive() and target != null and _hero_positions.has(hero_id) and not _melee_ready(hero_id, target) and float(_melee_recovery.get(hero_id, 0.0)) <= 0.0
 
 func _process(delta: float) -> void:
+	if _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
+		_final_chest_deadline_msec = 0
+		resolve_final_chest(false)
 	# The global simulation owns positions, even while Adventure is unloaded.
 	if not _battle_active or _is_paused:
 		return
@@ -744,20 +748,30 @@ func _finish_battle(victory: bool) -> void:
 		_set_battle_status(&"defeat")
 	battle_ended.emit(victory, get_current_wave())
 
+const FINAL_CHEST_TIMEOUT_SECONDS := 10.0
+var _final_chest_deadline_msec: int = 0
+
+func get_final_chest_seconds_left() -> int:
+	return maxi(0, ceili(float(_final_chest_deadline_msec - Time.get_ticks_msec()) / 1000.0))
+
 func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
 	_finish_battle(true)
+	_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
 	_reward_manager.call("offer_final_chest")
 
 func resolve_final_chest(claim: bool) -> bool:
 	if not (_reward_manager.call("get_chests") as Dictionary).has("final"):
 		return false
+	if claim and _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
+		claim = false
 	if claim:
 		if not bool(_reward_manager.call("claim_chest", "final")):
 			return false
 	else:
 		_reward_manager.call("skip_final_chest")
+	_final_chest_deadline_msec = 0
 	_advance_after_chest()
 	return true
 

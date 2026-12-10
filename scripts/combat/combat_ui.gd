@@ -1069,11 +1069,18 @@ func prepare_enemy_views(enemies: Array) -> void:
 			actor.hide()
 
 var _chest_panel: VBoxContainer
+var _final_chest_button: Button
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_final_chest_button):
+		var seconds := int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
+		_final_chest_button.text = "Baú final · 10 energia · %ds" % seconds
 
 func _on_chest_energy_changed(_balance: int) -> void:
 	_refresh_chests()
 
 func _refresh_chests() -> void:
+	_final_chest_button = null
 	if is_instance_valid(_chest_panel):
 		_chest_panel.hide()
 		_chest_panel.queue_free()
@@ -1104,6 +1111,8 @@ func _refresh_chests() -> void:
 				_reward_manager.call("claim_chest", id)
 		)
 		if final:
+			_final_chest_button = button
+			button.text = "Baú final · 10 energia · %ds" % int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
 			var skip := Button.new()
 			skip.text = "Continuar sem resgatar"
 			skip.custom_minimum_size = Vector2(300, 70)
