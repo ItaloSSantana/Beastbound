@@ -500,6 +500,20 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		target = _choose_target(attacker)
 	if target == null:
 		return
+	attacker.attacks_performed += 1
+	var area_interval := 4 if attacker.species_id == &"emerald_guardian" else (3 if attacker.species_id == &"glacial_guardian" else 0)
+	if attacker.is_enemy and area_interval > 0 and attacker.attacks_performed % area_interval == 0:
+		for hero in _party:
+			if not hero.is_alive():
+				continue
+			var area_damage := hero.receive_damage(attacker.damage_against(hero))
+			unit_updated.emit(hero)
+			attack_resolved.emit(attacker.id, hero.id, area_damage, not hero.is_alive())
+			if not hero.is_alive():
+				_stop_attack_timer(hero.id)
+		if _are_all_defeated(_party):
+			_handle_party_defeat()
+		return
 	var damage := attacker.damage_against(target)
 	var applied_damage := target.receive_damage(damage)
 	if applied_damage <= 0:
@@ -529,7 +543,9 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 				target.species_id,
 				get_current_wave(),
 				reward_key,
-				_unit_ids(_party)
+				_unit_ids(_party),
+				null,
+				target.id
 			)
 			if _are_all_defeated(_enemies):
 				_begin_victory_exit()
