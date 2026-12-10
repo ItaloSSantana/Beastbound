@@ -3,6 +3,7 @@ extends Node
 signal progression_changed
 
 const SAVE_PATH := "user://map_progression.cfg"
+var persistence_test_path := ""
 const MapDataScript = preload("res://scripts/map/map_data.gd")
 
 var _chapters: Dictionary = {}
@@ -148,7 +149,7 @@ func get_chapter_requirement(chapter_id: int) -> String:
 
 
 func _save_progress() -> void:
-	if OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s"):
+	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("campaign", "version", 1)
@@ -157,15 +158,15 @@ func _save_progress() -> void:
 	cfg.set_value("campaign", "chapters", _unlocked_chapters.keys())
 	cfg.set_value("campaign", "difficulties", _unlocked_difficulties.keys())
 	cfg.set_value("campaign", "selection", _difficulty_by_phase)
-	var err := cfg.save(SAVE_PATH)
+	var err := cfg.save(SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Campaign save failed: %s" % err)
 
 func _load_progress() -> void:
-	if OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s"):
+	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK or cfg.get_value("campaign", "version", 0) != 1:
+	if cfg.load(SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK or cfg.get_value("campaign", "version", 0) != 1:
 		return
 	var completed: Variant = cfg.get_value("campaign", "completed", [])
 	var chapters: Variant = cfg.get_value("campaign", "chapters", [])
