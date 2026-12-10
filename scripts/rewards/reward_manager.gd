@@ -3,6 +3,15 @@ extends Node
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
 signal wave_summary_ready(summary: Dictionary)
 signal currency_changed(balance: int)
+signal energy_changed(balance: int)
+signal chests_changed
+
+const MAX_ENERGY := 100
+const FINAL_CHEST_COST := 10
+const RANDOM_CHEST_CHANCE := 0.05
+var _energy := MAX_ENERGY
+var _chests: Dictionary = {}
+var _final_offered := false
 signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
 signal equipment_changed(hero_id: StringName)
@@ -37,6 +46,9 @@ func _ready() -> void:
 
 func begin_run() -> void:
 	_run_id += 1
+	_chests.clear()
+	_final_offered = false
+	chests_changed.emit()
 	_active_wave = 0
 	_active_wave_open = false
 	_reset_wave_totals()
@@ -62,37 +74,50 @@ func roll_enemy_rewards(
 	var definition := EnemyRewardCatalogScript.get_reward_definition(enemy_id)
 	if definition.is_empty():
 		return {}
-	var source := _rng if random_source == null else random_source
-	var wave_step := maxi(
-		0,
-		floori(float(maxi(1, wave_number) - 1) / float(EnemyRewardCatalogScript.COIN_BONUS_EVERY_WAVES))
-	)
-	var coin_bonus := wave_step * EnemyRewardCatalogScript.COIN_BONUS_PER_STEP
-	var coins_min := int(definition.get("coins_min", 0)) + coin_bonus
-	var coins_max := int(definition.get("coins_max", coins_min)) + coin_bonus
-	var rolled_items: Array[Dictionary] = []
-	for drop_variant in definition.get("drops", []):
-		var drop: Dictionary = drop_variant
-		var drop_result := _roll_drop(drop, source)
-		if int(drop_result.get("quantity", 0)) <= 0:
-			continue
-		var item_id := StringName(drop_result.get("item_id", &""))
-		var item := ItemCatalogScript.get_item(item_id) as ItemDefinition
-		if item == null:
-			continue
-		rolled_items.append({
-			"item_id": item.id,
-			"display_name": item.display_name,
-			"quantity": int(drop_result["quantity"]),
-			"critical": bool(drop_result["critical"]),
-		})
-	return {
-		"enemy_id": enemy_id,
-		"coins": source.randi_range(coins_min, coins_max),
-		"experience": int(definition.get("experience", 0)),
-		"items": rolled_items,
-		"duplicate": false,
-	}
+	return {"enemy_id": enemy_id, "coins": 0, "experience": int(definition.get("experience", 0)), "items": [], "duplicate": false}
+
+func get_energy() -> int:
+	return _energy
+
+func get_chests() -> Dictionary:
+	return _chests.duplicate(true)
+
+func offer_final_chest() -> void:
+	if _final_offered:
+		return
+	_final_offered = true
+	_offer_chest("final", true)
+
+func _offer_chest(id: String, final: bool) -> void:
+	var ids := ItemCatalogScript.get_item_ids()
+	var item_id: StringName = ids[_rng.randi_range(0, ids.size() - 1)]
+	_chests[id] = {"final": final, "coins": _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20), "item_id": item_id, "quantity": 1}
+	chests_changed.emit()
+
+func claim_chest(id: String) -> bool:
+	if not _chests.has(id):
+		return false
+	var chest: Dictionary = _chests[id]
+	var cost := FINAL_CHEST_COST if bool(chest["final"]) else 0
+	var item_id := StringName(chest["item_id"])
+	if _energy < cost or not ItemCatalogScript.has_item(item_id):
+		return false
+	if get_item_quantity(item_id) == 0 and get_inventory_used_slots() >= INVENTORY_CAPACITY:
+		return false
+	_chests.erase(id)
+	_energy -= cost
+	_currency_balance += int(chest["coins"])
+	_inventory[item_id] = get_item_quantity(item_id) + int(chest["quantity"])
+	_save_economy()
+	energy_changed.emit(_energy)
+	currency_changed.emit(_currency_balance)
+	inventory_changed.emit(item_id, get_item_quantity(item_id))
+	chests_changed.emit()
+	return true
+
+func skip_final_chest() -> void:
+	_chests.erase("final")
+	chests_changed.emit()
 
 func resolve_drop_rolls(
 	drop_definition: Dictionary,
@@ -223,6 +248,8 @@ func complete_wave(wave_number: int) -> Dictionary:
 	_finalized_waves[wave_key] = summary.duplicate(true)
 	_last_wave_summary = summary.duplicate(true)
 	_active_wave_open = false
+	if _rng.randf() < RANDOM_CHEST_CHANCE:
+		_offer_chest("wave:%d" % wave_number, false)
 	wave_summary_ready.emit(summary.duplicate(true))
 	return summary
 
@@ -410,6 +437,7 @@ func _save_economy() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("economy", "version", 1)
 	cfg.set_value("economy", "coins", _currency_balance)
+	cfg.set_value("economy", "energy", _energy)
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
@@ -439,6 +467,7 @@ func _load_economy() -> void:
 			if locks.get(id, false) == true:
 				valid_locks[item_id] = true
 	_currency_balance = coins
+	_energy = clampi(int(cfg.get_value("economy", "energy", MAX_ENERGY)), 0, MAX_ENERGY)
 	_inventory = valid
 	_locked_items = valid_locks
 	_equipped.clear()
