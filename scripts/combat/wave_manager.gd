@@ -10,6 +10,9 @@ const FIRST_WAVE_DELAY := 1.8
 const NEXT_WAVE_DELAY := 1.1
 const EnemyCatalogScript = preload("res://scripts/combat/enemy_catalog.gd")
 
+var _chapter := 1
+var _phase := 1
+var _difficulty: StringName = &"normal"
 var current_wave := 0
 var _total_waves := DEFAULT_WAVES
 var _stopped := false
@@ -27,7 +30,10 @@ func _ready() -> void:
 	add_child(_next_wave_timer)
 	_next_wave_timer.timeout.connect(_start_next_wave)
 
-func configure(total_waves: int) -> void:
+func configure(total_waves: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> void:
+	_chapter = chapter
+	_phase = phase
+	_difficulty = difficulty
 	_total_waves = clampi(total_waves, MIN_WAVES, MAX_PHASE_WAVES)
 
 func get_total_waves() -> int:
@@ -93,5 +99,5 @@ func _start_next_wave() -> void:
 		return
 	current_wave += 1
 	_transition_pending = false
-	var wave_enemies: Array = EnemyCatalogScript.create_wave(current_wave)
+	var wave_enemies: Array = EnemyCatalogScript.create_wave(current_wave, _chapter, _phase, _difficulty)
 	wave_started.emit(current_wave, _total_waves, wave_enemies)
