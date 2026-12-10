@@ -109,6 +109,7 @@ func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int)
 	fill.size = Vector2(available_width * ratio, fill.size.y)
 
 func update_unit(unit: CombatantData) -> void:
+	_ensure_enemy_view(unit)
 	if not _unit_views.has(unit.id):
 		return
 	var view: Dictionary = _unit_views[unit.id]
@@ -192,6 +193,7 @@ func set_battle_status(status: StringName) -> void:
 			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
 
 func restore_unit(unit: CombatantData) -> void:
+	_ensure_enemy_view(unit)
 	if not _unit_views.has(unit.id):
 		return
 	var view: Dictionary = _unit_views[unit.id]
@@ -995,3 +997,35 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	tween.tween_interval(1.5)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(panel.queue_free)
+
+func _ensure_enemy_view(unit: CombatantData) -> void:
+	if not unit.is_enemy or _unit_views.has(unit.id):
+		return
+	var template_id: StringName = &"mushroom" if unit.species_id == &"mushroom" else &"slime"
+	var template: Control = _unit_views[template_id]["root"]
+	var actor := template.duplicate(0) as Control
+	actor.name = String(unit.id)
+	template.get_parent().add_child(actor)
+	actor.hide()
+	var sprite := actor.get_node("placeholder_" + String(template_id)) as TextureRect
+	_unit_views[unit.id] = {"root": actor, "track": actor.get_node("Barra_HP_Inimigo/bar_enemy_track"), "fill": actor.get_node("Barra_HP_Inimigo/bar_enemy_fill"), "body_rect": _stable_body_rect(sprite)}
+	_sprites[unit.id] = sprite
+	_base_sprite_scales[unit.id] = sprite.scale
+	if unit.species_id not in [&"slime", &"mushroom"]:
+		var label := Label.new()
+		label.text = unit.display_name
+		label.position = Vector2(0, -32)
+		label.add_theme_font_size_override("font_size", 20)
+		actor.add_child(label)
+
+func prepare_enemy_views(enemies: Array) -> void:
+	var active: Array[StringName] = []
+	for unit in enemies:
+		_ensure_enemy_view(unit)
+		active.append(unit.id)
+	for id in _unit_views.keys():
+		if id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"] or id in active:
+			continue
+		var actor := get_actor_root(id)
+		if actor != null:
+			actor.hide()
