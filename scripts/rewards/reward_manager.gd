@@ -354,8 +354,7 @@ func equip_item(hero_id: StringName, item_id: StringName) -> bool:
 	var item := ItemCatalogScript.get_item(item_id)
 	if profile == null or not profile.is_unlocked or item == null or item.category != "equipment" or item.equipment_slot == &"":
 		return false
-	var required := str(ItemCatalogScript.instances.get(item_id, {}).get("hero", ""))
-	if not required.is_empty() and required != str(hero_id):
+	if not ItemCatalogScript.compatible_with(item_id, hero_id):
 		return false
 	var slots: Dictionary = _equipped.get(hero_id, {}).duplicate()
 	if StringName(slots.get(item.equipment_slot, &"")) == item_id:

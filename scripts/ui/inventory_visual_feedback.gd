@@ -1724,7 +1724,7 @@ func _open_live_item_details() -> void:
 			lines.append("%s: %+.3f" % [str(key), delta])
 		if ItemCatalogScript.is_two_handed(item.id):
 			lines.append("Ocupa as duas mãos.")
-		if not str(data.get("hero", "")).is_empty() and str(data.get("hero")) != str(hero_id):
+		if not ItemCatalogScript.compatible_with(item.id, hero_id):
 			lines.append("Incompatível com o herói selecionado.")
 	_confirmation_overlay = _mount_modal_overlay("LiveItemDetails", 0.72)
 	_confirmation_panel = Panel.new()

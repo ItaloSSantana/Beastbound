@@ -23,6 +23,7 @@ const ITEM_DEFINITIONS := {
 		"icon": "res://inventory_ui/Components/beastbound/materials/spore.svg",
 	},
 	&"training_sword": {
+		"hero": "tigran",
 		"name": "Espada de treino",
 		"description": "Arma simples para treinamento.",
 		"category": "equipment",
@@ -31,6 +32,7 @@ const ITEM_DEFINITIONS := {
 		"modifiers": {"physical": 12.0},
 	},
 	&"training_staff": {
+		"hero": "fyra",
 		"name": "Foco de treino",
 		"description": "Foco simples para praticar magia.",
 		"category": "equipment",
@@ -170,3 +172,26 @@ static func is_two_handed(item_id: StringName) -> bool:
 
 static func canonical_slot(slot: StringName) -> StringName:
 	return &"amulet" if slot in [&"accessory", &"necklace"] else slot
+
+
+static func required_hero(item_id: StringName) -> StringName:
+	var data: Dictionary = instances.get(item_id, ITEM_DEFINITIONS.get(item_id, {}))
+	var required := StringName(data.get("hero", ""))
+	if required != &"":
+		return required
+	# Previously migrated training gear did not carry ownership metadata.
+	match str(data.get("name", "")):
+		"Espada de treino":
+			return &"tigran"
+		"Foco de treino":
+			return &"fyra"
+	return &""
+
+static func compatible_with(item_id: StringName, hero_id: StringName) -> bool:
+	var item := get_item(item_id)
+	if item == null or item.category != "equipment":
+		return false
+	var required := required_hero(item_id)
+	if item.equipment_slot in [&"weapon", &"offhand"]:
+		return required != &"" and required == hero_id
+	return required == &"" or required == hero_id
