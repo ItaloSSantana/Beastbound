@@ -91,7 +91,7 @@ func get_energy() -> int:
 func get_energy_seconds_left() -> int:
 	if _energy >= MAX_ENERGY:
 		return 0
-	return maxi(0, _next_energy_at - int(Time.get_unix_time_from_system()))
+	return maxi(0, _next_energy_at - _energy_now())
 
 func _process(delta: float) -> void:
 	_energy_poll_elapsed += delta
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 
 func refresh_energy(now: int = -1) -> void:
 	if now < 0:
-		now = int(Time.get_unix_time_from_system())
+		now = _energy_now()
 	if _energy >= MAX_ENERGY:
 		_next_energy_at = 0
 		return
@@ -159,7 +159,7 @@ func claim_chest(id: String) -> bool:
 		return false
 	_chests.erase(id)
 	if cost > 0 and _energy == MAX_ENERGY:
-		_next_energy_at = int(Time.get_unix_time_from_system()) + ENERGY_REGEN_SECONDS
+		_next_energy_at = _energy_now() + ENERGY_REGEN_SECONDS
 	_energy -= cost
 	_currency_balance += int(chest["coins"])
 	var awarded: Array[Dictionary] = []
@@ -601,3 +601,8 @@ func _load_economy() -> void:
 	_loading_equipment = false
 	if not migrated.is_empty():
 		_save_economy()
+
+# Optional clock override for isolated headless simulations.
+var simulation_unix_time: int = -1
+func _energy_now() -> int:
+	return simulation_unix_time if simulation_unix_time >= 0 else int(Time.get_unix_time_from_system())
