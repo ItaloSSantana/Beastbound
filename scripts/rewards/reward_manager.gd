@@ -68,8 +68,8 @@ func begin_wave(wave_number: int, participant_ids: Array) -> void:
 
 func roll_enemy_rewards(
 	enemy_id: StringName,
-	wave_number: int,
-	random_source: RandomNumberGenerator = null
+	_wave_number: int,
+	_random_source: RandomNumberGenerator = null
 ) -> Dictionary:
 	var definition := EnemyRewardCatalogScript.get_reward_definition(enemy_id)
 	if definition.is_empty():

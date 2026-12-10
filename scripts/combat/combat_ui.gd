@@ -50,7 +50,9 @@ func _ready() -> void:
 	_currency_label = _root.get_node_or_null("Cabecalho/Recursos/Moedas/12_450") as Label
 	_combat_control_bar = _root.get_node("Combate/Indicadores_do_Combate/Controles")
 	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
-	_reward_manager.connect("enemy_rewards_awarded", Callable(self, "show_enemy_reward"))
+	_reward_manager.connect("chests_changed", Callable(self, "_refresh_chests"))
+	_reward_manager.connect("energy_changed", Callable(self, "_on_chest_energy_changed"))
+	_refresh_chests()
 	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
@@ -1064,3 +1066,46 @@ func prepare_enemy_views(enemies: Array) -> void:
 		var actor := get_actor_root(id)
 		if actor != null:
 			actor.hide()
+
+var _chest_panel: VBoxContainer
+
+func _on_chest_energy_changed(_balance: int) -> void:
+	_refresh_chests()
+
+func _refresh_chests() -> void:
+	if is_instance_valid(_chest_panel):
+		_chest_panel.hide()
+		_chest_panel.queue_free()
+	var chests: Dictionary = _reward_manager.call("get_chests")
+	if chests.is_empty():
+		return
+	var area := _root.get_node("Combate") as Control
+	_chest_panel = VBoxContainer.new()
+	_chest_panel.name = "ChestRewards"
+	_chest_panel.position = Vector2(24, 210)
+	_chest_panel.z_index = 90
+	_chest_panel.add_theme_constant_override("separation", 8)
+	area.add_child(_chest_panel)
+	for key in chests:
+		var id := str(key)
+		var final := bool(chests[key]["final"])
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(300, 80)
+		button.add_theme_font_override("font", Design.FONT_EMPHASIS)
+		button.add_theme_font_size_override("font_size", 26)
+		button.text = "Baú final · 10 energia" if final else "Baú encontrado · Abrir"
+		button.disabled = final and int(_reward_manager.call("get_energy")) < 10
+		_chest_panel.add_child(button)
+		button.pressed.connect(func():
+			if final:
+				get_node("/root/GameManager").call("resolve_final_chest", true)
+			else:
+				_reward_manager.call("claim_chest", id)
+		)
+		if final:
+			var skip := Button.new()
+			skip.text = "Continuar sem resgatar"
+			skip.custom_minimum_size = Vector2(300, 70)
+			skip.add_theme_font_size_override("font_size", 24)
+			_chest_panel.add_child(skip)
+			skip.pressed.connect(func(): get_node("/root/GameManager").call("resolve_final_chest", false))

@@ -747,6 +747,21 @@ func _finish_battle(victory: bool) -> void:
 func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
+	_finish_battle(true)
+	_reward_manager.call("offer_final_chest")
+
+func resolve_final_chest(claim: bool) -> bool:
+	if not (_reward_manager.call("get_chests") as Dictionary).has("final"):
+		return false
+	if claim:
+		if not bool(_reward_manager.call("claim_chest", "final")):
+			return false
+	else:
+		_reward_manager.call("skip_final_chest")
+	_advance_after_chest()
+	return true
+
+func _advance_after_chest() -> void:
 	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
 		_map_progression.call("complete_phase", _active_phase_id)
 	var completed_id := _active_phase_id

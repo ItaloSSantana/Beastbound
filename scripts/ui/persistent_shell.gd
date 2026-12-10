@@ -24,6 +24,9 @@ func _ready() -> void:
 	var rewards := get_node("/root/RewardManager")
 	rewards.currency_changed.connect(_refresh_currency)
 	_refresh_currency(rewards.get_currency_balance())
+	_setup_energy_header()
+	rewards.energy_changed.connect(_refresh_energy)
+	_refresh_energy(rewards.get_energy())
 	tab_bar = source.get_node("Navegacao").duplicate() as Control
 	tab_bar.name = "GlobalTabBar"
 	add_child(tab_bar)
@@ -148,3 +151,34 @@ func _apply_modern_shell() -> void:
 		var caption := tab.get_node("Caption") as Label
 		caption.position.y = 105
 	modern_indicator = _shell_surface(tab_bar, Rect2(80, 8, 94, 7), Design.GOLD, 4)
+
+func _setup_energy_header() -> void:
+	for entry in [["GoldChip", 510, 188], ["GoldIcon", 518, 42], ["GoldAmount", 562, 128], ["CrystalChip", 708, 145], ["CrystalIcon", 715, 42], ["CrystalAmount", 760, 85]]:
+		var node := global_header.get_node(entry[0]) as Control
+		node.position.x = float(entry[1])
+		node.size.x = float(entry[2])
+		if node is Label:
+			node.add_theme_font_size_override("font_size", 30)
+	var chip := global_header.get_node("CrystalChip").duplicate() as Control
+	chip.name = "EnergyChip"
+	global_header.add_child(chip)
+	chip.position.x = 863
+	chip.size.x = 179
+	var icon := Label.new()
+	icon.text = "ϟ"
+	icon.position = Vector2(873, 59)
+	icon.size = Vector2(35, 60)
+	icon.add_theme_font_size_override("font_size", 44)
+	icon.add_theme_color_override("font_color", Color("#79dca0"))
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	global_header.add_child(icon)
+	var amount := global_header.get_node("CrystalAmount").duplicate() as Label
+	amount.name = "EnergyAmount"
+	global_header.add_child(amount)
+	amount.position.x = 910
+	amount.size.x = 125
+	amount.add_theme_font_size_override("font_size", 28)
+	amount.add_theme_color_override("font_color", Color("#79dca0"))
+
+func _refresh_energy(balance: int) -> void:
+	(global_header.get_node("EnergyAmount") as Label).text = "%d/100" % balance
