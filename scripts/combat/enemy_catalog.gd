@@ -26,7 +26,12 @@ const BASE_STATS := {
 static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> Array[CombatantData]:
 	var enemies: Array[CombatantData] = []
 	for id in Balance.composition(chapter, phase, wave_number):
-		enemies.append(create_enemy(id, wave_number, chapter, phase, difficulty))
+		var enemy := create_enemy(id, wave_number, chapter, phase, difficulty)
+		for existing in enemies:
+			if existing.id == enemy.id:
+				enemy.id = StringName("%s_%d" % [String(id), enemies.size() + 1])
+				break
+		enemies.append(enemy)
 	return enemies
 
 static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
