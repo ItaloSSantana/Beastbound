@@ -270,6 +270,9 @@ func _set_battle_status(status: StringName) -> void:
 func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -> void:
 	if not _battle_active:
 		return
+	for old_enemy in _enemies:
+		_stop_attack_timer(old_enemy.id)
+		_units_by_id.erase(old_enemy.id)
 	_enemies.clear()
 	for unit_variant in wave_enemies:
 		var enemy := unit_variant as CombatantData
