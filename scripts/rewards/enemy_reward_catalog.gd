@@ -5,6 +5,10 @@ const COIN_BONUS_EVERY_WAVES := 10
 const COIN_BONUS_PER_STEP := 1
 
 const REWARDS := {
+	&"emerald_guardian": {"coins_min": 20, "coins_max": 30, "experience": 30, "drops": []},
+	&"crystal_guardian": {"coins_min": 30, "coins_max": 45, "experience": 45, "drops": []},
+	&"phoenix": {"coins_min": 40, "coins_max": 60, "experience": 60, "drops": []},
+	&"glacial_guardian": {"coins_min": 50, "coins_max": 75, "experience": 80, "drops": []},
 	&"slime": {
 		"coins_min": 2,
 		"coins_max": 4,
