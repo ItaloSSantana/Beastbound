@@ -80,14 +80,19 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	level = equipment_level(level)
 	var templates := [
 		["Lança", "weapon", "physical", 12.0, "tigran"],
-		["Escudo pesado", "weapon", "armor", 10.0, "brutus"],
+		["Escudo gigante", "weapon", "armor", 16.0, "brutus"],
 		["Grimório", "weapon", "magic", 12.0, "fyra"],
 		["Cajado", "weapon", "magic", 12.0, "luma"],
 		["Lâminas duplas", "weapon", "physical", 12.0, "niko"],
 		["Capacete", "helmet", "magic_defense", 8.0, ""],
 		["Armadura", "armor", "hp", 100.0, ""],
 		["Botas", "boots", "dodge", 0.02, ""],
-		["Colar", "necklace", "hp", 60.0, ""],
+		["Amuleto", "amulet", "hp", 60.0, ""],
+		["Calça", "pants", "armor", 6.0, ""],
+		["Broquel", "offhand", "block", 0.03, "tigran"],
+		["Foco astral", "offhand", "magic", 6.0, "fyra"],
+		["Relíquia", "offhand", "healing_done", 0.03, "luma"],
+		["Lâmina secundária", "offhand", "physical", 6.0, "niko"],
 		["Anel", "ring", "crit", 0.03, ""]
 	]
 	var eligible: Array = []
@@ -123,19 +128,31 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var rates := ["crit", "dodge", "block", "physical_pen", "magic_pen", "speed", "healing_done"]
 	var mods := {}
 	var is_rate := primary in rates
+	var two_handed := template[1] == "weapon" and template[4] == "brutus"
 	var switched := primary != template[2]
 	mods[primary] = snappedf(amount * (rate_scale if is_rate else flat_scale) * (1.0 if switched else 1.0 + 0.12 * rank), 0.001 if is_rate else 1.0)
+	if two_handed:
+		if primary == "block":
+			mods["armor"] = roundf(16.0 * flat_scale)
+		else:
+			mods["block"] = snappedf(0.03 * rate_scale * (1.0 + 0.12 * rank), 0.001)
 	var pool := {"hp": 25.0, "armor": 3.0, "magic_defense": 3.0, "crit": 0.008, "dodge": 0.006, "block": 0.008, "physical_pen": 0.01, "magic_pen": 0.01, "speed": 0.012}
 	var keys := pool.keys()
-	keys.erase(primary)
+	for existing_key in mods:
+		keys.erase(existing_key)
 	for index in range(rank):
 		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
-		mods[key] = snappedf(float(pool[key]) * (rate_scale if key in rates else flat_scale) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
+		mods[key] = snappedf(float(pool[key]) * (1.6 if two_handed else 1.0) * (rate_scale if key in rates else flat_scale) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
 	var id := StringName("gear_%d" % serial)
 	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada"}
 	var lines := PackedStringArray()
 	for key in mods:
 		var percent := key in ["crit", "dodge", "block", "physical_pen", "magic_pen", "healing_done"]
 		lines.append("%s: +%.1f%s" % [labels.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
-	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
+	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "two_handed": two_handed, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
 	return id
+
+
+static func is_two_handed(item_id: StringName) -> bool:
+	var data: Dictionary = instances.get(item_id, {})
+	return bool(data.get("two_handed", data.get("hero", "") == "brutus" and str(data.get("slot", "")) == "weapon"))

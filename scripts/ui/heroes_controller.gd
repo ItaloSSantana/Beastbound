@@ -523,9 +523,13 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 		var slot: Dictionary = slot_variant
 		var actual_item: ItemDefinition = preload("res://scripts/rewards/item_catalog.gd").get_item(StringName(actual_equipment.get(slot_ids[index], &"")))
 		var filled := equipment_preview >= 2 or actual_item != null
-		var unavailable := equipment_preview == 4 and index == 3
+		var unavailable := index == 3 and (equipment_preview == 4 or preload("res://scripts/rewards/item_catalog.gd").is_two_handed(StringName(actual_equipment.get(&"weapon", &""))))
 		var selected := equipment_preview == 3 and index == 1
 		var rarity_index := 5 if equipment_preview == 4 and index == 1 else index
+		if actual_item != null:
+			var data: Dictionary = preload("res://scripts/rewards/item_catalog.gd").instances.get(actual_item.id, {})
+			var rank := clampi(int(data.get("rarity", 0)), 0, 5)
+			rarity_index = [0, 2, 1, 3, 4, 5][rank]
 		var panel := preload("res://ui/components/modern/EquipmentSlot.tscn").instantiate() as Control
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
 		panel.position = slot["position"]

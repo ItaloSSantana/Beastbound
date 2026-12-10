@@ -362,6 +362,10 @@ func equip_item(hero_id: StringName, item_id: StringName) -> bool:
 		return true
 	if equipped_count(item_id) >= get_item_quantity(item_id):
 		return false
+	if item.equipment_slot == &"offhand" and ItemCatalogScript.is_two_handed(StringName(slots.get(&"weapon", &""))):
+		return false
+	if item.equipment_slot == &"weapon" and ItemCatalogScript.is_two_handed(item_id):
+		slots.erase(&"offhand")
 	slots[item.equipment_slot] = item_id
 	_equipped[hero_id] = slots
 	_refresh_equipment(hero_id)
