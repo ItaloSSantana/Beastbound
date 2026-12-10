@@ -37,7 +37,10 @@ func run_checks() -> void:
 			continue
 		check(sprite.texture == null and animated.sprite_frames.get_frame_count(&"walk") == count, "quadros corretos, sem células vazias")
 		check(animated.sprite_frames.get_animation_loop(&"walk") and is_equal_approx(animated.sprite_frames.get_animation_speed(&"walk"), 12.0), "loop a 12 FPS")
-		if hero_id == &"fyra" or hero_id == &"luma":
+		if hero_id == &"fyra":
+			check(animated.sprite_frames.has_animation(&"attack"), "Nyrelle: atlas de ataque instalado")
+			check(animated.sprite_frames.get_frame_count(&"attack") == 16, "Nyrelle: 16 quadros de ataque")
+		if hero_id == &"luma":
 			check(not animated.sprite_frames.has_animation(&"attack"), "sem atlas de ataque fictício")
 		if hero_id == &"luma":
 			check(profile.hero_class == "Druida", "classe Serenna")
@@ -86,6 +89,8 @@ func run_checks() -> void:
 			check(animated.animation == &"attack" and animated.frame == 10, "Dastan: segundo corte visual na recuperação")
 			animated.call("advance", 0.4, &"victory", Vector2.ZERO)
 			check(animated.animation == &"idle", "Dastan: retorno ao idle sem loop")
+		elif hero_id == &"fyra":
+			check(animated.animation == &"attack", "Nyrelle: ataque animado")
 		else:
 			check(animated.animation == &"idle", "ataque sem sprites mantém pose")
 		animated.call("set_alive", false)
