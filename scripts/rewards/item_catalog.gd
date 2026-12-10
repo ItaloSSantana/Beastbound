@@ -60,7 +60,7 @@ static func get_item(item_id: StringName) -> ItemDefinition:
 		str(definition.get("description", "")),
 		str(definition.get("category", "")),
 		str(definition.get("icon", "")),
-		StringName(definition.get("slot", &"")),
+		canonical_slot(StringName(definition.get("slot", &""))),
 		definition.get("modifiers", {})
 	)
 
@@ -137,17 +137,27 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 		else:
 			mods["block"] = snappedf(0.03 * rate_scale * (1.0 + 0.12 * rank), 0.001)
 	var pool := {"hp": 25.0, "armor": 3.0, "magic_defense": 3.0, "crit": 0.008, "dodge": 0.006, "block": 0.008, "physical_pen": 0.01, "magic_pen": 0.01, "speed": 0.012}
+	match template[4]:
+		"brutus":
+			pool = {"hp": 35.0, "armor": 4.0, "magic_defense": 4.0, "block": 0.01, "block_efficiency": 0.01, "reduction": 0.005, "dodge": 0.005}
+		"tigran", "niko":
+			pool = {"hp": 25.0, "armor": 3.0, "physical": 3.0, "crit": 0.008, "crit_damage": 0.02, "physical_pen": 0.01, "speed": 0.012, "dodge": 0.006}
+		"fyra":
+			pool = {"hp": 25.0, "magic_defense": 3.0, "magic": 3.0, "magic_pen": 0.01, "crit": 0.008, "speed": 0.012, "element_pen": 0.01, "damage_light": 2.0}
+		"luma":
+			pool = {"hp": 25.0, "magic_defense": 3.0, "magic": 3.0, "healing_done": 0.015, "healing_received": 0.01, "regen": 0.5, "cooldown": 0.008, "dodge": 0.006}
+	rates.append_array(["block_efficiency", "reduction", "crit_damage", "element_pen", "healing_received", "cooldown"])
 	var keys := pool.keys()
 	for existing_key in mods:
 		keys.erase(existing_key)
-	for index in range(rank):
+	for index in range(mini(rank, keys.size())):
 		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
 		mods[key] = snappedf(float(pool[key]) * (1.6 if two_handed else 1.0) * (rate_scale if key in rates else flat_scale) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
 	var id := StringName("gear_%d" % serial)
-	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada"}
+	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
 	var lines := PackedStringArray()
 	for key in mods:
-		var percent := key in ["crit", "dodge", "block", "physical_pen", "magic_pen", "healing_done"]
+		var percent := key in rates and key != "speed"
 		lines.append("%s: +%.1f%s" % [labels.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
 	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "two_handed": two_handed, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
 	return id
@@ -156,3 +166,7 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 static func is_two_handed(item_id: StringName) -> bool:
 	var data: Dictionary = instances.get(item_id, {})
 	return bool(data.get("two_handed", data.get("hero", "") == "brutus" and str(data.get("slot", "")) == "weapon"))
+
+
+static func canonical_slot(slot: StringName) -> StringName:
+	return &"amulet" if slot in [&"accessory", &"necklace"] else slot

@@ -570,6 +570,6 @@ func _load_economy() -> void:
 				var raw_item: Variant = saved_equipment[raw_hero][raw_slot]
 				if (raw_item is String or raw_item is StringName) and (raw_slot is String or raw_slot is StringName):
 					var item := ItemCatalogScript.get_item(StringName(raw_item))
-					if item != null and item.equipment_slot == StringName(raw_slot):
+					if item != null and item.equipment_slot == ItemCatalogScript.canonical_slot(StringName(raw_slot)):
 						equip_item(hero_id, item.id)
 	_loading_equipment = false

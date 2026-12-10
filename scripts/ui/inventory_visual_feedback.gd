@@ -599,7 +599,12 @@ func _refresh_inventory() -> void:
 		var definition := ItemCatalogScript.get_item(item_id) as ItemDefinition
 		if definition == null:
 			continue
-		_inventory_items.append({"id": item_id, "quantity": quantity, "definition": definition})
+		var entry := {"id": item_id, "quantity": quantity, "definition": definition}
+		if definition.category == "equipment":
+			var data: Dictionary = ItemCatalogScript.instances.get(item_id, {})
+			entry["rarity"] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"][clampi(int(data.get("rarity", 0)), 0, 5)]
+			entry["level"] = int(data.get("level", 1))
+		_inventory_items.append(entry)
 	if preview_mode != 0:
 		_inventory_items.clear()
 		if preview_mode != 2:
@@ -745,7 +750,7 @@ func _rebuild_cards() -> void:
 			boost.name = "PreviewEnhancement"
 			boost.visible = int(item["enhancement"]) > 0
 			var rarity_names := {"common": "Comum", "uncommon": "Incomum", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "mythic": "Mítico"}
-			(card.get_node("Quantity") as Label).text = rarity_names[item["rarity"]]
+			(card.get_node("Quantity") as Label).text = "%s · Nv. %d" % [rarity_names[item["rarity"]], int(item.get("level", 1))] if item.has("level") else rarity_names[item["rarity"]]
 		_style_modern_card(card, item)
 		_add_card_state_icons(card, item["id"])
 		_card_by_item_id[item["id"]] = card
@@ -1498,7 +1503,7 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	quantity.position = Vector2(12.0, 181.0)
 	quantity.size = Vector2(CARD_WIDTH - 24.0, 30.0)
 	quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	quantity.visible = not item.has("rarity")
+	quantity.visible = not item.has("rarity") or item.has("level")
 	var frame := card.get_node_or_null("PreviewRarity") as Control
 	if frame != null:
 		frame.hide()
@@ -1644,7 +1649,7 @@ func _open_item_sheet() -> void:
 	if int(item.get("enhancement", 0)) > 0:
 		item_name += " +%d" % int(item["enhancement"])
 	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(680, 54), 35, ModernDesign.TEXT, true)
-	_add_bulk_label(panel, "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
+	_add_bulk_label(panel, "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
 	close.position = Vector2(850, 12)
 	close.size = Vector2(92, 92)
