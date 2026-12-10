@@ -179,6 +179,28 @@ func _setup_energy_header() -> void:
 	amount.size.x = 125
 	amount.add_theme_font_size_override("font_size", 28)
 	amount.add_theme_color_override("font_color", Color("#79dca0"))
+	var countdown := amount.duplicate() as Label
+	countdown.name = "EnergyCountdown"
+	global_header.add_child(countdown)
+	countdown.position = Vector2(910, 109)
+	countdown.size = Vector2(125, 28)
+	countdown.add_theme_font_size_override("font_size", 19)
 
 func _refresh_energy(balance: int) -> void:
 	(global_header.get_node("EnergyAmount") as Label).text = "%d/100" % balance
+	_update_energy_countdown()
+
+func _process(_delta: float) -> void:
+	_update_energy_countdown()
+
+func _update_energy_countdown() -> void:
+	if not is_instance_valid(global_header):
+		return
+	var countdown := global_header.get_node_or_null("EnergyCountdown") as Label
+	if countdown == null:
+		return
+	var rewards := get_node("/root/RewardManager")
+	var seconds := int(rewards.call("get_energy_seconds_left"))
+	countdown.visible = int(rewards.call("get_energy")) < 100
+	countdown.text = "%02d:%02d" % [floori(float(seconds) / 60.0), seconds % 60]
+

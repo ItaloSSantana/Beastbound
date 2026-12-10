@@ -7,6 +7,9 @@ signal energy_changed(balance: int)
 signal chests_changed
 
 const MAX_ENERGY := 100
+const ENERGY_REGEN_SECONDS := 300
+var _next_energy_at: int = 0
+var _energy_poll_elapsed := 0.0
 const FINAL_CHEST_COST := 10
 const RANDOM_CHEST_CHANCE := 0.02
 const MAX_RANDOM_CHESTS := 2
@@ -46,6 +49,7 @@ var _last_wave_summary: Dictionary = {}
 func _ready() -> void:
 	_rng.randomize()
 	_load_economy()
+	refresh_energy()
 
 func begin_run() -> void:
 	_run_id += 1
@@ -83,6 +87,36 @@ func roll_enemy_rewards(
 func get_energy() -> int:
 	return _energy
 
+func get_energy_seconds_left() -> int:
+	if _energy >= MAX_ENERGY:
+		return 0
+	return maxi(0, _next_energy_at - int(Time.get_unix_time_from_system()))
+
+func _process(delta: float) -> void:
+	_energy_poll_elapsed += delta
+	if _energy_poll_elapsed >= 1.0:
+		_energy_poll_elapsed = 0.0
+		refresh_energy()
+
+func refresh_energy(now: int = -1) -> void:
+	if now < 0:
+		now = int(Time.get_unix_time_from_system())
+	if _energy >= MAX_ENERGY:
+		_next_energy_at = 0
+		return
+	if _next_energy_at <= 0 or _next_energy_at > now + ENERGY_REGEN_SECONDS:
+		_next_energy_at = now + ENERGY_REGEN_SECONDS
+		_save_economy()
+		return
+	if now < _next_energy_at:
+		return
+	var recovered := mini(MAX_ENERGY - _energy, 1 + floori(float(now - _next_energy_at) / ENERGY_REGEN_SECONDS))
+	_energy += recovered
+	_next_energy_at = 0 if _energy >= MAX_ENERGY else _next_energy_at + recovered * ENERGY_REGEN_SECONDS
+	_save_economy()
+	energy_changed.emit(_energy)
+
+
 func get_chests() -> Dictionary:
 	return _chests.duplicate(true)
 
@@ -106,6 +140,7 @@ func _offer_chest(id: String, final: bool) -> void:
 	chests_changed.emit()
 
 func claim_chest(id: String) -> bool:
+	refresh_energy()
 	if not _chests.has(id):
 		return false
 	var chest: Dictionary = _chests[id]
@@ -122,6 +157,8 @@ func claim_chest(id: String) -> bool:
 	if get_inventory_used_slots() + new_slots > INVENTORY_CAPACITY:
 		return false
 	_chests.erase(id)
+	if cost > 0 and _energy == MAX_ENERGY:
+		_next_energy_at = int(Time.get_unix_time_from_system()) + ENERGY_REGEN_SECONDS
 	_energy -= cost
 	_currency_balance += int(chest["coins"])
 	var awarded: Array[Dictionary] = []
@@ -464,6 +501,7 @@ func _save_economy() -> void:
 	cfg.set_value("economy", "version", 1)
 	cfg.set_value("economy", "coins", _currency_balance)
 	cfg.set_value("economy", "energy", _energy)
+	cfg.set_value("economy", "next_energy_at", _next_energy_at)
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
@@ -494,6 +532,7 @@ func _load_economy() -> void:
 				valid_locks[item_id] = true
 	_currency_balance = coins
 	_energy = clampi(int(cfg.get_value("economy", "energy", MAX_ENERGY)), 0, MAX_ENERGY)
+	_next_energy_at = maxi(0, int(cfg.get_value("economy", "next_energy_at", 0)))
 	_inventory = valid
 	_locked_items = valid_locks
 	_equipped.clear()
