@@ -112,9 +112,10 @@ func get_combat_party() -> Array[CombatantData]:
 	return party
 
 const ROSTER_SAVE_PATH := "user://hero_roster.cfg"
+var persistence_test_path := ""
 
 func _roster_persistence_enabled() -> bool:
-	return not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s")
+	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
 func _save_roster() -> void:
 	if not _roster_persistence_enabled():
@@ -125,7 +126,7 @@ func _save_roster() -> void:
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
 	for profile in get_roster():
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
-	var err := cfg.save(ROSTER_SAVE_PATH)
+	var err := cfg.save(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Roster save failed: %s" % err)
 
@@ -133,7 +134,7 @@ func _load_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ROSTER_SAVE_PATH) != OK or cfg.get_value("roster", "version", 0) != 1:
+	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK or cfg.get_value("roster", "version", 0) != 1:
 		return
 	var saved: Variant = cfg.get_value("roster", "team", [])
 	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
