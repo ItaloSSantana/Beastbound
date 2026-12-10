@@ -164,12 +164,13 @@ func _setup_energy_header() -> void:
 	global_header.add_child(chip)
 	chip.position.x = 863
 	chip.size.x = 179
-	var icon := Label.new()
-	icon.text = "ϟ"
-	icon.position = Vector2(873, 59)
-	icon.size = Vector2(35, 60)
-	icon.add_theme_font_size_override("font_size", 44)
-	icon.add_theme_color_override("font_color", Color("#79dca0"))
+	var icon := TextureRect.new()
+	icon.name = "EnergyIcon"
+	icon.texture = preload("res://ui/energy_bolt.svg")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.position = Vector2(875, 69)
+	icon.size = Vector2(34, 40)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	global_header.add_child(icon)
 	var amount := global_header.get_node("CrystalAmount").duplicate() as Label
@@ -182,8 +183,8 @@ func _setup_energy_header() -> void:
 	var countdown := amount.duplicate() as Label
 	countdown.name = "EnergyCountdown"
 	global_header.add_child(countdown)
-	countdown.position = Vector2(910, 109)
-	countdown.size = Vector2(125, 28)
+	countdown.position = Vector2(910, 96)
+	countdown.size = Vector2(125, 25)
 	countdown.add_theme_font_size_override("font_size", 19)
 
 func _refresh_energy(balance: int) -> void:
@@ -202,5 +203,7 @@ func _update_energy_countdown() -> void:
 	var rewards := get_node("/root/RewardManager")
 	var seconds := int(rewards.call("get_energy_seconds_left"))
 	countdown.visible = int(rewards.call("get_energy")) < 100
+	var amount := global_header.get_node("EnergyAmount") as Label
+	amount.position.y = 63.0 if countdown.visible else 72.3
 	countdown.text = "%02d:%02d" % [floori(float(seconds) / 60.0), seconds % 60]
 
