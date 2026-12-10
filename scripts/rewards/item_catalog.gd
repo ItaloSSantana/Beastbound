@@ -130,8 +130,8 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var rates := ["crit", "dodge", "block", "physical_pen", "magic_pen", "speed", "healing_done"]
 	var mods := {}
 	var is_rate := primary in rates
-	var two_handed := template[1] == "weapon" and template[4] == "brutus"
-	var switched := primary != template[2]
+	var two_handed: bool = template[1] == "weapon" and template[4] == "brutus"
+	var switched: bool = primary != template[2]
 	mods[primary] = snappedf(amount * (rate_scale if is_rate else flat_scale) * (1.0 if switched else 1.0 + 0.12 * rank), 0.001 if is_rate else 1.0)
 	if two_handed:
 		if primary == "block":
@@ -159,7 +159,7 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
 	var lines := PackedStringArray()
 	for key in mods:
-		var percent := key in rates and key != "speed"
+		var percent: bool = key in rates and key != "speed"
 		lines.append("%s: +%.1f%s" % [labels.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
 	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "two_handed": two_handed, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
 	return id
