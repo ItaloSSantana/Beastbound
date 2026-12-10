@@ -32,6 +32,10 @@ func _run() -> void:
 	check(Enemies.create_enemy(&"slime", 1, 2).max_hp > normal.max_hp, "Chapter scaling")
 	check(Enemies.create_enemy(&"slime", 1, 1, 2).max_hp > normal.max_hp, "Phase scaling")
 	check(Enemies.create_enemy(&"slime", 2).max_hp > normal.max_hp, "Wave scaling")
+	var crystal := Enemies.create_enemy(&"crystal_guardian", 1)
+	var phoenix := Enemies.create_enemy(&"phoenix", 1)
+	check(crystal.defense == 53, "Crystal passive defense")
+	check(is_equal_approx(phoenix.attack_speed, 1.125), "Phoenix passive speed")
 	print("Core balance failures: %d" % failures)
 	quit(1 if failures else 0)
 
