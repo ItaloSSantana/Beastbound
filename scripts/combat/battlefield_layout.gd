@@ -18,6 +18,8 @@ static func is_melee(hero_id: StringName) -> bool:
 	return MELEE_RANGE.has(hero_id)
 
 static func enemy_feet(enemy_id: StringName) -> Vector2:
+	if String(enemy_id).ends_with("_3"):
+		return Vector2(1020.0, 720.0)
 	return ENEMY_FEET.get(enemy_id, Vector2(925.0, 720.0))
 
 static func melee_goal(hero_id: StringName, slot: int, target_id: StringName, partner_id: StringName = &"") -> Vector2:
