@@ -48,6 +48,7 @@ func _synchronize_from_manager() -> void:
 
 	_combat_ui.call("reset_for_new_battle")
 	_combat_ui.call("configure_party", party)
+	_combat_ui.call("prepare_enemy_views", enemies)
 	for unit_variant in party + enemies:
 		var unit := unit_variant as CombatantData
 		if unit != null:
@@ -100,6 +101,7 @@ func _on_wave_changed(wave_number: int, total_waves: int) -> void:
 	_combat_ui.call("update_wave", wave_number, total_waves)
 
 func _on_wave_started(wave_number: int, total_waves: int, _enemies: Array) -> void:
+	_combat_ui.call("prepare_enemy_views", _enemies)
 	_combat_ui.call("update_wave", wave_number, total_waves)
 
 func _on_wave_completed(_wave_number: int, _summary: Dictionary, enemy_ids: Array) -> void:
