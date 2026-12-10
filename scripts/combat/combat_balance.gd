@@ -15,6 +15,9 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:
 	var result: Array[StringName] = []
+	if phase == 10 and wave == wave_count(phase):
+		result.append(StringName(["emerald_guardian", "crystal_guardian", "phoenix", "glacial_guardian"][clampi(chapter, 1, 4) - 1]))
+		return result
 	if phase <= 2 and chapter == 1 and wave <= 3:
 		result.append(&"slime")
 	elif (wave + phase) % 3 == 0:
