@@ -133,7 +133,7 @@ func _offer_chest(id: String, final: bool, level: int = 1) -> void:
 	items[materials[_rng.randi_range(0, materials.size() - 1)]] = _rng.randi_range(2, 4) if final else _rng.randi_range(1, 2)
 	if final and _rng.randf() < 0.8:
 		_gear_serial += 1
-		items[ItemCatalogScript.generate(_rng, level, _gear_serial)] = 1
+		items[ItemCatalogScript.generate(_rng, level, _gear_serial, _hero_roster.call("get_team_ids"))] = 1
 	var coins := 0
 	if final or _rng.randf() < 0.2:
 		coins = _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20)
