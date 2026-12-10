@@ -2,6 +2,14 @@ class_name ItemCatalog
 extends RefCounted
 
 const ITEM_DEFINITIONS := {
+	&"training_accessory": {
+		"name": "Amuleto de treino",
+		"description": "Amuleto simples de proteção.",
+		"category": "equipment",
+		"icon": "res://skill_tree_ui/figma/Components/beastbound/skill_atlas/icons/spark.svg",
+		"slot": &"accessory",
+		"modifiers": {"hp": 40.0},
+	},
 	&"slime_jelly": {
 		"name": "Gelatina de Slime",
 		"description": "Uma gelatina translúcida deixada por um Slime.",

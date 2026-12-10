@@ -8,7 +8,10 @@ signal chests_changed
 
 const MAX_ENERGY := 100
 const FINAL_CHEST_COST := 10
-const RANDOM_CHEST_CHANCE := 0.05
+const RANDOM_CHEST_CHANCE := 0.02
+const MAX_RANDOM_CHESTS := 2
+signal chest_claimed(rewards: Dictionary)
+var _random_chests_offered := 0
 var _energy := MAX_ENERGY
 var _chests: Dictionary = {}
 var _final_offered := false
@@ -48,6 +51,7 @@ func begin_run() -> void:
 	_run_id += 1
 	_chests.clear()
 	_final_offered = false
+	_random_chests_offered = 0
 	chests_changed.emit()
 	_active_wave = 0
 	_active_wave_open = false
@@ -89,9 +93,16 @@ func offer_final_chest() -> void:
 	_offer_chest("final", true)
 
 func _offer_chest(id: String, final: bool) -> void:
-	var ids := ItemCatalogScript.get_item_ids()
-	var item_id: StringName = ids[_rng.randi_range(0, ids.size() - 1)]
-	_chests[id] = {"final": final, "coins": _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20), "item_id": item_id, "quantity": 1}
+	var materials: Array[StringName] = [&"slime_jelly", &"mushroom_spore"]
+	var items := {}
+	items[materials[_rng.randi_range(0, materials.size() - 1)]] = _rng.randi_range(2, 4) if final else _rng.randi_range(1, 2)
+	if final and _rng.randf() < 0.8:
+		var gear: Array[StringName] = [&"training_sword", &"training_staff", &"training_armor", &"training_accessory"]
+		items[gear[_rng.randi_range(0, gear.size() - 1)]] = 1
+	var coins := 0
+	if final or _rng.randf() < 0.2:
+		coins = _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20)
+	_chests[id] = {"final": final, "coins": coins, "items": items}
 	chests_changed.emit()
 
 func claim_chest(id: String) -> bool:
@@ -99,20 +110,34 @@ func claim_chest(id: String) -> bool:
 		return false
 	var chest: Dictionary = _chests[id]
 	var cost := FINAL_CHEST_COST if bool(chest["final"]) else 0
-	var item_id := StringName(chest["item_id"])
-	if _energy < cost or not ItemCatalogScript.has_item(item_id):
+	if _energy < cost:
 		return false
-	if get_item_quantity(item_id) == 0 and get_inventory_used_slots() >= INVENTORY_CAPACITY:
+	var items: Dictionary = chest["items"]
+	var new_slots := 0
+	for key in items:
+		if not ItemCatalogScript.has_item(StringName(key)):
+			return false
+		if get_item_quantity(StringName(key)) == 0:
+			new_slots += 1
+	if get_inventory_used_slots() + new_slots > INVENTORY_CAPACITY:
 		return false
 	_chests.erase(id)
 	_energy -= cost
 	_currency_balance += int(chest["coins"])
-	_inventory[item_id] = get_item_quantity(item_id) + int(chest["quantity"])
+	var awarded: Array[Dictionary] = []
+	for key in items:
+		var item_id := StringName(key)
+		var quantity := int(items[key])
+		_inventory[item_id] = get_item_quantity(item_id) + quantity
+		var item := ItemCatalogScript.get_item(item_id)
+		awarded.append({"item_id": item_id, "display_name": item.display_name, "quantity": quantity})
 	_save_economy()
+	for key in items:
+		inventory_changed.emit(StringName(key), get_item_quantity(StringName(key)))
 	energy_changed.emit(_energy)
 	currency_changed.emit(_currency_balance)
-	inventory_changed.emit(item_id, get_item_quantity(item_id))
 	chests_changed.emit()
+	chest_claimed.emit({"final": chest["final"], "coins": chest["coins"], "items": awarded})
 	return true
 
 func skip_final_chest() -> void:
@@ -248,7 +273,8 @@ func complete_wave(wave_number: int) -> Dictionary:
 	_finalized_waves[wave_key] = summary.duplicate(true)
 	_last_wave_summary = summary.duplicate(true)
 	_active_wave_open = false
-	if _rng.randf() < RANDOM_CHEST_CHANCE:
+	if _random_chests_offered < MAX_RANDOM_CHESTS and _rng.randf() < RANDOM_CHEST_CHANCE:
+		_random_chests_offered += 1
 		_offer_chest("wave:%d" % wave_number, false)
 	wave_summary_ready.emit(summary.duplicate(true))
 	return summary

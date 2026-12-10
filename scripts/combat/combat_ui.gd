@@ -51,6 +51,7 @@ func _ready() -> void:
 	_combat_control_bar = _root.get_node("Combate/Indicadores_do_Combate/Controles")
 	_reward_manager.connect("currency_changed", Callable(self, "_refresh_currency"))
 	_reward_manager.connect("chests_changed", Callable(self, "_refresh_chests"))
+	_reward_manager.connect("chest_claimed", Callable(self, "_show_chest_reward"))
 	_reward_manager.connect("energy_changed", Callable(self, "_on_chest_energy_changed"))
 	_refresh_chests()
 	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
@@ -1109,3 +1110,36 @@ func _refresh_chests() -> void:
 			skip.add_theme_font_size_override("font_size", 24)
 			_chest_panel.add_child(skip)
 			skip.pressed.connect(func(): get_node("/root/GameManager").call("resolve_final_chest", false))
+
+func _show_chest_reward(rewards: Dictionary) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "ChestLootPopup"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 110
+	var style := _make_reward_panel_style()
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 16
+	style.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", style)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(stack)
+	var lines: Array[String] = ["Baú da fase · Recompensas" if bool(rewards["final"]) else "Baú encontrado · Recompensas"]
+	for item in rewards["items"]:
+		lines.append("%s ×%d" % [item["display_name"], item["quantity"]])
+	if int(rewards["coins"]) > 0:
+		lines.append("+%d moedas" % int(rewards["coins"]))
+	for line in lines:
+		var label := Design.make_label(line, Design.FONT_EMPHASIS, 26, Design.GOLD if line == lines[0] else Design.TEXT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(label)
+	var area := _root.get_node("Combate") as Control
+	area.add_child(panel)
+	panel.size = Vector2(520, 0)
+	panel.position = Vector2((area.size.x - 520) * 0.5, 320)
+	var tween := create_tween()
+	tween.tween_interval(2.5)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(panel.queue_free)
