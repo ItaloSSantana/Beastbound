@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Balance = preload("res://scripts/combat/combat_balance.gd")
 const PhaseDataScript = preload("res://scripts/map/phase_data.gd")
 
 var chapter_id: int
@@ -22,7 +23,7 @@ func _init(
 	emblem_asset = p_emblem_asset
 	unlock_requirement = p_unlock_requirement
 	for phase_number in range(1, 11):
-		phases.append(PhaseDataScript.new(chapter_id, phase_number, 15))
+		phases.append(PhaseDataScript.new(chapter_id, phase_number, Balance.wave_count(phase_number)))
 
 func get_phase(phase_number: int) -> Variant:
 	if phase_number < 1 or phase_number > phases.size():
