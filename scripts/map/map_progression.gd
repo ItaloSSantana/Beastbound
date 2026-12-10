@@ -148,6 +148,8 @@ func get_chapter_requirement(chapter_id: int) -> String:
 
 
 func _save_progress() -> void:
+	if OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s"):
+		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("campaign", "version", 1)
 	cfg.set_value("campaign", "current", String(_current_phase_id))
@@ -160,6 +162,8 @@ func _save_progress() -> void:
 		push_warning("Campaign save failed: %s" % err)
 
 func _load_progress() -> void:
+	if OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s"):
+		return
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK or cfg.get_value("campaign", "version", 0) != 1:
 		return
