@@ -526,7 +526,7 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 			]
 			_reward_manager.call(
 				"register_enemy_defeat",
-				target.id,
+				target.species_id,
 				get_current_wave(),
 				reward_key,
 				_unit_ids(_party)
