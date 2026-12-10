@@ -27,7 +27,7 @@ func _run() -> void:
 	manager.call("_start_combat_timers")
 	_check(await _wait_for_status(manager, &"walking", 3.5), "vitória processa recompensas e retoma a caminhada")
 	_check(int(wave_manager.get("current_wave")) == 1, "primeira onda continua no manager global durante a transição")
-	_check(int(reward_manager.call("get_currency_balance")) >= initial_balance + 2, "moedas dos inimigos chegam ao saldo")
+	_check(int(reward_manager.call("get_currency_balance")) == initial_balance, "monstros não concedem moedas")
 	_check(int(reward_manager.call("get_processed_enemy_count")) == 1, "cada inimigo derrotado é contabilizado uma vez")
 	var tigran := hero_roster.call("get_profile", &"tigran") as HeroProfile
 	var fyra := hero_roster.call("get_profile", &"fyra") as HeroProfile
@@ -44,7 +44,7 @@ func _run() -> void:
 	for child in combat_area.get_children():
 		if String(child.name) == "EnemyRewardPopup":
 			enemy_popups += 1
-	_check(enemy_popups > 0, "morte de inimigo mostra feedback compacto de recompensa")
+	_check(enemy_popups == 0, "morte não mostra popup de loot")
 
 	manager.call("set_paused", true)
 	root.remove_child(gameplay)

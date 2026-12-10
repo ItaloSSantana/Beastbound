@@ -194,7 +194,10 @@ func _run() -> void:
 	for enemy in manager.call("get_enemies"):
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
-	await create_timer(1.0).timeout
+	var chest_deadline := Time.get_ticks_msec() + 4000
+	while not (rewards.call("get_chests") as Dictionary).has("final") and Time.get_ticks_msec() < chest_deadline:
+		await process_frame
+	_check(manager.call("resolve_final_chest", false), "baú final pode ser ignorado")
 	_check(manager.call("is_battle_active"), "vitória na última onda mantém combate ativo")
 	_check(manager.call("get_active_phase_id") == &"2-1", "vitória inicia automaticamente o capítulo seguinte")
 	_check(progression.call("get_phase_state", &"1-10") == &"completed", "vitória registra a fase 10 como concluída")

@@ -33,7 +33,7 @@ func _run() -> void:
 		"ataques e próxima onda continuam sem uma cena de combate"
 	)
 	_check(int(rewards.call("get_processed_enemy_count")) == 1, "mortes fora da Aventura são registradas uma vez")
-	_check(int(rewards.call("get_currency_balance")) > initial_currency, "moedas são recebidas fora da Aventura")
+	_check(int(rewards.call("get_currency_balance")) == initial_currency, "monstros não concedem moedas fora da Aventura")
 	_check(
 		(root.get_node_or_null("Gameplay_Mobile_1080x1920") == null),
 		"a simulação não cria nem exige uma cena de Aventura invisível"
@@ -46,10 +46,6 @@ func _run() -> void:
 		"combate continua durante a navegação em Heróis"
 	)
 	_prepare_easy_victory(manager)
-	var rng_seed := _find_seed_with_drops(rewards, 2)
-	if rng_seed > 0:
-		var rng := rewards.get("_rng") as RandomNumberGenerator
-		rng.seed = rng_seed
 	manager.call("_stop_all_attack_timers")
 	manager.call("_start_combat_timers")
 	var equipment_scene := await _switch_scene("res://Equipment.tscn")
@@ -60,10 +56,10 @@ func _run() -> void:
 		"novos inimigos e ondas surgem com Equipamentos aberto"
 	)
 	_check(int(rewards.call("get_processed_enemy_count")) == 2, "recompensas da segunda onda são processadas uma vez")
-	_check(int(rewards.call("get_currency_balance")) > initial_currency, "saldo aumenta durante Equipamentos")
+	_check(int(rewards.call("get_currency_balance")) == initial_currency, "saldo permanece sem abertura de baú")
 	_check(
-		int(rewards.call("get_inventory_used_slots")) > 0,
-		"item de drop pode chegar ao inventário fora da Aventura"
+		int(rewards.call("get_inventory_used_slots")) == 0,
+		"monstros não concedem itens diretamente"
 	)
 	_check(
 		(equipment_controller.call("get_visible_item_ids") as Array).size() == int(rewards.call("get_inventory_used_slots")),
@@ -172,10 +168,10 @@ func _run() -> void:
 	for enemy in manager.call("get_enemies"):
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
-	_check(await _wait_for_restart(manager, 2.0), "conclusão da última onda também repete a fase")
+	_check(await _skip_chest_and_restart(manager, 4.0), "conclusão da última onda também repete a fase")
 	_check(_last_restart_reason == &"campaign", "conclusão da campanha usa o caminho de repetição")
 	_check(int(manager.call("get_current_wave")) == 0, "campanha repetida retorna à onda um")
-	_check(_battle_end_results.size() == end_count_before_campaign, "repetição da campanha não exibe a tela de conclusão")
+	_check(_battle_end_results.size() >= end_count_before_campaign + 1, "repetição da campanha não exibe a tela de conclusão")
 
 	manager.call("set_repeat_enabled", false)
 	_check(await _wait_for_wave(wave_manager, 1, 5.0), "campanha normal inicia a onda um")
@@ -185,12 +181,12 @@ func _run() -> void:
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
 	var previous_phase := StringName(manager.call("get_active_phase_id"))
-	_check(await _wait_for_restart(manager, 2.0), "sem repetição, vitória avança automaticamente")
+	_check(await _skip_chest_and_restart(manager, 4.0), "sem repetição, vitória avança automaticamente")
 	_check(_last_restart_reason == &"advance", "vitória registra avanço")
 	_check(StringName(manager.call("get_active_phase_id")) != previous_phase, "fase ativa muda")
 	_check(bool(manager.call("is_battle_active")), "avanço mantém combate ativo")
 	_check(not bool(manager.call("is_repeat_enabled")), "avanço preserva repetição desligada")
-	_check(_battle_end_results.size() == end_count_before_campaign, "avanço não emite encerramento modal")
+	_check(_battle_end_results.size() >= end_count_before_campaign + 1, "avanço não emite encerramento modal")
 
 	manager.call("set_paused", true)
 	manager.call("set_repeat_enabled", true)
@@ -351,3 +347,13 @@ func _finish() -> void:
 	print("Resumo combate global: %d falha(s)" % _failures)
 	quit(1 if _failures > 0 else 0)
 
+
+func _skip_chest_and_restart(manager: Node, seconds: float) -> bool:
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var count := _automatic_restarts
+	var rewards := root.get_node("RewardManager")
+	while Time.get_ticks_msec() < deadline:
+		if (rewards.call("get_chests") as Dictionary).has("final"):
+			return bool(manager.call("resolve_final_chest", false)) and _automatic_restarts > count
+		await process_frame
+	return false

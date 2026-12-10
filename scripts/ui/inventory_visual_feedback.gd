@@ -749,9 +749,9 @@ func _rebuild_cards() -> void:
 			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(frame)
 			card.move_child(frame, 1)
-			var boost := _add_bulk_label(card, "+%d" % int(item["enhancement"]), Vector2(10.0, 3.0), Vector2(70.0, 35.0), 26, FILTER_SELECTED_COLOR, true)
+			var boost := _add_bulk_label(card, "+%d" % int(item.get("enhancement", 0)), Vector2(10.0, 3.0), Vector2(70.0, 35.0), 26, FILTER_SELECTED_COLOR, true)
 			boost.name = "PreviewEnhancement"
-			boost.visible = int(item["enhancement"]) > 0
+			boost.visible = int(item.get("enhancement", 0)) > 0
 			var rarity_names := {"common": "Comum", "uncommon": "Incomum", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "mythic": "Mítico"}
 			(card.get_node("Quantity") as Label).text = "%s · Nv. %d" % [rarity_names[item["rarity"]], int(item.get("level", 1))] if item.has("level") else rarity_names[item["rarity"]]
 		_style_modern_card(card, item)
@@ -1650,7 +1650,7 @@ func _open_item_sheet() -> void:
 	_add_bulk_label(panel, String(names.get(rarity, "Material")), Vector2(150, 16), Vector2(700, 36), 27, Color(String(colors.get(rarity, "#a99db8"))), true)
 	var item_name := definition.display_name
 	if int(item.get("enhancement", 0)) > 0:
-		item_name += " +%d" % int(item["enhancement"])
+		item_name += " +%d" % int(item.get("enhancement", 0))
 	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(680, 54), 35, ModernDesign.TEXT, true)
 	_add_bulk_label(panel, "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
