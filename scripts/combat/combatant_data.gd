@@ -1,6 +1,12 @@
 class_name CombatantData
 extends RefCounted
 
+const Attributes = preload("res://scripts/combat/combat_attributes.gd")
+var attribute_modifiers: Dictionary = {}
+
+func attributes() -> Dictionary:
+	return Attributes.resolve(Attributes.base_values(species_id, max_hp, attack, defense, attack_speed), attribute_modifiers)
+
 var id: StringName
 var species_id: StringName
 var attacks_performed := 0
@@ -39,10 +45,10 @@ func is_alive() -> bool:
 	return current_hp > 0
 
 func damage_against(target: CombatantData) -> int:
-	return maxi(1, attack - target.defense)
+	return Attributes.damage(attributes(), target.attributes(), randf(), randf(), randf())
 
 func receive_damage(amount: int) -> int:
-	if not is_alive():
+	if not is_alive() or amount <= 0:
 		return 0
 	var applied_damage := mini(current_hp, maxi(1, amount))
 	current_hp -= applied_damage
