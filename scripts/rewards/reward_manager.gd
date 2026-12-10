@@ -30,6 +30,7 @@ var _last_wave_summary: Dictionary = {}
 
 func _ready() -> void:
 	_rng.randomize()
+	_load_economy()
 
 func begin_run() -> void:
 	_run_id += 1
@@ -171,6 +172,7 @@ func register_enemy_defeat(
 		})
 	rewards["experience_by_hero"] = experience_awards
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
+	_save_economy()
 	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
 
@@ -249,6 +251,7 @@ func set_item_locked(item_id: StringName, is_locked: bool) -> bool:
 	if is_item_locked(item_id) == is_locked:
 		return true
 	_locked_items[item_id] = is_locked
+	_save_economy()
 	item_lock_changed.emit(item_id, is_locked)
 	return true
 
@@ -268,6 +271,9 @@ func discard_item(item_id: StringName, quantity: int = 1) -> bool:
 		_inventory.erase(item_id)
 	else:
 		_inventory[item_id] = remaining_quantity
+	if remaining_quantity == 0:
+		_locked_items.erase(item_id)
+	_save_economy()
 	inventory_changed.emit(item_id, remaining_quantity)
 	return true
 
@@ -288,6 +294,7 @@ func discard_items(item_ids: Array) -> bool:
 		_inventory.erase(item_id)
 		_locked_items.erase(item_id)
 		inventory_changed.emit(item_id, 0)
+	_save_economy()
 	return true
 
 func get_last_wave_summary() -> Dictionary:
@@ -325,3 +332,45 @@ func _reset_wave_totals() -> void:
 	_wave_experience_by_hero.clear()
 	_wave_items.clear()
 	_wave_participants.clear()
+
+const ECONOMY_SAVE_PATH := "user://economy.cfg"
+
+func _economy_persistence_enabled() -> bool:
+	return not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s")
+
+func _save_economy() -> void:
+	if not _economy_persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("economy", "version", 1)
+	cfg.set_value("economy", "coins", _currency_balance)
+	cfg.set_value("economy", "inventory", _inventory)
+	cfg.set_value("economy", "locked", _locked_items)
+	var err := cfg.save(ECONOMY_SAVE_PATH)
+	if err != OK:
+		push_warning("Economy save failed: %s" % err)
+
+func _load_economy() -> void:
+	if not _economy_persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(ECONOMY_SAVE_PATH) != OK or cfg.get_value("economy", "version", 0) != 1:
+		return
+	var coins: Variant = cfg.get_value("economy", "coins", STARTING_CURRENCY)
+	var items: Variant = cfg.get_value("economy", "inventory", {})
+	var locks: Variant = cfg.get_value("economy", "locked", {})
+	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary:
+		return
+	var valid := {}
+	var valid_locks := {}
+	for id in items:
+		if not (id is String or id is StringName):
+			continue
+		var item_id := StringName(id)
+		if ItemCatalogScript.has_item(item_id) and items[id] is int and items[id] > 0:
+			valid[item_id] = items[id]
+			if locks.get(id, false) == true:
+				valid_locks[item_id] = true
+	_currency_balance = coins
+	_inventory = valid
+	_locked_items = valid_locks
