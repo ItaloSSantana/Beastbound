@@ -120,6 +120,7 @@ func begin_encounter(enemy_ids: Array) -> void:
 	_enemy_ids.clear()
 	for enemy_id in enemy_ids:
 		_enemy_ids.append(StringName(enemy_id))
+	_cache_actor_anchors()
 	_sync_global_motion()
 	_set_state(ENCOUNTER)
 	var token := _motion_serial
@@ -211,6 +212,7 @@ func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> 
 	_enemy_ids.clear()
 	for enemy_id in enemy_ids:
 		_enemy_ids.append(StringName(enemy_id))
+	_cache_actor_anchors()
 	_walk_progress = maxf(0.0, float(snapshot.get("walk_progress", 0.0)))
 	_walk_mix = 0.0
 	_camera_offset = float(snapshot.get("camera_offset", 0.0))
@@ -219,7 +221,7 @@ func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> 
 		var hero_root := _actor_root(hero_id)
 		if hero_root != null:
 			hero_root.visible = true
-	for enemy_id in [&"slime", &"mushroom"]:
+	for enemy_id in [&"slime", &"mushroom"] + _enemy_ids:
 		var enemy_root := _actor_root(enemy_id)
 		if enemy_root == null:
 			continue
@@ -256,7 +258,7 @@ func play_attack(attacker_id: StringName, target_id: StringName) -> void:
 	if attacker_sprite == null:
 		return
 	var attacker_base: Vector2 = _sprite_anchors.get(attacker_id, attacker_sprite.position)
-	var direction := -1.0 if attacker_id in [&"slime", &"mushroom"] else 1.0
+	var direction := -1.0 if attacker_id in _enemy_ids else 1.0
 	var animated := HeroVisuals.animation(attacker_sprite)
 	if animated != null and animated.sprite_frames.has_animation(&"attack"):
 		var timing: Vector2 = get_node("/root/GameManager").call("get_attack_visual_timing", attacker_id)
@@ -393,10 +395,10 @@ func _apply_enemy_positions() -> void:
 			actor.position = anchor - Vector2(_camera_offset, 0.0)
 
 func _cache_actor_anchors() -> void:
-	for actor_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko", &"slime", &"mushroom"]:
+	for actor_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko", &"slime", &"mushroom"] + _enemy_ids:
 		var actor_root := _actor_root(actor_id)
 		if actor_root != null:
-			var feet := Battlefield.enemy_feet(actor_id) if actor_id in [&"slime", &"mushroom"] else Battlefield.formation(0 if actor_root.name == &"tigran" else 1)
+			var feet := Battlefield.enemy_feet(actor_id) if actor_id in [&"slime", &"mushroom"] or actor_id in _enemy_ids else Battlefield.formation(0 if actor_root.name == &"tigran" else 1)
 			_actor_anchors[actor_id] = feet - Vector2(actor_root.size.x * 0.5, 0.0)
 		var sprite := _actor_sprite(actor_id)
 		if sprite != null:
