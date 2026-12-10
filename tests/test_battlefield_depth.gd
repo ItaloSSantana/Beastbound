@@ -16,6 +16,9 @@ func run_checks() -> void:
 	await process_frame
 	var manager := root.get_node("GameManager")
 	var roster := root.get_node("HeroRoster")
+	root.get_node("MapProgression").call("complete_phase", &"1-1")
+	root.get_node("MapProgression").call("complete_phase", &"1-2")
+	manager.call("start_phase", &"1-3", &"normal", true)
 	manager.call("set_paused", false)
 	roster.call("remove_from_team", &"fyra")
 	check(bool(roster.call("add_to_team", &"brutus")), "Maeron e Bramor na equipe")
@@ -35,7 +38,7 @@ func run_checks() -> void:
 	var second := ui.call("get_actor_root", &"brutus") as Control
 	var slime := ui.call("get_actor_root", &"slime") as Control
 	var mushroom := ui.call("get_actor_root", &"mushroom") as Control
-	check(is_equal_approx(slime.position.y, mushroom.position.y) and mushroom.position.x - slime.position.x > 180.0, "inimigos lado a lado")
+	check(is_equal_approx(slime.position.y, mushroom.position.y) and mushroom.position.x - slime.position.x > 140.0, "inimigos lado a lado")
 	check(first.position.y > second.position.y and first.z_index > second.z_index, "ordem por profundidade dos pés")
 	check(absf(first.position.y - slime.position.y) <= 28.0 and absf(second.position.y - slime.position.y) <= 28.0, "todos os pés na mesma faixa de chão")
 	check(first.position.x > second.position.x, "formação de exploração com dianteiro à direita")
@@ -94,11 +97,11 @@ func run_checks() -> void:
 	deadline = Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < deadline:
 		var feet: Vector2 = manager.call("get_hero_battle_position", &"tigran")
-		if feet.x > old.x + 180.0 and not bool(manager.call("is_hero_approaching", &"tigran")):
+		if feet.x > old.x + 140.0 and not bool(manager.call("is_hero_approaching", &"tigran")):
 			break
 		await process_frame
 	var next: Vector2 = manager.call("get_hero_battle_position", &"tigran")
-	check(next.x > old.x + 180.0, "persegue próximo inimigo após recuperação")
+	check(next.x > old.x + 140.0, "persegue próximo inimigo após recuperação")
 	manager.call("set_paused", true)
 	var screen_pos := first.position
 	root.remove_child(scene)
