@@ -54,6 +54,8 @@ func _ready() -> void:
 	if roster != null:
 		loadout_hero = str(roster.call("get_selected_hero_id"))
 	var stored: Dictionary = loadout_owner.get_meta(SESSION_LOADOUT_META, {})
+	if _loadout_persistence_enabled():
+		stored = _read_saved_loadouts()
 	var existing: Array = stored.get(loadout_hero, ["", ""])
 	if existing.size() == 2:
 		equipped_slots = [str(existing[0]), str(existing[1])]
@@ -308,8 +310,16 @@ func _store_loadout() -> void:
 	if not is_instance_valid(loadout_owner):
 		return
 	var data: Dictionary = loadout_owner.get_meta(SESSION_LOADOUT_META, {})
+	if _loadout_persistence_enabled():
+		data = _read_saved_loadouts()
 	data[loadout_hero] = equipped_slots.duplicate()
 	loadout_owner.set_meta(SESSION_LOADOUT_META, data)
+	if _loadout_persistence_enabled():
+		var cfg := ConfigFile.new()
+		cfg.set_value("skills", "loadouts", data)
+		var err := cfg.save("user://skill_loadouts.cfg")
+		if err != OK:
+			push_warning("Skill save failed: %s" % err)
 
 func _refresh_after_loadout_change() -> void:
 	_update_loadout()
@@ -829,3 +839,20 @@ func _exit_tree() -> void:
 	for tween: Tween in feedback_tweens.values():
 		if tween != null and tween.is_valid():
 			tween.kill()
+
+func _loadout_persistence_enabled() -> bool:
+	return not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s")
+
+func _read_saved_loadouts() -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://skill_loadouts.cfg") != OK:
+		return {}
+	var data: Variant = cfg.get_value("skills", "loadouts", {})
+	if not data is Dictionary:
+		return {}
+	var valid := {}
+	for id in data:
+		var slots: Variant = data[id]
+		if slots is Array and slots.size() == 2 and slots[0] is String and slots[1] is String:
+			valid[id] = slots
+	return valid
