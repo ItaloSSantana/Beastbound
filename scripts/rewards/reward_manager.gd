@@ -121,19 +121,19 @@ func refresh_energy(now: int = -1) -> void:
 func get_chests() -> Dictionary:
 	return _chests.duplicate(true)
 
-func offer_final_chest() -> void:
+func offer_final_chest(level: int = 1) -> void:
 	if _final_offered:
 		return
 	_final_offered = true
-	_offer_chest("final", true)
+	_offer_chest("final", true, level)
 
-func _offer_chest(id: String, final: bool) -> void:
+func _offer_chest(id: String, final: bool, level: int = 1) -> void:
 	var materials: Array[StringName] = [&"slime_jelly", &"mushroom_spore"]
 	var items := {}
 	items[materials[_rng.randi_range(0, materials.size() - 1)]] = _rng.randi_range(2, 4) if final else _rng.randi_range(1, 2)
 	if final and _rng.randf() < 0.8:
 		_gear_serial += 1
-		items[ItemCatalogScript.generate(_rng, 1, _gear_serial)] = 1
+		items[ItemCatalogScript.generate(_rng, level, _gear_serial)] = 1
 	var coins := 0
 	if final or _rng.randf() < 0.2:
 		coins = _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20)

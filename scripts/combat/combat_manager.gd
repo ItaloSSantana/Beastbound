@@ -759,7 +759,11 @@ func _on_campaign_completed() -> void:
 		return
 	_finish_battle(true)
 	_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
-	_reward_manager.call("offer_final_chest")
+	var gear_parts := str(_active_phase_id).split("-")
+	var gear_level := 1
+	if gear_parts.size() == 2:
+		gear_level = maxi(1, (int(gear_parts[0]) - 1) * 10 + int(gear_parts[1]))
+	_reward_manager.call("offer_final_chest", gear_level)
 
 func resolve_final_chest(claim: bool) -> bool:
 	if not (_reward_manager.call("get_chests") as Dictionary).has("final"):

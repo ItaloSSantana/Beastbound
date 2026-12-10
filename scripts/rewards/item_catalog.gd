@@ -103,8 +103,10 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int) -> Str
 		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
 		mods[key] = float(pool[key]) * scale * rng.randf_range(0.8, 1.2)
 	var id := StringName("gear_%d" % serial)
+	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque"}
 	var lines := PackedStringArray()
 	for key in mods:
-		lines.append("%s: +%.3f" % [key, mods[key]])
+		var percent := key in ["crit", "dodge", "block", "physical_pen", "magic_pen"]
+		lines.append("%s: +%.1f%s" % [labels.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
 	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
 	return id
