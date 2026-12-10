@@ -42,6 +42,10 @@ static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 
 	var scaled_attack := roundi(float(base["attack"]) * float(scale["attack"]))
 	var scaled_defense := roundi(float(base["defense"]) * float(scale["defense"]))
 	var scaled_speed := float(base["attack_speed"]) * float(scale["speed"])
+	if enemy_id == &"crystal_guardian":
+		scaled_defense = roundi(scaled_defense * 1.5)
+	if enemy_id == &"phoenix":
+		scaled_speed *= 1.5
 	return CombatantData.new(
 		enemy_id,
 		str(base["name"]),
