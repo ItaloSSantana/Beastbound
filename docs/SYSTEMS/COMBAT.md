@@ -55,3 +55,8 @@ Os testes podem gerar artefatos temporários em `res://work`; esse diretório n�
 Derrota com equipe ativa reinicia a mesma fase independentemente de REPETIR. Vitória com REPETIR ligado mantém a fase; desligado avança à fase seguinte disponível, inclusive entre capítulos, preservando a dificuldade. Sem próxima fase disponível, repete a atual. O GameManager mantém a autoridade e emite phase_completed_notice; a UI apresenta aviso temporário sem bloquear entrada. Recompensas já registradas são preservadas. O caso de equipe vazia permanece terminal para evitar reinício infinito.
 
 O teste test_global_combat.gd foi atualizado para o novo contrato. A execução anterior citada neste documento é histórica e não valida estas mudanças. Validação Godot e Android pendentes.
+
+
+## Core recovery — provisional tuning
+
+The recovery branch centralizes encounter generation in combat_balance.gd. Chapter and phase factors are 1 + 0.25*(chapter-1) and 1 + 0.06*(phase-1). Difficulty factors are 1.0, 1.35 and 1.8. HP wave growth is 1.2% capped at 24%; attack growth is 0.8% capped at 16%. Encounters contain one to three enemies. Chapter bosses replace the final encounter of phase 10. Boss artwork uses temporary slime views. Boss rewards are provisional coins and XP only. The new test_combat_balance.gd checks encounter generation, unique IDs, reward definitions and scaling. Runtime and visual regression remain pending; this document does not certify the implementation.
