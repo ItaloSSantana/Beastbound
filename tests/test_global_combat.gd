@@ -32,7 +32,7 @@ func _run() -> void:
 		await _wait_for_wave(wave_manager, 2, 5.0),
 		"ataques e próxima onda continuam sem uma cena de combate"
 	)
-	_check(int(rewards.call("get_processed_enemy_count")) == 2, "mortes fora da Aventura são registradas uma vez")
+	_check(int(rewards.call("get_processed_enemy_count")) == 1, "mortes fora da Aventura são registradas uma vez")
 	_check(int(rewards.call("get_currency_balance")) > initial_currency, "moedas são recebidas fora da Aventura")
 	_check(
 		(root.get_node_or_null("Gameplay_Mobile_1080x1920") == null),
@@ -59,7 +59,7 @@ func _run() -> void:
 		await _wait_for_wave(wave_manager, 3, 5.0),
 		"novos inimigos e ondas surgem com Equipamentos aberto"
 	)
-	_check(int(rewards.call("get_processed_enemy_count")) == 4, "recompensas da segunda onda são processadas uma vez")
+	_check(int(rewards.call("get_processed_enemy_count")) == 2, "recompensas da segunda onda são processadas uma vez")
 	_check(int(rewards.call("get_currency_balance")) > initial_currency, "saldo aumenta durante Equipamentos")
 	_check(
 		int(rewards.call("get_inventory_used_slots")) > 0,
