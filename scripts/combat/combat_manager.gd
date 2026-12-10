@@ -71,7 +71,10 @@ func _ready() -> void:
 	_wave_manager.connect("campaign_completed", Callable(self, "_on_campaign_completed"))
 	_hero_roster.connect("team_changed", Callable(self, "_on_hero_team_changed"))
 	_hero_roster.connect("hero_progress_changed", Callable(self, "_on_hero_progress_changed"))
-	_start_new_battle(false)
+	if _active_phase_id.is_empty():
+		_active_phase_id = &"4-10"
+		_active_difficulty_id = StringName(_map_progression.call("get_selected_difficulty", _active_phase_id))
+	_start_new_battle(true)
 
 func _create_timer(timer_name: String, timeout_callback: Callable) -> Timer:
 	var timer := Timer.new()
@@ -618,6 +621,7 @@ func _handle_party_defeat() -> void:
 	var active_wave := int(_reward_manager.call("get_active_wave"))
 	if active_wave > 0:
 		_reward_manager.call("complete_wave", active_wave)
+	print("Battle result: defeat, phase=%s, wave=%d/%d" % [_active_phase_id, get_current_wave(), get_total_waves()])
 	automatic_restart_started.emit(&"defeat")
 	_start_new_battle(true)
 
@@ -642,6 +646,7 @@ func _on_campaign_completed() -> void:
 	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
 		_map_progression.call("complete_phase", _active_phase_id)
 	var completed_id := _active_phase_id
+	print("Battle result: victory, phase=%s, next_unlocked=%s, repeat=%s" % [completed_id, _map_progression.call("get_current_phase_id"), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)
 	var next_id := &""
 	if phase != null:
