@@ -25,7 +25,10 @@ func _run() -> void:
 				else:
 					for enemy in enemies:
 						check(enemy.species_id not in bosses, "No premature boss")
+	check(Enemies.create_wave(5, 1, 1).size() == 1, "Intro single enemy")
+	check(Enemies.create_wave(6, 1, 1).size() == 2, "Intro paired enemies")
 	var normal := Enemies.create_enemy(&"slime", 1)
+	check(normal.max_hp == 259 and normal.attack == 37, "Intro enemy stats")
 	var hard := Enemies.create_enemy(&"slime", 1, 1, 1, &"hard")
 	var extreme := Enemies.create_enemy(&"slime", 1, 1, 1, &"extreme")
 	check(normal.max_hp < hard.max_hp and hard.max_hp < extreme.max_hp, "Difficulty scaling")
@@ -34,7 +37,7 @@ func _run() -> void:
 	check(Enemies.create_enemy(&"slime", 2).max_hp > normal.max_hp, "Wave scaling")
 	var crystal := Enemies.create_enemy(&"crystal_guardian", 1)
 	var phoenix := Enemies.create_enemy(&"phoenix", 1)
-	check(crystal.defense == 53, "Crystal passive defense")
+	check(crystal.defense == roundi(roundi(35.0 * float(Balance.scales(1, 1, 1, &"normal")["defense"])) * 1.5), "Crystal passive defense")
 	check(is_equal_approx(phoenix.attack_speed, 1.125), "Phoenix passive speed")
 	print("Core balance failures: %d" % failures)
 	quit(1 if failures else 0)
