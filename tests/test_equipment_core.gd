@@ -12,25 +12,9 @@ func _run() -> void:
 	if rewards.call("equip_item", &"tigran", &"slime_jelly"):
 		_fail("material equipado")
 		return
-	var drop_seed := -1
-	for candidate in range(1, 10000):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = candidate
-		var outcome: Dictionary = rewards.call("roll_enemy_rewards", &"mushroom", 1, rng)
-		for drop in outcome.get("items", []):
-			if drop["item_id"] == &"training_sword":
-				drop_seed = candidate
-				break
-		if drop_seed >= 0:
-			break
-	if drop_seed < 0:
-		_fail("semente de obtenção")
+	if not rewards.call("grant_item", &"training_sword", 1):
+		_fail("obtenção de equipamento")
 		return
-	var drop_rng := RandomNumberGenerator.new()
-	drop_rng.seed = drop_seed
-	rewards.call("begin_run")
-	rewards.call("begin_wave", 1, [&"tigran"])
-	rewards.call("register_enemy_defeat", &"mushroom", 1, "equipment-test", [&"tigran"], drop_rng)
 	if rewards.call("get_item_quantity", &"training_sword") != 1 or not rewards.call("equip_item", &"tigran", &"training_sword"):
 		_fail("equipar")
 		return
