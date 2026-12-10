@@ -19,6 +19,7 @@ func _ready() -> void:
 	_profiles.clear()
 	for profile in CharacterCatalogScript.create_roster():
 		_profiles[profile.id] = profile
+	_load_roster()
 
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
@@ -31,6 +32,7 @@ func award_experience(hero_id: StringName, amount: int) -> Dictionary:
 	result["hero_id"] = hero_id
 	result["display_name"] = profile.display_name
 	if int(result.get("experience_gained", 0)) > 0:
+		_save_roster()
 		hero_progress_changed.emit(hero_id)
 	return result
 
@@ -68,6 +70,7 @@ func select_hero(hero_id: StringName) -> bool:
 	if _selected_hero_id == hero_id:
 		return true
 	_selected_hero_id = hero_id
+	_save_roster()
 	selected_hero_changed.emit(hero_id)
 	return true
 
@@ -78,6 +81,7 @@ func add_to_team(hero_id: StringName) -> bool:
 	if not can_add_to_team(hero_id):
 		return false
 	_team_ids.append(hero_id)
+	_save_roster()
 	team_changed.emit()
 	return true
 
@@ -85,6 +89,7 @@ func remove_from_team(hero_id: StringName) -> bool:
 	if not _team_ids.has(hero_id):
 		return false
 	_team_ids.erase(hero_id)
+	_save_roster()
 	team_changed.emit()
 	return true
 
@@ -105,3 +110,41 @@ func get_combat_party() -> Array[CombatantData]:
 		if profile != null:
 			party.append(profile.create_combatant())
 	return party
+
+const ROSTER_SAVE_PATH := "user://hero_roster.cfg"
+
+func _roster_persistence_enabled() -> bool:
+	return not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s")
+
+func _save_roster() -> void:
+	if not _roster_persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("roster", "version", 1)
+	cfg.set_value("roster", "team", _team_ids)
+	cfg.set_value("roster", "selected", String(_selected_hero_id))
+	var err := cfg.save(ROSTER_SAVE_PATH)
+	if err != OK:
+		push_warning("Roster save failed: %s" % err)
+
+func _load_roster() -> void:
+	if not _roster_persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(ROSTER_SAVE_PATH) != OK or cfg.get_value("roster", "version", 0) != 1:
+		return
+	var saved: Variant = cfg.get_value("roster", "team", [])
+	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
+		return
+	var valid: Array[StringName] = []
+	for id in saved:
+		if not (id is String or id is StringName):
+			return
+		var hero_id := StringName(id)
+		if not is_unlocked(hero_id) or valid.has(hero_id):
+			return
+		valid.append(hero_id)
+	_team_ids = valid
+	var selected: Variant = cfg.get_value("roster", "selected", "tigran")
+	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
+		_selected_hero_id = StringName(selected)
