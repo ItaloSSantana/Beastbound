@@ -18,6 +18,7 @@ var _random_chests_offered := 0
 var _energy := MAX_ENERGY
 var _chests: Dictionary = {}
 var _final_offered := false
+var _gear_serial := 0
 signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
 signal equipment_changed(hero_id: StringName)
@@ -131,8 +132,8 @@ func _offer_chest(id: String, final: bool) -> void:
 	var items := {}
 	items[materials[_rng.randi_range(0, materials.size() - 1)]] = _rng.randi_range(2, 4) if final else _rng.randi_range(1, 2)
 	if final and _rng.randf() < 0.8:
-		var gear: Array[StringName] = [&"training_sword", &"training_staff", &"training_armor", &"training_accessory"]
-		items[gear[_rng.randi_range(0, gear.size() - 1)]] = 1
+		_gear_serial += 1
+		items[ItemCatalogScript.generate(_rng, 1, _gear_serial)] = 1
 	var coins := 0
 	if final or _rng.randf() < 0.2:
 		coins = _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20)
@@ -328,6 +329,8 @@ func get_item_quantity(item_id: StringName) -> int:
 func grant_item(item_id: StringName, quantity: int) -> bool:
 	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
 		return false
+	if ItemCatalogScript.instances.has(item_id) and (quantity != 1 or get_item_quantity(item_id) > 0):
+		return false
 	if get_item_quantity(item_id) == 0 and get_inventory_used_slots() >= INVENTORY_CAPACITY:
 		return false
 	_inventory[item_id] = get_item_quantity(item_id) + quantity
@@ -350,6 +353,9 @@ func equip_item(hero_id: StringName, item_id: StringName) -> bool:
 	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
 	var item := ItemCatalogScript.get_item(item_id)
 	if profile == null or not profile.is_unlocked or item == null or item.category != "equipment" or item.equipment_slot == &"":
+		return false
+	var required := str(ItemCatalogScript.instances.get(item_id, {}).get("hero", ""))
+	if not required.is_empty() and required != str(hero_id):
 		return false
 	var slots: Dictionary = _equipped.get(hero_id, {}).duplicate()
 	if StringName(slots.get(item.equipment_slot, &"")) == item_id:
@@ -499,6 +505,12 @@ func _save_economy() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("economy", "version", 1)
+	cfg.set_value("economy", "gear_serial", _gear_serial)
+	var owned_gear := {}
+	for id in _inventory:
+		if ItemCatalogScript.instances.has(id):
+			owned_gear[id] = ItemCatalogScript.instances[id]
+	cfg.set_value("economy", "gear_instances", owned_gear)
 	cfg.set_value("economy", "coins", _currency_balance)
 	cfg.set_value("economy", "energy", _energy)
 	cfg.set_value("economy", "next_energy_at", _next_energy_at)
@@ -520,6 +532,13 @@ func _load_economy() -> void:
 	var locks: Variant = cfg.get_value("economy", "locked", {})
 	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary:
 		return
+	_gear_serial = maxi(0, int(cfg.get_value("economy", "gear_serial", 0)))
+	var saved_gear: Variant = cfg.get_value("economy", "gear_instances", {})
+	if saved_gear is Dictionary:
+		for id in saved_gear:
+			if str(id).begins_with("gear_") and saved_gear[id] is Dictionary and saved_gear[id].has("name") and saved_gear[id].get("modifiers") is Dictionary:
+				ItemCatalogScript.instances[StringName(id)] = saved_gear[id]
+				_gear_serial = maxi(_gear_serial, int(str(id).trim_prefix("gear_")))
 	var valid := {}
 	var valid_locks := {}
 	for id in items:

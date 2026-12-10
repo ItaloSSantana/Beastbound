@@ -1,0 +1,3 @@
+# Equipamentos gerados — primeira integração
+
+Baús finais mantêm chance de 80% de equipamento. Cada novo equipamento recebe ID serial, raridade, atributos e família de arma. Materiais e itens de treino antigos permanecem compatíveis. Saves incluem definições individuais e serial. Atributos usam chaves de CombatAttributes. Seis slots novos; accessory legado preservado temporariamente. Nível de geração fixo em 1 até integração com progressão. Ícones provisórios. Mítico tem cinco secundários, sem efeito exclusivo ainda. Interface dedicada de comparação, migração de pilhas antigas e testes Godot pendentes.
