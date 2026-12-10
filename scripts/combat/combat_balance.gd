@@ -1,0 +1,26 @@
+extends RefCounted
+
+const PHASE_WAVE_COUNTS := [10, 10, 10, 12, 12, 12, 15, 15, 15, 20]
+# Provisional tuning, not recovered historical values.
+const DIFFICULTY := {&"normal": 1.0, &"hard": 1.35, &"extreme": 1.8}
+
+static func wave_count(phase: int) -> int:
+	return PHASE_WAVE_COUNTS[clampi(phase, 1, 10) - 1]
+
+static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) -> Dictionary:
+	var offset := maxi(0, wave - 1)
+	var progression := (1.0 + 0.25 * maxi(0, chapter - 1)) * (1.0 + 0.06 * maxi(0, phase - 1))
+	var factor := progression * float(DIFFICULTY.get(difficulty, 1.0))
+	return {"hp": factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
+
+static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:
+	var result: Array[StringName] = []
+	if phase <= 2 and chapter == 1 and wave <= 3:
+		result.append(&"slime")
+	elif (wave + phase) % 3 == 0:
+		result.assign([&"mushroom", &"slime"])
+	else:
+		result.assign([&"slime", &"mushroom"])
+	if (phase >= 4 or chapter >= 2) and wave % 3 == 0:
+		result.append(&"slime" if wave % 2 == 0 else &"mushroom")
+	return result
