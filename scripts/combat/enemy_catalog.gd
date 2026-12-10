@@ -3,6 +3,10 @@ extends RefCounted
 
 const Balance = preload("res://scripts/combat/combat_balance.gd")
 const BASE_STATS := {
+	&"emerald_guardian": {"name": "Guardião Esmeralda", "hp": 1500, "attack": 100, "defense": 30, "attack_speed": 0.65},
+	&"crystal_guardian": {"name": "Guardião de Cristal", "hp": 1650, "attack": 105, "defense": 35, "attack_speed": 0.60},
+	&"phoenix": {"name": "Fênix", "hp": 1500, "attack": 110, "defense": 28, "attack_speed": 0.75},
+	&"glacial_guardian": {"name": "Guardião Glacial", "hp": 1800, "attack": 115, "defense": 35, "attack_speed": 0.60},
 	&"slime": {
 		"name": "Slime",
 		"hp": 540,
