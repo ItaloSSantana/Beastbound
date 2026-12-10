@@ -50,7 +50,7 @@ var _repeat_enabled := false
 var _formation_change_pending := false
 var _victory_resolving := false
 var _battle_generation := 0
-var _active_phase_id: StringName = &"1-3"
+var _active_phase_id: StringName = &"1-1"
 var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
 
@@ -229,7 +229,10 @@ func _start_new_battle(restore_health: bool) -> void:
 
 	var phase_data: Variant = _map_progression.call("get_phase", _active_phase_id)
 	var phase_wave_count := 15 if phase_data == null else int(phase_data.wave_count)
-	_wave_manager.call("configure", phase_wave_count)
+	var phase_parts := String(_active_phase_id).split("-")
+	var chapter_number := int(phase_parts[0]) if phase_parts.size() == 2 else 1
+	var phase_number := int(phase_parts[1]) if phase_parts.size() == 2 else 1
+	_wave_manager.call("configure", phase_wave_count, chapter_number, phase_number, _active_difficulty_id)
 	_reward_manager.call("begin_run")
 	_wave_manager.call("begin_run")
 	_wave_manager.call("set_paused", _is_paused)
