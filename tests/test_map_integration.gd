@@ -9,7 +9,11 @@ func _run() -> void:
 	await process_frame
 	var manager := root.get_node("GameManager") as Node
 	var progression := root.get_node("MapProgression") as Node
+	progression.call("reset_session")
+	progression.call("complete_phase", &"1-1")
+	progression.call("complete_phase", &"1-2")
 	manager.call("set_paused", true)
+	manager.call("start_phase", &"1-3", &"normal", true)
 	manager.call("_start_new_battle", false)
 	manager.call("set_paused", false)
 	var manager_instance_id := manager.get_instance_id()
