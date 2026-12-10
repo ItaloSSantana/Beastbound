@@ -14,6 +14,9 @@ var defense: int
 var attack_speed: float
 var level: int
 var experience: int
+var base_hp: int
+var base_attack: int
+var base_defense: int
 
 func _init(
 	p_id: StringName,
@@ -39,6 +42,10 @@ func _init(
 	attack_speed = maxf(0.1, p_attack_speed)
 	level = maxi(1, p_level)
 	experience = maxi(0, p_experience)
+	base_hp = max_hp
+	base_attack = attack
+	base_defense = defense
+	refresh_level_stats()
 
 func experience_needed_for_next_level() -> int:
 	return ExperienceProgressionScript.required_xp_for_level(level)
@@ -59,6 +66,7 @@ func award_experience(amount: int) -> Dictionary:
 		experience -= experience_needed_for_next_level()
 		level += 1
 		levels_gained += 1
+	refresh_level_stats()
 	return {
 		"experience_gained": gained,
 		"levels_gained": levels_gained,
@@ -79,3 +87,11 @@ func create_combatant() -> CombatantData:
 		level,
 		current_hp
 	)
+
+func refresh_level_stats() -> void:
+	var offset := maxi(0, level - 1)
+	var previous_hp := max_hp
+	max_hp = roundi(base_hp * (1.0 + 0.03 * offset))
+	attack = roundi(base_attack * (1.0 + 0.025 * offset))
+	defense = roundi(base_defense * (1.0 + 0.02 * offset))
+	current_hp = clampi(current_hp + max_hp - previous_hp, 0, max_hp)
