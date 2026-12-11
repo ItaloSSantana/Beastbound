@@ -3,6 +3,7 @@ extends Node
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const EmeraldHeroes = preload("res://scripts/ui/emerald_heroes_skin.gd")
 
@@ -1543,7 +1544,7 @@ func _build_emerald_summary() -> void:
 	_emerald_summary.show()
 	Emerald.rect(_emerald_summary, Rect2(37.8, Emerald.COMPACT_HEADER_HEIGHT + 296.0, 1004.4, 180))
 	var bg := TextureRect.new()
-	bg.texture = preload("res://scenario/emerald_forest/forest.webp")
+	bg.texture = ScreenBackdrop.SANCTUARY
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.modulate = Color(0.56, 0.76, 0.59, 0.9)

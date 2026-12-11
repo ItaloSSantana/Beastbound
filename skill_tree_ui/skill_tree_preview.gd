@@ -3,6 +3,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 @export_enum("Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada") var estado: int = 0:
@@ -87,6 +88,7 @@ func _build_layout() -> void:
 	layout_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layout_root)
 	move_child(layout_root, 0)
+	ScreenBackdrop.mount(layout_root, ScreenBackdrop.RUNIC, 0.64)
 	elements.clear()
 	var data: Dictionary = _read_json(ASSETS + FILES[estado] + ".json")
 	_expand_advanced_layout(data)
@@ -591,7 +593,7 @@ func _native_screen_surfaces() -> void:
 			_hide_section_art(item)
 		elif role.begins_with("Uma árvore,"):
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
+				item.add_theme_stylebox_override("panel", Design.surface(Color(0.05, 0.15, 0.16, 0.60), Color.TRANSPARENT))
 			_hide_section_art(item)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			if item is Panel:

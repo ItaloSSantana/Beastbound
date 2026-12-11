@@ -3,6 +3,7 @@ extends Control
 signal closed
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
@@ -158,7 +159,7 @@ func _rebuild() -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
 	panel.clip_contents = true
-	Premium.art(panel, "res://ui/emerald/premium/forge_scene.svg", Rect2(0, 0, 1020, 540), true)
+	ScreenBackdrop.mount(panel, ScreenBackdrop.FORGE, 0.51, 1)
 	Emerald.frame(panel)
 	Premium.plate(panel, Rect2(0, 0, 1020, 158), "panel")
 	Premium.art(panel, "res://ui/emerald/anvil.svg", Rect2(24, 12, 76, 70))
