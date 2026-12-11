@@ -87,6 +87,7 @@ func _build_layout() -> void:
 	move_child(layout_root, 0)
 	elements.clear()
 	var data: Dictionary = _read_json(ASSETS + FILES[estado] + ".json")
+	_expand_advanced_layout(data)
 	for raw in data.get("placements", []):
 		_add_element(raw)
 	for raw in data.get("texts", []):
@@ -720,3 +721,89 @@ func _offensive_icon(asset: String, original: Texture2D) -> Texture2D:
 	var result: ImageTexture = ImageTexture.create_from_image(image)
 	textures[key] = result
 	return result
+
+# Reuse the active and modifier art in every exported layout state. Stable node IDs
+# retain saves; old passive visuals are replaced at their original centers.
+func _expand_advanced_layout(data: Dictionary) -> void:
+	var placements: Array = data.get("placements", [])
+	var texts: Array = data.get("texts", [])
+	var original: Array = placements.duplicate()
+	var original_texts: Array = texts.duplicate()
+	var indexed := {}
+	var next_id := 1
+	for item: Dictionary in original:
+		next_id = maxi(next_id, int(item["id"]) + 1)
+		var id := str(item.get("state", {}).get("data-node", ""))
+		if not id.is_empty():
+			indexed[id] = item
+	for entry in [["bastion", "quake", "area", "stun", "bastion-strength", "bastion-duration"], ["roots", "rush", "quick", "break", "roots-power", "roots-quick"]]:
+		if not indexed.has(entry[0]) or not indexed.has(entry[1]) or not indexed.has(entry[2]) or not indexed.has(entry[3]):
+			continue
+		var old: Dictionary = indexed[entry[0]]
+		var source: Dictionary = indexed[entry[1]]
+		var destination := _rect(old["rect"]).get_center()
+		var source_center := _rect(source["rect"]).get_center()
+		var removed := _atlas_descendants(original, int(old["id"]))
+		for i in range(placements.size() - 1, -1, -1):
+			if removed.has(int(placements[i]["id"])):
+				placements.remove_at(i)
+		for i in range(texts.size() - 1, -1, -1):
+			if removed.has(int(texts[i].get("parent", -1))):
+				texts.remove_at(i)
+		next_id = _clone_atlas_node(original, original_texts, placements, texts, source, str(entry[0]), destination, next_id)
+		for i in range(2):
+			var modifier: Dictionary = indexed[entry[i + 2]]
+			var offset := _rect(modifier["rect"]).get_center() - source_center
+			next_id = _clone_atlas_node(original, original_texts, placements, texts, modifier, str(entry[i + 4]), destination + offset, next_id)
+
+func _atlas_descendants(placements: Array, root_id: int) -> Dictionary:
+	var result := {root_id: true}
+	for item: Dictionary in placements:
+		if result.has(int(item.get("parent", -1))):
+			result[int(item["id"])] = true
+	return result
+
+func _clone_atlas_node(original: Array, original_texts: Array, placements: Array, texts: Array, source: Dictionary, new_node_id: String, center: Vector2, next_id: int) -> int:
+	var included := _atlas_descendants(original, int(source["id"]))
+	var remap := {}
+	var offset := center - _rect(source["rect"]).get_center()
+	var definition: Dictionary = {}
+	for item: Dictionary in nodes + modifiers:
+		if str(item.get("id", "")) == new_node_id:
+			definition = item
+			break
+	for item: Dictionary in original:
+		var old_id := int(item["id"])
+		if not included.has(old_id):
+			continue
+		var copy := item.duplicate(true)
+		remap[old_id] = next_id
+		copy["id"] = next_id
+		next_id += 1
+		if old_id == int(source["id"]):
+			copy["state"] = {"data-node": new_node_id}
+			copy["name"] = str(definition.get("name", new_node_id))
+		else:
+			copy["parent"] = remap[int(item["parent"])]
+			if str(copy.get("asset", "")).contains("/skill_atlas/icons/"):
+				copy["asset"] = definition.get("icon", copy["asset"])
+			if str(copy.get("name", "")) in ["Equipada", "learned", "available", "atlas-focus"]:
+				copy["style"]["opacity"] = "0"
+		_offset_atlas_rect(copy["rect"], offset)
+		placements.append(copy)
+	for item: Dictionary in original_texts:
+		var parent_id := int(item.get("parent", -1))
+		if not remap.has(parent_id):
+			continue
+		var copy := item.duplicate(true)
+		copy["parent"] = remap[parent_id]
+		for line: Dictionary in copy.get("lines", []):
+			_offset_atlas_rect(line, offset)
+		if str(copy.get("text", "")).contains("/5"):
+			copy["text"] = "0/5"
+		texts.append(copy)
+	return next_id
+
+func _offset_atlas_rect(rect: Dictionary, offset: Vector2) -> void:
+	rect["x"] = float(rect.get("x", 0.0)) + offset.x
+	rect["y"] = float(rect.get("y", 0.0)) + offset.y

@@ -341,10 +341,10 @@ func _skill(id: String) -> Dictionary:
 			if not active.is_empty():
 				result["state"] = "learned" if TalentCatalog.active_unlocked(ranks, StringName(id)) else "locked"
 				result["level"] = "%d/%d" % [TalentCatalog.display_rank(ranks, id), TalentCatalog.display_max(id)]
-			if talent.has("name"):
-				result["name"] = talent["name"]
-			elif not active.is_empty():
+			if not active.is_empty():
 				result["name"] = active["name"]
+			elif talent.has("name"):
+				result["name"] = talent["name"]
 			return result
 	return {}
 
@@ -1007,11 +1007,16 @@ func _update_active_details() -> void:
 		return
 	var summary := "%d%% de dano · %s s de recarga" % [roundi(float(active["multiplier"]) * 100.0), str(active["cooldown"])]
 	if active.has("heal_factor"):
-		summary = "Cura aliado ferido: %d%% de ataque mágico · %s s" % [roundi(float(active["heal_factor"]) * 100.0), str(active["cooldown"])]
+		var recipient_text := "Cura aliados" if bool(active.get("heal_all", false)) else "Cura aliado ferido"
+		summary = "%s: %d%% de ataque mágico · %s s" % [recipient_text, roundi(float(active["heal_factor"]) * 100.0), str(active["cooldown"])]
+	if active.has("guard_factor"):
+		summary += " · proteção %d%% por %s s" % [roundi(float(active["guard_factor"]) * 100.0), str(active["guard_duration"])]
+		if bool(active.get("guard_party", false)):
+			summary += " (equipe)"
 	if bool(active.get("area", false)):
 		summary += " · área"
 	if active.has("effect"):
-		var effect_names := {"stun": "atordoar", "slow": "lentidão", "bleed": "sangramento", "burn": "queimadura"}
+		var effect_names := {"stun": "atordoar", "slow": "lentidão", "bleed": "sangramento", "burn": "queimadura", "root": "enraizamento", "curse": "maldição", "blind": "cegueira"}
 		summary += " · %d%% de chance de %s" % [roundi(float(active.get("chance", 0.0)) * 100.0), str(effect_names.get(str(active["effect"]), active["effect"]))]
 	for label: Label in sheet.find_children("*", "Label", true, false):
 		var original := str(label.get_meta("figma_text", ""))
@@ -1025,6 +1030,9 @@ func _update_active_details() -> void:
 			label.text = TalentCatalog.get_effect(StringName(loadout_hero), selected_id)
 		elif original in ["5 s · Físico", "9 s · Físico", "10 s · Físico"]:
 			label.text = "%s s" % str(active["cooldown"])
+		elif original in ["Frenesi não aprendido", "Fio da lâmina alcançado", "Energia alcançada"]:
+			var requirement := str(TalentCatalog.DEFINITIONS[selected_id].get("requires", ""))
+			label.text = str(_skill(requirement).get("name", requirement))
 
 func _current_ranks() -> Dictionary:
 	var roster := get_node_or_null("/root/HeroRoster")

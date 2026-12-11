@@ -33,23 +33,23 @@ func run_test() -> void:
 		return
 	check(shell.call("navigation_blocked"), "navegação subjacente bloqueada")
 	check(preview.get("nodes").size() == 28, "28 nós principais")
-	check(preview.get("modifiers").size() == 8, "oito modificadores adicionais")
+	check(preview.get("modifiers").size() == 12, "doze modificadores adicionais")
 	var topology: Dictionary = preview.call("_read_json", "res://skill_tree_ui/figma/atlas-topology.json")
 	var modifier_ids: Array[String] = []
 	var active_counts := {}
 	for mod in topology.get("modifiers", []):
 		modifier_ids.append(mod.id)
 		active_counts[mod.parent] = int(active_counts.get(mod.parent, 0)) + 1
-	check(active_counts.size() == 4 and active_counts.values().all(func(count: int) -> bool: return count == 2), "quatro ativas com dois modificadores cada")
+	check(active_counts.size() == 6 and active_counts.values().all(func(count: int) -> bool: return count == 2), "seis ativas com dois modificadores cada")
 	var main_has_modifier := false
 	for edge in topology.get("connections", []):
 		main_has_modifier = main_has_modifier or edge.from in modifier_ids or edge.to in modifier_ids
 	check(not main_has_modifier, "modificadores fora das conexões principais")
 	var terminal_edges: Array = topology.get("modifierConnections", [])
-	var valid_terminals := terminal_edges.size() == 8
+	var valid_terminals := terminal_edges.size() == 12
 	for edge in terminal_edges:
 		valid_terminals = valid_terminals and edge.from not in modifier_ids and edge.to in modifier_ids
-	check(valid_terminals, "oito conexões de modificadores terminais")
+	check(valid_terminals, "doze conexões de modificadores terminais")
 	check(preview.get_script().get_script_constant_map().get("FILES", []).size() == 12, "12 estados disponíveis")
 	for i in 12:
 		preview.set("estado", i)

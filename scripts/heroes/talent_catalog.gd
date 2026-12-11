@@ -13,9 +13,9 @@ const DEFINITIONS := {
 	"breath": {"max": 5, "requires": "step", "flat": {"cooldown": 0.02}},
 	"focus": {"max": 1, "requires": "edge", "flat": {"crit_damage": 0.10}},
 	"guard": {"max": 1, "requires": "skin", "flat": {"block_efficiency": 0.05}},
-	"bastion": {"max": 1, "requires": "guard", "flat": {"reduction": 0.03}},
+	"bastion": {"max": 5, "requires": "guard"},
 	"trail": {"max": 1, "requires": "breath", "percent": {"speed": 0.05}},
-	"roots": {"max": 1, "requires": "trail", "flat": {"healing_received": 0.10}},
+	"roots": {"max": 5, "requires": "trail"},
 	"wild": {"max": 1, "requires": "roots", "flat": {"healing_done": 0.10}},
 	"wall": {"max": 1, "requires": "bastion", "percent": {"hp": 0.08}},
 	"energy": {"max":5,"requires":"step","flat":{"cooldown":0.01}},
@@ -39,6 +39,10 @@ const DEFINITIONS := {
 	"stun": {"max":1,"requires":"quake"},
 	"quick": {"max":1,"requires":"rush"},
 	"break": {"max":1,"requires":"rush"},
+	"bastion-strength": {"max": 1, "requires": "bastion"},
+	"bastion-duration": {"max": 1, "requires": "bastion"},
+	"roots-power": {"max": 1, "requires": "roots"},
+	"roots-quick": {"max": 1, "requires": "roots"},
 }
 
 static func spent(ranks: Dictionary) -> int:
@@ -99,9 +103,9 @@ const EFFECT_TEXT := {
 	"breath": "+2 p.p. de redução de recarga",
 	"focus": "+10 p.p. de dano crítico",
 	"guard": "+5 p.p. de eficiência de bloqueio",
-	"bastion": "+3 p.p. de redução de dano",
+	"bastion": "Desbloqueia a ativa defensiva; +8% de potência por melhoria",
 	"trail": "+5% de velocidade de ataque",
-	"roots": "+10 p.p. de cura recebida",
+	"roots": "Desbloqueia a ativa utilitária; +8% de potência por melhoria",
 	"wild": "+10 p.p. de cura realizada",
 	"wall": "+8% de vida",
 	"energy": "+1 p.p. de redução de recarga",
@@ -125,6 +129,10 @@ const EFFECT_TEXT := {
 	"stun": "+35 p.p. de chance de atordoar (substitui lentidão)",
 	"quick": "−20% de recarga da investida",
 	"break": "+15% de dano da investida",
+	"bastion-strength": "+5 p.p. de redução de dano da proteção",
+	"bastion-duration": "+2 s de duração da proteção",
+	"roots-power": "+20% de potência da ativa utilitária",
+	"roots-quick": "−20% de recarga da ativa utilitária",
 }
 
 # Stable atlas node IDs preserve existing version-3 saves. Each hero supplies its own effects and names.
@@ -594,7 +602,7 @@ const HERO_VARIANTS := {
 
 static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary:
 	var result: Dictionary = (DEFINITIONS.get(talent_id, {}) as Dictionary).duplicate(true)
-	if result.is_empty():
+	if result.is_empty() or talent_id in ["bastion", "roots"]:
 		return result
 	var hero: Dictionary = HERO_VARIANTS.get(String(hero_id), {})
 	var variant: Dictionary = hero.get(talent_id, {})
@@ -613,9 +621,10 @@ static func get_effect(hero_id: StringName, talent_id: String) -> String:
 	return str(get_definition(hero_id, talent_id).get("effect", EFFECT_TEXT.get(talent_id, "")))
 
 const STARTER_ACTIVES := ["brutal", "quake", "rush"]
+const ADVANCED_ACTIVES := ["blood", "bastion", "roots"]
 
 static func active_unlocked(ranks: Dictionary, skill_id: StringName) -> bool:
-	return String(skill_id) in STARTER_ACTIVES or (skill_id == &"blood" and int(ranks.get("blood", 0)) > 0)
+	return String(skill_id) in STARTER_ACTIVES or (String(skill_id) in ADVANCED_ACTIVES and int(ranks.get(String(skill_id), 0)) > 0)
 
 static func display_rank(ranks: Dictionary, id: String) -> int:
 	return int(ranks.get(id, 0)) + (1 if id in STARTER_ACTIVES else 0)

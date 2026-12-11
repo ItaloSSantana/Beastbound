@@ -674,9 +674,21 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 	if Battlefield.is_melee(attacker.id):
 		_melee_recovery[attacker.id] = Battlefield.recovery_duration(attacker.id, attacker.attack_speed)
 	skill_used.emit(attacker.id, skill_id)
+	if definition.has("guard_factor"):
+		var guard_targets: Array[CombatantData] = [attacker]
+		if bool(definition.get("guard_party", false)):
+			guard_targets.assign(_enemies if attacker.is_enemy else _party)
+		for ally in guard_targets:
+			if ally.is_alive():
+				ally.apply_skill_guard(float(definition["guard_factor"]), float(definition["guard_duration"]))
+				unit_updated.emit(ally)
 	if recipient != null:
-		if recipient.receive_healing(float(attacker.attributes()["magic"]) * float(definition["heal_factor"]), float(attacker.attributes()["healing_done"])) > 0:
-			unit_updated.emit(recipient)
+		var healing_targets: Array[CombatantData] = [recipient]
+		if bool(definition.get("heal_all", false)):
+			healing_targets.assign(_party)
+		for ally in healing_targets:
+			if ally.receive_healing(float(attacker.attributes()["magic"]) * float(definition["heal_factor"]), float(attacker.attributes()["healing_done"])) > 0:
+				unit_updated.emit(ally)
 		return true
 	var targets: Array[CombatantData] = []
 	if bool(definition.get("area", false)):

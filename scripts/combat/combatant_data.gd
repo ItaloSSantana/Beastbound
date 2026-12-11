@@ -7,6 +7,8 @@ var attribute_modifiers: Dictionary = {}
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 var talent_ranks: Dictionary = {}
 var living_ally := false
+var guard_remaining := 0.0
+var guard_reduction := 0.0
 var status_effects := StatusEffectsScript.new()
 var attack_rate_revision := -1
 var equipped_skills: Array[StringName] = []
@@ -31,6 +33,8 @@ func attributes() -> Dictionary:
 				existing[key] = float(existing.get(key, 0.0)) + float(extra[key])
 		sources["skills"] = existing
 	var result := Attributes.resolve(Attributes.base_values(species_id, base_max_hp, attack, defense, attack_speed), sources)
+	if guard_remaining > 0.0:
+		result["reduction"] = float(result["reduction"]) + guard_reduction
 	if status_effects.has(&"slow"):
 		result["speed"] = float(result["speed"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
 		result["movement"] = float(result["movement"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
@@ -109,7 +113,15 @@ func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictiona
 		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
 	return Attributes.resolve_attack(offense, target.attributes(), randf(), randf(), randf())
 
+func apply_skill_guard(amount: float, duration: float) -> void:
+	if is_alive() and amount > 0.0 and duration > 0.0:
+		# A stronger active protection replaces the previous one; no stacking.
+		if guard_remaining <= 0.0 or amount >= guard_reduction:
+			guard_reduction = clampf(amount, 0.0, 0.6)
+			guard_remaining = duration
+
 func advance_skill_cooldowns(delta: float) -> void:
+	guard_remaining = maxf(0.0, guard_remaining - delta)
 	for id in skill_cooldowns.keys():
 		skill_cooldowns[id] = maxf(0.0, float(skill_cooldowns[id]) - delta)
 

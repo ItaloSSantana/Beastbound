@@ -10,8 +10,8 @@
   },
   "categoryCounts": {
     "basic": 8,
-    "passive": 7,
-    "active": 4,
+    "passive": 5,
+    "active": 6,
     "conditional": 3,
     "affinity": 3,
     "ultimate": 3
@@ -180,13 +180,14 @@
     },
     {
       "id": "bastion",
-      "name": "Escudo de rocha",
-      "kind": "passive",
+      "name": "Juramento de ferro",
+      "kind": "active",
       "path": "defense",
       "x": 505,
       "y": 964,
       "icon": "Components/beastbound/skill_atlas/icons/shield.svg",
-      "state": "locked"
+      "state": "locked",
+      "level": "0/5"
     },
     {
       "id": "wall",
@@ -264,13 +265,14 @@
     },
     {
       "id": "roots",
-      "name": "Raízes antigas",
-      "kind": "passive",
+      "name": "Marcha triunfal",
+      "kind": "active",
       "path": "utility",
       "x": 792,
       "y": 921,
-      "icon": "Components/beastbound/skill_atlas/icons/leaf.svg",
-      "state": "locked"
+      "icon": "Components/beastbound/skill_atlas/icons/wild.svg",
+      "state": "locked",
+      "level": "0/5"
     },
     {
       "id": "wild",
@@ -627,6 +629,50 @@
       "y": 462,
       "icon": "Components/beastbound/skill_atlas/icons/crack.svg",
       "state": "locked"
+    },
+    {
+      "id": "bastion-strength",
+      "name": "Proteção reforçada",
+      "parent": "bastion",
+      "kind": "modifier",
+      "path": "defense",
+      "x": 403,
+      "y": 970,
+      "icon": "Components/beastbound/skill_atlas/icons/shield.svg",
+      "state": "locked"
+    },
+    {
+      "id": "bastion-duration",
+      "name": "Proteção prolongada",
+      "parent": "bastion",
+      "kind": "modifier",
+      "path": "defense",
+      "x": 608,
+      "y": 950,
+      "icon": "Components/beastbound/skill_atlas/icons/hourglass.svg",
+      "state": "locked"
+    },
+    {
+      "id": "roots-power",
+      "name": "Potência ampliada",
+      "parent": "roots",
+      "kind": "modifier",
+      "path": "utility",
+      "x": 689,
+      "y": 906,
+      "icon": "Components/beastbound/skill_atlas/icons/spark.svg",
+      "state": "locked"
+    },
+    {
+      "id": "roots-quick",
+      "name": "Recarga rápida",
+      "parent": "roots",
+      "kind": "modifier",
+      "path": "utility",
+      "x": 895,
+      "y": 929,
+      "icon": "Components/beastbound/skill_atlas/icons/wind.svg",
+      "state": "locked"
     }
   ],
   "modifierConnections": [
@@ -669,6 +715,26 @@
       "from": "rush",
       "to": "break",
       "d": "M786 454 L889 462"
+    },
+    {
+      "from": "bastion",
+      "to": "bastion-strength",
+      "d": "M505 964 L403 970"
+    },
+    {
+      "from": "bastion",
+      "to": "bastion-duration",
+      "d": "M505 964 L608 950"
+    },
+    {
+      "from": "roots",
+      "to": "roots-power",
+      "d": "M792 921 L689 906"
+    },
+    {
+      "from": "roots",
+      "to": "roots-quick",
+      "d": "M792 921 L895 929"
     }
   ]
 }
