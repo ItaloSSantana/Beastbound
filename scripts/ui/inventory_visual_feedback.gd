@@ -59,6 +59,8 @@ var _inventory_items: Array[Dictionary] = []
 var _selected_item_id: StringName = &""
 var _selected_item_ids: Dictionary = {}
 var _active_filter := "all"
+const EquipmentPresentation = preload("res://scripts/ui/equipment_presentation.gd")
+var _sort_by_rarity := false
 var _multi_select := false
 var _refresh_queued := false
 var _reforge_view: Control
@@ -344,7 +346,7 @@ func _connect_reward_signals() -> void:
 
 func _register_base_targets() -> void:
 	for action_name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
-		_register_named_group("Conteudo/" + action_name, ["Conteudo/" + action_name], "visual_only")
+		_register_named_group("Conteudo/" + action_name, ["Conteudo/" + action_name], "sort" if action_name == "A2_Ordenação" else "visual_only")
 	_register_named_group(
 		"Conteudo/SelectionButton",
 		["Conteudo/SelectionButton", "Conteudo/SelectionCheckbox", "Conteudo/SelectionLabel"],
@@ -414,6 +416,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 			if _confirmation_overlay == null and is_instance_valid(_inline_item_panel) and not _inline_item_panel.get_global_rect().has_point(point) and not _item_viewport.get_global_rect().has_point(point):
 				_clear_inline_selection()
 			if _confirmation_overlay != null:
+				if _confirmation_overlay.name == &"LiveItemDetails" and _confirmation_panel.get_global_rect().has_point(point):
+					return # Let the native RichTextLabel consume scroll and touch.
 				if not _confirmation_panel.get_global_rect().has_point(point):
 					cancel_pending_discard()
 				var modal_viewport := get_viewport()
@@ -552,6 +556,14 @@ func _activate_target(target: Dictionary) -> void:
 			toggle_multi_select()
 		"selection":
 			toggle_multi_select()
+		"sort":
+			_sort_by_rarity = not _sort_by_rarity
+			_clear_inline_selection()
+			_sort_inventory_items()
+			_item_viewport.scroll_vertical = 0
+			_rebuild_cards()
+			_update_mode_visuals()
+			_sync_scroll_indicator()
 		"filter_all":
 			set_filter("all")
 		"filter_materials":
@@ -642,10 +654,7 @@ func _refresh_inventory() -> void:
 				var material := ItemCatalogScript.get_item(material_id) as ItemDefinition
 				if material != null:
 					_inventory_items.append({"id": material_id, "quantity": 5, "definition": material, "demo_state": 9 if material_id == &"slime_jelly" else 10})
-	var catalog_order: Array[StringName] = ItemCatalogScript.get_item_ids()
-	_inventory_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return catalog_order.find(StringName(a["id"])) < catalog_order.find(StringName(b["id"]))
-	)
+	_sort_inventory_items()
 
 	var available_ids: Dictionary = {}
 	for item in _inventory_items:
@@ -712,6 +721,26 @@ func _open_item_preview() -> void:
 		_register_target(hit, [hit], "modal_cancel")
 
 
+func _sort_inventory_items() -> void:
+	var catalog_order: Array[StringName] = ItemCatalogScript.get_item_ids()
+	var ranks := ["common", "uncommon", "rare", "epic", "legendary", "mythic"]
+	_inventory_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if _sort_by_rarity:
+			var ar := ranks.find(a.get("rarity", ""))
+			var br := ranks.find(b.get("rarity", ""))
+			if ar != br:
+				return ar > br
+			var al := int(a.get("level", 0))
+			var bl := int(b.get("level", 0))
+			if al != bl:
+				return al > bl
+		var ai := catalog_order.find(StringName(a["id"]))
+		var bi := catalog_order.find(StringName(b["id"]))
+		if ai != bi:
+			return ai < bi
+		return String(a["id"]) < String(b["id"])
+	)
+
 func _rebuild_cards() -> void:
 	for target_index in range(_targets.size() - 1, -1, -1):
 		if String(_targets[target_index].get("kind", "")) == "item":
@@ -777,6 +806,7 @@ func _rebuild_cards() -> void:
 			var boost := _add_bulk_label(card, "+%d" % int(item.get("enhancement", 0)), Vector2(10.0, 3.0), Vector2(70.0, 35.0), 26, FILTER_SELECTED_COLOR, true)
 			boost.name = "PreviewEnhancement"
 			boost.visible = int(item.get("enhancement", 0)) > 0
+			boost.add_theme_color_override("font_color", Type.GOLD_INK if _emerald_enabled else FILTER_SELECTED_COLOR)
 			var rarity_names := {"common": "Comum", "uncommon": "Incomum", "rare": "Raro", "epic": "Épico", "legendary": "Lendário", "mythic": "Mítico"}
 			(card.get_node("Quantity") as Label).text = "%s · Nv. %d" % [rarity_names[item["rarity"]], int(item.get("level", 1))] if item.has("level") else rarity_names[item["rarity"]]
 		_style_modern_card(card, item)
@@ -817,7 +847,13 @@ func _add_card_state_icons(card: Control, item_id: StringName) -> void:
 	if stale_lock != null:
 		card.remove_child(stale_lock)
 		stale_lock.queue_free()
-	var is_locked := bool(_reward_manager.call("is_item_locked", item_id)) or int(_reward_manager.call("equipped_count", item_id)) > 0
+	var equipped := int(_reward_manager.call("equipped_count", item_id)) > 0
+	var manually_locked := bool(_reward_manager.call("is_item_locked", item_id))
+	var is_locked := manually_locked or equipped
+	var old_equipped := card.get_node_or_null("EquippedIndicator")
+	if old_equipped != null:
+		card.remove_child(old_equipped)
+		old_equipped.queue_free()
 	if _multi_select:
 		var checkbox := TextureRect.new()
 		checkbox.name = "MultiCheckbox"
@@ -827,7 +863,7 @@ func _add_card_state_icons(card: Control, item_id: StringName) -> void:
 		checkbox.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		checkbox.texture = LOCK_TEXTURE if is_locked else (CHECKBOX_MARKED_TEXTURE if _selected_item_ids.has(item_id) else CHECKBOX_EMPTY_TEXTURE)
 		card.add_child(checkbox)
-	elif is_locked:
+	elif manually_locked:
 		var lock_icon := TextureRect.new()
 		lock_icon.name = "LockIndicator"
 		lock_icon.position = Vector2(177.0, 9.0)
@@ -836,6 +872,13 @@ func _add_card_state_icons(card: Control, item_id: StringName) -> void:
 		lock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		lock_icon.texture = LOCK_TEXTURE
 		card.add_child(lock_icon)
+	if equipped and not _multi_select:
+		var badge := _add_bulk_label(card, "Em uso", Vector2(112, 4), Vector2(105, 32), 21, Type.GOLD_INK, false)
+		badge.name = "EquippedIndicator"
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if manually_locked:
+			badge.position.x = 78
+			badge.size.x = 92
 
 
 func _restore_scroll_position(previous_scroll: int) -> void:
@@ -1209,6 +1252,10 @@ func _update_filter_visuals(animate: bool = false) -> void:
 			if _active_filter == "all" or String(item["definition"].category) == _active_filter:
 				count += 1
 		_visible_count_label.text = "%d %s" % [count, "equipamentos" if _active_filter == "equipment" else ("materiais" if _active_filter == "materials" else "itens")]
+		if _sort_by_rarity:
+			_visible_count_label.text += " · Raridade"
+		if _emerald_enabled:
+			Type.fit_width(_visible_count_label, _visible_count_label.size.x - 4.0, 34, 23)
 	var category_data := {
 		"all": {"path": "Conteudo/CategoryLabel1", "x": 59.4, "width": 320.4},
 		"materials": {"path": "Conteudo/CategoryLabel2", "x": 379.8, "width": 320.4},
@@ -1732,18 +1779,29 @@ func _open_item_sheet() -> void:
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	panel.add_child(close)
 	_register_target(close, [close], "inline_close")
+	var equip_reason := ""
 	var actions := [["Detalhes", "inline_details"], ["Desbloquear" if _is_selected_item_locked() else "Bloquear", "inline_lock"], ["Descartar", "inline_discard"]]
 	if preview_mode == 0 and definition.category == "equipment" and definition.equipment_slot != &"":
 		var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
 		var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
+		var profile := get_node("/root/HeroRoster").call("get_profile", hero_id) as HeroProfile
+		equip_reason = EquipmentPresentation.equip_block_reason(definition, profile, _reward_manager, slots)
 		actions.push_front(["Desequipar" if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id else "Equipar", "inline_equip"])
+		if not equip_reason.is_empty():
+			var reason_label := _add_bulk_label(panel, equip_reason, Vector2(150, 125), Vector2(680, 40), 22, ModernDesign.OFFENSE, false)
+			reason_label.clip_text = true
+			Type.fit_width(reason_label, 676, 22, 16)
 	var action_width := 300.0 if actions.size() == 3 else (width - 20.0 * (actions.size() + 1)) / actions.size()
 	var action_step := 310.0 if actions.size() == 3 else action_width + 20.0
 	for index in range(actions.size()):
 		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * action_step, 170), Vector2(action_width, 70))
 		panel.add_child(button)
 		var kind: String = actions[index][1]
-		var enabled := (kind == "inline_details") or (preview_mode == 0 and (kind == "inline_lock" or kind == "inline_equip" or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
+		var enabled := (kind == "inline_details") or (preview_mode == 0 and (kind == "inline_lock" or (kind == "inline_equip" and equip_reason.is_empty()) or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
+		if _emerald_enabled and kind == "inline_equip":
+			for child in button.get_children():
+				if child is Panel:
+					child.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if enabled else "slot"))
 		if enabled:
 			_register_target(button, [button], actions[index][1])
 		else:
@@ -1774,35 +1832,33 @@ func _open_live_item_details() -> void:
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
 	var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
-	var current := ItemCatalogScript.get_item(StringName(slots.get(item.equipment_slot, &"")))
-	var old_mods: Dictionary = current.modifiers.duplicate() if current != null else {}
-	if ItemCatalogScript.is_two_handed(item.id):
-		var offhand := ItemCatalogScript.get_item(StringName(slots.get(&"offhand", &"")))
-		if offhand != null:
-			for key in offhand.modifiers:
-				old_mods[key] = float(old_mods.get(key, 0.0)) + float(offhand.modifiers[key])
-	var data: Dictionary = ItemCatalogScript.instances.get(item.id, {})
+	var old_mods := EquipmentPresentation.displaced_modifiers(item, slots)
+	var profile := get_node("/root/HeroRoster").call("get_profile", hero_id) as HeroProfile
 	var lines := PackedStringArray()
 	lines.append(item.description)
 	if item.category == "equipment":
-		lines.append("Comparação com os itens substituídos")
+		lines.append("Comparação de bônus de equipamentos · %s" % (profile.display_name if profile != null else "Herói selecionado"))
+		lines.append("Atual → Novo (diferença)")
 		var keys := item.modifiers.keys()
 		for key in old_mods:
 			if not keys.has(key):
 				keys.append(key)
 		for key in keys:
-			var delta := float(item.modifiers.get(key, 0.0)) - float(old_mods.get(key, 0.0))
-			lines.append("%s: %+.3f" % [str(key), delta])
+			var before := float(old_mods.get(key, 0.0))
+			var after := float(item.modifiers.get(key, 0.0))
+			var label := str(ItemCatalogScript.STAT_LABELS.get(key, key))
+			lines.append("%s: %s → %s (%s)" % [label, EquipmentPresentation.stat_value(str(key), before), EquipmentPresentation.stat_value(str(key), after), EquipmentPresentation.stat_value(str(key), after - before, true)])
 		if ItemCatalogScript.is_two_handed(item.id):
 			lines.append("Ocupa as duas mãos.")
-		if not ItemCatalogScript.compatible_with(item.id, hero_id):
-			lines.append("Incompatível com o herói selecionado.")
+		var reason := EquipmentPresentation.equip_block_reason(item, profile, _reward_manager, slots)
+		if not reason.is_empty():
+			lines.append(reason)
 	_confirmation_overlay = _mount_modal_overlay("LiveItemDetails", 0.72)
 	_confirmation_panel = Panel.new()
 	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	var height := minf(900.0, viewport_size.y - 80.0)
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
-	_add_bulk_label(_confirmation_panel, item.display_name, Vector2(32, 24), Vector2(width - 150, 72), 32, ModernDesign.TEXT, true)
+	_add_bulk_label(_confirmation_panel, EquipmentPresentation.title(item), Vector2(32, 24), Vector2(width - 150, 72), 32, ModernDesign.TEXT, true)
 	var body := RichTextLabel.new()
 	body.position = Vector2(32, 110)
 	body.size = Vector2(width - 64, height - 220)
@@ -1811,6 +1867,8 @@ func _open_live_item_details() -> void:
 		body.add_theme_font_override("normal_font", Type.FONT_BODY)
 		body.add_theme_color_override("default_color", Type.INK)
 	body.text = "\n\n".join(lines)
+	body.name = "EquipmentComparison"
+	body.scroll_active = true
 	_confirmation_panel.add_child(body)
 	var close := _make_bulk_button("Close", "Fechar", Vector2(32, height - 92), Vector2(width - 64, 70))
 	_confirmation_panel.add_child(close)
@@ -1898,6 +1956,7 @@ func _apply_emerald_inventory_layout() -> void:
 	for node_name in ["CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
 		Type.label(content.get_node(node_name) as Label, Type.FONT_TITLE, 32, Type.INK, true)
 	Type.label(title, Type.FONT_DISPLAY, 36, Type.INK, true)
+	(content.get_node("A2_Filtros") as Control).hide() # Categories already provide filters.
 	for tool_name in ["A2_Filtros", "A2_Ordenação"]:
 		var tool := content.get_node(tool_name) as Control
 		for child in tool.get_children():

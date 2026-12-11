@@ -556,6 +556,9 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 			rarity_index = [0, 2, 1, 3, 4, 5][rank]
 		var panel := preload("res://ui/components/modern/EquipmentSlot.tscn").instantiate() as Control
 		panel.name = "Slot_%s" % String(slot["name"]).replace(" ", "_")
+		panel.set_meta("equipped_item_id", actual_item.id if actual_item != null else &"")
+		panel.set_meta("unavailable_slot", unavailable)
+		panel.set_meta("slot_index", index)
 		panel.position = slot["position"]
 		panel.size = Vector2(206.4, 130.0)
 		var icon := TextureRect.new()
@@ -780,6 +783,10 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_open_details()
 		&"equipment_details":
 			_open_equipment_preview(int(target.get("slot_index", 0)))
+		&"live_equipment_details":
+			_open_live_equipment_details(StringName(target.get("item_id", &"")))
+		&"open_inventory":
+			_open_inventory()
 		&"skills":
 			_open_skills()
 		&"bonds":
@@ -890,15 +897,20 @@ func _target_at(point: Vector2) -> Dictionary:
 		return {}
 	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
 	if _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
-		return {"kind": &"visual_only", "node": equipment}
+		return {"kind": &"open_inventory" if equipment_preview == 0 else &"visual_only", "node": equipment}
 	var sanctuary := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
 	for child in sanctuary.get_children():
 		if child is Control and String(child.name).begins_with("Slot_") and child.get_global_rect().has_point(point) and _scroll_container.get_global_rect().has_point(point):
 			if equipment_preview == 4 and child.name == "Slot_Mão_secundária":
 				return {}
 			if equipment_preview >= 2:
-				return {"kind": &"equipment_details", "node": child, "slot_index": sanctuary.get_children().find(child)}
-			return {"kind": &"visual_only", "node": child}
+				return {"kind": &"equipment_details", "node": child, "slot_index": int(child.get_meta("slot_index", 0))}
+			if bool(child.get_meta("unavailable_slot", false)):
+				return {}
+			var item_id := StringName(child.get_meta("equipped_item_id", &""))
+			if not item_id.is_empty():
+				return {"kind": &"live_equipment_details", "node": child, "item_id": item_id}
+			return {"kind": &"open_inventory", "node": child}
 	var details := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/Ver_Detalhes") as Control
 	if _scroll_container.get_global_rect().has_point(point) and details.get_global_rect().has_point(point):
 		return {"kind": &"details", "node": details}
@@ -940,6 +952,51 @@ func _open_details() -> void:
 	set_process_input(false)
 	modal.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(modal)
+
+func _open_inventory() -> void:
+	var shell := get_tree().current_scene
+	if shell != null and shell.has_method("navigate"):
+		shell.call("navigate", &"equipment")
+
+func _open_live_equipment_details(item_id: StringName) -> void:
+	var item := preload("res://scripts/rewards/item_catalog.gd").get_item(item_id)
+	var shell := get_tree().current_scene
+	if item == null or shell == null or shell.has_node("HeroEquipmentDetails"):
+		return
+	var presentation = preload("res://scripts/ui/equipment_presentation.gd")
+	var overlay := preload("res://ui/components/modern/ModalOverlay.tscn").instantiate() as Control
+	overlay.name = "HeroEquipmentDetails"
+	overlay.z_index = 100
+	set_process_input(false)
+	overlay.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
+	shell.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", Emerald.glass_style())
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := minf(1004.0, viewport_size.x - 48.0)
+	var height := minf(760.0, viewport_size.y - 80.0)
+	overlay.call("mount_panel", panel, Vector2(width, height), viewport_size, true)
+	var heading := Emerald.label(panel, presentation.title(item), Rect2(30, 20, width - 60, 70), 42, Type.GOLD_INK)
+	heading.clip_text = true
+	Type.fit_width(heading, width - 64, 42, 25)
+	var description := RichTextLabel.new()
+	description.position = Vector2(30, 104)
+	description.size = Vector2(width - 60, height - 220)
+	description.add_theme_font_override("normal_font", Type.FONT_BODY)
+	description.add_theme_font_size_override("normal_font_size", 31)
+	description.add_theme_color_override("default_color", Type.INK)
+	description.text = "Equipado em " + str((_roster.call("get_profile", _roster.call("get_selected_hero_id")) as HeroProfile).display_name) + "\n\n" + presentation.stats_text(item.modifiers)
+	panel.add_child(description)
+	var close := Button.new()
+	close.text = "Fechar"
+	close.add_theme_font_override("font", Type.FONT_BODY)
+	close.add_theme_font_size_override("font_size", 32)
+	Emerald.glass_button(close, true)
+	panel.add_child(close)
+	Emerald.rect(close, Rect2(30, height - 90, width - 60, 64))
+	close.pressed.connect(func() -> void: overlay.call("dismiss"))
+	overlay.call("enter_sheet", panel)
 
 func _open_equipment_preview(slot_index: int) -> void:
 	var shell := get_tree().current_scene

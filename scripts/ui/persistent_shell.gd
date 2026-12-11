@@ -150,7 +150,7 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
 func navigation_blocked() -> bool:
-	if get_node_or_null("HeroDetailsModal") != null:
+	if get_node_or_null("HeroDetailsModal") != null or get_node_or_null("HeroEquipmentDetails") != null or get_node_or_null("HeroEquipmentDetailsPreview") != null:
 		return true
 	if get_node_or_null("SkillTreePreview") != null:
 		return true

@@ -179,3 +179,7 @@ Aprovada visualmente pelo usuário em 11/12/2026 após os checkpoints de Aventur
 ## Refinamento de Mapa e Aventura
 
 Mapa: superfícies Esmeralda compartilhadas, tipografia, progresso verde, atalho Fase em combate, cabeçalho compacto e safe area. Mantidos os marcadores, dificuldades e confirmação de troca de batalha. Aventura: resumo de onda compacto no canto esquerdo; resumo detalhado preservado em ganho de nível e fim de fase. Sem mudança nas recompensas. Testes de shell ajustados; validação Godot/Android pendente.
+
+## Heróis e Inventário — refinamento de interação
+
+Slots vazios mais discretos; slots reais equipados abrem detalhes reais; slots vazios e ação Equipamentos levam ao Inventário. Itens equipados têm identificação própria, bloqueio manual permanece distinto, seleção múltipla mantém proteção. Ordenação alterna ordem padrão e raridade/nível. Comparação apresenta bônus atuais e novos em português, com percentuais e substituições de duas mãos; não representa simulação dos atributos finais de combate. Validação de Godot pendente.

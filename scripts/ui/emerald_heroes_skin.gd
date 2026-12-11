@@ -72,7 +72,7 @@ static func style_slot(slot: Control, filled: bool, unavailable: bool, rarity: C
 	slot.size.y = 143.0
 	surface(slot, Color("#123331") if not unavailable else Color("#172b2d"), border)
 	if not filled and not unavailable:
-		panel_texture(slot, LIGHT_SLOT)
+		surface(slot, Color(0.06, 0.17, 0.16, 0.64), Color("#4b6c60"))
 	else:
 		var item_frame := slot.get_node_or_null("RarityFrame") as TextureRect
 		if item_frame != null:
@@ -82,7 +82,7 @@ static func style_slot(slot: Control, filled: bool, unavailable: bool, rarity: C
 			var label := child as Label
 			var is_title: bool = label.position.y < 95.0
 			label.position.y += 7.0
-			var ink: Color = Type.INK if is_title else (label.get_theme_color("font_color") if filled or unavailable else Type.SECONDARY)
+			var ink: Color = (Type.INK if filled or unavailable else Type.SECONDARY) if is_title else (label.get_theme_color("font_color") if filled or unavailable else Type.SECONDARY.darkened(0.12))
 			Type.label(label, Type.FONT_TITLE if is_title else Type.FONT_SMALL, 25 if is_title else 22, ink)
 			label.clip_text = true
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -90,6 +90,8 @@ static func style_slot(slot: Control, filled: bool, unavailable: bool, rarity: C
 		elif child is TextureRect and child.name != &"RarityFrame" and child.name != &"ProtectionLock":
 			var picture := child as TextureRect
 			picture.position.y += 5.0
+			if not filled and not unavailable:
+				picture.modulate.a = 0.65
 
 static func apply_layout(content: Control, scroll_content: Control, scroll: ScrollContainer) -> void:
 	var root_bg := content.get_parent().get_node_or_null("Fundo_Base") as ColorRect
@@ -202,7 +204,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 		var visual := action.get_node_or_null("ModernButtonVisual") as Button
 		if visual == null:
 			continue
-		finish_button(visual, action == equipment)
+		finish_button(visual, false)
 		for caption in visual.find_children("*", "Label", true, false):
 			var button_caption := caption as Label
 			Type.label(button_caption, Type.FONT_TITLE, 28, Type.GOLD_INK, true)
