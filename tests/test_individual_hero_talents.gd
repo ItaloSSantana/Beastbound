@@ -14,11 +14,11 @@ func check(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	var cases := {
-		&tigran: ["physical", 1.02],
-		&brutus: ["armor", 1.03],
-		&fyra: ["magic", 1.03],
-		&luma: ["magic", 1.03],
-		&niko: ["physical", 1.03],
+		&"tigran": ["physical", 1.02],
+		&"brutus": ["armor", 1.03],
+		&"fyra": ["magic", 1.03],
+		&"luma": ["magic", 1.03],
+		&"niko": ["physical", 1.03],
 	}
 	var names := {}
 	for hero_id in cases:
