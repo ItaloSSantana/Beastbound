@@ -218,3 +218,7 @@ Mantida altura de 182 unidades. Cards alinhados à mesma largura de 1004 unidade
 
 ### Missões — leitura dos estados
 Mantida escala compacta de 182 unidades. Estrela dourada decorativa junto ao contador real de resgates, marcas ligadas à trilha, relógio no prazo, tipografia numérica consistente e botão secundário verde com feedback de interação. Não representa pontos diários nem concede baús adicionais. Nenhuma alteração de metas/recompensas. Validação em Godot pendente.
+
+## Fundos temáticos compartilhados
+
+`emerald_screen_backdrop.gd` aplica textura em cobertura, tintura esmeralda e degradê de contraste; não captura cliques e acompanha a dimensão do contêiner. Heróis e ficha usam santuário, Inventário usa depósito, Mapa acompanha o bioma selecionado sem alterar trilha, Forja usa cenário próprio, detalhes de item, Vínculos e Árvore usam salão rúnico. Missões mantém o fundo aprovado como referência. Três SVGs temáticos novos, sem mudanças em sistemas de jogo, cabeçalho ou TabBar. Não aplicar ao combate. Validação visual e regressão pendentes.

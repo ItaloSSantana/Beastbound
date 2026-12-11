@@ -3,6 +3,7 @@ extends Control
 signal close_requested
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Visuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Catalog = preload("res://scripts/heroes/bond_catalog.gd")
@@ -132,12 +133,14 @@ func _rebuild() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+	ScreenBackdrop.mount(self, ScreenBackdrop.RUNIC, 0.55)
 	var header := _panel(self, Rect2(0, 0, 1004, 94))
 	_label(header, "Vínculos de " + _name(hero_id), Rect2(22, 0, 740, 94), 43)
 	var back := _button(header, Rect2(790, 8, 196, 78), "‹ Voltar", func() -> void: close_requested.emit())
 	back.name = "BackToHeroes"
 	var map := _panel(self, Rect2(0, 106, 1004, 515))
 	map.name = "BondMap"
+	ScreenBackdrop.mount(map, ScreenBackdrop.RUNIC, 0.54, 1)
 	var positions := [Vector2(18, 18), Vector2(672, 18), Vector2(18, 267), Vector2(672, 267)]
 	var center := Vector2(502, 257.5)
 	var circle := _panel(map, Rect2(343, 92, 318, 331), Design.BACKGROUND, Design.ACTION_OUTLINE)
