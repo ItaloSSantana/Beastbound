@@ -16,6 +16,8 @@ func _run() -> void:
 	current_scene = shell
 	await process_frame
 	var bar := shell.get("tab_bar") as Control
+	var first_icon := (bar.get_node("NavTab1/Icon") as TextureRect).texture
+	var first_rect := (bar.get_node("NavTab1") as Control).get_rect()
 	var manager := root.get_node("GameManager")
 	manager.call("set_paused", true)
 	manager.call("set_repeat_enabled", true)
@@ -26,7 +28,11 @@ func _run() -> void:
 		_check(shell.get("active_tab") == route)
 		_check(shell.get("tab_bar") == bar)
 		_check(bool(shell.get("_emerald_mode")) == (route == &"adventure"))
-		_check(is_equal_approx(bar.size.y, 155.0 if route == &"adventure" else float(shell.get("_original_nav_height"))))
+		_check(is_equal_approx(bar.size.y, 155.0))
+		_check((bar.get_node("NavTab1/Icon") as TextureRect).texture == first_icon)
+		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
+		_check((shell.get("_emerald_selected") as Panel).visible)
+		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == (route == &"adventure"))
 		_check(manager.call("is_paused"))
 		_check(manager.call("is_repeat_enabled"))
 		_check(manager.call("get_current_wave") == wave)
@@ -70,11 +76,12 @@ func _run() -> void:
 	await process_frame
 	_check(shell.get("active_tab") == &"heroes")
 	shell.call("apply_navigation_safe_inset", 42.0)
-	_check(is_equal_approx(bar.position.y, 1678.8))
+	_check(is_equal_approx(bar.position.y, 1723.0))
 	for route in [&"adventure", &"heroes", &"equipment", &"map"]:
 		shell.call("navigate", route)
 		await process_frame
 		_check(shell.get("screen").get_node_or_null("Navegacao") == null)
+		_check(is_equal_approx(bar.position.y, 1723.0))
 	print("CHECK: touch, safe inset, no local navigation")
-	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; skin isolated to adventure")
+	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and adventure-only L header")
 	quit(1 if failures > 0 else 0)
