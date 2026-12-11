@@ -228,7 +228,7 @@ func _capture_emerald_shell() -> void:
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		global_header.add_child(chip)
 		global_header.move_child(chip, 1)
-		Emerald.rect(chip, Rect2(25, 178 + i * 63, 182, 54))
+		Emerald.rect(chip, Rect2(32, 175 + i * 64, 174, 54))
 		chip.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#11272d"), Color("#3b5554")))
 		_emerald_header_extras.append(chip)
 	for i in range(4):
@@ -334,12 +334,12 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		var asset_names := ["gold", "crystal", "energy"]
 		var icon := global_header.get_node(icon_names[i]) as TextureRect
 		icon.texture = Emerald.art(asset_names[i], icon.texture)
-		Emerald.fit(icon, Rect2(37, 186 + i * 63, 38, 38))
+		Emerald.fit(icon, Rect2(42, 182 + i * 64, 40, 40))
 		var amount := global_header.get_node(amount_names[i]) as Label
-		Emerald.rect(amount, Rect2(84, 181 + i * 63, 121, 48))
-		amount.add_theme_font_size_override("font_size", 30)
+		Emerald.rect(amount, Rect2(87, 178 + i * 64, 116, 48))
+		amount.add_theme_font_size_override("font_size", 32)
 		amount.add_theme_color_override("font_color", [Color("#f0d18a"), Color("#c5a0ed"), Color("#9ce6b4")][i])
-	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(25, 304, 182, 54))
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(32, 303, 174, 54))
 
 func _setup_energy_header() -> void:
 	for entry in [["GoldChip", 510, 188], ["GoldIcon", 518, 42], ["GoldAmount", 562, 128], ["CrystalChip", 708, 145], ["CrystalIcon", 715, 42], ["CrystalAmount", 760, 85]]:

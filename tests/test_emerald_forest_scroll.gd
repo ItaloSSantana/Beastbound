@@ -20,6 +20,12 @@ func _run() -> void:
 	var journey := scene.get_node("CombatRuntime/JourneyController")
 	journey.set_process(false)
 	var area := scene.get_node("Combate") as Control
+	var hud := scene.get_node("CombatRuntime/CombatUI")
+	var wave_bar := scene.get_node("Regiao/Painel_Regiao/Progresso/EmeraldWaveBar") as Control
+	hud.call("update_wave", 5, 12)
+	_check(is_equal_approx(float(wave_bar.get("target_progress")), 5.0 / 12.0), "barra representa fração real da onda")
+	hud.call("update_wave", 0, 12)
+	_check(is_zero_approx(float(wave_bar.get("target_progress"))) and is_zero_approx(float(wave_bar.get("displayed_progress"))), "barra reinicia sem progresso residual")
 	var forest := area.get_node("background_forest") as TextureRect
 	var terrain := area.get_node("background_decorations") as TextureRect
 	var repeat_forest := area.get_node("background_forest_repeat") as TextureRect
