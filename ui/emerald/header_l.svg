@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="390" viewBox="0 0 1080 390">
 <defs>
- <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#122b30"/><stop offset=".42" stop-color="#173638"/><stop offset="1" stop-color="#15332e"/></linearGradient>
- <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#a49b71"/><stop offset=".32" stop-color="#c6b784"/><stop offset=".6" stop-color="#748e78"/><stop offset="1" stop-color="#a6a27c"/></linearGradient>
+ <linearGradient id="base" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#122b30"/><stop offset=".42" stop-color="#173638"/><stop offset="1" stop-color="#15332e"/></linearGradient>
+ <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#a6a17e"/><stop offset=".20" stop-color="#c1b88d"/><stop offset=".40" stop-color="#a9aa83"/><stop offset=".70" stop-color="#899982"/><stop offset="1" stop-color="#b2aa80"/></linearGradient>
 </defs>
 <path d="M0 0H1080V153H281Q230 153 230 193V351Q230 384 197 384H0Z" fill="url(#base)"/>
 <path d="M1080 150H281Q228 150 228 193V350Q228 382 196 382H0" fill="none" stroke="#071a1d" stroke-width="9" stroke-linejoin="round" opacity=".8"/>
-<path d="M1080 153H281Q230 153 230 193V351Q230 384 197 384H0" fill="none" stroke="url(#edge)" stroke-width="3.8"/>
+<!-- Subtle warm edge diffusion. Layered strokes avoid unsupported SVG blur filters. -->
+<path d="M1080 153H281Q230 153 230 193V351Q230 384 197 384H0" fill="none" stroke="#d4bb76" stroke-width="16" stroke-opacity=".035" stroke-linejoin="round"/>
+<path d="M1080 153H281Q230 153 230 193V351Q230 384 197 384H0" fill="none" stroke="#e0c58a" stroke-width="10" stroke-opacity=".065" stroke-linejoin="round"/>
+<path d="M1080 153H281Q230 153 230 193V351Q230 384 197 384H0" fill="none" stroke="#e8d49c" stroke-width="6" stroke-opacity=".12" stroke-linejoin="round"/>
+<path d="M1080 153H281Q230 153 230 193V351Q230 384 197 384H0" fill="none" stroke="url(#edge)" stroke-width="3.0"/>
 <path d="M1080 143H281Q220 143 220 193V351Q220 374 197 374H0" fill="none" stroke="#6d8c7e" stroke-width="1.6" opacity=".85"/>
-<path d="M1080 148H281Q225 148 225 193V351Q225 379 197 379H0" fill="none" stroke="#eddbad" stroke-width="1" opacity=".24"/>
+<path d="M1080 148H281Q225 148 225 193V351Q225 379 197 379H0" fill="none" stroke="#eed6a0" stroke-width="1.2" opacity=".34"/>
 </svg>
