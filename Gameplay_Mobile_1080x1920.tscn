@@ -541,7 +541,7 @@ mouse_filter = 2
 clip_contents = true
 offset_top = 390.0
 offset_right = 1080
-offset_bottom = 1720.8
+offset_bottom = 1765.0
 
 [node name="Fundo" type="ColorRect" parent="Combate"]
 mouse_filter = 2
@@ -1012,9 +1012,9 @@ expand_mode = 1
 [node name="Habilidades" type="Control" parent="."]
 mouse_filter = 2
 z_index = 80
-offset_top = 1515.0
+offset_top = 1550.0
 offset_right = 1080
-offset_bottom = 1720.8
+offset_bottom = 1765.0
 
 [node name="strip_skills" type="TextureRect" parent="Habilidades"]
 mouse_filter = 2

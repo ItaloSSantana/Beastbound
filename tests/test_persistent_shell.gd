@@ -25,6 +25,8 @@ func _run() -> void:
 		await process_frame
 		_check(shell.get("active_tab") == route)
 		_check(shell.get("tab_bar") == bar)
+		_check(bool(shell.get("_emerald_mode")) == (route == &"adventure"))
+		_check(is_equal_approx(bar.size.y, 155.0 if route == &"adventure" else float(shell.get("_original_nav_height"))))
 		_check(manager.call("is_paused"))
 		_check(manager.call("is_repeat_enabled"))
 		_check(manager.call("get_current_wave") == wave)
@@ -74,5 +76,5 @@ func _run() -> void:
 		await process_frame
 		_check(shell.get("screen").get_node_or_null("Navegacao") == null)
 	print("CHECK: touch, safe inset, no local navigation")
-	print("PASS: persistent shell, repeated routes, pause, repeat and current wave")
+	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; skin isolated to adventure")
 	quit(1 if failures > 0 else 0)

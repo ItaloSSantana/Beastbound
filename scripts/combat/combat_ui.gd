@@ -179,7 +179,8 @@ func set_battle_status(status: StringName) -> void:
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
-		surface.visible = not ribbon.visible
+		if surface != null:
+			surface.visible = not ribbon.visible
 	if victory and ribbon != null and ribbon.visible:
 		_combat_status_label.hide()
 		_status_dot.hide()
@@ -965,7 +966,7 @@ func _apply_emerald_adventure() -> void:
 		if child is Panel:
 			child.hide()
 	var skills := skill_section.get_node("Painel_Habilidades") as Control
-	Emerald.rect(skills, Rect2(200, 6, 1004, 305))
+	Emerald.rect(skills, Rect2(200, 0, 1004, 305))
 	skills.scale = Vector2(0.675, 0.675)
 	Emerald.restyle(skills, Emerald.panel_style(Color("#153333"), Emerald.EDGE))
 	for child in skills.get_children():

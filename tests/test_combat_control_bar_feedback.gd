@@ -3,6 +3,7 @@ extends SceneTree
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const CAPTURE_DIR := "res://work"
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const PRESS_SCALE := Design.PRESS_SCALE
 const PRESS_DURATION := Design.PRESS_DURATION
 const RELEASE_DURATION := Design.RELEASE_DURATION
@@ -96,7 +97,7 @@ func _run() -> void:
 
 func _surface_active(panel: Panel, active: bool) -> bool:
 	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
-	var expected := Design.fantasy_action_surface(active)
+	var expected := Emerald.panel_style(Color("#72512c") if active else Emerald.SURFACE, Emerald.GOLD if active else Emerald.EDGE)
 	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:

@@ -24,6 +24,8 @@ var _emerald_nav_surface: Panel
 var _emerald_nav_line: Panel
 var _emerald_selected: Panel
 var _emerald_mode := false
+var _safe_bottom := 0.0
+var _original_nav_height := 199.2
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
@@ -111,7 +113,7 @@ func _update_selected() -> void:
 		var caption := tab_bar.get_node("NavTab%d/Caption" % i) as Label
 		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
 		icon.modulate = Color.WHITE if i == selected or _emerald_mode else Color(0.84, 0.80, 0.88)
-		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Color(0.803922, 0.705882, 0.831373))
+		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else (Emerald.PALE if _emerald_mode else Color(0.803922, 0.705882, 0.831373)))
 
 func navigation_blocked() -> bool:
 	if get_node_or_null("HeroDetailsModal") != null:
@@ -124,8 +126,9 @@ func navigation_blocked() -> bool:
 	return feedback != null and feedback.has_method("has_confirmation_modal") and feedback.call("has_confirmation_modal")
 
 func apply_navigation_safe_inset(bottom_inset: float) -> void:
+	_safe_bottom = maxf(0.0, bottom_inset)
 	if is_instance_valid(tab_bar):
-		tab_bar.position.y = 1720.8 - maxf(0.0, bottom_inset)
+		tab_bar.position.y = (1765.0 if _emerald_mode else 1720.8) - _safe_bottom
 
 func _refresh_currency(balance: int) -> void:
 	(global_header.get_node("GoldAmount") as Label).text = get_node("/root/RewardManager").format_currency(balance)
@@ -181,12 +184,18 @@ func _capture_emerald_shell() -> void:
 			var entry := {"position": control.position, "size": control.size, "visible": control.visible, "modulate": control.modulate}
 			if control is TextureRect:
 				entry["texture"] = control.texture
+				entry["stretch_mode"] = control.stretch_mode
+				entry["expand_mode"] = control.expand_mode
+				entry["texture_filter"] = control.texture_filter
 			elif control is Label:
 				entry["size_font"] = control.get_theme_font_size("font_size")
 			_original_header[control.name] = entry
+	_original_nav_height = tab_bar.size.y
 	for i in range(1, 6):
-		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
-		_original_tab[i] = icon.texture
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		var icon := tab.get_node("Icon") as TextureRect
+		var caption := tab.get_node("Caption") as Label
+		_original_tab[i] = {"texture": icon.texture, "position": tab.position, "size": tab.size, "icon_position": icon.position, "icon_size": icon.size, "caption_position": caption.position, "caption_size": caption.size, "caption_font": caption.get_theme_font_size("font_size")}
 	var header_panel := Panel.new()
 	header_panel.name = "EmeraldHeaderPanel"
 	header_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -257,12 +266,28 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		node.modulate = entry["modulate"]
 		if node is TextureRect:
 			node.texture = entry["texture"]
+			node.stretch_mode = int(entry["stretch_mode"])
+			node.expand_mode = int(entry["expand_mode"])
+			node.texture_filter = int(entry["texture_filter"])
 		elif node is Label:
 			node.add_theme_font_size_override("font_size", int(entry["size_font"]))
+	tab_bar.size.y = 155.0 if enabled else _original_nav_height
+	_emerald_nav_surface.size.y = tab_bar.size.y
+	apply_navigation_safe_inset(_safe_bottom)
 	for i in range(1, 6):
-		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
-		var name_key := ["nav_adventure", "nav_heroes", "nav_equipment", "nav_missions", "chest"][i - 1]
-		icon.texture = Emerald.art(name_key, _original_tab[i]) if enabled else _original_tab[i]
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		var icon := tab.get_node("Icon") as TextureRect
+		var caption := tab.get_node("Caption") as Label
+		var saved: Dictionary = _original_tab[i]
+		var name_key: String = ["nav_adventure", "nav_heroes", "nav_equipment", "nav_missions", "chest"][i - 1]
+		icon.texture = Emerald.art(name_key, saved["texture"]) if enabled else saved["texture"]
+		tab.position = Vector2(float(i - 1) * 216.0, 4.0) if enabled else saved["position"]
+		tab.size = Vector2(216, 147) if enabled else saved["size"]
+		icon.position = Vector2(69, 11) if enabled else saved["icon_position"]
+		icon.size = Vector2(78, 78) if enabled else saved["icon_size"]
+		caption.position = Vector2(0, 93) if enabled else saved["caption_position"]
+		caption.size = Vector2(216, 42) if enabled else saved["caption_size"]
+		caption.add_theme_font_size_override("font_size", 27 if enabled else int(saved["caption_font"]))
 	if not enabled:
 		return
 	for key in ["PlayerInfoPanel", "GoldChip", "CrystalChip", "EnergyChip"]:
@@ -270,7 +295,10 @@ func _apply_emerald_shell(enabled: bool) -> void:
 	var avatar := global_header.get_node("Avatar") as TextureRect
 	avatar.texture = Emerald.art("avatar", preload("res://ui/emerald/avatar_fallback.svg"))
 	Emerald.fit(avatar, Rect2(26, 16, 122, 122))
-	for entry in [["PlayerName",160,22,260,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,190,20]]:
+	var xp_fill_size: Vector2 = _original_header[&"ExperienceFill"]["size"]
+	var xp_track_size: Vector2 = _original_header[&"ExperienceTrack"]["size"]
+	var xp_width := 285.0 * xp_fill_size.x / maxf(1.0, xp_track_size.x)
+	for entry in [["PlayerName",160,22,260,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,xp_width,20]]:
 		var node := global_header.get_node(entry[0]) as Control
 		Emerald.rect(node, Rect2(float(entry[1]), float(entry[2]), float(entry[3]), float(entry[4])))
 		if node is Label:
