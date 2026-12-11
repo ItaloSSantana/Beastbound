@@ -13,6 +13,7 @@ var _confirming := false
 var _message := ""
 var _result_id: StringName = &""
 var _scroll_position := 0
+var _last_affordable := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -35,7 +36,10 @@ func _on_equipment(_id: StringName) -> void:
 	_queue_rebuild()
 
 func _on_currency(_value: int) -> void:
-	_queue_rebuild()
+	if selected.size() == 3:
+		var preview: Dictionary = _rewards.call("preview_reforge", selected)
+		if bool(preview.get("affordable", false)) != _last_affordable:
+			_queue_rebuild()
 
 func _queue_rebuild() -> void:
 	if _pending:
@@ -195,6 +199,7 @@ func _rebuild() -> void:
 	scroll.set_deferred("scroll_vertical", _scroll_position)
 	var preview: Dictionary = _rewards.call("preview_reforge", selected)
 	var valid := bool(preview.get("ok", false))
+	_last_affordable = bool(preview.get("affordable", false))
 	_label(panel, "Atributo garantido (opcional)", Rect2(26, 910, 968, 44), 29, Design.TEXT)
 	var choice := OptionButton.new()
 	choice.name = "GuaranteedAttribute"

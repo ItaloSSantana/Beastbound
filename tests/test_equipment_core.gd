@@ -48,6 +48,20 @@ func _run() -> void:
 	if rewards.call("reforge_items", [ids[0], ids[0], ids[2]], "crit").get("ok", false) or rewards.call("reforge_items", ids, "invalid").get("ok", false):
 		_fail("reforja inválida aceita")
 		return
+	var other: StringName = catalog.generate_reforged(rng, 10, 910004, catalog.TEMPLATES[1], 2)
+	var different_rank: StringName = catalog.generate_reforged(rng, 10, 910005, template, 3)
+	rewards.call("grant_item", other, 1)
+	rewards.call("grant_item", different_rank, 1)
+	if rewards.call("preview_reforge", [ids[0], ids[1], other]).get("ok", false) or rewards.call("preview_reforge", [ids[0], ids[1], different_rank]).get("ok", false):
+		_fail("mistura de tipo ou raridade aceita")
+		return
+	rewards.call("discard_item", other, 1)
+	rewards.call("discard_item", different_rank, 1)
+	rewards.set("_currency_balance", 0)
+	if rewards.call("reforge_items", ids, "crit").get("ok", false):
+		_fail("reforja sem moedas aceita")
+		return
+	rewards.set("_currency_balance", coins)
 	rewards.call("set_item_locked", ids[0], true)
 	if rewards.call("reforge_items", ids, "crit").get("ok", false):
 		_fail("reforja de item bloqueado")

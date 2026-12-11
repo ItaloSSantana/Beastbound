@@ -53,6 +53,8 @@ func _ready() -> void:
 	_rng.randomize()
 	_load_economy()
 	refresh_energy()
+	if preload("res://scripts/heroes/talent_test_mode.gd").enabled() and OS.get_cmdline_user_args().has("--reforge-test"):
+		_seed_reforge_test_items()
 
 func begin_run() -> void:
 	_run_id += 1
@@ -470,6 +472,26 @@ func discard_items(item_ids: Array) -> bool:
 		inventory_changed.emit(item_id, 0)
 	_save_economy()
 	return true
+
+# Only called by explicit debug flags; never replaces or deletes existing gear.
+func _seed_reforge_test_items() -> void:
+	var template: Array = ItemCatalogScript.TEMPLATES[0]
+	var count := 0
+	for raw_id in _inventory:
+		var id := StringName(raw_id)
+		if reforge_eligible(id) and ItemCatalogScript.template_for(id) == template:
+			if int(ItemCatalogScript.instances[id].get("rarity", -1)) == 2 and "crit" in ItemCatalogScript.secondary_keys(id):
+				count += 1
+	while count < 3 and get_inventory_used_slots() < INVENTORY_CAPACITY:
+		_gear_serial += 1
+		while ItemCatalogScript.has_item(StringName("gear_%d" % _gear_serial)):
+			_gear_serial += 1
+		var id := ItemCatalogScript.generate_reforged(_rng, 10, _gear_serial, template, 2, "crit")
+		if id == &"" or not grant_item(id, 1):
+			break
+		count += 1
+	if count < 3:
+		print("Reforge test: free inventory slots before relaunching.")
 
 # Reforge preview is side-effect free and is revalidated immediately before commit.
 func reforge_eligible(item_id: StringName) -> bool:
