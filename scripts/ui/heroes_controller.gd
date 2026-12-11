@@ -85,6 +85,8 @@ var _emerald_members: Array[Control] = []
 var _emerald_manage: Button
 var _emerald_action: Button
 var _emerald_managing := false
+var _emerald_portraits: Dictionary = {}
+var _emerald_bond_progress: ProgressBar
 const BondScreen = preload("res://scripts/ui/beastbond_view.gd")
 
 func _ready() -> void:
@@ -1100,8 +1102,12 @@ func _refresh_selection() -> void:
 				placeholder = child as TextureRect
 				break
 		if placeholder != null:
-			placeholder.texture = _portrait_texture(portrait_id)
-			_set_ink_centered(placeholder, Rect2(35, 6, 90, 90))
+			if _emerald_enabled:
+				placeholder.texture = _emerald_portrait(portrait_id)
+				Emerald.fit(placeholder, Rect2(10, 5, 140, 115))
+			else:
+				placeholder.texture = _portrait_texture(portrait_id)
+				_set_ink_centered(placeholder, Rect2(35, 6, 90, 90))
 			placeholder.modulate = Color.WHITE if unlocked else LOCKED_PLACEHOLDER_MODULATE
 		var card_profile := _roster.call("get_profile", portrait_id) as HeroProfile
 		if card_profile != null:
@@ -1110,6 +1116,8 @@ func _refresh_selection() -> void:
 					var card_label := child as Label
 					if String(card_label.name).to_lower() == String(portrait_id):
 						card_label.text = card_profile.display_name
+						if _emerald_enabled:
+							Type.fit_width(card_label, 148.0, 28, 20)
 					else:
 						card_label.text = card_profile.hero_class
 
@@ -1479,7 +1487,7 @@ func _build_emerald_summary() -> void:
 	var parent := get_parent() as Control
 	_emerald_summary = parent.get_node("EmeraldTeamSummary") as Control
 	_emerald_summary.show()
-	Emerald.rect(_emerald_summary, Rect2(230, 163, 818, 214))
+	Emerald.rect(_emerald_summary, Rect2(230, 160, 818, 222))
 	var bg := TextureRect.new()
 	bg.texture = preload("res://scenario/emerald_forest/forest.webp")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1491,21 +1499,21 @@ func _build_emerald_summary() -> void:
 	_emerald_summary.clip_contents = true
 	var shade := Panel.new()
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.add_theme_stylebox_override("panel", Emerald.panel_style(Color(0.045, 0.14, 0.13, 0.79), Emerald.EDGE))
+	shade.add_theme_stylebox_override("panel", EmeraldHeroes.textured_plate(preload("res://ui/emerald/hero_team_glass.svg"), 24))
 	_emerald_summary.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title := Emerald.label(_emerald_summary, "Heróis da equipe", Rect2(22, 9, 400, 43), 32)
-	Type.label(title, Type.FONT_DISPLAY, 31, Type.INK)
-	_emerald_count = Emerald.label(_emerald_summary, "", Rect2(323, 10, 155, 42), 27, Type.GOLD_INK)
+	var title := Emerald.label(_emerald_summary, "Heróis da equipe", Rect2(23, 8, 310, 48), 32)
+	Type.label(title, Type.FONT_DISPLAY, 34, Type.INK)
+	_emerald_count = Emerald.label(_emerald_summary, "", Rect2(326, 12, 158, 44), 27, Type.GOLD_INK)
 	Type.label(_emerald_count, Type.FONT_NUMERIC, 27, Type.GOLD_INK)
-	_emerald_manage = EmeraldHeroes.button(_emerald_summary, "Gerenciar equipe", Rect2(490, 9, 306, 47), 25)
+	_emerald_manage = EmeraldHeroes.button(_emerald_summary, "Gerenciar equipe", Rect2(507, 10, 288, 48), 26)
 	_emerald_manage.name = "ManageTeam"
 	for i in range(2):
 		var member := Control.new()
 		member.name = "TeamMember%d" % i
 		member.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_emerald_summary.add_child(member)
-		Emerald.rect(member, Rect2(20 + i * 132, 65, 122, 137))
+		Emerald.rect(member, Rect2(22 + i * 146, 65, 136, 149))
 		var frame := TextureRect.new()
 		frame.name = "Frame"
 		frame.texture = EmeraldHeroes.AVAILABLE
@@ -1517,23 +1525,36 @@ func _build_emerald_summary() -> void:
 		portrait.name = "Portrait"
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		member.add_child(portrait)
-		Emerald.fit(portrait, Rect2(11, 3, 100, 100))
-		var caption := Emerald.label(member, "", Rect2(2, 105, 118, 29), 24)
+		Emerald.fit(portrait, Rect2(6, 4, 124, 112))
+		var caption := Emerald.label(member, "", Rect2(3, 117, 130, 30), 25)
 		caption.name = "Caption"
-		Type.label(caption, Type.FONT_TITLE, 24)
+		Type.label(caption, Type.FONT_DISPLAY, 25)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_emerald_members.append(member)
 	var bond_icon := TextureRect.new()
 	bond_icon.texture = preload("res://icons/heroes_bond.svg")
 	bond_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_emerald_summary.add_child(bond_icon)
-	Emerald.fit(bond_icon, Rect2(292, 74, 52, 52))
-	_emerald_bond_name = Emerald.label(_emerald_summary, "", Rect2(355, 63, 438, 44), 28, Type.GOLD_INK)
-	Type.label(_emerald_bond_name, Type.FONT_TITLE, 28, Type.GOLD_INK)
+	Emerald.fit(bond_icon, Rect2(320, 85, 58, 58))
+	var divider := ColorRect.new()
+	divider.color = Color("#759480")
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_emerald_summary.add_child(divider)
+	Emerald.rect(divider, Rect2(310, 71, 2, 132))
+	_emerald_bond_name = Emerald.label(_emerald_summary, "", Rect2(391, 66, 402, 43), 30, Type.GOLD_INK)
+	Type.label(_emerald_bond_name, Type.FONT_TITLE, 30, Type.GOLD_INK)
 	_emerald_bond_name.clip_text = true
-	_emerald_bond_detail = Emerald.label(_emerald_summary, "", Rect2(355, 109, 438, 34), 25, Type.SECONDARY)
+	_emerald_bond_detail = Emerald.label(_emerald_summary, "", Rect2(391, 110, 402, 37), 26, Type.SECONDARY)
 	_emerald_bond_detail.clip_text = true
-	_emerald_action = EmeraldHeroes.button(_emerald_summary, "", Rect2(292, 153, 503, 45), 25)
+	_emerald_bond_progress = ProgressBar.new()
+	_emerald_bond_progress.name = "BondProgress"
+	_emerald_bond_progress.show_percentage = false
+	_emerald_bond_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_emerald_bond_progress.add_theme_stylebox_override("background", Emerald.panel_style(Color("#0c2326"), Emerald.EDGE))
+	_emerald_bond_progress.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#81bd91"), Emerald.GOLD))
+	_emerald_summary.add_child(_emerald_bond_progress)
+	Emerald.rect(_emerald_bond_progress, Rect2(391, 157, 396, 13))
+	_emerald_action = EmeraldHeroes.button(_emerald_summary, "", Rect2(328, 157, 467, 47), 25)
 	_emerald_action.name = "TeamAction"
 	_emerald_action.hide()
 
@@ -1554,7 +1575,7 @@ func _refresh_emerald_summary() -> void:
 		if i < team.size():
 			var id := StringName(team[i])
 			var profile := _roster.call("get_profile", id) as HeroProfile
-			image.texture = _portrait_texture(id)
+			image.texture = _emerald_portrait(id)
 			caption.text = profile.display_name if profile != null else String(id)
 			frame.texture = EmeraldHeroes.SELECTED if id == selected else EmeraldHeroes.AVAILABLE
 		else:
@@ -1564,12 +1585,18 @@ func _refresh_emerald_summary() -> void:
 	if team.size() == 2:
 		var bond: Dictionary = get_node("/root/BondManager").call("describe", StringName(team[0]), StringName(team[1]))
 		_emerald_bond_name.text = str(bond.get("name", "Vínculo Beastbond"))
-		_emerald_bond_detail.text = "Vínculo Nv. %d/5 · Potência +%s%%" % [int(bond.get("level", 1)), str(snappedf(float(bond.get("power", 0.0)) * 100.0, 0.1))]
+		var bond_level: int = int(bond.get("level", 1))
+		_emerald_bond_detail.text = "Nv. %d/5 · Potência +%s%%" % [bond_level, str(snappedf(float(bond.get("power", 0.0)) * 100.0, 0.1))]
+		var thresholds: Array = preload("res://scripts/heroes/bond_catalog.gd").THRESHOLDS
+		var lower: int = int(thresholds[clampi(bond_level - 1, 0, 4)])
+		_emerald_bond_progress.max_value = maxf(1.0, float(bond.get("next_xp", 100)) - lower)
+		_emerald_bond_progress.value = _emerald_bond_progress.max_value if bond_level >= 5 else clampf(float(bond.get("xp", 0)) - lower, 0, _emerald_bond_progress.max_value)
 	else:
 		_emerald_bond_name.text = "Vínculo Beastbond"
 		_emerald_bond_detail.text = "Forme uma dupla para ativar"
-	Type.fit_width(_emerald_bond_name, 432, 28, 20)
-	Type.fit_width(_emerald_bond_detail, 432, 25, 19)
+	Type.fit_width(_emerald_bond_name, 396, 30, 22)
+	Type.fit_width(_emerald_bond_detail, 396, 26, 20)
+	_emerald_bond_progress.visible = team.size() == 2 and not _emerald_managing
 	_emerald_manage.text = "Concluir" if _emerald_managing else "Gerenciar equipe"
 	_emerald_action.visible = _emerald_managing
 	var state := StringName(_roster.call("get_action_state", selected))
@@ -1597,7 +1624,7 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 	_scroll_track.position.y = _scroll_container.position.y
 	_scroll_track.size.y = _scroll_container.size.y
 	if is_instance_valid(_emerald_summary):
-		_emerald_summary.position.y = 163.0 + top
+		_emerald_summary.position.y = 160.0 + top
 	_fit_emerald_bonds()
 	_update_scroll_thumb()
 
@@ -1607,3 +1634,26 @@ func _fit_emerald_bonds() -> void:
 	var factor := minf(1.0, _scroll_container.size.y / 1185.0)
 	_bond_screen.scale = Vector2.ONE * factor
 	_bond_screen.position = Vector2((1080.0 - PANEL_WIDTH * factor) * 0.5, _scroll_container.position.y)
+
+# Crop only presentation portraits, never change the original sprites/atlases.
+# Cache per controller, so refreshing hero stats does not re-read bitmaps.
+func _emerald_portrait(id: StringName) -> Texture2D:
+	if _emerald_portraits.has(id):
+		return _emerald_portraits[id] as Texture2D
+	var source := _portrait_texture(id)
+	if source == null:
+		return null
+	var image := source.get_image()
+	if image == null or image.is_empty():
+		return source
+	var used: Rect2i = image.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return source
+	var region := Rect2(used)
+	region.size.y = maxf(1.0, region.size.y * 0.70)
+	var cropped := AtlasTexture.new()
+	cropped.atlas = source
+	cropped.region = region
+	cropped.filter_clip = true
+	_emerald_portraits[id] = cropped
+	return cropped

@@ -33,3 +33,7 @@ Typography correction: phase, separator and wave count now share a single native
 ## Emerald Heroes screen
 
 Embedded Heroes now uses the L opening for the real active team, actual bond name, level and potency (no invented flat damage bonus). Manage toggles an explicit add/remove action for the selected hero; full/locked states disable it. Legacy team controls remain in the tree for compatibility but are hidden in the embedded screen. Body uses full 1080 logical width, a safe-height scroll viewport, original eight equipment slots/rarity and selected hero, native details/skills/bonds actions, real stats/XP. Green/gold skin and vector sanctuary overlay use the existing forest image and original hero/item textures; no new character art or gameplay mechanics. Standalone Heroes retains its previous layout. Existing shell test extended; runtime pending.
+
+### Heroes polish pass
+
+Revisited the approved generated mockup and local screenshot. Richer nine-slice plates and gold primary actions, cropped cached hero portraits, larger roster, title crest, illustrated stone sanctuary overlay, larger equipment presentation, consistent attributes and XP. Team header keeps the actual conditional Beastbond power and adds real progress toward the next bond level, hidden during team management. Native 1080-wide layout uses most of the available vertical space; Safe Area may still require scrolling. Existing original character portraits and item icons are retained, not replacements copied from mockup. Static checks only; local Godot rendering pending.
