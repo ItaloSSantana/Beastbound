@@ -209,3 +209,6 @@ Cards horizontais reduzidos para 200 unidades, medalhões circulares, sem diviso
 
 ### Missões — acabamento e proporção
 Lista com cards de 244 unidades lógicas para aproveitar melhor a altura padrão, tipografia ampliada, faixa de marcos de 250 unidades, baús maiores, fundo de floresta com degradê de contraste. Artes locais próprias para combate, ondas, fases e materiais exibidos em recompensas, sem mudar o catálogo. Cabeçalho e TabBar globais preservados; nenhuma mecânica adicional. Revisão no Godot pendente.
+
+### Missões — escala e acabamento fino
+Cards de 182 unidades (antes 244), ícone de objetivo menor, contador junto à barra, recompensa 112 unidades, botão 82. Painel de progresso de 190 unidades, baús compactos com marca de resgatado, aba ativa específica e destaque de resgate por ponto vermelho. Bordas mais finas, ranhuras de luz, placas de recompensas rebaixadas e ornamento de título. Preservar a área ilustrada restante, sem aumentar componentes para preencher a tela. Sem mudanças de mecânica; teste visual pendente.
