@@ -12,7 +12,7 @@ const CARD_ART = preload("res://ui/emerald/premium/mission_card.svg")
 const READY_ART = preload("res://ui/emerald/premium/mission_card_ready.svg")
 const FOREST := "res://scenario/emerald_forest/forest.webp"
 const ART := "res://ui/emerald/premium/"
-const CARD_WIDTH := 976.0
+const CARD_WIDTH := 1004.0
 const CARD_HEIGHT := 182.0
 const TAB_ART = preload("res://ui/emerald/premium/mission_tab_active.svg")
 const REWARD_ART = preload("res://ui/emerald/premium/mission_reward_slot.svg")
@@ -34,8 +34,12 @@ var _milestones: Array[Panel] = []
 var _milestone_icons: Array[TextureRect] = []
 var _reset: Label
 var _feedback: Label
+var _feedback_plate: Panel
+var _feedback_tween: Tween
 var _rows: Dictionary = {}
 var _gold_style: StyleBoxTexture
+var _gold_hover: StyleBoxTexture
+var _gold_pressed: StyleBoxTexture
 var _tab_style: StyleBoxTexture
 var _progress_style: StyleBoxTexture
 var _reward_style: StyleBoxTexture
@@ -48,6 +52,10 @@ var _elapsed := 0.0
 func _ready() -> void:
 	_rewards = get_node("/root/RewardManager")
 	_gold_style = _texture_style(GOLD_ART)
+	_gold_hover = _gold_style.duplicate() as StyleBoxTexture
+	_gold_hover.modulate_color = Color(1.08, 1.06, 1.02)
+	_gold_pressed = _gold_style.duplicate() as StyleBoxTexture
+	_gold_pressed.modulate_color = Color(0.82, 0.78, 0.70)
 	_tab_style = _texture_style(TAB_ART)
 	_reward_style = _texture_style(REWARD_ART)
 	_progress_style = _texture_style(PROGRESS_ART)
@@ -60,7 +68,7 @@ func _ready() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop = Premium.art(self, FOREST, Rect2(0, 170, 1080, 1595), true, Color(0.49, 0.70, 0.57, 0.64))
+	_backdrop = Premium.art(self, FOREST, Rect2(0, 170, 1080, 1595), true, Color(0.51, 0.72, 0.59, 0.70))
 	_backdrop_shade = Premium.art(self, ART + "mission_backdrop_shade.svg", Rect2(0, 170, 1080, 1595))
 	_backdrop_shade.stretch_mode = TextureRect.STRETCH_SCALE
 	_title_panel = Panel.new()
@@ -116,12 +124,16 @@ func _ready() -> void:
 	_scroll.name = "MissionScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
-	Emerald.rect(_scroll, Rect2(38, 610, 1004, 1050))
+	Emerald.rect(_scroll, Rect2(38, 610, 1030, 1050))
 	_stack = VBoxContainer.new()
 	_stack.custom_minimum_size.x = CARD_WIDTH
 	_stack.add_theme_constant_override("separation", 13)
 	_scroll.add_child(_stack)
-	_feedback = Premium.text(self, "", Rect2(38, 1685, 1004, 56), 27, Type.SECONDARY)
+	_feedback_plate = Premium.plate(self, Rect2(38, 1640, 1004, 66), "selected")
+	_feedback_plate.name = "MissionFeedback"
+	_feedback_plate.hide()
+	_feedback = Premium.text(_feedback_plate, "", Rect2(18, 0, 968, 66), 28, Type.INK)
+	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rewards.connect("missions_changed", _refresh)
 	_rewards.connect("inventory_changed", _on_inventory)
 	_rewards.connect("energy_changed", _on_energy)
@@ -143,9 +155,8 @@ func apply_shared_header_layout(top: float, bottom: float) -> void:
 		tab.position.y = start + 86.0
 	_banner.position.y = start + 166.0
 	_scroll.position.y = start + 369.0
-	_feedback.position.y = end - 42.0
-	_feedback.size.y = 40.0
-	_scroll.size.y = maxf(1.0, _feedback.position.y - _scroll.position.y - 8.0)
+	_feedback_plate.position.y = end - 80.0
+	_scroll.size.y = maxf(1.0, end - _scroll.position.y - 12.0)
 
 func _texture_style(texture: Texture2D) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -178,8 +189,9 @@ func _button(parent: Control, bounds: Rect2, caption: String, callback: Callable
 	return button
 
 func _gold_button(button: Button) -> void:
-	for state in ["normal", "hover", "pressed"]:
-		button.add_theme_stylebox_override(state, _gold_style)
+	button.add_theme_stylebox_override("normal", _gold_style)
+	button.add_theme_stylebox_override("hover", _gold_hover)
+	button.add_theme_stylebox_override("pressed", _gold_pressed)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, Color("#213227"))
 
@@ -200,6 +212,9 @@ func select_category(next: String) -> void:
 		return
 	category = next
 	_feedback.text = ""
+	_feedback_plate.hide()
+	if is_instance_valid(_feedback_tween):
+		_feedback_tween.kill()
 	for row in _stack.get_children():
 		_stack.remove_child(row)
 		row.queue_free()
@@ -271,17 +286,17 @@ func _build_row(entry: Dictionary) -> void:
 	_stack.add_child(card)
 	Premium.art(card, ART + "mission_medallion.svg", Rect2(14, 33, 116, 116))
 	Premium.art(card, _mission_icon(metric), Rect2(30, 49, 84, 84))
-	var heading := Premium.text(card, str(entry["title"]), Rect2(144, 12, 420, 43), 33, Type.INK, true)
+	var heading := Premium.text(card, str(entry["title"]), Rect2(144, 12, 438, 43), 34, Type.INK, true)
 	heading.name = "MissionTitle"
-	var description := Premium.text(card, str(entry["description"]), Rect2(144, 56, 420, 64), 28, Type.SECONDARY)
+	var description := Premium.text(card, str(entry["description"]), Rect2(144, 56, 438, 64), 28, Type.SECONDARY)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_font_size_override("font_size", 27)
 	description.max_lines_visible = 2
 	description.clip_text = true
-	var counter := Premium.text(card, "", Rect2(456, 126, 108, 32), 25, Type.GOLD_INK)
+	var counter := Premium.text(card, "", Rect2(476, 126, 108, 32), 25, Type.GOLD_INK)
 	counter.name = "ProgressCount"
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var bar := _progress(card, Rect2(144, 134, 302, 22))
+	var bar := _progress(card, Rect2(144, 134, 324, 22))
 	bar.name = "Progress"
 	bar.max_value = int(entry["goal"])
 
@@ -302,7 +317,7 @@ func _build_row(entry: Dictionary) -> void:
 	reward_host.name = "Rewards"
 	reward_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(reward_host)
-	Emerald.rect(reward_host, Rect2(578, 35, 204, 112))
+	Emerald.rect(reward_host, Rect2(596, 35, 204, 112))
 	var tile_width := minf(102.0, 204.0 / maxf(1.0, float(rewards.size())))
 	var reward_start := (204.0 - tile_width * rewards.size()) * 0.5
 	for i in range(rewards.size()):
@@ -315,7 +330,7 @@ func _build_row(entry: Dictionary) -> void:
 		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 70, tile_width - 14, 36), 28, Type.INK)
 		quantity.name = "Quantity"
 		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var claim := _button(card, Rect2(789, 50, 173, 82), "Resgatar", _on_action.bind(id))
+	var claim := _button(card, Rect2(811, 50, 177, 82), "Resgatar", _on_action.bind(id))
 	claim.name = "Claim_" + id
 	claim.add_theme_font_size_override("font_size", 29)
 	var ready_dot := Panel.new()
@@ -324,9 +339,9 @@ func _build_row(entry: Dictionary) -> void:
 	badge_style.set_corner_radius_all(10)
 	ready_dot.add_theme_stylebox_override("panel", badge_style)
 	claim.add_child(ready_dot)
-	Emerald.rect(ready_dot, Rect2(151, 3, 18, 18))
+	Emerald.rect(ready_dot, Rect2(155, 3, 18, 18))
 	ready_dot.hide()
-	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": _mission_route(metric), "ready_dot": ready_dot}
+	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": _mission_route(metric), "ready_dot": ready_dot, "heading": heading}
 
 func _mission_route(metric: String) -> StringName:
 	match metric:
@@ -369,6 +384,8 @@ func _refresh() -> void:
 			button.disabled = is_claimed or (not is_ready and StringName(row["route"]).is_empty())
 			(row["ready_dot"] as Control).visible = is_ready
 			card.add_theme_stylebox_override("panel", _ready_style if is_ready else _card_style)
+			(row["heading"] as Label).add_theme_color_override("font_color", Type.GOLD_INK if is_ready else Type.INK)
+			(row["counter"] as Label).add_theme_color_override("font_color", Color("#b4e4a2") if is_ready else Type.SECONDARY)
 			card.modulate = Color(0.75, 0.82, 0.77) if is_claimed else Color.WHITE
 		if is_claimed:
 			claimed += 1
@@ -424,5 +441,14 @@ func _claim(id: String) -> void:
 	var result: Dictionary = _rewards.call("claim_mission", id)
 	_feedback.text = "Recompensa recebida!" if result.get("ok", false) else str(result.get("error", "Não foi possível resgatar."))
 	_feedback.add_theme_color_override("font_color", Design.SUCCESS_TEXT if result.get("ok", false) else Design.OFFENSE)
-	Type.fit_width(_feedback, 1000, 27, 20)
+	Type.fit_width(_feedback, 960, 28, 20)
+	if is_instance_valid(_feedback_tween):
+		_feedback_tween.kill()
+	_feedback_plate.modulate.a = 0.0
+	_feedback_plate.show()
+	_feedback_tween = create_tween()
+	_feedback_tween.tween_property(_feedback_plate, "modulate:a", 1.0, 0.14)
+	_feedback_tween.tween_interval(2.4)
+	_feedback_tween.tween_property(_feedback_plate, "modulate:a", 0.0, 0.22)
+	_feedback_tween.tween_callback(_feedback_plate.hide)
 	_refresh()

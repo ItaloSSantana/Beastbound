@@ -212,3 +212,6 @@ Lista com cards de 244 unidades lógicas para aproveitar melhor a altura padrão
 
 ### Missões — escala e acabamento fino
 Cards de 182 unidades (antes 244), ícone de objetivo menor, contador junto à barra, recompensa 112 unidades, botão 82. Painel de progresso de 190 unidades, baús compactos com marca de resgatado, aba ativa específica e destaque de resgate por ponto vermelho. Bordas mais finas, ranhuras de luz, placas de recompensas rebaixadas e ornamento de título. Preservar a área ilustrada restante, sem aumentar componentes para preencher a tela. Sem mudanças de mecânica; teste visual pendente.
+
+### Missões — acabamento e feedback funcional
+Mantida altura de 182 unidades. Cards alinhados à mesma largura de 1004 unidades do painel e das abas, espaço lateral para scrollbar, refinamento de bordas metálicas e realces, estados visuais distintos ao pressionar e passar sobre Resgatar. Mensagem de resgate temporária animada com o resultado real do RewardManager, sem ocupar permanentemente a lista. Títulos e contadores distinguem missões prontas. Fundo mais visível na área livre. Nenhuma alteração no catálogo, recompensas ou persistência; validação visual e regressão pendentes.
