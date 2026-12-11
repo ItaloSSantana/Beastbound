@@ -289,9 +289,9 @@ func _update_mode_button() -> void:
 	var roster := get_node_or_null("/root/HeroRoster")
 	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
 	mode_button.disabled = false
-	if TalentCatalog.DEFINITIONS.has(selected_id):
-		var rank := int(profile.talent_ranks.get(selected_id, 0)) if profile != null else 0
-		mode_button.text = "APRENDER %d/%d" % [rank, int(TalentCatalog.DEFINITIONS[selected_id]["max"])]
+	if TalentCatalog.DEFINITIONS.has(selected_id) and selected_id not in equipped_slots:
+		var rank := TalentCatalog.display_rank(profile.talent_ranks, selected_id) if profile != null else 0
+		mode_button.text = "APRENDER %d/%d" % [rank, TalentCatalog.display_max(selected_id)]
 		mode_button.disabled = profile == null or not TalentCatalog.can_invest(profile.talent_ranks, selected_id, profile.level)
 		return
 	var automatic := bool(profile.skill_modes.get(StringName(selected_id), true)) if profile != null else true
@@ -301,7 +301,7 @@ func _toggle_skill_mode() -> void:
 	var roster := get_node_or_null("/root/HeroRoster")
 	if roster == null:
 		return
-	if TalentCatalog.DEFINITIONS.has(selected_id):
+	if TalentCatalog.DEFINITIONS.has(selected_id) and selected_id not in equipped_slots:
 		_invest_selected_talent()
 		return
 	if selected_id not in equipped_slots:
@@ -324,9 +324,11 @@ func _add_popup_buttons() -> void:
 						_add_hit(parent.get_meta("figma_origin", Vector2.ZERO), parent.size, _replace_slot.bind(replacement_index), parent)
 						replacement_index += 1
 					else:
-						_add_hit(parent.get_meta("figma_origin", Vector2.ZERO), parent.size, _close_export_popup, parent)
+						_add_hit(parent.get_meta("figma_origin", Vector2.ZERO), parent.size, _confirm_talent_reset if text == "confirmar" and int(preview.get("estado")) == 9 else _close_export_popup, parent)
 			_update_loadout()
 			_update_replacement_popup(element)
+			if int(preview.get("estado")) == 9:
+				_update_reset_popup(element)
 			return
 
 func _skill(id: String) -> Dictionary:
@@ -334,7 +336,11 @@ func _skill(id: String) -> Dictionary:
 		if str(item.get("id", "")) == id:
 			var result: Dictionary = item.duplicate()
 			var talent := TalentCatalog.get_definition(StringName(loadout_hero), id)
-			var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero))
+			var ranks := _current_ranks()
+			var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero), ranks)
+			if not active.is_empty():
+				result["state"] = "learned" if TalentCatalog.active_unlocked(ranks, StringName(id)) else "locked"
+				result["level"] = "%d/%d" % [TalentCatalog.display_rank(ranks, id), TalentCatalog.display_max(id)]
 			if talent.has("name"):
 				result["name"] = talent["name"]
 			elif not active.is_empty():
@@ -435,7 +441,7 @@ func _update_slot(slot: Control, index: int) -> void:
 	var item := _skill(id)
 	var empty := item.is_empty()
 	var original_name := "Golpe brutal" if index == 0 else "Impacto sísmico"
-	var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero))
+	var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero), _current_ranks())
 	for label: Label in slot.find_children("*", "Label", true, false):
 		var text := str(label.get_meta("figma_text", ""))
 		label.visible = true
@@ -957,19 +963,21 @@ func _update_real_talent_labels() -> void:
 				label.text = str(named.get("name", label.text))
 		if not TalentCatalog.DEFINITIONS.has(id):
 			continue
-		var rank := int(profile.talent_ranks.get(id, 0))
+		var rank := TalentCatalog.display_rank(profile.talent_ranks, str(id))
 		for label: Label in node.find_children("*", "Label", true, false):
 			var parent := label.get_parent()
 			if str(parent.get_meta("figma_name", "")) == "atlas-rank":
-				label.text = "%d/%d" % [rank, int(TalentCatalog.DEFINITIONS[id]["max"])]
+				label.text = "%d/%d" % [rank, TalentCatalog.display_max(str(id))]
 	if not is_instance_valid(sheet):
 		return
 	if not TalentCatalog.DEFINITIONS.has(selected_id):
+		return
+	if _skill(selected_id).get("kind") == "active":
 		_update_active_details()
 		return
 	var definition: Dictionary = TalentCatalog.DEFINITIONS[selected_id]
-	var rank := int(profile.talent_ranks.get(selected_id, 0))
-	var maximum := int(definition["max"])
+	var rank := TalentCatalog.display_rank(profile.talent_ranks, selected_id)
+	var maximum := TalentCatalog.display_max(selected_id)
 	var effect := TalentCatalog.get_effect(profile.id, selected_id)
 	var prerequisite := str(definition["requires"])
 	var requirement := "Origem" if prerequisite.is_empty() else str(_skill(prerequisite).get("name", prerequisite))
@@ -995,23 +1003,56 @@ func _update_real_talent_labels() -> void:
 		var original := str(label.get_meta("figma_text", ""))
 		if original.begins_with("Nv."):
 			label.text = "Nv. %d/%d" % [rank, maximum]
+		elif original in ["1 ponto", "2 pontos"]:
+			label.text = "1 ponto"
 		elif original in ["Aprender", "Melhorar"]:
 			label.text = "MÁXIMO" if rank >= maximum else ("APRENDER" if rank == 0 else "MELHORAR")
-		elif original.begins_with("Fortalece ") or original.begins_with("Reduz o impacto") or original == "Descrição não disponível na prévia.":
+		elif original.begins_with("Fortalece ") or original.begins_with("Reduz o impacto") or original.begins_with("Melhoria opcional") or original.begins_with("Concede vigor") or original == "Descrição não disponível na prévia.":
 			label.text = effect + " por ponto investido."
 
 func _update_active_details() -> void:
-	var active := SkillDefinitions.get_skill(StringName(selected_id), StringName(loadout_hero))
+	var ranks := _current_ranks()
+	var active := SkillDefinitions.get_skill(StringName(selected_id), StringName(loadout_hero), ranks)
 	if active.is_empty():
 		return
 	var summary := "%d%% de dano · %s s de recarga" % [roundi(float(active["multiplier"]) * 100.0), str(active["cooldown"])]
+	if active.has("heal_factor"):
+		summary = "Cura aliado ferido: %d%% de ataque mágico · %s s" % [roundi(float(active["heal_factor"]) * 100.0), str(active["cooldown"])]
 	if bool(active.get("area", false)):
 		summary += " · área"
 	if active.has("effect"):
-		summary += " · %d%% de chance de %s" % [roundi(float(active.get("chance", 0.0)) * 100.0), "atordoar" if str(active["effect"]) == "stun" else "lentidão"]
+		var effect_names := {"stun": "atordoar", "slow": "lentidão", "bleed": "sangramento", "burn": "queimadura"}
+		summary += " · %d%% de chance de %s" % [roundi(float(active.get("chance", 0.0)) * 100.0), str(effect_names.get(str(active["effect"]), active["effect"]))]
 	for label: Label in sheet.find_children("*", "Label", true, false):
 		var original := str(label.get_meta("figma_text", ""))
-		if original.begins_with("Um golpe") or original.begins_with("Um corte"):
+		if original.begins_with("Um golpe") or original.begins_with("Um corte") or original.begins_with("Tigran avança"):
 			label.text = summary
-		elif original in ["180% de dano", "210% de dano", "145% de dano físico"]:
-			label.text = "%d%% de dano" % roundi(float(active["multiplier"]) * 100.0)
+		elif original.begins_with("Nv."):
+			label.text = "Nv. %d/%d" % [TalentCatalog.display_rank(ranks, selected_id), TalentCatalog.display_max(selected_id)]
+		elif original in ["180% de dano", "135% de dano", "Bloqueada"]:
+			label.text = summary if TalentCatalog.active_unlocked(ranks, StringName(selected_id)) else "Bloqueada"
+		elif original in ["210% de dano", "145% de dano físico", "160% de dano"]:
+			label.text = TalentCatalog.get_effect(StringName(loadout_hero), selected_id)
+		elif original in ["5 s · Físico", "9 s · Físico", "10 s · Físico"]:
+			label.text = "%s s" % str(active["cooldown"])
+
+func _current_ranks() -> Dictionary:
+	var roster := get_node_or_null("/root/HeroRoster")
+	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
+	return profile.talent_ranks if profile != null else {}
+
+func _confirm_talent_reset() -> void:
+	var roster := get_node_or_null("/root/HeroRoster")
+	if roster != null and roster.call("reset_talents", StringName(loadout_hero)):
+		equipped_slots = ["", ""]
+		_store_loadout()
+		_close_export_popup()
+
+func _update_reset_popup(layer: Control) -> void:
+	var economy := get_node_or_null("/root/RewardManager")
+	if economy == null:
+		return
+	for label: Label in layer.find_children("*", "Label", true, false):
+		match str(label.get_meta("figma_text", "")):
+			"8 pontos": label.text = "%d pontos" % TalentCatalog.spent(_current_ranks())
+			"12.450 moedas": label.text = "%d moedas" % int(economy.call("get_currency_balance"))

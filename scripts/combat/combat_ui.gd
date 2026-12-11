@@ -873,7 +873,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 		if String(child.name).begins_with("Habilidade_"):
 			var holder := child as Control
 			var skill_id: StringName = unit.equipped_skills[slot_index] if slot_index < unit.equipped_skills.size() else &""
-			var definition := SkillCatalogScript.get_skill(skill_id, unit.species_id)
+			var definition := SkillCatalogScript.get_skill(skill_id, unit.species_id, unit.talent_ranks)
 			holder.visible = not definition.is_empty()
 			if not definition.is_empty():
 				var area := holder.get_node("Espaco_da_Habilidade") as Control

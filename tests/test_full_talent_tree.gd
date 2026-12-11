@@ -1,0 +1,55 @@
+extends SceneTree
+
+const Talents = preload("res://scripts/heroes/talent_catalog.gd")
+const Skills = preload("res://scripts/combat/skill_catalog.gd")
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(ok: bool, message: String) -> void:
+	print("%s %s" % ["PASS" if ok else "FAIL", message])
+	if not ok:
+		failures += 1
+
+func _run() -> void:
+	await process_frame
+	var roster := root.get_node("HeroRoster")
+	var economy := root.get_node("RewardManager")
+	var manager := root.get_node("GameManager")
+	manager.call("set_paused", true)
+	check(Talents.DEFINITIONS.size() == 36, "36 atlas definitions")
+	var profile := roster.call("get_profile", &"luma") as HeroProfile
+	profile.level = 50
+	profile.refresh_level_stats()
+	check(not roster.call("set_equipped_skills", profile.id, ["blood"]), "Fourth active locked")
+	for id in ["force", "edge", "focus", "frenzy", "blood", "bleed", "long-bleed", "steel", "rhythm"]:
+		check(roster.call("invest_talent", profile.id, id), "Learn %s" % id)
+	check(roster.call("set_equipped_skills", profile.id, ["blood", "quake"]), "Fourth active equips")
+	check(not roster.call("set_equipped_skills", profile.id, ["blood", "quake", "rush"]), "Two slots only")
+	var caster := profile.create_combatant()
+	var ally := CharacterCatalog.create_profile(&"brutus").create_combatant()
+	var enemy := CombatantData.new(&"slime", "Slime", true, 10000, 100, 0, 1.0, 1)
+	var party: Array[CombatantData] = [caster, ally]
+	var enemies: Array[CombatantData] = [enemy]
+	manager.set("_party", party)
+	manager.set("_enemies", enemies)
+	manager.set("_units_by_id", {caster.id: caster, ally.id: ally, enemy.id: enemy})
+	manager.set("_battle_status", &"combat")
+	ally.current_hp = 100
+	var enemy_hp := enemy.current_hp
+	check(manager.call("_execute_skill", caster, enemy, &"blood"), "Serenna active heals")
+	check(ally.current_hp > 100 and enemy.current_hp == enemy_hp, "Heal is not enemy damage")
+	check(is_equal_approx(float(Skills.get_skill(&"blood", &"luma", profile.talent_ranks)["cooldown"]), 10.2), "Heal modifier cooldown")
+	check(caster.living_ally and float(caster.attributes()["reduction"]) >= 0.04, "Ally synergy")
+	ally.current_hp = 0
+	manager.call("_refresh_living_allies")
+	check(not caster.living_ally and float(caster.attributes()["reduction"]) < 0.04, "Synergy disabled after defeat")
+	var coins := int(economy.call("get_currency_balance"))
+	profile.attribute_modifiers["equipment"] = {"hp": 10.0}
+	check(roster.call("reset_talents", profile.id), "Reset")
+	check(profile.talent_ranks.is_empty() and profile.equipped_skills.is_empty(), "Reset clears tree and skills")
+	check(profile.talent_points() == 49 and profile.level == 50, "XP and points preserved")
+	check(profile.attribute_modifiers["equipment"]["hp"] == 10.0, "Reset preserves equipment")
+	check(int(economy.call("get_currency_balance")) == coins - 500, "Reset cost")
+	quit(1 if failures else 0)
