@@ -7,6 +7,22 @@ const CombatAttributes = preload("res://scripts/combat/combat_attributes.gd")
 var attribute_modifiers: Dictionary = {}
 var equipped_skills: Array[StringName] = []
 var skill_modes: Dictionary = {}
+const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
+var talent_ranks: Dictionary = {}
+
+func talent_points() -> int:
+	return maxi(0, level - 1 - TalentCatalog.spent(talent_ranks))
+
+func restore_talents(raw: Variant) -> void:
+	talent_ranks = TalentCatalog.sanitize(raw, level)
+	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks)
+
+func invest_talent(talent_id: String) -> bool:
+	if not TalentCatalog.can_invest(talent_ranks, talent_id, level):
+		return false
+	talent_ranks[talent_id] = int(talent_ranks.get(talent_id, 0)) + 1
+	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks)
+	return true
 
 var id: StringName
 var display_name: String

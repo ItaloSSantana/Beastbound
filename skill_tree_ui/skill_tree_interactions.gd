@@ -1,6 +1,7 @@
 extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 
 const MIN_ZOOM := 1.0
 const MAX_ZOOM := 2.2
@@ -273,15 +274,28 @@ func _add_mode_button() -> void:
 func _update_mode_button() -> void:
 	if not is_instance_valid(mode_button):
 		return
-	mode_button.visible = sheet_open and selected_id in equipped_slots
+	mode_button.visible = sheet_open and (selected_id in equipped_slots or TalentCatalog.DEFINITIONS.has(selected_id))
 	var roster := get_node_or_null("/root/HeroRoster")
 	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
+	mode_button.disabled = false
+	if TalentCatalog.DEFINITIONS.has(selected_id):
+		var rank := int(profile.talent_ranks.get(selected_id, 0)) if profile != null else 0
+		mode_button.text = "APRENDER %d/%d" % [rank, int(TalentCatalog.DEFINITIONS[selected_id]["max"])]
+		mode_button.disabled = profile == null or not TalentCatalog.can_invest(profile.talent_ranks, selected_id, profile.level)
+		return
 	var automatic := bool(profile.skill_modes.get(StringName(selected_id), true)) if profile != null else true
 	mode_button.text = "AUTOMÁTICO" if automatic else "MANUAL"
 
 func _toggle_skill_mode() -> void:
 	var roster := get_node_or_null("/root/HeroRoster")
-	if roster == null or selected_id not in equipped_slots:
+	if roster == null:
+		return
+	if TalentCatalog.DEFINITIONS.has(selected_id):
+		roster.call("invest_talent", StringName(loadout_hero), selected_id)
+		_update_mode_button()
+		_update_sheet()
+		return
+	if selected_id not in equipped_slots:
 		return
 	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile
 	if profile != null:

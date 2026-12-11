@@ -25,6 +25,14 @@ func _ready() -> void:
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
 
+func invest_talent(hero_id: StringName, talent_id: String) -> bool:
+	var profile := get_profile(hero_id)
+	if profile == null or not profile.is_unlocked or not profile.invest_talent(talent_id):
+		return false
+	_save_roster()
+	hero_progress_changed.emit(hero_id)
+	return true
+
 func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 	var profile := get_profile(hero_id)
 	if profile == null or slots.size() > 2:
@@ -150,12 +158,13 @@ func _save_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	cfg.set_value("roster", "version", 2)
+	cfg.set_value("roster", "version", 3)
 	cfg.set_value("roster", "team", _team_ids)
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
 	for profile in get_roster():
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
+		cfg.set_value("talents", String(profile.id), profile.talent_ranks)
 	var err := cfg.save(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Roster save failed: %s" % err)
@@ -183,7 +192,7 @@ func _load_roster() -> void:
 	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
 		_selected_hero_id = StringName(selected)
 
-	if cfg.get_value("roster", "version", 0) != 2:
+	if cfg.get_value("roster", "version", 0) not in [2, 3]:
 		_save_roster()
 		return
 	var legacy_skill_cfg := ConfigFile.new()
@@ -196,6 +205,7 @@ func _load_roster() -> void:
 			profile.level = progress[0]
 			profile.experience = progress[1]
 			profile.refresh_level_stats()
+		profile.restore_talents(cfg.get_value("talents", String(profile.id), {}))
 		var saved_skills: Variant = cfg.get_value("skills", String(profile.id), {})
 		if not cfg.has_section_key("skills", String(profile.id)) and legacy_loadouts is Dictionary:
 			saved_skills = {"equipped": legacy_loadouts.get(String(profile.id), [])}
