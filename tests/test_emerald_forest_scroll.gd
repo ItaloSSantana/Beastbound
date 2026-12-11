@@ -24,6 +24,11 @@ func _run() -> void:
 	var wave_bar := scene.get_node("Regiao/Painel_Regiao/Progresso/EmeraldWaveBar") as Control
 	hud.call("update_wave", 5, 12)
 	_check(is_equal_approx(float(wave_bar.get("target_progress")), 5.0 / 12.0), "barra representa fração real da onda")
+	wave_bar.call("_set_displayed", 5.0 / 12.0)
+	_check(is_equal_approx(float(wave_bar.call("fill_width")), (wave_bar.size.x - 8.0) * 5.0 / 12.0), "preenchimento contínuo proporcional")
+	hud.call("update_wave", 12, 12)
+	wave_bar.call("_set_displayed", 1.0)
+	_check(is_equal_approx(float(wave_bar.call("fill_width")), wave_bar.size.x - 8.0), "última onda preenche toda a barra")
 	hud.call("update_wave", 0, 12)
 	_check(is_zero_approx(float(wave_bar.get("target_progress"))) and is_zero_approx(float(wave_bar.get("displayed_progress"))), "barra reinicia sem progresso residual")
 	var forest := area.get_node("background_forest") as TextureRect

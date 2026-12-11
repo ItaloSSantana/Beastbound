@@ -867,7 +867,7 @@ func _apply_emerald_adventure() -> void:
 			child.hide()
 	var panel := region.get_node("Painel_Regiao") as Control
 	# The left edge is the shared curved header boundary, not another framed box.
-	Emerald.rect(panel, Rect2(230, 30, 818, 188))
+	Emerald.rect(panel, Rect2(230, 27, 818, 193))
 	for child in panel.get_children():
 		if child is Panel:
 			child.hide()
@@ -882,17 +882,17 @@ func _apply_emerald_adventure() -> void:
 	panel.clip_contents = true
 	var emblem := panel.get_node("forest_emblem") as TextureRect
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
-	Emerald.fit(emblem, Rect2(32, 10, 84, 88))
+	Emerald.fit(emblem, Rect2(30, 13, 85, 88))
 	Emerald.rect(_chapter_label, Rect2(133, 17, 184, 40))
-	Design.label_style(_chapter_label, Design.FONT_BODY, 27, Color("#c4d1c1"))
+	Design.label_style(_chapter_label, Design.FONT_BODY, 28, Color("#dde5d5"))
 	_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	Emerald.rect(_region_heading, Rect2(317, 17, 485, 40))
-	Design.label_style(_region_heading, Design.FONT_EMPHASIS, 29, Color("#f5f2df"))
+	Design.label_style(_region_heading, Design.FONT_EMPHASIS, 30, Color("#fff7e4"))
 	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Emerald.rect(_phase_label, Rect2(133, 53, 185, 36))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Design.label_style(_phase_label, HUD_BODY, 27, Color("#c9d7ca"))
+	Design.label_style(_phase_label, HUD_BODY, 28, Color("#edf4e8"))
 	for child in _phase_label.get_children():
 		if child is Panel:
 			child.hide()
@@ -905,17 +905,17 @@ func _apply_emerald_adventure() -> void:
 	for entry in [["ONDA", 0, 100], ["18", 104, 48], ["30", 155, 90]]:
 		var label := wave_chip.get_node(entry[0]) as Label
 		Emerald.rect(label, Rect2(float(entry[1]), 0, float(entry[2]), 36))
-		Design.label_style(label, HUD_BODY, 27, Color("#c9d7ca"))
+		Design.label_style(label, HUD_BODY, 28, Color("#edf4e8"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	(wave_chip.get_node("ONDA") as Label).text = "•  ONDA "
 	var progress := panel.get_node("Progresso") as Control
-	Emerald.rect(progress, Rect2(30, 102, 640, 28))
+	Emerald.rect(progress, Rect2(30, 103, 640, 31))
 	var segments := progress.get_node("Segmentos") as Control
 	segments.hide()
 	_emerald_wave_bar = EmeraldWaveBar.new()
 	_emerald_wave_bar.name = "EmeraldWaveBar"
 	progress.add_child(_emerald_wave_bar)
-	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 592, 24))
+	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 592, 26))
 	var boss := progress.get_node("badge_boss") as TextureRect
 	boss.texture = preload("res://ui/emerald/boss_diamond.svg")
 	Emerald.fit(boss, Rect2(598, -6, 38, 38))
@@ -923,13 +923,13 @@ func _apply_emerald_adventure() -> void:
 	var boss_name := panel.get_node("Guardiao_da_Floresta") as Label
 	Emerald.rect(next_boss, Rect2(30, 135, 181, 39))
 	Emerald.rect(boss_name, Rect2(211, 135, 580, 39))
-	Design.label_style(next_boss, HUD_BODY, 27, Color("#c9d7ca"))
-	Design.label_style(boss_name, HUD_BODY, 27, Color("#c9d7ca"))
+	Design.label_style(next_boss, HUD_BODY, 28, Color("#edf4e8"))
+	Design.label_style(boss_name, HUD_BODY, 28, Color("#edf4e8"))
 	next_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boss_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var map_button := panel.get_node("Botao_Mapa") as TextureRect
-	Emerald.rect(map_button, Rect2(685, 91, 101, 51))
+	Emerald.rect(map_button, Rect2(685, 90, 110, 54))
 	map_button.texture = preload("res://ui/emerald/map_button.svg")
 	map_button.set_meta("emerald_native", true)
 	map_button.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -938,11 +938,17 @@ func _apply_emerald_adventure() -> void:
 		if child is TextureRect or child is Panel or child is NinePatchRect:
 			(child as CanvasItem).hide()
 		elif child is Label:
-			Emerald.rect(child, Rect2(0, 0, 101, 51))
+			Emerald.rect(child, Rect2(0, 0, 110, 54))
 			child.text = "MAPA"
 			Design.label_style(child, Design.FONT_EMPHASIS, 27, Color("#fff1d2"))
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for label in [_chapter_label, _region_heading, _phase_label, next_boss, boss_name, wave_chip.get_node("ONDA"), wave_chip.get_node("18"), wave_chip.get_node("30")]:
+		label.modulate = Color.WHITE
+		label.self_modulate = Color.WHITE
+		label.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.08, 0.82))
+		label.add_theme_constant_override("shadow_offset_x", 1)
+		label.add_theme_constant_override("shadow_offset_y", 2)
 	_layout_chapter_text()
 	var area := _root.get_node("Combate") as Control
 	var base := area.get_node("Fundo") as ColorRect

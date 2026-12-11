@@ -18,6 +18,13 @@ func _run() -> void:
 	var bar := shell.get("tab_bar") as Control
 	var shared_header := shell.get_node("GlobalHeader") as Control
 	var first_gold := (shared_header.get_node("GoldAmount") as Label).get_rect()
+	shell.call("_refresh_energy", 100)
+	var energy := shared_header.get_node("EnergyAmount") as Label
+	var energy_chip := shared_header.get_node("EmeraldResource2") as Control
+	_check(energy_chip.get_rect().encloses(energy.get_rect()))
+	_check(energy.get_theme_font("font").get_string_size(energy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, energy.get_theme_font_size("font_size")).x <= energy.size.x - 4.0)
+	_check(energy_chip.get_rect().end.y <= 365.0)
+	shell.call("_refresh_energy", int(root.get_node("RewardManager").call("get_energy")))
 	var first_icon := (bar.get_node("NavTab1/Icon") as TextureRect).texture
 	var first_rect := (bar.get_node("NavTab1") as Control).get_rect()
 	var manager := root.get_node("GameManager")

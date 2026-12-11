@@ -5,6 +5,12 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const NAV_HEIGHT := 155.0
 const NAV_TOP := 1765.0
 const HEADER_BOTTOM := 390.0
+const RESOURCE_LEFT := 30.0
+const RESOURCE_TOP := 174.0
+const RESOURCE_WIDTH := 180.0
+const RESOURCE_HEIGHT := 51.0
+const RESOURCE_PITCH := 62.0
+const RESOURCE_TEXT_WIDTH := 126.0
 
 const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
@@ -140,7 +146,10 @@ func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_update_embedded_missions_layout()
 
 func _refresh_currency(balance: int) -> void:
-	(global_header.get_node("GoldAmount") as Label).text = get_node("/root/RewardManager").format_currency(balance)
+	var amount := global_header.get_node("GoldAmount") as Label
+	amount.text = get_node("/root/RewardManager").format_currency(balance)
+	if _emerald_mode:
+		_fit_resource_amount(amount)
 
 func apply_header_safe_inset(top_inset: float) -> void:
 	_safe_top = maxf(0.0, top_inset)
@@ -225,11 +234,16 @@ func _capture_emerald_shell() -> void:
 	_emerald_header_extras.append(header_frame)
 	for i in range(3):
 		var chip := Panel.new()
+		chip.name = "EmeraldResource%d" % i
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		global_header.add_child(chip)
 		global_header.move_child(chip, 1)
-		Emerald.rect(chip, Rect2(32, 175 + i * 64, 174, 54))
-		chip.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#11272d"), Color("#3b5554")))
+		Emerald.rect(chip, Rect2(RESOURCE_LEFT, RESOURCE_TOP + i * RESOURCE_PITCH, RESOURCE_WIDTH, RESOURCE_HEIGHT))
+		var style := Emerald.panel_style(Color("#10292e"), Color("#45635f"))
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(10)
+		style.shadow_size = 0
+		chip.add_theme_stylebox_override("panel", style)
 		_emerald_header_extras.append(chip)
 	for i in range(4):
 		var names := ["events", "options", "ranking", "mail"]
@@ -334,12 +348,24 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		var asset_names := ["gold", "crystal", "energy"]
 		var icon := global_header.get_node(icon_names[i]) as TextureRect
 		icon.texture = Emerald.art(asset_names[i], icon.texture)
-		Emerald.fit(icon, Rect2(42, 182 + i * 64, 40, 40))
+		Emerald.fit(icon, Rect2(RESOURCE_LEFT + 9, RESOURCE_TOP + i * RESOURCE_PITCH + 7, 37, 37))
 		var amount := global_header.get_node(amount_names[i]) as Label
-		Emerald.rect(amount, Rect2(87, 178 + i * 64, 116, 48))
-		amount.add_theme_font_size_override("font_size", 32)
+		amount.clip_text = true
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		amount.add_theme_font_override("font", Design.FONT_EMPHASIS)
 		amount.add_theme_color_override("font_color", [Color("#f0d18a"), Color("#c5a0ed"), Color("#9ce6b4")][i])
-	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(32, 303, 174, 54))
+		Emerald.rect(amount, Rect2(RESOURCE_LEFT + 48, RESOURCE_TOP + i * RESOURCE_PITCH + 1, RESOURCE_TEXT_WIDTH, RESOURCE_HEIGHT - 2))
+		_fit_resource_amount(amount)
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(RESOURCE_LEFT, RESOURCE_TOP + 2 * RESOURCE_PITCH, RESOURCE_WIDTH, RESOURCE_HEIGHT))
+
+func _fit_resource_amount(amount: Label) -> void:
+	var font := amount.get_theme_font("font")
+	var font_size := 30
+	while font_size > 12 and font.get_string_size(amount.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > RESOURCE_TEXT_WIDTH - 4:
+		font_size -= 1
+	amount.add_theme_font_size_override("font_size", font_size)
+	amount.size.x = RESOURCE_TEXT_WIDTH
 
 func _setup_energy_header() -> void:
 	for entry in [["GoldChip", 510, 188], ["GoldIcon", 518, 42], ["GoldAmount", 562, 128], ["CrystalChip", 708, 145], ["CrystalIcon", 715, 42], ["CrystalAmount", 760, 85]]:
@@ -383,7 +409,10 @@ var _energy_popup: PopupPanel
 var _energy_details: Label
 
 func _refresh_energy(balance: int) -> void:
-	(global_header.get_node("EnergyAmount") as Label).text = "%d/100" % balance
+	var amount := global_header.get_node("EnergyAmount") as Label
+	amount.text = "%d/100" % balance
+	if _emerald_mode:
+		_fit_resource_amount(amount)
 	_update_energy_countdown()
 
 func _process(_delta: float) -> void:
