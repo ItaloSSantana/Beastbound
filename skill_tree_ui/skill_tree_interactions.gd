@@ -432,9 +432,9 @@ func _update_loadout() -> void:
 		for label: Label in sheet.find_children("*", "Label", true, false):
 			var text := str(label.get_meta("figma_text", ""))
 			if text.to_lower() in ["equipar", "desequipar"]:
-				label.text = "DESEQUIPAR" if selected_id in equipped_slots else "EQUIPAR"
+				label.text = "DESEQUIPAR" if selected_id in equipped_slots else ("BLOQUEADA" if selected.get("state") == "locked" else "EQUIPAR")
 			elif text in ["Equipada", "Não equipada"]:
-				label.text = "Equipada" if selected_id in equipped_slots else "Não equipada"
+				label.text = "Equipada" if selected_id in equipped_slots else ("Bloqueada" if selected.get("state") == "locked" else "Não equipada")
 
 func _update_slot(slot: Control, index: int) -> void:
 	var id := equipped_slots[index]
@@ -964,6 +964,11 @@ func _update_real_talent_labels() -> void:
 		if not TalentCatalog.DEFINITIONS.has(id):
 			continue
 		var rank := TalentCatalog.display_rank(profile.talent_ranks, str(id))
+		var available := rank > 0 or TalentCatalog.can_invest(profile.talent_ranks, str(id), profile.level)
+		for icon: TextureRect in node.find_children("*", "TextureRect", true, false):
+			var asset := str(icon.get_meta("figma_asset", ""))
+			if asset.contains("/skill_atlas/icons/") or asset.contains("/skill_atlas/frames/"):
+				icon.self_modulate.a = 1.0 if available else (0.58 if asset.contains("/icons/") else 0.72)
 		for label: Label in node.find_children("*", "Label", true, false):
 			var parent := label.get_parent()
 			if str(parent.get_meta("figma_name", "")) == "atlas-rank":

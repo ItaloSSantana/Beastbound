@@ -19,7 +19,7 @@ func attributes() -> Dictionary:
 	var sources := attribute_modifiers
 	if not talent_ranks.is_empty():
 		sources = attribute_modifiers.duplicate(true)
-		var extra := TalentCatalog.conditional_stats(talent_ranks, float(current_hp) / float(maxi(1, max_hp)), living_ally)
+		var extra := TalentCatalog.conditional_stats(talent_ranks, float(current_hp) / float(maxi(1, max_hp)), living_ally, species_id)
 		var existing: Dictionary = sources.get("skills", {})
 		for key in extra:
 			if key == "percent":
@@ -101,7 +101,7 @@ func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictiona
 		var target_ratio := float(target.current_hp) / float(target.max_hp)
 		multiplier *= HeroPassives.attack_multiplier(species_id, passive_strikes, target_ratio)
 		if talent_ranks.has("hunt") and target_ratio <= 0.35:
-			multiplier *= 1.10
+			multiplier *= TalentCatalog.hunt_multiplier(species_id)
 	for key in ["physical", "magic"]:
 		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
 	for element in Attributes.ELEMENTS:

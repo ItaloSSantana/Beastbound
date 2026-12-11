@@ -602,6 +602,11 @@ static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary
 		result.erase("flat")
 		result.erase("percent")
 		result.merge(variant, true)
+	var extra: Dictionary = EXTRA_VARIANTS.get(String(hero_id), {}).get(talent_id, {})
+	if extra.has("flat") or extra.has("percent"):
+		result.erase("flat")
+		result.erase("percent")
+	result.merge(extra, true)
 	return result
 
 static func get_effect(hero_id: StringName, talent_id: String) -> String:
@@ -618,22 +623,426 @@ static func display_rank(ranks: Dictionary, id: String) -> int:
 static func display_max(id: String) -> int:
 	return int(DEFINITIONS.get(id, {}).get("max", 0)) + (1 if id in STARTER_ACTIVES else 0)
 
-static func conditional_stats(ranks: Dictionary, ratio: float, ally_alive: bool) -> Dictionary:
+static func conditional_stats(ranks: Dictionary, ratio: float, ally_alive: bool, hero_id: StringName = &"tigran") -> Dictionary:
+	var tuning: Dictionary = CONDITIONAL_TUNING.get(String(hero_id), CONDITIONAL_TUNING["tigran"])
 	var result := {}
 	var percent := {}
 	if ranks.has("frenzy") and ratio <= 0.4:
-		percent["physical"] = 0.10
-		percent["magic"] = 0.10
+		percent["physical"] = float(tuning["frenzy"])
+		percent["magic"] = float(tuning["frenzy"])
 	if ranks.has("last") and ratio <= 0.3:
-		result["reduction"] = 0.08
+		result["reduction"] = float(tuning["last"])
 	if ally_alive:
 		if ranks.has("steel"):
-			result["reduction"] = float(result.get("reduction", 0.0)) + 0.04
+			result["reduction"] = float(result.get("reduction", 0.0)) + float(tuning["steel"])
 		if ranks.has("rhythm"):
-			percent["speed"] = 0.06
+			percent["speed"] = float(tuning["rhythm"])
 		if ranks.has("accord"):
-			percent["physical"] = float(percent.get("physical", 0.0)) + 0.08
-			percent["magic"] = float(percent.get("magic", 0.0)) + 0.08
+			percent["physical"] = float(percent.get("physical", 0.0)) + float(tuning["accord"])
+			percent["magic"] = float(percent.get("magic", 0.0)) + float(tuning["accord"])
 	if not percent.is_empty():
 		result["percent"] = percent
 	return result
+
+const EXTRA_VARIANTS := {
+	"tigran": {
+		"energy": {
+			"name": "Disciplina da lança",
+			"effect": "+1 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.01
+			}
+		},
+		"duelist": {
+			"name": "Veterano de duelo",
+			"effect": "+8 p.p. de penetração física",
+			"flat": {
+				"physical_pen": 0.08
+			}
+		},
+		"king": {
+			"name": "Coroa do cavaleiro",
+			"effect": "+10% de ataque físico",
+			"percent": {
+				"physical": 0.1
+			}
+		},
+		"frenzy": {
+			"name": "Ímpeto de batalha",
+			"effect": "+10% de ataque abaixo de 40% da própria vida"
+		},
+		"last": {
+			"name": "Último juramento",
+			"effect": "+8 p.p. de redução de dano abaixo de 30% da própria vida"
+		},
+		"hunt": {
+			"name": "Caçada honrada",
+			"effect": "+10% de dano contra alvo abaixo de 35% da vida"
+		},
+		"steel": {
+			"name": "Juramento de aço",
+			"effect": "+4 p.p. de redução de dano com aliado vivo"
+		},
+		"rhythm": {
+			"name": "Marcha conjunta",
+			"effect": "+6% de velocidade de ataque com aliado vivo"
+		},
+		"accord": {
+			"name": "Aliança de lanças",
+			"effect": "+8% de ataque com aliado vivo"
+		},
+		"brutal-force": {
+			"name": "Lança pesada"
+		},
+		"double": {
+			"name": "Impacto duplo"
+		},
+		"bleed": {
+			"name": "Ferida profunda"
+		},
+		"long-bleed": {
+			"name": "Sangue prolongado"
+		},
+		"area": {
+			"name": "Abalo amplo"
+		},
+		"stun": {
+			"name": "Impacto atordoante"
+		},
+		"quick": {
+			"name": "Investida rápida"
+		},
+		"break": {
+			"name": "Quebra de defesa"
+		}
+	},
+	"brutus": {
+		"energy": {
+			"name": "Pulso rúnico",
+			"effect": "+1 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.01
+			}
+		},
+		"duelist": {
+			"name": "Escamas ancestrais",
+			"effect": "+8 p.p. de eficiência de bloqueio",
+			"flat": {
+				"block_efficiency": 0.08
+			}
+		},
+		"king": {
+			"name": "Soberano da égide",
+			"effect": "+10% de armadura",
+			"percent": {
+				"armor": 0.1
+			}
+		},
+		"frenzy": {
+			"name": "Fúria das runas",
+			"effect": "+8% de ataque abaixo de 40% da própria vida"
+		},
+		"last": {
+			"name": "Última muralha",
+			"effect": "+12 p.p. de redução de dano abaixo de 30% da própria vida"
+		},
+		"hunt": {
+			"name": "Punição rúnica",
+			"effect": "+8% de dano contra alvo abaixo de 35% da vida"
+		},
+		"steel": {
+			"name": "Égide compartilhada",
+			"effect": "+6 p.p. de redução de dano com aliado vivo"
+		},
+		"rhythm": {
+			"name": "Vigília conjunta",
+			"effect": "+4% de velocidade de ataque com aliado vivo"
+		},
+		"accord": {
+			"name": "Pacto pétreo",
+			"effect": "+6% de ataque com aliado vivo"
+		},
+		"brutal-force": {
+			"name": "Peso das runas"
+		},
+		"double": {
+			"name": "Eco do escudo"
+		},
+		"bleed": {
+			"name": "Sentença profunda"
+		},
+		"long-bleed": {
+			"name": "Prisão prolongada"
+		},
+		"area": {
+			"name": "Ruptura ampla"
+		},
+		"stun": {
+			"name": "Abalo rúnico"
+		},
+		"quick": {
+			"name": "Escudo veloz"
+		},
+		"break": {
+			"name": "Aríete ancestral"
+		}
+	},
+	"fyra": {
+		"energy": {
+			"name": "Mana sideral",
+			"effect": "+2 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.02
+			}
+		},
+		"duelist": {
+			"name": "Ruptura cósmica",
+			"effect": "+8 p.p. de penetração mágica",
+			"flat": {
+				"magic_pen": 0.08
+			}
+		},
+		"king": {
+			"name": "Coroa das estrelas",
+			"effect": "+10% de ataque mágico",
+			"percent": {
+				"magic": 0.1
+			}
+		},
+		"frenzy": {
+			"name": "Explosão astral",
+			"effect": "+14% de ataque abaixo de 40% da própria vida"
+		},
+		"last": {
+			"name": "Última órbita",
+			"effect": "+6 p.p. de redução de dano abaixo de 30% da própria vida"
+		},
+		"hunt": {
+			"name": "Estrela moribunda",
+			"effect": "+12% de dano contra alvo abaixo de 35% da vida"
+		},
+		"steel": {
+			"name": "Órbita protetora",
+			"effect": "+3 p.p. de redução de dano com aliado vivo"
+		},
+		"rhythm": {
+			"name": "Constelação dupla",
+			"effect": "+8% de velocidade de ataque com aliado vivo"
+		},
+		"accord": {
+			"name": "Convergência astral",
+			"effect": "+10% de ataque com aliado vivo"
+		},
+		"brutal-force": {
+			"name": "Núcleo do cometa"
+		},
+		"double": {
+			"name": "Cometa gêmeo"
+		},
+		"bleed": {
+			"name": "Calor da supernova"
+		},
+		"long-bleed": {
+			"name": "Chama estelar"
+		},
+		"area": {
+			"name": "Nebulosa ampla"
+		},
+		"stun": {
+			"name": "Colapso astral"
+		},
+		"quick": {
+			"name": "Pulso rápido"
+		},
+		"break": {
+			"name": "Ruptura do véu"
+		}
+	},
+	"luma": {
+		"energy": {
+			"name": "Sopro da primavera",
+			"effect": "+2 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.02
+			}
+		},
+		"duelist": {
+			"name": "Sementes de vida",
+			"effect": "+12 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.12
+			}
+		},
+		"king": {
+			"name": "Coração da floresta",
+			"effect": "+15 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.15
+			}
+		},
+		"frenzy": {
+			"name": "Seiva de emergência",
+			"effect": "+10% de ataque abaixo de 40% da própria vida"
+		},
+		"last": {
+			"name": "Última raiz",
+			"effect": "+9 p.p. de redução de dano abaixo de 30% da própria vida"
+		},
+		"hunt": {
+			"name": "Espinhos da colheita",
+			"effect": "+6% de dano contra alvo abaixo de 35% da vida"
+		},
+		"steel": {
+			"name": "Bosque protetor",
+			"effect": "+5 p.p. de redução de dano com aliado vivo"
+		},
+		"rhythm": {
+			"name": "Dança das copas",
+			"effect": "+5% de velocidade de ataque com aliado vivo"
+		},
+		"accord": {
+			"name": "Pacto de renovação",
+			"effect": "+6% de ataque com aliado vivo"
+		},
+		"brutal-force": {
+			"name": "Espinho robusto"
+		},
+		"double": {
+			"name": "Espinho gêmeo"
+		},
+		"bleed": {
+			"name": "Renovação intensa"
+		},
+		"long-bleed": {
+			"name": "Ciclo restaurador"
+		},
+		"area": {
+			"name": "Raízes amplas"
+		},
+		"stun": {
+			"name": "Raízes paralisantes"
+		},
+		"quick": {
+			"name": "Pulso ligeiro"
+		},
+		"break": {
+			"name": "Espinhos do pulso"
+		}
+	},
+	"niko": {
+		"energy": {
+			"name": "Concentração sombria",
+			"effect": "+1 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.01
+			}
+		},
+		"duelist": {
+			"name": "Executor",
+			"effect": "+8 p.p. de penetração física",
+			"flat": {
+				"physical_pen": 0.08
+			}
+		},
+		"king": {
+			"name": "Rei das sombras",
+			"effect": "+20 p.p. de dano crítico",
+			"flat": {
+				"crit_damage": 0.2
+			}
+		},
+		"frenzy": {
+			"name": "Fúria carmesim",
+			"effect": "+12% de ataque abaixo de 40% da própria vida"
+		},
+		"last": {
+			"name": "Última sombra",
+			"effect": "+6 p.p. de redução de dano abaixo de 30% da própria vida"
+		},
+		"hunt": {
+			"name": "Execução oportunista",
+			"effect": "+16% de dano contra alvo abaixo de 35% da vida"
+		},
+		"steel": {
+			"name": "Sombras unidas",
+			"effect": "+3 p.p. de redução de dano com aliado vivo"
+		},
+		"rhythm": {
+			"name": "Caçada em dupla",
+			"effect": "+9% de velocidade de ataque com aliado vivo"
+		},
+		"accord": {
+			"name": "Pacto crepuscular",
+			"effect": "+9% de ataque com aliado vivo"
+		},
+		"brutal-force": {
+			"name": "Fio profundo"
+		},
+		"double": {
+			"name": "Corte gêmeo"
+		},
+		"bleed": {
+			"name": "Execução profunda"
+		},
+		"long-bleed": {
+			"name": "Hemorragia longa"
+		},
+		"area": {
+			"name": "Dança ampla"
+		},
+		"stun": {
+			"name": "Corte atordoante"
+		},
+		"quick": {
+			"name": "Passo ligeiro"
+		},
+		"break": {
+			"name": "Corte perfurante"
+		}
+	}
+}
+const CONDITIONAL_TUNING := {
+	"tigran": {
+		"frenzy": 0.1,
+		"last": 0.08,
+		"hunt": 0.1,
+		"steel": 0.04,
+		"rhythm": 0.06,
+		"accord": 0.08
+	},
+	"brutus": {
+		"frenzy": 0.08,
+		"last": 0.12,
+		"hunt": 0.08,
+		"steel": 0.06,
+		"rhythm": 0.04,
+		"accord": 0.06
+	},
+	"fyra": {
+		"frenzy": 0.14,
+		"last": 0.06,
+		"hunt": 0.12,
+		"steel": 0.03,
+		"rhythm": 0.08,
+		"accord": 0.1
+	},
+	"luma": {
+		"frenzy": 0.1,
+		"last": 0.09,
+		"hunt": 0.06,
+		"steel": 0.05,
+		"rhythm": 0.05,
+		"accord": 0.06
+	},
+	"niko": {
+		"frenzy": 0.12,
+		"last": 0.06,
+		"hunt": 0.16,
+		"steel": 0.03,
+		"rhythm": 0.09,
+		"accord": 0.09
+	}
+}
+
+static func hunt_multiplier(hero_id: StringName) -> float:
+	return 1.0 + float(CONDITIONAL_TUNING.get(String(hero_id), CONDITIONAL_TUNING["tigran"])["hunt"])
