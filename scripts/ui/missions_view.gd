@@ -149,7 +149,9 @@ func _refresh() -> void:
 			ready += 1
 		button.text = "Resgatado" if is_claimed else ("Resgatar" if is_ready else "Em progresso")
 		button.disabled = not is_ready
-		button.set("variant", 0 if is_ready else 1)
+		var variant := 0 if is_ready else 1
+		if int(button.get("variant")) != variant:
+			button.set("variant", variant)
 		var card := row["card"] as Panel
 		card.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.GOLD if is_ready else Design.BORDER))
 	_summary.text = "%d/%d resgatadas  ·  %d disponíveis" % [claimed, entries.size(), ready]
@@ -157,7 +159,7 @@ func _refresh() -> void:
 		_reset.text = "Objetivos permanentes · sem prazo"
 	else:
 		var seconds := int(_rewards.call("mission_reset_seconds", category))
-		_reset.text = "Renova em %dd %02dh %02dm (UTC)" % [seconds / 86400, (seconds % 86400) / 3600, (seconds % 3600) / 60]
+		_reset.text = "Renova em %dd %02dh %02dm (UTC)" % [floori(float(seconds) / 86400.0), floori(float(seconds % 86400) / 3600.0), floori(float(seconds % 3600) / 60.0)]
 
 func _claim(id: String) -> void:
 	var result: Dictionary = _rewards.call("claim_mission", id)

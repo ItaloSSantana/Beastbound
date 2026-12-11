@@ -8,12 +8,13 @@ func restore(saved: Variant) -> void:
 	if not saved is Dictionary:
 		return
 	for category in Catalog.PERIODS:
-		var entry: Variant = saved.get(category, {})
+		var entry: Variant = saved.get(category, null)
 		if not entry is Dictionary or not entry.get("counts", {}) is Dictionary or not entry.get("claimed", {}) is Dictionary:
 			continue
 		var counts := {}
 		for metric in entry.get("counts", {}):
-			counts[str(metric)] = maxi(0, int(entry["counts"][metric]))
+			if entry["counts"][metric] is int:
+				counts[str(metric)] = maxi(0, int(entry["counts"][metric]))
 		var claimed := {}
 		for id in entry.get("claimed", {}):
 			if entry["claimed"][id] == true:

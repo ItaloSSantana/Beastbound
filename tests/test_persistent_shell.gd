@@ -46,7 +46,13 @@ func _run() -> void:
 		Input.parse_input_event(release)
 		await process_frame
 		_check(shell.get("active_tab") == entry[1])
-	print("PASS: clicks on four navigation tabs")
+	var missions: Node = shell.get("screen")
+	_check(missions.has_node("MissionScroll"))
+	missions.call("select_category", "weekly")
+	_check(missions.get("category") == "weekly")
+	missions.call("select_category", "journey")
+	_check(missions.get("category") == "journey")
+	print("PASS: clicks on four navigation tabs and mission categories")
 	var touch_tab := bar.get_node("NavTab2") as Control
 	var touch_point := root.get_screen_transform() * touch_tab.get_global_rect().get_center()
 	var touch := InputEventScreenTouch.new()

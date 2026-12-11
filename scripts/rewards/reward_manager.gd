@@ -715,18 +715,22 @@ func refresh_mission_journey() -> void:
 		_save_economy()
 		missions_changed.emit()
 
+func _refresh_mission_periods() -> void:
+	if _missions.refresh(_mission_now()):
+		_save_economy()
+
 func get_missions(category: String) -> Array[Dictionary]:
-	_missions.refresh(_mission_now())
+	_refresh_mission_periods()
 	return _missions.entries(category)
 
 func mission_reset_seconds(category: String) -> int:
-	_missions.refresh(_mission_now())
+	_refresh_mission_periods()
 	if category == "journey" or category not in MissionCatalog.PERIODS:
 		return 0
 	return maxi(0, MissionCatalog.reset_at(category, int(_missions.data[category]["key"])) - _mission_now())
 
 func mission_claim_error(id: String) -> String:
-	_missions.refresh(_mission_now())
+	_refresh_mission_periods()
 	var entry: Dictionary = _missions.claimable(id)
 	if entry.is_empty():
 		return "Missão incompleta ou já resgatada."
@@ -736,7 +740,7 @@ func mission_claim_error(id: String) -> String:
 	for key in entry["items"]:
 		if get_item_quantity(StringName(key)) == 0:
 			slots += 1
-	if get_inventory_used_slots() + slots > INVENTORY_CAPACITY:
+	if slots > 0 and get_inventory_used_slots() + slots > INVENTORY_CAPACITY:
 		return "Inventário cheio. Libere espaço."
 	return ""
 
