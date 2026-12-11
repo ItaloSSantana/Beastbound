@@ -37,6 +37,13 @@ func _update_device_safe_area() -> void:
 	var insets := Vector2.ZERO
 	if OS.has_feature("android"):
 		insets = _get_safe_area_insets()
+	else:
+		# Embedded desktop screens inherit the shell inset (including simulated
+		# safe areas in regression tests) rather than resetting it on navigation.
+		var container := get_parent()
+		var shell := container.get_parent() if container != null else null
+		if shell != null and shell.has_method("apply_navigation_safe_inset") and shell.get("screen") == self:
+			insets = Vector2(float(shell.get("_safe_top")), float(shell.get("_safe_bottom")))
 	apply_safe_area_insets(insets.x, insets.y)
 
 func _get_safe_area_insets() -> Vector2:

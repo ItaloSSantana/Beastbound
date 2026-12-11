@@ -24,16 +24,16 @@ func _run() -> void:
 	var wave_bar := scene.get_node("Regiao/Painel_Regiao/Progresso/EmeraldWaveBar") as Control
 	var typography = preload("res://scripts/ui/emerald_typography.gd")
 	var heading := scene.get_node("Regiao/Painel_Regiao/Floresta_Encantada") as Label
-	_check(heading.get_theme_font("font") == typography.FONT_TITLE, "nova tipografia do capítulo")
+	_check(heading.get_theme_font("font") == typography.FONT_BODY, "nova tipografia do capítulo")
 	hud.call("update_wave", 5, 12)
 	var phase_wave := scene.get_node("Regiao/Painel_Regiao/PhaseWaveText") as Label
-	_check(phase_wave.text.begins_with("Fase ") and phase_wave.text.ends_with(" ·  ONDA 5/12"), "fase e onda usam uma única linha tipográfica")
+	_check(heading.text.ends_with(" · %s" % str(manager.call("get_active_phase_id"))) and phase_wave.text == "Onda 5/12", "fase no título e onda em linha própria no cabeçalho compacto")
 	_check(not (scene.get_node("Regiao/Painel_Regiao/Onda") as Control).visible, "rótulos antigos não sobrepõem a linha")
 	_check(is_equal_approx(float(wave_bar.get("target_progress")), 5.0 / 12.0), "barra representa fração real da onda")
 	wave_bar.call("_set_displayed", 5.0 / 12.0)
 	_check(is_equal_approx(float(wave_bar.call("fill_width")), (wave_bar.size.x - 8.0) * 5.0 / 12.0), "preenchimento contínuo proporcional")
 	hud.call("update_wave", 12, 12)
-	_check(phase_wave.text.ends_with("ONDA 12/12") and phase_wave.text.count("ONDA") == 1, "duas casas e atualização sem duplicação")
+	_check(phase_wave.text == "Onda 12/12" and phase_wave.text.count("Onda") == 1, "duas casas e atualização sem duplicação")
 	wave_bar.call("_set_displayed", 1.0)
 	_check(is_equal_approx(float(wave_bar.call("fill_width")), wave_bar.size.x - 8.0), "última onda preenche toda a barra")
 	hud.call("update_wave", 0, 12)

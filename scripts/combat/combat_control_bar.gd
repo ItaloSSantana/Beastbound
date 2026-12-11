@@ -49,6 +49,8 @@ func _ready() -> void:
 	for caption in [_pause_label, _repeat_label]:
 		Type.label(caption, Type.FONT_SMALL, 25, Type.INK, true)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.custom_minimum_size.x = 110.0
+		caption.clip_text = true
 	get_tree().root.focus_exited.connect(_cancel_button_feedback)
 	visibility_changed.connect(_on_visibility_changed)
 	_controls_ready = true
@@ -116,7 +118,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
-		Type.fit_width(caption, maxf(1.0, caption.size.x - 2.0), 25, 17)
+		Type.fit_width(caption, 108.0, 25, 17)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
