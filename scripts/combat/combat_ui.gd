@@ -158,7 +158,7 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 	if is_instance_valid(_emerald_wave_bar):
 		_emerald_wave_bar.call("set_wave", wave_number, total_waves)
 	if is_instance_valid(_phase_label):
-		_phase_label.text = "%s  ·  ONDA %d/%d" % [_phase_label.text.get_slice("  ·  ", 0), wave_number, total_waves]
+		_phase_label.text = "Onda %d/%d" % [wave_number, total_waves]
 	_layout_chapter_text()
 
 func set_battle_status(status: StringName) -> void:
@@ -864,99 +864,90 @@ func _apply_modern_adventure_surfaces() -> void:
 
 func _apply_emerald_adventure() -> void:
 	var region := _root.get_node("Regiao") as Control
+	region.position.y = 0.0
 	for child in region.get_children():
-		if child is Panel:
+		if child is Panel or child is TextureRect:
 			child.hide()
 	var panel := region.get_node("Painel_Regiao") as Control
-	# The left edge is the shared curved header boundary, not another framed box.
-	Emerald.rect(panel, Rect2(230, 27, 818, 193))
+	Emerald.rect(panel, Rect2(342, 16, 361, 142))
+	panel.clip_contents = false
 	for child in panel.get_children():
-		if child is Panel:
+		if child is Panel or child is TextureRect:
 			child.hide()
-	var backdrop := panel.get_child(1) as TextureRect
-	if backdrop != null:
-		backdrop.texture = preload("res://ui/emerald/chapter_panel.svg")
-		backdrop.stretch_mode = TextureRect.STRETCH_SCALE
-		backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		backdrop.modulate = Color.WHITE
-		backdrop.show()
-		Emerald.rect(backdrop, Rect2(Vector2.ZERO, panel.size))
-	panel.clip_contents = true
+	var title_plate := Panel.new()
+	title_plate.name = "CompactRegionTitlePlate"
+	title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_plate.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#203c38"), Emerald.GOLD))
+	panel.add_child(title_plate)
+	panel.move_child(title_plate, 0)
+	Emerald.rect(title_plate, Rect2(0, 6, 361, 47))
 	var emblem := panel.get_node("forest_emblem") as TextureRect
+	emblem.show()
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
-	Emerald.fit(emblem, Rect2(30, 13, 85, 88))
-	# Apply the new fonts before setting geometry: legacy font minimum sizes
-	# otherwise leave different heights/baselines on the old scene labels.
-	Type.label(_chapter_label, Type.FONT_CHAPTER, 30, Type.SECONDARY, true)
-	Type.label(_region_heading, Type.FONT_TITLE, 30, Type.INK, true)
-	for title_run in [_chapter_label, _region_heading]:
-		title_run.clip_text = true
-		title_run.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		title_run.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Emerald.rect(_chapter_label, Rect2(133, 15, 184, 40))
-	Emerald.rect(_region_heading, Rect2(317, 15, 485, 40))
-	_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	# A single visible run guarantees an identical baseline and font metrics
-	# for the phase, separator and both wave numbers.
+	Emerald.fit(emblem, Rect2(8, 11, 30, 34))
+	_chapter_label.hide()
+	Type.label(_region_heading, Type.FONT_BODY, 27, Type.INK, true)
+	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_region_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_region_heading.clip_text = true
+	Emerald.rect(_region_heading, Rect2(40, 6, 310, 47))
 	_phase_label.name = "PhaseWaveText"
-	Type.label(_phase_label, Type.FONT_BODY, 29, Type.INK, true)
-	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Type.label(_phase_label, Type.FONT_BODY, 24, Type.SECONDARY)
+	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phase_label.clip_text = true
-	Emerald.rect(_phase_label, Rect2(133, 55, 658, 37))
+	Emerald.rect(_phase_label, Rect2(0, 58, 361, 31))
 	for child in _phase_label.get_children():
 		if child is Panel:
 			child.hide()
-	# Retain legacy wave nodes for existing code and regression consumers.
 	var wave_chip := panel.get_node("Onda") as Control
 	wave_chip.hide()
 	var progress := panel.get_node("Progresso") as Control
-	Emerald.rect(progress, Rect2(30, 103, 640, 31))
+	Emerald.rect(progress, Rect2(22, 101, 325, 24))
 	var segments := progress.get_node("Segmentos") as Control
 	segments.hide()
 	_emerald_wave_bar = EmeraldWaveBar.new()
 	_emerald_wave_bar.name = "EmeraldWaveBar"
 	progress.add_child(_emerald_wave_bar)
-	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 592, 26))
+	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 292, 18))
 	var boss := progress.get_node("badge_boss") as TextureRect
 	boss.texture = preload("res://ui/emerald/boss_diamond.svg")
-	Emerald.fit(boss, Rect2(598, -6, 38, 38))
-	var next_boss := panel.get_node("Proximo_chefe") as Label
-	var boss_name := panel.get_node("Guardiao_da_Floresta") as Label
-	Emerald.rect(next_boss, Rect2(30, 135, 181, 39))
-	Emerald.rect(boss_name, Rect2(211, 135, 580, 39))
-	Type.label(next_boss, Type.FONT_BODY, 28, Type.SECONDARY.lightened(0.15), true)
-	Type.label(boss_name, Type.FONT_BODY, 28, Type.SECONDARY.lightened(0.15), true)
-	next_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	boss_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Emerald.fit(boss, Rect2(298, -5, 28, 28))
+	(panel.get_node("Proximo_chefe") as Label).hide()
+	(panel.get_node("Guardiao_da_Floresta") as Label).hide()
 	var map_button := panel.get_node("Botao_Mapa") as TextureRect
-	Emerald.rect(map_button, Rect2(685, 90, 110, 54))
+	map_button.show()
+	Emerald.rect(map_button, Rect2(596, 276, 112, 85))
 	map_button.texture = preload("res://ui/emerald/map_button.svg")
 	map_button.set_meta("emerald_native", true)
 	map_button.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
 	for child in map_button.get_children():
-		if child is TextureRect or child is Panel or child is NinePatchRect:
+		if child is Panel or child is NinePatchRect:
 			(child as CanvasItem).hide()
+		elif child is TextureRect:
+			child.show()
+			Emerald.fit(child, Rect2(34, 8, 44, 38))
 		elif child is Label:
-			Emerald.rect(child, Rect2(0, 0, 110, 54))
-			child.text = "MAPA"
-			Type.label(child, Type.FONT_TITLE, 28, Color("#fff1d2"), true)
+			Emerald.rect(child, Rect2(0, 48, 112, 29))
+			child.text = "Mapa"
+			Type.label(child, Type.FONT_BODY, 23, Color("#fff1d2"), true)
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# Keep the inherited parent opacity at full strength as well.
 	panel.modulate = Color.WHITE
 	panel.self_modulate = Color.WHITE
 	_layout_chapter_text()
 	var area := _root.get_node("Combate") as Control
 	var base := area.get_node("Fundo") as ColorRect
 	base.color = Emerald.DARK
-	Emerald.rect(base, Rect2(Vector2.ZERO, area.size))
+	Emerald.rect(base, Rect2(0, -220, area.size.x, area.size.y + 220))
+	var forest := area.get_node("background_forest") as TextureRect
+	forest.position.y -= 220.0
+	forest.size.y += 220.0
 	# Existing terrain and forest images are still selected by JourneyController.
 	var overlay := area.get_node("overlay_battlefield") as TextureRect
 	overlay.hide()
 	var indicators := area.get_node("Indicadores_do_Combate") as Control
-	Emerald.rect(indicators, Rect2(28, 18, 1024, 108))
+	Emerald.rect(indicators, Rect2(28, -200, 1024, 108))
 	var chip := indicators.get_node("chip_combat") as TextureRect
 	Emerald.restyle(chip, Emerald.panel_style())
 	var ribbon := TextureRect.new()
@@ -983,7 +974,7 @@ func _apply_emerald_adventure() -> void:
 	controls.position.x = 765
 	for view in _party_slot_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
-		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.EDGE))
+		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.GOLD.darkened(0.2)))
 		Emerald.add_plate(health, "teal", 2)
 		Type.label(view["name_label"] as Label, Type.FONT_TITLE, 29, Type.INK, true)
 		Type.label(view["level_label"] as Label, Type.FONT_SMALL, 22, Type.SECONDARY)
@@ -1004,7 +995,7 @@ func _apply_emerald_adventure() -> void:
 	var skills := skill_section.get_node("Painel_Habilidades") as Control
 	Emerald.rect(skills, Rect2(204, -2, 672, 210))
 	skills.scale = Vector2.ONE
-	Emerald.restyle(skills, Emerald.panel_style(Color("#153333"), Emerald.EDGE))
+	Emerald.restyle(skills, Emerald.panel_style(Color("#103330"), Emerald.GOLD))
 	for child in skills.get_children():
 		if child is TextureRect:
 			child.hide()
@@ -1045,7 +1036,7 @@ func _apply_emerald_adventure() -> void:
 			Emerald.rect(holder, Rect2(6 + index * 160, 33, 154, 143))
 			var slot := holder.get_node("Espaco_da_Habilidade") as Control
 			Emerald.rect(slot, Rect2(27, 0, 100, 100))
-			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD if group_index == 0 else Emerald.EDGE))
+			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD.darkened(0.12)))
 			for sub in slot.get_children():
 				if sub is TextureRect and String(sub.name).begins_with("icon_skill_"):
 					Emerald.fit(sub, Rect2(4, 4, 92, 92))
@@ -1091,30 +1082,11 @@ func _apply_emerald_adventure() -> void:
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
-	var chapter_width := Type.measured_width(_chapter_label)
-	_chapter_label.size = Vector2(chapter_width + 2.0, 40.0)
-	var heading_x := _chapter_label.position.x + chapter_width + 9.0
-	_region_heading.clip_text = true
-	Type.fit_width(_region_heading, 796.0 - heading_x - 3.0, 30, 23)
-	# Align the font baselines, including when a long region name shrinks.
-	var chapter_font := _chapter_label.get_theme_font("font")
-	var region_font := _region_heading.get_theme_font("font")
-	var chapter_size := _chapter_label.get_theme_font_size("font_size")
-	var region_size := _region_heading.get_theme_font_size("font_size")
-	var chapter_baseline := (40.0 - chapter_font.get_height(chapter_size)) * 0.5 + chapter_font.get_ascent(chapter_size)
-	var region_baseline := (40.0 - region_font.get_height(region_size)) * 0.5 + region_font.get_ascent(region_size)
-	_region_heading.position = Vector2(heading_x, _chapter_label.position.y + chapter_baseline - region_baseline)
-	_region_heading.size = Vector2(maxf(1.0, 796.0 - heading_x), 40.0)
-	Type.fit_width(_phase_label, 654.0, 29, 23)
-	_phase_label.size = Vector2(658.0, 37.0)
-	var next_boss := _root.get_node("Regiao/Painel_Regiao/Proximo_chefe") as Label
-	var boss_name := _root.get_node("Regiao/Painel_Regiao/Guardiao_da_Floresta") as Label
-	var prefix_width := Type.measured_width(next_boss)
-	next_boss.size.x = prefix_width + 2.0
-	boss_name.position.x = next_boss.position.x + prefix_width + 7.0
-	boss_name.clip_text = true
-	boss_name.size.x = maxf(1.0, 785.0 - boss_name.position.x)
-	Type.fit_width(boss_name, boss_name.size.x - 3.0, 28, 22)
+	Type.fit_width(_region_heading, 306.0, 27, 17)
+	_region_heading.size = Vector2(310, 47)
+	Type.fit_width(_phase_label, 357.0, 24, 18)
+	_phase_label.size = Vector2(361, 31)
+
 
 func _wave_style(ink: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -1245,7 +1217,7 @@ func _refresh_active_phase() -> void:
 					if _chapter_label != null:
 						_chapter_label.text = "CAPÍTULO %02d" % int(chapter.chapter_id)
 					if _region_heading != null:
-						_region_heading.text = "— " + str(chapter.display_name).to_upper()
+						_region_heading.text = "%s · %s" % [str(chapter.display_name), str(phase_id)]
 						_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 					var region := _root.get_node("Regiao/Painel_Regiao") as Control
 					var boss_names := ["Guardião Esmeralda", "Guardião de Cristal", "Fênix", "Guardião Glacial"]
@@ -1378,7 +1350,7 @@ func _refresh_chests() -> void:
 	var area := _root.get_node("Combate") as Control
 	_chest_panel = VBoxContainer.new()
 	_chest_panel.name = "ChestRewards"
-	_chest_panel.position = Vector2(28, 250)
+	_chest_panel.position = Vector2(28, -105)
 	_chest_panel.z_index = 90
 	_chest_panel.add_theme_constant_override("separation", 8)
 	area.add_child(_chest_panel)
