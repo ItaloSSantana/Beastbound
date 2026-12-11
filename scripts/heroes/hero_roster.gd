@@ -19,6 +19,9 @@ var _selected_hero_id: StringName = &"tigran"
 var _team_ids: Array[StringName] = [&"tigran", &"fyra"]
 
 func _ready() -> void:
+	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
+		persistence_test_path = "user://hero_roster_talent_test.cfg"
+		print("TALENT TEST MODE: 100 extra points per hero; separate save.")
 	_profiles.clear()
 	for profile in CharacterCatalogScript.create_roster():
 		_profiles[profile.id] = profile

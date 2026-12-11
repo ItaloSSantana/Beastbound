@@ -15,6 +15,8 @@ var _difficulty_by_phase: Dictionary = {}
 var _current_phase_id: StringName = &""
 
 func _ready() -> void:
+	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
+		persistence_test_path = "user://map_progression_talent_test.cfg"
 	reset_session()
 	_load_progress()
 

@@ -48,6 +48,8 @@ var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
 
 func _ready() -> void:
+	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
+		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()
 	_load_economy()
 	refresh_energy()

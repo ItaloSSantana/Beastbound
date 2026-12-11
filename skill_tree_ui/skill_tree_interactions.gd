@@ -292,7 +292,7 @@ func _update_mode_button() -> void:
 	if TalentCatalog.DEFINITIONS.has(selected_id) and selected_id not in equipped_slots:
 		var rank := TalentCatalog.display_rank(profile.talent_ranks, selected_id) if profile != null else 0
 		mode_button.text = "APRENDER %d/%d" % [rank, TalentCatalog.display_max(selected_id)]
-		mode_button.disabled = profile == null or not TalentCatalog.can_invest(profile.talent_ranks, selected_id, profile.level)
+		mode_button.disabled = profile == null or not TalentCatalog.can_invest(profile.talent_ranks, selected_id, profile.talent_budget_level())
 		return
 	var automatic := bool(profile.skill_modes.get(StringName(selected_id), true)) if profile != null else true
 	mode_button.text = "AUTOMÁTICO" if automatic else "MANUAL"
@@ -949,7 +949,7 @@ func _update_real_talent_labels() -> void:
 		if not TalentCatalog.DEFINITIONS.has(id):
 			continue
 		var rank := TalentCatalog.display_rank(profile.talent_ranks, str(id))
-		var available := rank > 0 or TalentCatalog.can_invest(profile.talent_ranks, str(id), profile.level)
+		var available := rank > 0 or TalentCatalog.can_invest(profile.talent_ranks, str(id), profile.talent_budget_level())
 		for icon: TextureRect in node.find_children("*", "TextureRect", true, false):
 			var asset := str(icon.get_meta("figma_asset", ""))
 			if asset.contains("/skill_atlas/icons/") or asset.contains("/skill_atlas/frames/"):

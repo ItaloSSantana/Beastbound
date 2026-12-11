@@ -9,16 +9,20 @@ var equipped_skills: Array[StringName] = []
 var skill_modes: Dictionary = {}
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 var talent_ranks: Dictionary = {}
+const TalentTestMode = preload("res://scripts/heroes/talent_test_mode.gd")
+
+func talent_budget_level() -> int:
+	return level + (TalentTestMode.EXTRA_TALENT_POINTS if TalentTestMode.enabled() else 0)
 
 func talent_points() -> int:
-	return maxi(0, level - 1 - TalentCatalog.spent(talent_ranks))
+	return maxi(0, talent_budget_level() - 1 - TalentCatalog.spent(talent_ranks))
 
 func restore_talents(raw: Variant) -> void:
-	talent_ranks = TalentCatalog.sanitize(raw, level)
+	talent_ranks = TalentCatalog.sanitize(raw, talent_budget_level())
 	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks, id)
 
 func invest_talent(talent_id: String) -> bool:
-	if not TalentCatalog.can_invest(talent_ranks, talent_id, level):
+	if not TalentCatalog.can_invest(talent_ranks, talent_id, talent_budget_level()):
 		return false
 	talent_ranks[talent_id] = int(talent_ranks.get(talent_id, 0)) + 1
 	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks, id)
