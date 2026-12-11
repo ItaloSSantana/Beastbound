@@ -2,6 +2,7 @@ extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
+const SkillDefinitions = preload("res://scripts/combat/skill_catalog.gd")
 
 const MIN_ZOOM := 1.0
 const MAX_ZOOM := 2.2
@@ -329,9 +330,16 @@ func _add_popup_buttons() -> void:
 			return
 
 func _skill(id: String) -> Dictionary:
-	for item in preview.get("nodes"):
+	for item in preview.get("nodes") + preview.get("modifiers"):
 		if str(item.get("id", "")) == id:
-			return item
+			var result: Dictionary = item.duplicate()
+			var talent := TalentCatalog.get_definition(StringName(loadout_hero), id)
+			var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero))
+			if talent.has("name"):
+				result["name"] = talent["name"]
+			elif not active.is_empty():
+				result["name"] = active["name"]
+			return result
 	return {}
 
 func _select_slot(index: int) -> void:
@@ -427,7 +435,7 @@ func _update_slot(slot: Control, index: int) -> void:
 	var item := _skill(id)
 	var empty := item.is_empty()
 	var original_name := "Golpe brutal" if index == 0 else "Impacto sísmico"
-	var cooldowns := {"brutal": "8 s", "quake": "12 s", "rush": "9 s", "blood": "10 s"}
+	var active := SkillDefinitions.get_skill(StringName(id), StringName(loadout_hero))
 	for label: Label in slot.find_children("*", "Label", true, false):
 		var text := str(label.get_meta("figma_text", ""))
 		label.visible = true
@@ -439,7 +447,7 @@ func _update_slot(slot: Control, index: int) -> void:
 		elif text in ["·", "5 s", "12 s", "1", "2"]:
 			label.visible = not empty
 			if text in ["5 s", "12 s"]:
-				label.text = str(cooldowns.get(id, ""))
+				label.text = "%s s" % str(active.get("cooldown", 0.0))
 	for image: TextureRect in slot.find_children("*", "TextureRect", true, false):
 		var asset := str(image.get_meta("figma_asset", ""))
 		if asset.contains("skill_atlas/icons/"):
@@ -745,11 +753,7 @@ func _update_selection() -> void:
 func _update_sheet() -> void:
 	if not is_instance_valid(sheet):
 		return
-	var selected: Dictionary = {}
-	for skill in preview.get("nodes") + preview.get("modifiers"):
-		if skill.id == selected_id:
-			selected = skill
-			break
+	var selected := _skill(selected_id)
 	if selected.is_empty():
 		if selected_id.is_empty():
 			for element: Control in preview.get("elements").values():
@@ -946,20 +950,27 @@ func _update_real_talent_labels() -> void:
 				if str(label.get_meta("figma_text", "")).is_valid_int():
 					label.text = str(TalentCatalog.spent(profile.talent_ranks) if invested else profile.talent_points())
 	for id in interactive_nodes:
+		var node := interactive_nodes[id] as Control
+		var named := _skill(str(id))
+		for label: Label in node.find_children("*", "Label", true, false):
+			if str(label.get_parent().get_meta("figma_name", "")) == "atlas-node-name":
+				label.text = str(named.get("name", label.text))
 		if not TalentCatalog.DEFINITIONS.has(id):
 			continue
-		var node := interactive_nodes[id] as Control
 		var rank := int(profile.talent_ranks.get(id, 0))
 		for label: Label in node.find_children("*", "Label", true, false):
 			var parent := label.get_parent()
 			if str(parent.get_meta("figma_name", "")) == "atlas-rank":
 				label.text = "%d/%d" % [rank, int(TalentCatalog.DEFINITIONS[id]["max"])]
-	if not is_instance_valid(sheet) or not TalentCatalog.DEFINITIONS.has(selected_id):
+	if not is_instance_valid(sheet):
+		return
+	if not TalentCatalog.DEFINITIONS.has(selected_id):
+		_update_active_details()
 		return
 	var definition: Dictionary = TalentCatalog.DEFINITIONS[selected_id]
 	var rank := int(profile.talent_ranks.get(selected_id, 0))
 	var maximum := int(definition["max"])
-	var effect := str(TalentCatalog.EFFECT_TEXT[selected_id])
+	var effect := TalentCatalog.get_effect(profile.id, selected_id)
 	var prerequisite := str(definition["requires"])
 	var requirement := "Origem" if prerequisite.is_empty() else str(_skill(prerequisite).get("name", prerequisite))
 	for item: Control in preview.get("elements").values():
@@ -988,3 +999,19 @@ func _update_real_talent_labels() -> void:
 			label.text = "MÁXIMO" if rank >= maximum else ("APRENDER" if rank == 0 else "MELHORAR")
 		elif original.begins_with("Fortalece ") or original.begins_with("Reduz o impacto") or original == "Descrição não disponível na prévia.":
 			label.text = effect + " por ponto investido."
+
+func _update_active_details() -> void:
+	var active := SkillDefinitions.get_skill(StringName(selected_id), StringName(loadout_hero))
+	if active.is_empty():
+		return
+	var summary := "%d%% de dano · %s s de recarga" % [roundi(float(active["multiplier"]) * 100.0), str(active["cooldown"])]
+	if bool(active.get("area", false)):
+		summary += " · área"
+	if active.has("effect"):
+		summary += " · %d%% de chance de %s" % [roundi(float(active.get("chance", 0.0)) * 100.0), "atordoar" if str(active["effect"]) == "stun" else "lentidão"]
+	for label: Label in sheet.find_children("*", "Label", true, false):
+		var original := str(label.get_meta("figma_text", ""))
+		if original.begins_with("Um golpe") or original.begins_with("Um corte"):
+			label.text = summary
+		elif original in ["180% de dano", "210% de dano", "145% de dano físico"]:
+			label.text = "%d%% de dano" % roundi(float(active["multiplier"]) * 100.0)

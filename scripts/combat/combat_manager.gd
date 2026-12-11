@@ -646,7 +646,7 @@ func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
 	return _execute_skill(attacker, target, skill_id)
 
 func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: StringName) -> bool:
-	var definition := SkillCatalogScript.get_skill(skill_id)
+	var definition := SkillCatalogScript.get_skill(skill_id, attacker.species_id)
 	if definition.is_empty() or float(attacker.skill_cooldowns.get(skill_id, 0.0)) > 0.0:
 		return false
 	var cooldown_reduction := clampf(float(attacker.attributes()["cooldown"]), 0.0, 0.8)

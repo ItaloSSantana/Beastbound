@@ -47,13 +47,13 @@ static func sanitize(raw: Variant, level: int) -> Dictionary:
 				result[id] = int(result.get(id, 0)) + 1
 	return result
 
-static func modifiers(ranks: Dictionary) -> Dictionary:
+static func modifiers(ranks: Dictionary, hero_id: StringName = &"tigran") -> Dictionary:
 	var result := {}
 	var percentages := {}
 	for id in ranks:
 		if not DEFINITIONS.has(id):
 			continue
-		var definition: Dictionary = DEFINITIONS[id]
+		var definition := get_definition(hero_id, str(id))
 		var rank := clampi(int(ranks[id]), 0, int(definition["max"]))
 		var flat: Dictionary = definition.get("flat", {})
 		for stat in flat:
@@ -82,3 +82,483 @@ const EFFECT_TEXT := {
 	"wild": "+10 p.p. de cura realizada",
 	"wall": "+8% de vida",
 }
+
+# Stable atlas node IDs preserve existing version-3 saves. Each hero supplies its own effects and names.
+const HERO_VARIANTS := {
+	"tigran": {
+		"force": {
+			"name": "Força",
+			"effect": "+2% ataque físico e mágico",
+			"percent": {
+				"physical": 0.02,
+				"magic": 0.02
+			}
+		},
+		"focus": {
+			"name": "Ímpeto preciso",
+			"effect": "+10 p.p. de dano crítico",
+			"flat": {
+				"crit_damage": 0.1
+			}
+		},
+		"trail": {
+			"name": "Marcha do cavaleiro",
+			"effect": "+5% de velocidade de ataque",
+			"percent": {
+				"speed": 0.05
+			}
+		},
+		"wild": {
+			"name": "Ímpeto soberano",
+			"effect": "+8% de ataque físico",
+			"percent": {
+				"physical": 0.08
+			}
+		}
+	},
+	"brutus": {
+		"force": {
+			"name": "Força ancestral",
+			"effect": "+3% de armadura",
+			"percent": {
+				"armor": 0.03
+			}
+		},
+		"edge": {
+			"name": "Runas afiadas",
+			"effect": "+2 p.p. de bloqueio",
+			"flat": {
+				"block": 0.02
+			}
+		},
+		"vigor": {
+			"name": "Casco ancestral",
+			"effect": "+4% de vida",
+			"percent": {
+				"hp": 0.04
+			}
+		},
+		"armor": {
+			"name": "Carapaça rúnica",
+			"effect": "+3% de ambas as defesas",
+			"percent": {
+				"armor": 0.03,
+				"magic_defense": 0.03
+			}
+		},
+		"balance": {
+			"name": "Postura firme",
+			"effect": "+3 p.p. de eficiência de bloqueio",
+			"flat": {
+				"block_efficiency": 0.03
+			}
+		},
+		"skin": {
+			"name": "Escamas de pedra",
+			"effect": "+4 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.04
+			}
+		},
+		"step": {
+			"name": "Passo do guardião",
+			"effect": "+3% de velocidade de ataque",
+			"percent": {
+				"speed": 0.03
+			}
+		},
+		"breath": {
+			"name": "Fôlego de rocha",
+			"effect": "+2 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.02
+			}
+		},
+		"focus": {
+			"name": "Retaliação ancestral",
+			"effect": "+6% de armadura",
+			"percent": {
+				"armor": 0.06
+			}
+		},
+		"guard": {
+			"name": "Égide rúnica",
+			"effect": "+8 p.p. de eficiência de bloqueio",
+			"flat": {
+				"block_efficiency": 0.08
+			}
+		},
+		"bastion": {
+			"name": "Fortaleza viva",
+			"effect": "+4 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.04
+			}
+		},
+		"trail": {
+			"name": "Vigília",
+			"effect": "+5 p.p. de bloqueio",
+			"flat": {
+				"block": 0.05
+			}
+		},
+		"roots": {
+			"name": "Vínculo pétreo",
+			"effect": "+12 p.p. de cura recebida",
+			"flat": {
+				"healing_received": 0.12
+			}
+		},
+		"wild": {
+			"name": "Guardião das runas",
+			"effect": "+10% de armadura",
+			"percent": {
+				"armor": 0.1
+			}
+		},
+		"wall": {
+			"name": "Muralha ancestral",
+			"effect": "+10% de vida",
+			"percent": {
+				"hp": 0.1
+			}
+		}
+	},
+	"fyra": {
+		"force": {
+			"name": "Centelha astral",
+			"effect": "+3% de ataque mágico",
+			"percent": {
+				"magic": 0.03
+			}
+		},
+		"edge": {
+			"name": "Fenda estelar",
+			"effect": "+2 p.p. de penetração mágica",
+			"flat": {
+				"magic_pen": 0.02
+			}
+		},
+		"vigor": {
+			"name": "Véu celeste",
+			"effect": "+3% de vida",
+			"percent": {
+				"hp": 0.03
+			}
+		},
+		"armor": {
+			"name": "Manto sideral",
+			"effect": "+4% de defesa mágica",
+			"percent": {
+				"magic_defense": 0.04
+			}
+		},
+		"balance": {
+			"name": "Órbita evasiva",
+			"effect": "+2 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.02
+			}
+		},
+		"skin": {
+			"name": "Escudo nebular",
+			"effect": "+3 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.03
+			}
+		},
+		"step": {
+			"name": "Passo lunar",
+			"effect": "+4% de velocidade de ataque",
+			"percent": {
+				"speed": 0.04
+			}
+		},
+		"breath": {
+			"name": "Fluxo astral",
+			"effect": "+3 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.03
+			}
+		},
+		"focus": {
+			"name": "Alinhamento",
+			"effect": "+8 p.p. de crítico",
+			"flat": {
+				"crit": 0.08
+			}
+		},
+		"guard": {
+			"name": "Refração",
+			"effect": "+5 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.05
+			}
+		},
+		"bastion": {
+			"name": "Horizonte distante",
+			"effect": "+8 p.p. de resistência a gelo",
+			"flat": {
+				"resist_ice": 0.08
+			}
+		},
+		"trail": {
+			"name": "Órbita veloz",
+			"effect": "+6% de velocidade de ataque",
+			"percent": {
+				"speed": 0.06
+			}
+		},
+		"roots": {
+			"name": "Canalização",
+			"effect": "+8 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.08
+			}
+		},
+		"wild": {
+			"name": "Constelação soberana",
+			"effect": "+10% de ataque mágico",
+			"percent": {
+				"magic": 0.1
+			}
+		},
+		"wall": {
+			"name": "Cúpula estelar",
+			"effect": "+10% de defesa mágica",
+			"percent": {
+				"magic_defense": 0.1
+			}
+		}
+	},
+	"luma": {
+		"force": {
+			"name": "Seiva vital",
+			"effect": "+3% de ataque mágico",
+			"percent": {
+				"magic": 0.03
+			}
+		},
+		"edge": {
+			"name": "Toque restaurador",
+			"effect": "+3 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.03
+			}
+		},
+		"vigor": {
+			"name": "Raiz vital",
+			"effect": "+3% de vida",
+			"percent": {
+				"hp": 0.03
+			}
+		},
+		"armor": {
+			"name": "Casca espiritual",
+			"effect": "+3% de ambas as defesas",
+			"percent": {
+				"armor": 0.03,
+				"magic_defense": 0.03
+			}
+		},
+		"balance": {
+			"name": "Harmonia",
+			"effect": "+3 p.p. de cura recebida",
+			"flat": {
+				"healing_received": 0.03
+			}
+		},
+		"skin": {
+			"name": "Manto do bosque",
+			"effect": "+3 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.03
+			}
+		},
+		"step": {
+			"name": "Dança das folhas",
+			"effect": "+4% de velocidade de ataque",
+			"percent": {
+				"speed": 0.04
+			}
+		},
+		"breath": {
+			"name": "Renovação",
+			"effect": "+3 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.03
+			}
+		},
+		"focus": {
+			"name": "Florescer",
+			"effect": "+12 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.12
+			}
+		},
+		"guard": {
+			"name": "Proteção da floresta",
+			"effect": "+5 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.05
+			}
+		},
+		"bastion": {
+			"name": "Seiva protetora",
+			"effect": "+10 p.p. de cura recebida",
+			"flat": {
+				"healing_received": 0.1
+			}
+		},
+		"trail": {
+			"name": "Ciclo da vida",
+			"effect": "+6% de velocidade de ataque",
+			"percent": {
+				"speed": 0.06
+			}
+		},
+		"roots": {
+			"name": "Primavera",
+			"effect": "+15 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.15
+			}
+		},
+		"wild": {
+			"name": "Bosque espiritual",
+			"effect": "+20 p.p. de cura realizada",
+			"flat": {
+				"healing_done": 0.2
+			}
+		},
+		"wall": {
+			"name": "Árvore ancestral",
+			"effect": "+8% de vida",
+			"percent": {
+				"hp": 0.08
+			}
+		}
+	},
+	"niko": {
+		"force": {
+			"name": "Lâmina crepuscular",
+			"effect": "+3% de ataque físico",
+			"percent": {
+				"physical": 0.03
+			}
+		},
+		"edge": {
+			"name": "Fio carmesim",
+			"effect": "+3 p.p. de crítico",
+			"flat": {
+				"crit": 0.03
+			}
+		},
+		"vigor": {
+			"name": "Instinto de sobrevivência",
+			"effect": "+3% de vida",
+			"percent": {
+				"hp": 0.03
+			}
+		},
+		"armor": {
+			"name": "Manto sombrio",
+			"effect": "+1,5 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.015
+			}
+		},
+		"balance": {
+			"name": "Reflexos",
+			"effect": "+2 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.02
+			}
+		},
+		"skin": {
+			"name": "Sombra protetora",
+			"effect": "+3 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.03
+			}
+		},
+		"step": {
+			"name": "Passo furtivo",
+			"effect": "+5% de velocidade de ataque",
+			"percent": {
+				"speed": 0.05
+			}
+		},
+		"breath": {
+			"name": "Ritmo da caçada",
+			"effect": "+2 p.p. de redução de recarga",
+			"flat": {
+				"cooldown": 0.02
+			}
+		},
+		"focus": {
+			"name": "Golpe oportunista",
+			"effect": "+15 p.p. de dano crítico",
+			"flat": {
+				"crit_damage": 0.15
+			}
+		},
+		"guard": {
+			"name": "Evasão sombria",
+			"effect": "+6 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.06
+			}
+		},
+		"bastion": {
+			"name": "Fuga noturna",
+			"effect": "+4 p.p. de redução de dano",
+			"flat": {
+				"reduction": 0.04
+			}
+		},
+		"trail": {
+			"name": "Caçador veloz",
+			"effect": "+7% de velocidade de ataque",
+			"percent": {
+				"speed": 0.07
+			}
+		},
+		"roots": {
+			"name": "Sede de combate",
+			"effect": "+5 p.p. de roubo de vida",
+			"flat": {
+				"lifesteal": 0.05
+			}
+		},
+		"wild": {
+			"name": "Crepúsculo carmesim",
+			"effect": "+15 p.p. de dano crítico",
+			"flat": {
+				"crit_damage": 0.15
+			}
+		},
+		"wall": {
+			"name": "Asas da noite",
+			"effect": "+8 p.p. de esquiva",
+			"flat": {
+				"dodge": 0.08
+			}
+		}
+	}
+}
+
+static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary:
+	var result: Dictionary = (DEFINITIONS.get(talent_id, {}) as Dictionary).duplicate(true)
+	if result.is_empty():
+		return result
+	var hero: Dictionary = HERO_VARIANTS.get(String(hero_id), {})
+	var variant: Dictionary = hero.get(talent_id, {})
+	if not variant.is_empty():
+		result.erase("flat")
+		result.erase("percent")
+		result.merge(variant, true)
+	return result
+
+static func get_effect(hero_id: StringName, talent_id: String) -> String:
+	return str(get_definition(hero_id, talent_id).get("effect", EFFECT_TEXT.get(talent_id, "")))

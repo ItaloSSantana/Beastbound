@@ -15,13 +15,13 @@ func talent_points() -> int:
 
 func restore_talents(raw: Variant) -> void:
 	talent_ranks = TalentCatalog.sanitize(raw, level)
-	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks)
+	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks, id)
 
 func invest_talent(talent_id: String) -> bool:
 	if not TalentCatalog.can_invest(talent_ranks, talent_id, level):
 		return false
 	talent_ranks[talent_id] = int(talent_ranks.get(talent_id, 0)) + 1
-	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks)
+	attribute_modifiers["skills"] = TalentCatalog.modifiers(talent_ranks, id)
 	return true
 
 var id: StringName
