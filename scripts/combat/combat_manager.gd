@@ -805,6 +805,8 @@ func _on_victory_exit_timer_timeout() -> void:
 				boss_wave = true
 				break
 		summary["bond_xp"] = _bond_manager.call("award_wave", _party, wave_number, boss_wave)
+		_reward_manager.call("record_mission_event", "waves")
+		_reward_manager.call("refresh_mission_journey")
 	wave_completed.emit(wave_number, summary, old_enemy_ids)
 	for enemy in _enemies:
 		_units_by_id.erase(enemy.id)
@@ -856,6 +858,7 @@ func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
 	_finish_battle(true)
+	_reward_manager.call("record_mission_event", "phases")
 	_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
 	var gear_parts := str(_active_phase_id).split("-")
 	var gear_level := 1
@@ -880,6 +883,7 @@ func resolve_final_chest(claim: bool) -> bool:
 func _advance_after_chest() -> void:
 	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
 		_map_progression.call("complete_phase", _active_phase_id)
+		_reward_manager.call("refresh_mission_journey")
 	var completed_id := _active_phase_id
 	print("Battle result: victory, phase=%s, next_unlocked=%s, repeat=%s" % [completed_id, _map_progression.call("get_current_phase_id"), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)

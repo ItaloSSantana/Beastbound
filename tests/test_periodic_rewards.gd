@@ -35,4 +35,9 @@ func _run() -> void:
 		quit(1)
 		return
 	print("PASS: derrota por efeito periódico concede recompensa uma vez")
+	var missions: Array = rewards.call("get_missions", "daily")
+	if int(missions[0]["progress"]) != 1:
+		printerr("FAIL: inimigo derrotado deve contar uma única vez")
+		quit(1)
+		return
 	quit(0)

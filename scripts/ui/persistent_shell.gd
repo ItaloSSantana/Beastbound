@@ -6,6 +6,7 @@ const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
 	&"heroes": "res://Heroes.tscn",
 	&"equipment": "res://Equipment.tscn",
+	&"missions": "res://scenes/missions/Missions.tscn",
 	&"map": "res://scenes/map/Map.tscn",
 }
 var active_tab: StringName = &""
@@ -78,7 +79,7 @@ func navigate(route: StringName) -> void:
 	_update_selected()
 
 func _update_selected() -> void:
-	var selected := {&"adventure": 1, &"heroes": 2, &"equipment": 3, &"map": 1}.get(active_tab, 1) as int
+	var selected := {&"adventure": 1, &"heroes": 2, &"equipment": 3, &"missions": 4, &"map": 1}.get(active_tab, 1) as int
 	if is_instance_valid(modern_indicator):
 		var target_tab := tab_bar.get_node("NavTab%d" % selected) as Control
 		var target_x := target_tab.position.x + (target_tab.size.x - modern_indicator.size.x) * 0.5

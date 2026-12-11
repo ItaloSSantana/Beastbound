@@ -14,6 +14,9 @@ const FINAL_CHEST_COST := 10
 const RANDOM_CHEST_CHANCE := 0.02
 const MAX_RANDOM_CHESTS := 2
 signal chest_claimed(rewards: Dictionary)
+signal missions_changed
+const MissionCatalog = preload("res://scripts/missions/mission_catalog.gd")
+var _missions = preload("res://scripts/missions/mission_state.gd").new()
 var _random_chests_offered := 0
 var _energy := MAX_ENERGY
 var _chests: Dictionary = {}
@@ -52,6 +55,9 @@ func _ready() -> void:
 		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()
 	_load_economy()
+	_missions.refresh(_mission_now())
+	call_deferred("refresh_mission_journey")
+	_hero_roster.connect("hero_progress_changed", _on_mission_hero_changed)
 	refresh_energy()
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled() and OS.get_cmdline_user_args().has("--reforge-test"):
 		_seed_reforge_test_items()
@@ -104,6 +110,9 @@ func _process(delta: float) -> void:
 	if _energy_poll_elapsed >= 1.0:
 		_energy_poll_elapsed = 0.0
 		refresh_energy()
+		if _missions.refresh(_mission_now()):
+			_save_economy()
+			missions_changed.emit()
 
 func refresh_energy(now: int = -1) -> void:
 	if now < 0:
@@ -175,7 +184,10 @@ func claim_chest(id: String) -> bool:
 		_inventory[item_id] = get_item_quantity(item_id) + quantity
 		var item := ItemCatalogScript.get_item(item_id)
 		awarded.append({"item_id": item_id, "display_name": item.display_name, "quantity": quantity})
+	var mission_changed: bool = _missions.record("chests", 1, _mission_now())
 	_save_economy()
+	if mission_changed:
+		missions_changed.emit()
 	for key in items:
 		inventory_changed.emit(StringName(key), get_item_quantity(StringName(key)))
 	energy_changed.emit(_energy)
@@ -269,7 +281,10 @@ func register_enemy_defeat(
 		})
 	rewards["experience_by_hero"] = experience_awards
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
+	var mission_changed: bool = _missions.record("kills", 1, _mission_now())
 	_save_economy()
+	if mission_changed:
+		missions_changed.emit()
 	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
 
@@ -549,7 +564,10 @@ func enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
 			_inventory.erase(material)
 		else:
 			_inventory[material] = remaining
+	var mission_before: Dictionary = _missions.data.duplicate(true)
+	var mission_changed: bool = _missions.record("enhancements", 1, _mission_now())
 	if not _save_economy():
+		_missions.restore(mission_before)
 		ItemCatalogScript.instances[item_id] = previous_data
 		_inventory = previous_inventory
 		_currency_balance = previous_coins
@@ -563,6 +581,8 @@ func enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
 		inventory_changed.emit(material, get_item_quantity(material))
 	inventory_changed.emit(item_id, 1)
 	currency_changed.emit(_currency_balance)
+	if mission_changed:
+		missions_changed.emit()
 	return {"ok": true, "item_id": item_id, "enhancement": int(preview["next"])}
 
 # Reforge preview is side-effect free and is revalidated immediately before commit.
@@ -620,7 +640,10 @@ func reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
 	_inventory[result_id] = 1
 	_currency_balance -= int(preview["cost"])
 	# One economy save, before emitting any notifications. Roll back memory on failure.
+	var mission_before: Dictionary = _missions.data.duplicate(true)
+	var mission_changed: bool = _missions.record("reforges", 1, _mission_now())
 	if not _save_economy():
+		_missions.restore(mission_before)
 		_inventory.erase(result_id)
 		ItemCatalogScript.instances.erase(result_id)
 		for raw_id in ids:
@@ -635,7 +658,121 @@ func reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
 		inventory_changed.emit(id, 0)
 	inventory_changed.emit(result_id, 1)
 	currency_changed.emit(_currency_balance)
+	if mission_changed:
+		missions_changed.emit()
 	return {"ok": true, "item_id": result_id, "upgraded": result_rank > rank, "rarity": result_rank}
+
+# Mission rewards and claim markers share the economy save.
+var mission_test_time: int = -1
+
+func _mission_now() -> int:
+	return mission_test_time if mission_test_time >= 0 else int(Time.get_unix_time_from_system())
+
+func record_mission_event(metric: String, amount: int = 1) -> void:
+	var previous: Dictionary = _missions.data.duplicate(true)
+	if not _missions.record(metric, amount, _mission_now()):
+		return
+	if not _save_economy():
+		_missions.restore(previous)
+		return
+	missions_changed.emit()
+
+func _on_mission_hero_changed(_hero_id: StringName) -> void:
+	if not _loading_equipment:
+		refresh_mission_journey()
+
+func refresh_mission_journey() -> void:
+	var now := _mission_now()
+	var changed: bool = _missions.refresh(now)
+	var map := get_node_or_null("/root/MapProgression")
+	if map != null:
+		var phases := 0
+		var chapters := 0
+		for chapter in map.call("get_chapter_ids"):
+			phases += int(map.call("get_completed_phase_count", chapter))
+			if map.call("get_chapter_state", chapter) == &"completed":
+				chapters += 1
+		changed = _missions.record_peak("unique_phases", phases, now) or changed
+		changed = _missions.record_peak("chapters", chapters, now) or changed
+	var highest_level := 0
+	var highest_talents := 0
+	for profile in _hero_roster.call("get_roster"):
+		highest_level = maxi(highest_level, int(profile.level))
+		var invested := 0
+		for rank in profile.talent_ranks.values():
+			invested += int(rank)
+		highest_talents = maxi(highest_talents, invested)
+	changed = _missions.record_peak("hero_level", highest_level, now) or changed
+	changed = _missions.record_peak("talents", highest_talents, now) or changed
+	var bonds := get_node_or_null("/root/BondManager")
+	if bonds != null:
+		var catalog = preload("res://scripts/heroes/bond_catalog.gd")
+		var highest_bond := 1
+		for key in catalog.DEFINITIONS:
+			highest_bond = maxi(highest_bond, catalog.level_for_xp(int(bonds.call("get_xp", key))))
+		changed = _missions.record_peak("bond_level", highest_bond, now) or changed
+	if changed:
+		_save_economy()
+		missions_changed.emit()
+
+func get_missions(category: String) -> Array[Dictionary]:
+	_missions.refresh(_mission_now())
+	return _missions.entries(category)
+
+func mission_reset_seconds(category: String) -> int:
+	_missions.refresh(_mission_now())
+	if category == "journey" or category not in MissionCatalog.PERIODS:
+		return 0
+	return maxi(0, MissionCatalog.reset_at(category, int(_missions.data[category]["key"])) - _mission_now())
+
+func mission_claim_error(id: String) -> String:
+	_missions.refresh(_mission_now())
+	var entry: Dictionary = _missions.claimable(id)
+	if entry.is_empty():
+		return "Missão incompleta ou já resgatada."
+	if _energy + int(entry["energy"]) > MAX_ENERGY:
+		return "Libere espaço na energia para resgatar."
+	var slots := 0
+	for key in entry["items"]:
+		if get_item_quantity(StringName(key)) == 0:
+			slots += 1
+	if get_inventory_used_slots() + slots > INVENTORY_CAPACITY:
+		return "Inventário cheio. Libere espaço."
+	return ""
+
+func claim_mission(id: String) -> Dictionary:
+	var error := mission_claim_error(id)
+	if not error.is_empty():
+		return {"ok": false, "error": error}
+	var entry: Dictionary = _missions.claimable(id)
+	var previous: Dictionary = _missions.data.duplicate(true)
+	var inventory_before := _inventory.duplicate(true)
+	var coins_before := _currency_balance
+	var energy_before := _energy
+	var timer_before := _next_energy_at
+	_missions.mark_claimed(entry)
+	_currency_balance += int(entry["coins"])
+	_energy += int(entry["energy"])
+	if _energy >= MAX_ENERGY:
+		_next_energy_at = 0
+	elif _next_energy_at <= 0:
+		_next_energy_at = _energy_now() + ENERGY_REGEN_SECONDS
+	for key in entry["items"]:
+		var material := StringName(key)
+		_inventory[material] = get_item_quantity(material) + int(entry["items"][key])
+	if not _save_economy():
+		_missions.restore(previous)
+		_inventory = inventory_before
+		_currency_balance = coins_before
+		_energy = energy_before
+		_next_energy_at = timer_before
+		return {"ok": false, "error": "Não foi possível salvar o resgate."}
+	for key in entry["items"]:
+		inventory_changed.emit(StringName(key), get_item_quantity(StringName(key)))
+	currency_changed.emit(_currency_balance)
+	energy_changed.emit(_energy)
+	missions_changed.emit()
+	return {"ok": true}
 
 func get_last_wave_summary() -> Dictionary:
 	return _last_wave_summary.duplicate(true)
@@ -696,6 +833,7 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
+	cfg.set_value("missions", "state", _missions.data)
 	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Economy save failed: %s" % err)
@@ -712,6 +850,8 @@ func _load_economy() -> void:
 	var locks: Variant = cfg.get_value("economy", "locked", {})
 	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary:
 		return
+	_missions.restore(cfg.get_value("missions", "state", {}))
+	_missions.refresh(_mission_now())
 	_gear_serial = maxi(0, int(cfg.get_value("economy", "gear_serial", 0)))
 	var saved_gear: Variant = cfg.get_value("economy", "gear_instances", {})
 	if saved_gear is Dictionary:

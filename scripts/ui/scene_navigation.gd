@@ -8,9 +8,9 @@ const NAVIGATION_TARGETS := {
 	&"adventure": {"nodes": ["NavTab1", "Aba_Aventura", "Destino_Aventura", "Aventura"], "scene": COMBAT_SCENE_PATH},
 	&"heroes": {"nodes": ["NavTab2", "Aba_Herois", "Destino_Herois", "Herois"], "scene": HEROES_SCENE_PATH},
 	&"equipment": {"nodes": ["NavTab3", "Aba_Equipamentos", "Destino_Equipamentos", "Equipamentos"], "scene": EQUIPMENT_SCENE_PATH},
+	&"missions": {"nodes": ["NavTab4", "Aba_Missoes", "Destino_Missoes", "Missoes"], "scene": "res://scenes/missions/Missions.tscn"},
 }
 const INERT_NAVIGATION_TABS := {
-	&"missions": ["NavTab4", "Aba_Missoes", "Destino_Missoes", "Missoes"],
 	&"shop": ["NavTab5", "Aba_Loja", "Destino_Loja", "Loja"],
 }
 

@@ -20,7 +20,7 @@ func _run() -> void:
 	manager.call("set_paused", true)
 	manager.call("set_repeat_enabled", true)
 	var wave: int = manager.call("get_current_wave")
-	for route in [&"heroes", &"equipment", &"map", &"adventure", &"heroes", &"equipment"]:
+	for route in [&"heroes", &"equipment", &"missions", &"map", &"adventure", &"heroes", &"equipment"]:
 		shell.call("navigate", route)
 		await process_frame
 		_check(shell.get("active_tab") == route)
@@ -31,7 +31,7 @@ func _run() -> void:
 	var old_screen: Node = shell.get("screen")
 	shell.call("navigate", &"equipment")
 	_check(shell.get("screen") == old_screen)
-	for entry in [[1, &"adventure"], [2, &"heroes"], [3, &"equipment"]]:
+	for entry in [[1, &"adventure"], [2, &"heroes"], [3, &"equipment"], [4, &"missions"]]:
 		var tab := bar.get_node("NavTab%d" % entry[0]) as Control
 		var point := root.get_screen_transform() * tab.get_global_rect().get_center()
 		var press := InputEventMouseButton.new()
@@ -46,7 +46,7 @@ func _run() -> void:
 		Input.parse_input_event(release)
 		await process_frame
 		_check(shell.get("active_tab") == entry[1])
-	print("PASS: clicks on three navigation tabs")
+	print("PASS: clicks on four navigation tabs")
 	var touch_tab := bar.get_node("NavTab2") as Control
 	var touch_point := root.get_screen_transform() * touch_tab.get_global_rect().get_center()
 	var touch := InputEventScreenTouch.new()
