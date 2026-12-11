@@ -50,6 +50,27 @@ const ITEM_DEFINITIONS := {
 	},
 }
 
+const TEMPLATES := [
+	["Lança", "weapon", "physical", 12.0, "tigran"],
+	["Escudo gigante", "weapon", "armor", 16.0, "brutus"],
+	["Grimório", "weapon", "magic", 12.0, "fyra"],
+	["Cajado", "weapon", "magic", 12.0, "luma"],
+	["Lâmina curva", "weapon", "physical", 12.0, "niko"],
+	["Capacete", "helmet", "magic_defense", 8.0, ""],
+	["Armadura", "armor", "hp", 100.0, ""],
+	["Botas", "boots", "dodge", 0.02, ""],
+	["Amuleto", "amulet", "hp", 60.0, ""],
+	["Calça", "pants", "armor", 6.0, ""],
+	["Broquel", "offhand", "block", 0.03, "tigran"],
+	["Foco astral", "offhand", "magic", 6.0, "fyra"],
+	["Relíquia", "offhand", "healing_done", 0.03, "luma"],
+	["Lâmina secundária", "offhand", "physical", 6.0, "niko"],
+	["Anel", "ring", "crit", 0.03, ""]
+]
+
+const RARITIES := ["Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico"]
+const UPGRADE_CHANCES := [0.40, 0.30, 0.20, 0.10, 0.05, 0.0]
+const STAT_LABELS := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
 static var instances: Dictionary = {}
 
 static func get_item(item_id: StringName) -> ItemDefinition:
@@ -80,25 +101,8 @@ static func equipment_level(progression_level: int) -> int:
 
 static func generate(rng: RandomNumberGenerator, level: int, serial: int, active_heroes: Array = []) -> StringName:
 	level = equipment_level(level)
-	var templates := [
-		["Lança", "weapon", "physical", 12.0, "tigran"],
-		["Escudo gigante", "weapon", "armor", 16.0, "brutus"],
-		["Grimório", "weapon", "magic", 12.0, "fyra"],
-		["Cajado", "weapon", "magic", 12.0, "luma"],
-		["Lâmina curva", "weapon", "physical", 12.0, "niko"],
-		["Capacete", "helmet", "magic_defense", 8.0, ""],
-		["Armadura", "armor", "hp", 100.0, ""],
-		["Botas", "boots", "dodge", 0.02, ""],
-		["Amuleto", "amulet", "hp", 60.0, ""],
-		["Calça", "pants", "armor", 6.0, ""],
-		["Broquel", "offhand", "block", 0.03, "tigran"],
-		["Foco astral", "offhand", "magic", 6.0, "fyra"],
-		["Relíquia", "offhand", "healing_done", 0.03, "luma"],
-		["Lâmina secundária", "offhand", "physical", 6.0, "niko"],
-		["Anel", "ring", "crit", 0.03, ""]
-	]
 	var eligible: Array = []
-	for entry in templates:
+	for entry in TEMPLATES:
 		if entry[4] == "" or active_heroes.has(StringName(entry[4])) or active_heroes.has(entry[4]):
 			eligible.append(entry)
 	var template: Array = eligible[rng.randi_range(0, eligible.size() - 1)]
@@ -107,7 +111,19 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	for threshold in [50.0, 80.0, 94.0, 99.0, 99.9]:
 		if roll >= threshold:
 			rank += 1
-	var rarities := ["Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico"]
+	return _generate_from_template(rng, level, serial, template, rank)
+
+static func template_for(item_id: StringName) -> Array:
+	var data: Dictionary = instances.get(item_id, {})
+	# Training/legacy gear without roll metadata is deliberately not eligible.
+	if data.get("category") != "equipment" or not data.has("primary"):
+		return []
+	for template in TEMPLATES:
+		if str(data.get("slot")) == str(template[1]) and str(data.get("hero", "")) == str(template[4]):
+			return template
+	return []
+
+static func _roll_setup(level: int, template: Array, rank: int) -> Dictionary:
 	var tier := floori(float(level) / 10.0)
 	var flat_scale := 1.0 + 0.35 * tier
 	var rate_scale := 1.0 + 0.12 * tier
@@ -155,16 +171,64 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var keys := pool.keys()
 	for existing_key in mods:
 		keys.erase(existing_key)
+	return {"mods": mods, "pool": pool, "keys": keys, "rates": rates, "primary": primary, "two_handed": two_handed, "flat_scale": flat_scale, "rate_scale": rate_scale, "defensive_scale": defensive_scale}
+
+static func secondary_keys(item_id: StringName) -> Array:
+	var template := template_for(item_id)
+	if template.is_empty():
+		return []
+	var data: Dictionary = instances[item_id]
+	var setup := _roll_setup(int(data.get("level", 1)), template, int(data.get("rarity", 0)))
+	var actual: Dictionary = data.get("modifiers", {})
+	var keys: Array = []
+	for key in setup["keys"]:
+		if actual.has(key):
+			keys.append(key)
+	return keys
+
+static func guaranteed_options(ids: Array, template: Array, rank: int, level: int) -> Array:
+	var keys: Array = []
+	if rank <= 0:
+		return keys
+	var current: Array = _roll_setup(level, template, rank)["keys"]
+	var upgraded: Array = _roll_setup(level, template, mini(rank + 1, 5))["keys"]
+	for id in ids:
+		for key in secondary_keys(StringName(id)):
+			if key in current and key in upgraded and key not in keys:
+				keys.append(key)
+	keys.sort()
+	return keys
+
+static func generate_reforged(rng: RandomNumberGenerator, level: int, serial: int, template: Array, rank: int, guaranteed: String = "") -> StringName:
+	if template not in TEMPLATES or rank < 0 or rank >= RARITIES.size():
+		return &""
+	var setup := _roll_setup(level, template, rank)
+	if not guaranteed.is_empty() and (rank == 0 or guaranteed not in setup["keys"]):
+		return &""
+	return _generate_from_template(rng, level, serial, template, rank, guaranteed)
+
+static func _generate_from_template(rng: RandomNumberGenerator, level: int, serial: int, template: Array, rank: int, guaranteed: String = "") -> StringName:
+	var setup := _roll_setup(level, template, rank)
+	var mods: Dictionary = setup["mods"]
+	var pool: Dictionary = setup["pool"]
+	var keys: Array = setup["keys"]
+	var rates: Array = setup["rates"]
+	var primary: String = setup["primary"]
+	var two_handed: bool = setup["two_handed"]
+	var flat_scale: float = setup["flat_scale"]
+	var rate_scale: float = setup["rate_scale"]
+	var defensive_scale: float = setup["defensive_scale"]
 	for index in range(mini(rank, keys.size())):
-		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
+		var key: String = guaranteed if index == 0 and not guaranteed.is_empty() else str(keys[rng.randi_range(0, keys.size() - 1)])
+		keys.erase(key)
 		mods[key] = snappedf(float(pool[key]) * (1.6 if two_handed else 1.0) * (rate_scale if key in rates else (defensive_scale if key in ["hp", "armor", "magic_defense"] else flat_scale)) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
 	var id := StringName("gear_%d" % serial)
-	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
+
 	var lines := PackedStringArray()
 	for key in mods:
 		var percent: bool = key in rates and key != "speed"
-		lines.append("%s: +%.1f%s" % [labels.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
-	instances[id] = {"name": "%s do viajante [%s]" % [template[0], rarities[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "two_handed": two_handed, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
+		lines.append("%s: +%.1f%s" % [STAT_LABELS.get(key, key), float(mods[key]) * (100.0 if percent else 1.0), "%" if percent else ""])
+	instances[id] = {"name": "%s do viajante [%s]" % [template[0], RARITIES[rank]], "description": "Nv. %d | %s" % [level, ", ".join(lines)], "category": "equipment", "slot": StringName(template[1]), "modifiers": mods, "hero": template[4], "rarity": rank, "primary": primary, "two_handed": two_handed, "level": level, "icon": ITEM_DEFINITIONS[&"training_armor"]["icon"] if template[1] == "armor" else ITEM_DEFINITIONS[&"training_accessory"]["icon"]}
 	return id
 
 

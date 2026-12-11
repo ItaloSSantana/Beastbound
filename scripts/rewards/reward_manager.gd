@@ -471,6 +471,78 @@ func discard_items(item_ids: Array) -> bool:
 	_save_economy()
 	return true
 
+# Reforge preview is side-effect free and is revalidated immediately before commit.
+func reforge_eligible(item_id: StringName) -> bool:
+	return get_item_quantity(item_id) == 1 and not is_item_locked(item_id) and equipped_count(item_id) == 0 and not ItemCatalogScript.template_for(item_id).is_empty()
+
+func preview_reforge(ids: Array, guaranteed: String = "") -> Dictionary:
+	if ids.size() != 3:
+		return {"ok": false, "error": "Selecione três equipamentos."}
+	var seen := {}
+	var template: Array = []
+	var rank := -1
+	var level := 2147483647
+	for raw_id in ids:
+		var id := StringName(raw_id)
+		if seen.has(id) or not reforge_eligible(id):
+			return {"ok": false, "error": "Item inválido, equipado, bloqueado ou repetido."}
+		seen[id] = true
+		var candidate := ItemCatalogScript.template_for(id)
+		var data: Dictionary = ItemCatalogScript.instances[id]
+		var rarity := int(data.get("rarity", -1))
+		if rarity < 0 or rarity >= ItemCatalogScript.RARITIES.size():
+			return {"ok": false, "error": "Raridade inválida."}
+		if template.is_empty():
+			template = candidate
+			rank = rarity
+		elif candidate != template or rarity != rank:
+			return {"ok": false, "error": "Use itens do mesmo tipo e raridade."}
+		level = mini(level, maxi(1, int(data.get("level", 1))))
+	var options := ItemCatalogScript.guaranteed_options(ids, template, rank, level)
+	if not guaranteed.is_empty() and guaranteed not in options:
+		return {"ok": false, "error": "O atributo não é elegível nas raridades possíveis."}
+	var cost := 100 * (rank + 1)
+	return {"ok": true, "template": template, "rank": rank, "level": level, "options": options, "cost": cost, "affordable": _currency_balance >= cost, "chance": float(ItemCatalogScript.UPGRADE_CHANCES[rank])}
+
+func reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
+	var preview := preview_reforge(ids, guaranteed)
+	if not bool(preview.get("ok", false)):
+		return preview
+	if not bool(preview["affordable"]):
+		return {"ok": false, "error": "Moedas insuficientes."}
+	var rank := int(preview["rank"])
+	var result_rank := mini(rank + 1, 5) if _rng.randf() < float(preview["chance"]) else rank
+	var previous_serial := _gear_serial
+	var previous_coins := _currency_balance
+	_gear_serial += 1
+	while ItemCatalogScript.has_item(StringName("gear_%d" % _gear_serial)):
+		_gear_serial += 1
+	var result_id := ItemCatalogScript.generate_reforged(_rng, int(preview["level"]), _gear_serial, preview["template"], result_rank, guaranteed)
+	if result_id == &"":
+		_gear_serial = previous_serial
+		return {"ok": false, "error": "Não foi possível gerar o equipamento."}
+	for raw_id in ids:
+		_inventory.erase(StringName(raw_id))
+	_inventory[result_id] = 1
+	_currency_balance -= int(preview["cost"])
+	# One economy save, before emitting any notifications. Roll back memory on failure.
+	if not _save_economy():
+		_inventory.erase(result_id)
+		ItemCatalogScript.instances.erase(result_id)
+		for raw_id in ids:
+			_inventory[StringName(raw_id)] = 1
+		_currency_balance = previous_coins
+		_gear_serial = previous_serial
+		return {"ok": false, "error": "Falha ao salvar a reforja."}
+	for raw_id in ids:
+		var id := StringName(raw_id)
+		_locked_items.erase(id)
+		ItemCatalogScript.instances.erase(id)
+		inventory_changed.emit(id, 0)
+	inventory_changed.emit(result_id, 1)
+	currency_changed.emit(_currency_balance)
+	return {"ok": true, "item_id": result_id, "upgraded": result_rank > rank, "rarity": result_rank}
+
 func get_last_wave_summary() -> Dictionary:
 	return _last_wave_summary.duplicate(true)
 
@@ -513,9 +585,9 @@ var persistence_test_path := ""
 func _economy_persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
-func _save_economy() -> void:
+func _save_economy() -> bool:
 	if not _economy_persistence_enabled():
-		return
+		return true
 	var cfg := ConfigFile.new()
 	cfg.set_value("economy", "version", 1)
 	cfg.set_value("economy", "gear_serial", _gear_serial)
@@ -533,6 +605,7 @@ func _save_economy() -> void:
 	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
 		push_warning("Economy save failed: %s" % err)
+	return err == OK
 
 func _load_economy() -> void:
 	if not _economy_persistence_enabled():
