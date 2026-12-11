@@ -429,7 +429,7 @@ func _apply_compact_adventure_header() -> void:
 		global_header.move_child(_compact_resources, 1)
 		_compact_avatar_trim = TextureRect.new()
 		_compact_avatar_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_compact_avatar_trim.texture = preload("res://ui/emerald/hero_crest.svg")
+		_compact_avatar_trim.texture = preload("res://ui/emerald/compact_avatar_trim.svg")
 		global_header.add_child(_compact_avatar_trim)
 		Emerald.fit(_compact_avatar_trim, Rect2(12, 12, 128, 136))
 	_compact_header.show()
