@@ -84,6 +84,16 @@ func _run() -> void:
 			_check(not (hero_screen.get_node("Conteudo/HeroScroll/ScrollContent/Minha_Equipe") as Control).visible)
 			_check(is_equal_approx((hero_screen.get_node("Conteudo") as Control).scale.x, 1.0))
 			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)
+		if route == &"equipment":
+			var inventory_screen: Node = shell.get("screen")
+			var inventory_content := inventory_screen.get_node("Conteudo") as Control
+			var summary := inventory_content.get_node("EmeraldInventorySummary") as Control
+			_check(is_equal_approx(inventory_content.scale.x, 1.0))
+			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)
+			var forge := inventory_content.get_node("CraftingButton") as Control
+			var grid_view := inventory_content.get_node("ItemViewport") as ScrollContainer
+			_check(forge.get_global_rect().end.y <= bar.position.y)
+			_check(grid_view.get_global_rect().end.y <= forge.get_global_rect().position.y)
 		var content := shell.get("screen").get_node_or_null("Conteudo") as Control
 		if route != &"adventure" and content != null:
 			_check(content.get_global_rect().position.y >= shared_header.position.y + 390.0 - 0.1)

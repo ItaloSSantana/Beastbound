@@ -89,8 +89,11 @@ func apply_safe_area_insets(top_inset: float, bottom_inset: float) -> void:
 	)
 	if has_meta("emerald_shared_header") and is_instance_valid(_content):
 		var heroes := get_node_or_null("HeroSelectionController")
+		var inventory := get_node_or_null("VisualFeedback")
 		if heroes != null and heroes.has_method("apply_emerald_layout"):
 			heroes.call("apply_emerald_layout", safe_top, safe_bottom)
+		elif inventory != null and inventory.has_method("apply_emerald_layout"):
+			inventory.call("apply_emerald_layout", safe_top, safe_bottom)
 		else:
 			_fit_emerald_content(safe_top, safe_bottom)
 	_apply_section_insets(_skills, "skills", Vector2(0.0, -safe_bottom), Vector2.ZERO)

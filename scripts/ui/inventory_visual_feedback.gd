@@ -1,6 +1,9 @@
 extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
+const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
@@ -75,9 +78,13 @@ var _closing_inline_panel: Panel
 var _visible_count_label: Label
 var _category_tween: Tween
 var _visual_tweens: Dictionary = {}
+var _emerald_enabled: bool = false
+var _emerald_view_height: float = 1375.0
+var _emerald_header_panel: Control
 
 
 func _ready() -> void:
+	_emerald_enabled = _screen.has_meta("emerald_shared_header")
 	_reward_manager = get_node("/root/RewardManager")
 	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
 	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
@@ -90,6 +97,8 @@ func _ready() -> void:
 	_create_bulk_controls()
 	_build_overhaul_layout()
 	_apply_modern_layout()
+	if _emerald_enabled:
+		_apply_emerald_inventory_layout()
 	_register_base_targets()
 	_register_target(_management_button, [_management_button], "management")
 	_connect_reward_signals()
@@ -264,7 +273,7 @@ func _create_bulk_controls() -> void:
 	_bulk_panel.position = Vector2(64.8, 1269.4)
 	_bulk_panel.size = Vector2(950.4, 235.9)
 	content.add_child(_bulk_panel)
-	ModernDesign.backdrop(_bulk_panel, ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE)
+	_modern_backdrop(_bulk_panel, ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE)
 	var select := Control.new()
 	select.name = "SelectAll"
 	select.position = Vector2(25.9, 18.9)
@@ -293,10 +302,15 @@ func _add_bulk_texture(parent: Control, texture: Texture2D, pos: Vector2, dimens
 
 
 func _add_bulk_label(parent: Control, value: String, pos: Vector2, dimensions: Vector2, font_size: int, color: Color, exo: bool) -> Label:
-	var font := FontVariation.new()
-	font.base_font = _font_exo if exo else _font_nunito
-	font.variation_opentype = {2003265652: 800}
-	var label := ModernDesign.make_label(value, font, font_size, color)
+	var font: Font
+	if _emerald_enabled:
+		font = Type.FONT_TITLE if exo else Type.FONT_BODY
+	else:
+		var weighted := FontVariation.new()
+		weighted.base_font = _font_exo if exo else _font_nunito
+		weighted.variation_opentype = {2003265652: 800}
+		font = weighted
+	var label := ModernDesign.make_label(value, font, font_size, InventorySkin.ink(color) if _emerald_enabled else color)
 	label.position = pos
 	label.size = dimensions
 	parent.add_child(label)
@@ -312,7 +326,7 @@ func _make_bulk_button(node_name: String, value: String, pos: Vector2, dimension
 	if destructive:
 		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_TEXT)
 	else:
-		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		_modern_backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
 	var label := _add_bulk_label(button, value, Vector2.ZERO, dimensions, 30, ModernDesign.DESTRUCTIVE_TEXT if destructive else ModernDesign.TEXT, true)
 	if node_name == "Discard":
 		label.position.x = 110
@@ -649,7 +663,9 @@ func _refresh_inventory() -> void:
 	if preview_mode != 0:
 		capacity = 100
 		used = 100 if preview_mode == 3 else _inventory_items.size()
-	_capacity_fill.size = Vector2(961.2 * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 10.0)
+	_capacity_fill.size = Vector2((688.0 if _emerald_enabled else 961.2) * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 16.0 if _emerald_enabled else 10.0)
+	if _emerald_enabled:
+		Type.fit_width(_capacity_count, 350.0, 45, 26)
 	_rebuild_cards()
 	_update_mode_visuals()
 	_refresh_selected_details()
@@ -780,10 +796,13 @@ func _rebuild_cards() -> void:
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty_label.text = "Nenhum item nesta categoria."
-		empty_label.add_theme_font_override("font", _font_nunito)
+		empty_label.add_theme_font_override("font", Type.FONT_BODY if _emerald_enabled else _font_nunito)
 		empty_label.add_theme_font_size_override("font_size", 30)
-		empty_label.add_theme_color_override("font_color", ModernDesign.MUTED)
-		ModernDesign.backdrop(empty_label, ModernDesign.SURFACE, ModernDesign.BORDER).show_behind_parent = true
+		empty_label.add_theme_color_override("font_color", Type.SECONDARY if _emerald_enabled else ModernDesign.MUTED)
+		var empty_surface: Panel = ModernDesign.backdrop(empty_label, ModernDesign.SURFACE, ModernDesign.BORDER)
+		if _emerald_enabled:
+			empty_surface.add_theme_stylebox_override("panel", InventorySkin.plate("slot"))
+		empty_surface.show_behind_parent = true
 		_item_grid.add_child(empty_label)
 
 
@@ -944,9 +963,14 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_overlay = _mount_modal_overlay("InventoryDiscardConfirmation", 0.84)
 	var panel_width := minf(viewport_size.x - 96.0, 960.0)
 	var name_width := maxf(40.0, panel_width - 250.0)
-	var name_font := FontVariation.new()
-	name_font.base_font = _font_nunito
-	name_font.variation_opentype = {2003265652: 800}
+	var name_font: Font
+	if _emerald_enabled:
+		name_font = Type.FONT_BODY
+	else:
+		var weighted := FontVariation.new()
+		weighted.base_font = _font_nunito
+		weighted.variation_opentype = {2003265652: 800}
+		name_font = weighted
 	var row_heights: Array[float] = []
 	for item in _confirmation_items:
 		var text_size := name_font.get_multiline_string_size(String(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, name_width, 30, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND)
@@ -962,7 +986,9 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, panel_size, viewport_size)
 	_confirmation_panel.self_modulate.a = 0.0
-	ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
+	var confirm_surface: Panel = ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
+	if _emerald_enabled:
+		confirm_surface.add_theme_stylebox_override("panel", InventorySkin.plate("panel"))
 
 	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 26, ModernDesign.MUTED, true)
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 49, ModernDesign.TEXT, true)
@@ -995,6 +1021,8 @@ func _create_confirmation_overlay() -> void:
 		row.add_theme_constant_override("separation", 10)
 		row_box.add_child(row)
 		var row_surface := ModernDesign.backdrop(row_box, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		if _emerald_enabled:
+			row_surface.add_theme_stylebox_override("panel", InventorySkin.plate("slot"))
 		row_surface.show_behind_parent = true
 		var name_label := _new_modal_label(String(item["name"]), 30, Color(1, 0.92, 0.94), false)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1042,7 +1070,7 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	if highlighted:
 		ModernDesign.rpg_frame(button, ModernDesign.DESTRUCTIVE_SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
 	else:
-		ModernDesign.backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
+		_modern_backdrop(button, ModernDesign.ELEVATED, ModernDesign.BORDER)
 	var label := _new_modal_label(label_text, 28 if label_text != "×" else 42, ModernDesign.DESTRUCTIVE_TEXT if highlighted else ModernDesign.TEXT, true)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1052,10 +1080,15 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 
 
 func _new_modal_label(text_value: String, font_size: int, color: Color, use_exo: bool) -> Label:
-	var weighted := FontVariation.new()
-	weighted.base_font = _font_exo if use_exo else _font_nunito
-	weighted.variation_opentype = {2003265652: 800}
-	var label := ModernDesign.make_label(text_value, weighted, font_size, color)
+	var font: Font
+	if _emerald_enabled:
+		font = Type.FONT_TITLE if use_exo else Type.FONT_BODY
+	else:
+		var weighted := FontVariation.new()
+		weighted.base_font = _font_exo if use_exo else _font_nunito
+		weighted.variation_opentype = {2003265652: 800}
+		font = weighted
+	var label := ModernDesign.make_label(text_value, font, font_size, InventorySkin.ink(color) if _emerald_enabled else color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
@@ -1128,8 +1161,8 @@ func _update_mode_visuals() -> void:
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
-	_item_viewport.offset_top = 462.0 if _multi_select else 407.0
-	_item_viewport.offset_bottom = 1090.0 if _multi_select else 1200.0
+	_item_viewport.offset_top = (337.0 if _multi_select else 280.0) if _emerald_enabled else (462.0 if _multi_select else 407.0)
+	_item_viewport.offset_bottom = _grid_bottom() if _emerald_enabled else (1090.0 if _multi_select else 1200.0)
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	var equip_action := _screen.get_node("Conteudo/ActionEquip") as Control
@@ -1195,7 +1228,7 @@ func _update_filter_visuals(animate: bool = false) -> void:
 		label.position.x = float(category_data[key]["x"])
 		label.size.x = float(category_data[key]["width"])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_color_override("font_color", FILTER_SELECTED_COLOR if key == _active_filter else FILTER_IDLE_COLOR)
+		label.add_theme_color_override("font_color", (Type.GOLD_INK if key == _active_filter else Type.SECONDARY) if _emerald_enabled else (FILTER_SELECTED_COLOR if key == _active_filter else FILTER_IDLE_COLOR))
 
 
 func _apply_card_states() -> void:
@@ -1212,7 +1245,12 @@ func _apply_card_states() -> void:
 		name_label.add_theme_color_override("font_color", SELECTED_ITEM_NAME_COLOR if is_single_selected else ITEM_NAME_COLOR)
 		var surface := card.get_node_or_null("ModernSurface") as Panel
 		if surface != null:
-			surface.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.GOLD if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#40364b")))
+			if _emerald_enabled:
+				var selected: bool = is_single_selected or (_multi_select and _selected_item_ids.has(item_id))
+				surface.add_theme_stylebox_override("panel", InventorySkin.plate("selected" if selected else "slot"))
+				name_label.add_theme_color_override("font_color", Type.GOLD_INK if selected else Type.INK)
+			else:
+				surface.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, ModernDesign.GOLD if is_single_selected or (_multi_select and _selected_item_ids.has(item_id)) else Color("#40364b")))
 		_add_card_state_icons(card, item_id)
 		if previous_state != state_key:
 			_animate_appearance(surface if surface != null else slot)
@@ -1258,7 +1296,7 @@ func _refresh_selected_details() -> void:
 	if _multi_select:
 		var selected_count := _selected_item_ids.size()
 		_bulk_count.text = "%d %s" % [selected_count, "item selecionado" if selected_count == 1 else "itens selecionados"]
-		_bulk_count.add_theme_color_override("font_color", ModernDesign.GOLD if selected_count > 0 else ModernDesign.MUTED)
+		_bulk_count.add_theme_color_override("font_color", (Type.GOLD_INK if selected_count > 0 else Type.SECONDARY) if _emerald_enabled else (ModernDesign.GOLD if selected_count > 0 else ModernDesign.MUTED))
 		var eligible := _eligible_visible_ids()
 		var all_selected := not eligible.is_empty()
 		for item_id in eligible:
@@ -1277,7 +1315,7 @@ func _refresh_selected_details() -> void:
 	_selected_item_name.add_theme_color_override("font_color", ModernDesign.TEXT if has_selection else ModernDesign.MUTED)
 	_selected_item_name.hide()
 	_selected_quantity.hide()
-	_item_viewport.offset_bottom = minf(1280.0, _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else 1280.0
+	_item_viewport.offset_bottom = minf(_grid_bottom(), _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else _grid_bottom()
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	call_deferred("_sync_scroll_indicator")
 	_selected_caption.text = "ITEM SELECIONADO"
@@ -1386,14 +1424,21 @@ func _modern_surface(fill: Color, outline: Color) -> StyleBoxFlat:
 	return ModernDesign.surface(fill, outline)
 
 func _modern_backdrop(target: Control, fill: Color, outline: Color) -> void:
-	ModernDesign.backdrop(target, fill, outline)
+	var panel: Panel = ModernDesign.backdrop(target, fill, outline)
+	if _emerald_enabled:
+		var kind: String = "slot"
+		if fill == ModernDesign.PRIMARY_BUTTON or target.name == &"CategorySelected":
+			kind = "gold"
+		elif target.name in [&"BulkPanel", &"InventoryPanel"]:
+			kind = "panel"
+		panel.add_theme_stylebox_override("panel", InventorySkin.plate(kind))
 
 func _apply_modern_layout() -> void:
 	var content := _screen.get_node("Conteudo") as Control
 	for node_name in ["PageBackground", "TitleBadge", "TitleIcon", "TitleRule", "InventoryPanel", "A2FooterPanel"]:
 		(content.get_node(node_name) as Control).hide()
 	var page := ColorRect.new()
-	page.color = ModernDesign.BACKGROUND
+	page.color = InventorySkin.BACKGROUND if _emerald_enabled else ModernDesign.BACKGROUND
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(page)
 	content.move_child(page, 0)
@@ -1516,7 +1561,7 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 		card.add_child(surface)
 		card.move_child(surface, 0)
 	surface.size = card.size
-	surface.add_theme_stylebox_override("panel", _modern_surface(ModernDesign.SURFACE, Color("#40364b")))
+	surface.add_theme_stylebox_override("panel", InventorySkin.plate("slot") if _emerald_enabled else _modern_surface(ModernDesign.SURFACE, Color("#40364b")))
 	(card.get_node("Slot") as Control).modulate.a = 0.0
 	(card.get_node("Name") as Control).hide()
 	(card.get_node("MaterialCategory") as Control).hide()
@@ -1555,6 +1600,8 @@ func _style_modern_card(card: Control, item: Dictionary) -> void:
 	tint.size = card.size - Vector2(16.0, 16.0)
 	tint.visible = item.has("rarity")
 	tint.texture = ModernDesign.rarity_texture(rarity_line.color)
+	if _emerald_enabled:
+		InventorySkin.card(card, item, rarity_line.color)
 
 
 func _open_management_sheet() -> void:
@@ -1565,7 +1612,7 @@ func _open_management_sheet() -> void:
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var height := 690.0
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, ModernDesign.TEXT, true)
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
@@ -1612,7 +1659,7 @@ func _remove_inline_panel() -> void:
 		_inline_item_panel.queue_free()
 	_inline_item_panel = null
 	if not _multi_select:
-		_item_viewport.offset_bottom = 1280.0
+		_item_viewport.offset_bottom = _grid_bottom()
 
 
 func _clear_inline_selection() -> void:
@@ -1630,7 +1677,7 @@ func _clear_inline_selection() -> void:
 	_inline_close_tween = ModernDesign.motion(self, null, true)
 	_inline_close_tween.tween_property(panel, "modulate:a", 0.0, 0.18)
 	_inline_close_tween.tween_property(panel, "position:y", panel.position.y + 24.0, 0.18)
-	_inline_close_tween.tween_property(_item_viewport, "offset_bottom", 1280.0, 0.20)
+	_inline_close_tween.tween_property(_item_viewport, "offset_bottom", _grid_bottom(), 0.20)
 	_inline_close_tween.chain().tween_callback(func():
 		if is_instance_valid(panel):
 			panel.queue_free()
@@ -1660,7 +1707,7 @@ func _open_item_sheet() -> void:
 	_inline_item_panel.name = "InlineItemPanel"
 	_inline_item_panel.position = Vector2(59.4, forge.position.y - 280.0)
 	_inline_item_panel.size = Vector2(width, 260.0)
-	_inline_item_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	_inline_item_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	content.add_child(_inline_item_panel)
 	var panel := _inline_item_panel
 	var artwork := load(definition.icon_path) as Texture2D
@@ -1699,7 +1746,7 @@ func _open_item_sheet() -> void:
 			_register_target(button, [button], actions[index][1])
 		else:
 			button.modulate.a = 0.45
-	_item_viewport.offset_bottom = minf(1280.0, panel.position.y - 16.0)
+	_item_viewport.offset_bottom = minf(_grid_bottom(), panel.position.y - 16.0)
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	call_deferred("_restore_scroll_position", previous_scroll)
 	call_deferred("_sync_scroll_indicator")
@@ -1750,7 +1797,7 @@ func _open_live_item_details() -> void:
 			lines.append("Incompatível com o herói selecionado.")
 	_confirmation_overlay = _mount_modal_overlay("LiveItemDetails", 0.72)
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	var height := minf(900.0, viewport_size.y - 80.0)
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	_add_bulk_label(_confirmation_panel, item.display_name, Vector2(32, 24), Vector2(width - 150, 72), 32, ModernDesign.TEXT, true)
@@ -1758,9 +1805,118 @@ func _open_live_item_details() -> void:
 	body.position = Vector2(32, 110)
 	body.size = Vector2(width - 64, height - 220)
 	body.add_theme_font_size_override("normal_font_size", 28)
+	if _emerald_enabled:
+		body.add_theme_font_override("normal_font", Type.FONT_BODY)
+		body.add_theme_color_override("default_color", Type.INK)
 	body.text = "\n\n".join(lines)
 	_confirmation_panel.add_child(body)
 	var close := _make_bulk_button("Close", "Fechar", Vector2(32, height - 92), Vector2(width - 64, 70))
 	_confirmation_panel.add_child(close)
 	_register_target(close, [close], "modal_cancel")
 	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
+
+# Shared header is unchanged. Inventory owns only the content in its L opening.
+func _apply_emerald_inventory_layout() -> void:
+	var content := _screen.get_node("Conteudo") as Control
+	var root_bg := _screen.get_node_or_null("Fundo_Base") as ColorRect
+	if root_bg != null:
+		root_bg.color = InventorySkin.BACKGROUND
+	content.clip_contents = false
+	_emerald_header_panel = Control.new()
+	_emerald_header_panel.name = "EmeraldInventorySummary"
+	_emerald_header_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(_emerald_header_panel)
+	content.move_child(_emerald_header_panel, 1)
+	Emerald.rect(_emerald_header_panel, Rect2(230, -230, 818, 222))
+	var forest := TextureRect.new()
+	forest.texture = preload("res://scenario/emerald_forest/forest.webp")
+	forest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	forest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	forest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	forest.modulate = Color(0.45, 0.68, 0.55, 0.85)
+	_emerald_header_panel.add_child(forest)
+	forest.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_emerald_header_panel.clip_contents = true
+	var glass := Panel.new()
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.add_theme_stylebox_override("panel", InventorySkin.plate("glass"))
+	_emerald_header_panel.add_child(glass)
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var title := Emerald.label(_emerald_header_panel, "Capacidade da mochila", Rect2(25, 12, 765, 53), 35)
+	Type.label(title, Type.FONT_DISPLAY, 35, Type.INK, true)
+	# Preserve original node paths and update logic. Negative local Y positions
+	# are deliberate: the resource summary occupies the open area of the L.
+	Type.label(_capacity_count, Type.FONT_NUMERIC, 45, Type.GOLD_INK, true)
+	_capacity_count.clip_text = true
+	Emerald.rect(_capacity_count, Rect2(260, -165, 360, 65))
+	Type.label(_capacity_text, Type.FONT_BODY, 28, Type.SECONDARY)
+	Emerald.rect(_capacity_text, Rect2(635, -155, 385, 49))
+	var track := content.get_node("CapacityTrackA2") as TextureRect
+	track.texture = preload("res://ui/emerald/bond_track.svg")
+	track.self_modulate.a = 1.0
+	for child in track.get_children():
+		if child is Panel:
+			child.hide()
+	Emerald.rect(track, Rect2(260, -75, 698, 26))
+	_capacity_fill.texture = preload("res://ui/emerald/bond_fill.svg")
+	for child in _capacity_fill.get_children():
+		if child is Panel:
+			child.hide()
+	_capacity_fill.position = Vector2(5, 5)
+	_capacity_fill.size.y = 16
+	var page_title := content.get_node("PageTitle") as Label
+	Type.label(page_title, Type.FONT_DISPLAY, 53, Type.INK, true)
+	page_title.clip_text = true
+	Emerald.rect(page_title, Rect2(120, 10, 790, 72))
+	var crest := TextureRect.new()
+	crest.texture = preload("res://ui/emerald/hero_crest.svg")
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(crest)
+	Emerald.fit(crest, Rect2(40, 12, 66, 66))
+	for node_name in ["CategoryTrack", "CategorySelected", "CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
+		var node := content.get_node(node_name) as Control
+		node.position.y = 100.0
+		node.size.y = 76.0
+		if node is Label:
+			Type.label(node as Label, Type.FONT_TITLE, 30, Type.SECONDARY, true)
+	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "A2_Filtros", "A2_Ordenação"]:
+		var node := content.get_node(node_name) as Control
+		node.position.y = 190.0 if node_name != "SelectionCheckbox" else 192.0
+	_visible_count_label.position.y = 190.0
+	Type.label(_visible_count_label, Type.FONT_BODY, 34, Type.SECONDARY)
+	_bulk_hint.position.y = 280.0
+	var forge_label := content.get_node("CraftingLabel") as Label
+	Type.label(forge_label, Type.FONT_DISPLAY, 37, Type.INK, true)
+	InventorySkin.restyle_labels(content)
+	apply_emerald_layout(0.0, 0.0)
+
+func _grid_bottom() -> float:
+	if not _emerald_enabled:
+		return 1280.0
+	if _multi_select:
+		return _bulk_panel.position.y - 18.0
+	var forge := _screen.get_node("Conteudo/CraftingButton") as Control
+	return forge.position.y - 18.0
+
+func apply_emerald_layout(top: float, bottom: float) -> void:
+	if not _emerald_enabled:
+		return
+	var content := _screen.get_node("Conteudo") as Control
+	content.scale = Vector2.ONE
+	content.position = Vector2(0, 390.0 + top)
+	_emerald_view_height = maxf(1.0, 1765.0 - bottom - content.position.y)
+	content.size = Vector2(1080, _emerald_view_height)
+	var forge := content.get_node("CraftingButton") as Control
+	forge.position.y = _emerald_view_height - forge.size.y - 24.0
+	var forge_icon := content.get_node("CraftingIcon") as Control
+	forge_icon.position.y = forge.position.y + (forge.size.y - forge_icon.size.y) * 0.5
+	var forge_label := content.get_node("CraftingLabel") as Label
+	forge_label.position.y = forge.position.y + (forge.size.y - forge_label.size.y) * 0.5
+	_bulk_panel.position.y = _emerald_view_height - _bulk_panel.size.y - 20.0
+	if is_instance_valid(_inline_item_panel):
+		_inline_item_panel.position.y = forge.position.y - 280.0
+	_item_viewport.offset_top = 337.0 if _multi_select else 280.0
+	_item_viewport.offset_bottom = minf(_grid_bottom(), _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else _grid_bottom()
+	_scroll_track.position.y = _item_viewport.position.y + 8.0
+	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
+	_sync_scroll_indicator()

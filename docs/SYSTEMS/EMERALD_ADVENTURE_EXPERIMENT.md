@@ -41,3 +41,7 @@ Revisited the approved generated mockup and local screenshot. Richer nine-slice 
 ### Illustrated-light polish
 
 Reference-inspired metallic gradients, layered gold borders, corner ornaments and deeper emerald panels. Hero cards and the persistent selected navigation tab have animated edge glints. Sanctuary has a separate lightweight 24 Hz decorative overlay with light rays, glowing rune ring and 14 floating motes; original hero sprite, item slots, input and data remain separate. XP and bond bars use updated gradient textures, XP tip has animated glint. No global glow postprocessing or gameplay changes. Shared header geometry and navigation geometry preserved. Static review only; render and mobile performance need local verification.
+
+## Inventory adoption
+
+Adopted approved Emerald design as current experimental identity in MODERN_DESIGN_SYSTEM.md. Embedded inventory uses contextual bag capacity in the header opening, four-column native-size cards, real names/rarity/quantity, shared metallic plates, real capacity fill, adaptive forge and bulk footer, and inline item panel positioning. Legacy standalone view keeps its previous layout. Existing actions and preview mode are retained, no changes to item/economy/forge rules. Reforge view itself remains a later visual migration. Godot runtime pending.

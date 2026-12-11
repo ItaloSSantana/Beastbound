@@ -156,3 +156,14 @@ CombatUI usa um único aviso temporário para derrota, repetição, avanço e co
 
 ## Baseline de 2026-12-08 — UI congelada
 A Etapa 1 foi aprovada manualmente (8/8) pelo usuário. O commit 73f5d19 centralizou tokens e fontes sem redesenhar as telas. Por decisão do usuário, a adoção integral do tema, novas alterações de layout e a substituição de componentes ainda funcionais foram adiadas. A limpeza desta etapa não modifica a UI. Priorizar novas funcionalidades após regressão; corrigir inconsistências visuais conforme necessidade. Validação após a limpeza e Android pendentes.
+
+## Identidade Esmeralda — padrão vigente na branch experiment/emerald-adventure-ui
+
+Aprovada visualmente pelo usuário em 11/12/2026 após os checkpoints de Aventura e Heróis (efcd28d). As seções roxas anteriores são histórico e continuam úteis para manutenção dos consumidores legados. Não implicam aprovação funcional ou Android, nem autorização de merge na main.
+
+- Fundo: verde-petróleo escuro (#0a2628 / #10282d); superfícies em esmeralda; textos marfim (#f3f0df); secundários #cbd7c9; ouro #c9a76c / #f2d492; preservar cores semânticas de raridade e ações destrutivas.
+- `emerald_skin.gd`, `emerald_typography.gd`, `emerald_heroes_skin.gd`: reutilizar helpers e placas metálicas nine-slice já aprovadas. Lora 700 para display; Roboto Condensed 650/500/400 para títulos e controles; Roboto 400/500 para corpo e valores. Fontes empacotadas com OFL.
+- Molduras ornamentais com relevo e reflexo dourado controlado; brilho de seleção e partículas decorativas apenas onde justificadas, sem pós-processamento global. `emerald_visual_fx.gd` é opt-in e redesenha efeitos visíveis a 24 Hz.
+- Cabeçalho em L e Navbar são persistentes, não duplicar. A abertura do L recebe informação contextual real: capítulo na Aventura, equipe/vínculo em Heróis, capacidade em Inventário. Usar largura lógica 1080, conteúdo abaixo de 390 + safe top, terminar antes de 1765 - safe bottom. Preferir reflow e scroll à redução da tela inteira.
+- Adotar gradualmente por tela, não recolorir ModernDesign em bloco. Reutilizar dados e assets reais, manter regras, sinais, ações e acessibilidade. O protótipo ilustrado é referência de linguagem, não textura de interface estática.
+- Inventário: `emerald_inventory_skin.gd` reutiliza placas existentes; cards mostram nome, quantidade ou raridade/nível reais. Capacidade vai para o L, grade ocupa largura original, Forja e ações inline/bulk ajustam ao rodapé. Modais de inventário adotam parcialmente a nova apresentação, Forja e suas telas secundárias ainda não migradas. Os botões de filtro/ordenação originalmente visuais mantêm o comportamento anterior. Validação de execução pendente.
