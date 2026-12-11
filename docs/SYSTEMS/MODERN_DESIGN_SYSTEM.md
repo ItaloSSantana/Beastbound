@@ -199,3 +199,7 @@ Mapa: atalho independente Voltar ao combate (sem reiniciar fase), foco na fase a
 ## Refinamento visual de segunda rodada
 
 Adicionados SVGs vetoriais temáticos em `ui/emerald/premium`: forja, altar, moedas, energia e medalhões. Missões usam recompensas com ícones e quantidades reais; Mapa usa numeração dinâmica do capítulo e marcadores mais distintos. Ferreiro apresenta cenário e estados vazios ilustrados, preservando as regras. A ficha de equipamento compartilhada `item_detail_skin.gd` é reutilizada por Heróis e Inventário, com altura proporcional aos atributos e comparação real. Ações específicas de cada contexto permanecem separadas. Validar Godot e aparência antes de integrar.
+
+## Missões — composição baseada no conceito aprovado
+
+Cabeçalho e TabBar globais preservados. Título ilustrado, abas acima do painel de progresso, seleção dourada e indicador de resgates por categoria. Painel de progresso com um marco por missão real resgatada (sem criar baús, pontos ou bônus adicionais). Cards compactos com medalhão de objetivo, descrição, progresso, chips de recompensas e ação à direita. `Ir` leva à tela adequada (Aventura, Heróis ou Inventário), sem iniciar outras operações automaticamente. Assets de card e ação dourada em SVG de nove partes, reutilizados por toda a lista. Recompensas, metas, prazos e persistência permanecem no catálogo e RewardManager. Validação visual e testes Godot pendentes.

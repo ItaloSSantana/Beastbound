@@ -126,6 +126,21 @@ func _run() -> void:
 		_check(shell.get("active_tab") == entry[1], "shell.get(\"active_tab\") == entry[1]")
 	var missions: Node = shell.get("screen")
 	_check(missions.has_node("MissionScroll"), "missions.has_node(\"MissionScroll\")")
+	var mission_rewards := root.get_node("RewardManager")
+	var daily_entries: Array = mission_rewards.call("get_missions", "daily")
+	var mission_scroll := missions.get_node("MissionScroll") as ScrollContainer
+	var daily_rows: Dictionary = missions.get("_rows")
+	_check(daily_rows.size() == daily_entries.size(), "Missões apresenta todas as diárias reais")
+	_check((missions.get("_milestones") as Array).size() == daily_entries.size(), "marcos correspondem às missões, não a recompensas extras")
+	for mission in daily_entries:
+		var mission_row: Dictionary = daily_rows[str(mission["id"])]
+		var claim_button := mission_row["button"] as Button
+		var expected := "Resgatado" if bool(mission["claimed"]) else "Resgatar" if bool(mission["ready"]) else "Ir"
+		_check(claim_button.text == expected, "ação corresponde ao estado real")
+		var reward_nodes := (mission_row["card"] as Control).get_node("Rewards")
+		var expected_count := int(int(mission["coins"]) > 0) + int(int(mission["energy"]) > 0) + (mission["items"] as Dictionary).size()
+		_check(reward_nodes.get_child_count() == expected_count, "chips correspondem às recompensas do catálogo")
+	_check(mission_scroll.get_global_rect().end.y <= bar.get_global_rect().position.y, "lista de missões não sobrepõe a TabBar")
 	missions.call("select_category", "weekly")
 	_check(missions.get("category") == "weekly", "missions.get(\"category\") == \"weekly\"")
 	missions.call("select_category", "journey")
