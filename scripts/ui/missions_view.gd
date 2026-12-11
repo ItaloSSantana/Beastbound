@@ -13,7 +13,7 @@ const READY_ART = preload("res://ui/emerald/premium/mission_card_ready.svg")
 const FOREST := "res://scenario/emerald_forest/forest.webp"
 const ART := "res://ui/emerald/premium/"
 const CARD_WIDTH := 976.0
-const CARD_HEIGHT := 240.0
+const CARD_HEIGHT := 260.0
 var category := "daily"
 var _rewards: Node
 var _scroll: ScrollContainer
@@ -83,7 +83,7 @@ func _ready() -> void:
 	_milestone_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(_milestone_host)
 	Emerald.rect(_milestone_host, Rect2(312, 54, 674, 116))
-	_completion_bar = _progress(_milestone_host, Rect2(30, 76, 614, 14))
+	_completion_bar = _progress(_milestone_host, Rect2(34, 76, 600, 14))
 	_completion_bar.name = "ClaimProgress"
 	_reset = Premium.text(_banner, "", Rect2(312, 176, 670, 40), 25, Type.SECONDARY)
 	Emerald.frame(_banner)
@@ -194,11 +194,11 @@ func _build_milestones(count: int) -> void:
 	_completion_bar.max_value = maxi(1, count)
 	# Each diamond represents one actual claimed mission, not an extra reward.
 	for index in range(count):
-		var x := 30.0 + (float(index) + 0.5) * 614.0 / float(count)
-		var marker := Premium.plate(_milestone_host, Rect2(x - 34, 4, 68, 68), "slot")
+		var x := 34.0 + float(index + 1) * 600.0 / float(count)
+		var marker := Premium.plate(_milestone_host, Rect2(x - 34, 1, 68, 68), "slot")
 		marker.name = "Milestone_%d" % (index + 1)
-		var icon := Premium.art(marker, "res://map_assets/icons/heroes_diamond.svg", Rect2(12, 8, 44, 44))
-		var number := Premium.text(marker, str(index + 1), Rect2(0, 45, 68, 22), 19, Type.GOLD_INK)
+		var icon := Premium.art(marker, "res://map_assets/icons/heroes_diamond.svg", Rect2(8, 8, 52, 52))
+		var number := Premium.text(marker, str(index + 1), Rect2(0, 91, 68, 24), 22, Type.GOLD_INK)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_milestones.append(marker)
 		_milestone_icons.append(icon)
@@ -227,19 +227,22 @@ func _build_row(entry: Dictionary) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", _card_style)
 	_stack.add_child(card)
-	var medallion := Premium.plate(card, Rect2(16, 27, 118, 118), "selected")
+	var medallion := Premium.plate(card, Rect2(16, 60, 118, 118), "selected")
 	Premium.art(medallion, _mission_icon(metric), Rect2(12, 12, 94, 94))
-	var heading := Premium.text(card, str(entry["title"]), Rect2(148, 14, 460, 52), 36, Type.INK, true)
+	var heading := Premium.text(card, str(entry["title"]), Rect2(148, 20, 404, 58), 36, Type.INK, true)
 	heading.name = "MissionTitle"
-	var description := Premium.text(card, str(entry["description"]), Rect2(148, 70, 460, 58), 29, Type.SECONDARY)
+	var description := Premium.text(card, str(entry["description"]), Rect2(148, 82, 404, 82), 29, Type.SECONDARY)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 28)
+	description.max_lines_visible = 2
 	description.clip_text = true
-	var counter := Premium.text(card, "", Rect2(148, 139, 460, 39), 27, Type.GOLD_INK)
+	var counter := Premium.text(card, "", Rect2(148, 170, 404, 38), 27, Type.GOLD_INK)
 	counter.name = "ProgressCount"
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var bar := _progress(card, Rect2(148, 185, 460, 25))
+	var bar := _progress(card, Rect2(148, 212, 404, 26))
 	bar.name = "Progress"
 	bar.max_value = int(entry["goal"])
-	Premium.rule(card, Rect2(622, 18, 2, 204))
+	Premium.rule(card, Rect2(562, 20, 2, 220))
 	var rewards: Array[Dictionary] = []
 	if int(entry["coins"]) > 0:
 		rewards.append({"icon": ART + "coin.svg", "amount": str(entry["coins"]), "name": "Moedas"})
@@ -248,26 +251,27 @@ func _build_row(entry: Dictionary) -> void:
 	for key in entry["items"]:
 		var definition := Catalog.get_item(StringName(key))
 		rewards.append({"icon": definition.icon_path if definition != null else ART + "rune.svg", "amount": str(entry["items"][key]), "name": definition.display_name if definition != null else str(key)})
-	var rewards_label := Premium.text(card, "RECOMPENSAS", Rect2(638, 8, 322, 34), 22, Type.GOLD_INK)
+	var rewards_label := Premium.text(card, "RECOMPENSAS", Rect2(575, 31, 196, 36), 22, Type.GOLD_INK)
 	rewards_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var reward_host := Control.new()
 	reward_host.name = "Rewards"
 	reward_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(reward_host)
-	Emerald.rect(reward_host, Rect2(638, 46, 322, 103))
-	var tile_width := minf(150.0, 322.0 / maxf(1.0, float(rewards.size())))
-	var reward_start := (322.0 - tile_width * rewards.size()) * 0.5
+	Emerald.rect(reward_host, Rect2(575, 80, 196, 120))
+	var tile_width := minf(98.0, 196.0 / maxf(1.0, float(rewards.size())))
+	var reward_start := (196.0 - tile_width * rewards.size()) * 0.5
 	for i in range(rewards.size()):
 		var reward: Dictionary = rewards[i]
-		var tile := Premium.plate(reward_host, Rect2(reward_start + i * tile_width + 3, 0, tile_width - 6, 103), "slot")
+		var tile := Premium.plate(reward_host, Rect2(reward_start + i * tile_width + 3, 0, tile_width - 6, 120), "slot")
 		tile.name = "Reward_%d" % i
 		tile.tooltip_text = str(reward["name"])
-		Premium.art(tile, str(reward["icon"]), Rect2((tile_width - 62) * 0.5, 4, 56, 56))
-		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 62, tile_width - 14, 36), 29, Type.INK)
+		Premium.art(tile, str(reward["icon"]), Rect2((tile_width - 68) * 0.5, 10, 62, 62))
+		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 78, tile_width - 14, 36), 29, Type.INK)
 		quantity.name = "Quantity"
 		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var claim := _button(card, Rect2(638, 158, 322, 68), "Resgatar", _on_action.bind(id))
+	var claim := _button(card, Rect2(783, 98, 175, 84), "Resgatar", _on_action.bind(id))
 	claim.name = "Claim_" + id
+	claim.add_theme_font_size_override("font_size", 28)
 	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": _mission_route(metric)}
 
 func _mission_route(metric: String) -> StringName:
