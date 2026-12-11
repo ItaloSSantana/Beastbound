@@ -1485,12 +1485,12 @@ func _on_modern_hero_progress_changed(hero_id: StringName) -> void:
 	if hero_id == StringName(_roster.call("get_selected_hero_id")):
 		_refresh_selection()
 
-# Team summary belongs below the compact shared header.
+# Keep the team summary directly after the hero carousel, before the scrollable details.
 func _build_emerald_summary() -> void:
 	var parent := get_parent() as Control
 	_emerald_summary = parent.get_node("EmeraldTeamSummary") as Control
 	_emerald_summary.show()
-	Emerald.rect(_emerald_summary, Rect2(37.8, Emerald.COMPACT_HEADER_HEIGHT + 12.0, 1004.4, 180))
+	Emerald.rect(_emerald_summary, Rect2(37.8, Emerald.COMPACT_HEADER_HEIGHT + 296.0, 1004.4, 180))
 	var bg := TextureRect.new()
 	bg.texture = preload("res://scenario/emerald_forest/forest.webp")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1625,13 +1625,17 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 		return
 	var content := get_node("../Conteudo") as Control
 	content.scale = Vector2.ONE
-	content.position = Vector2(0, Emerald.COMPACT_HEADER_HEIGHT + 204.0 + top)
+	content.position = Vector2(0, Emerald.COMPACT_HEADER_HEIGHT + 12.0 + top)
 	content.size = Vector2(1080, maxf(1.0, Emerald.NAV_TOP - bottom - content.position.y))
+	var carousel := content.get_node("Escolha_Seu_Heroi") as Control
+	var summary_top := carousel.position.y + carousel.size.y + 12.0
+	var summary_height := _emerald_summary.size.y if is_instance_valid(_emerald_summary) else 180.0
+	_scroll_container.position.y = summary_top + summary_height + 12.0
 	_scroll_container.size.y = maxf(1.0, content.size.y - _scroll_container.position.y - 12.0)
 	_scroll_track.position.y = _scroll_container.position.y
 	_scroll_track.size.y = _scroll_container.size.y
 	if is_instance_valid(_emerald_summary):
-		_emerald_summary.position.y = Emerald.COMPACT_HEADER_HEIGHT + 12.0 + top
+		_emerald_summary.position.y = content.position.y + summary_top
 	_fit_emerald_bonds()
 	_update_scroll_thumb()
 
