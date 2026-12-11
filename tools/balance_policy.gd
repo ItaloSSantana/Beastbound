@@ -21,8 +21,13 @@ static func priority(hero: StringName, policy: int) -> Array:
 		return SUPPORT + DEFENSE + OFFENSE
 	return OFFENSE + SUPPORT + DEFENSE
 
-static func next_talent(profile: HeroProfile, policy: int) -> String:
+static func next_talent(profile: HeroProfile, policy: int, mode: String = "Auto") -> String:
 	var ordered := priority(profile.id, policy)
+	match mode:
+		"Offense": ordered = OFFENSE + DEFENSE + SUPPORT
+		"Defense": ordered = DEFENSE + SUPPORT + OFFENSE
+		"Utility": ordered = SUPPORT + DEFENSE + OFFENSE
+		"None": return ""
 	# Reach branch nodes before repeatedly upgrading the same prerequisite.
 	for rank in range(5):
 		for raw in ordered + Talents.DEFINITIONS.keys():

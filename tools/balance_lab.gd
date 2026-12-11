@@ -3,7 +3,7 @@ extends SceneTree
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const Policy = preload("res://tools/balance_policy.gd")
 const HEROES: Array[StringName] = [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]
-const EPOCH := 1700000000
+const EPOCH := 1700438400 # Monday 00:00 UTC
 var manager: Node
 var rewards: Node
 var roster: Node
@@ -21,6 +21,25 @@ var metrics := {"talents_spent": 0, "loadout_changes": 0, "equips": 0, "enhancem
 var timeline: Array[Dictionary] = []
 var phase_stats: Dictionary = {}
 var skill_counts: Dictionary = {}
+var gear_mode := "On"
+var talent_mode := "Auto"
+var minutes_override := 0
+var energy_min := 100
+var session_min := 100
+var low_energy_seconds := 0.0
+var session_low_seconds := 0.0
+var defeat_details: Dictionary = {}
+var last_hits: Dictionary = {}
+var first_equip_phase := ""
+var first_defeat_phase := ""
+var reforge_peak := 0
+var reforge_checks := 0
+var reforge_no_triple := 0
+var reforge_unaffordable := 0
+var reforge_failed := 0
+var skipped_energy := 0
+var skipped_other := 0
+var gear_received := 0
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -28,13 +47,17 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3:
+	if args.size() != 3 and args.size() != 7:
 		quit(2)
 		return
 	var player_seed := int(args[0])
 	var days := int(args[1])
 	policy = Policy.NAMES.find(args[2])
-	if policy < 0 or days < 1:
+	if args.size() == 7:
+		gear_mode = args[4]
+		talent_mode = args[5]
+		minutes_override = int(args[6])
+	if policy < 0 or days < 1 or gear_mode not in ["On", "Off"] or talent_mode not in ["Auto", "None", "Offense", "Defense", "Utility"] or minutes_override < 0 or minutes_override > 1440:
 		quit(2)
 		return
 	manager = root.get_node("GameManager")
@@ -64,6 +87,13 @@ func _run() -> void:
 		var first := rng.randi_range(0, 4)
 		var second := (first + rng.randi_range(1, 4)) % 5
 		team.assign([HEROES[first], HEROES[second]])
+	if args.size() == 7 and args[3] != "Random":
+		var pair := String(args[3]).split("+")
+		if pair.size() != 2 or pair[0] == pair[1] or StringName(pair[0]) not in HEROES or StringName(pair[1]) not in HEROES:
+			push_error("Invalid team: " + args[3])
+			quit(2)
+			return
+		team.assign([StringName(pair[0]), StringName(pair[1])])
 	roster.set("_team_ids", team)
 	rewards.set("_inventory", {})
 	rewards.set("_equipped", {})
@@ -86,13 +116,19 @@ func _run() -> void:
 	manager.phase_completed_notice.connect(_completed)
 	manager.skill_used.connect(_skill)
 	manager.wave_completed.connect(_wave)
+	manager.attack_resolved.connect(_attack)
+	manager.battle_reset.connect(_clear_hits)
+	rewards.chest_claimed.connect(_chest_claimed)
 	_maintain()
 	manager.call("_start_new_battle", true)
-	var seconds := float(Policy.MINUTES[policy] * 60)
+	var minutes := minutes_override if minutes_override > 0 else int(Policy.MINUTES[policy])
+	var seconds := float(minutes * 60)
 	for day in range(days):
 		var elapsed := 0.0
 		var next_action := 0.0
 		_set_clock(EPOCH + day * 86400)
+		session_min = int(rewards.call("get_energy"))
+		session_low_seconds = 0.0
 		manager.call("set_paused", false)
 		while elapsed < seconds:
 			_set_clock(EPOCH + day * 86400 + int(elapsed))
@@ -100,16 +136,21 @@ func _run() -> void:
 			if elapsed >= next_action:
 				_maintain()
 				next_action += float(Policy.CADENCE[policy])
+			_sample_energy(0.0)
 			await process_frame
-			elapsed += root.get_process_delta_time()
+			var delta := root.get_process_delta_time()
+			_sample_energy(delta)
+			elapsed += delta
 		manager.call("set_paused", true)
 		_handle_chests()
 		_maintain()
+		_sample_energy(0.0)
 		timeline.append(_snapshot(day + 1))
-		_set_clock(EPOCH + (day + 1) * 86400)
-		rewards.call("refresh_energy")
+		if day + 1 < days:
+			_set_clock(EPOCH + (day + 1) * 86400)
+			rewards.call("refresh_energy")
 	var result := _snapshot(days)
-	result.merge({"schema": 2, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": Policy.MINUTES[policy], "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
+	result.merge({"schema": 3, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
@@ -126,7 +167,7 @@ func _snapshot(day: int) -> Dictionary:
 		levels.append(profile.level)
 		builds[str(id)] = {"level": profile.level, "talents": profile.talent_ranks.duplicate(), "skills": profile.equipped_skills.duplicate(), "equipment": rewards.call("get_equipment", id), "unspent": profile.talent_points()}
 	var bond: Dictionary = bonds.call("describe", team[0], team[1])
-	return {"day": day, "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "levels": levels, "best_completed": best, "wins": wins, "defeats": defeats, "energy": rewards.call("get_energy"), "coins": rewards.call("get_currency_balance"), "inventory_slots": rewards.call("get_inventory_used_slots"), "bond_level": int(bond.get("level", 0)), "bond_xp": int(bond.get("xp", 0)), "builds": builds, "actions": metrics.duplicate()}
+	return {"day": day, "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "levels": levels, "best_completed": best, "wins": wins, "defeats": defeats, "energy": rewards.call("get_energy"), "coins": rewards.call("get_currency_balance"), "inventory_slots": rewards.call("get_inventory_used_slots"), "bond_level": int(bond.get("level", 0)), "bond_xp": int(bond.get("xp", 0)), "builds": builds, "actions": metrics.duplicate(), "session_energy_min": session_min, "session_low_energy_seconds": snappedf(session_low_seconds, 0.1)}
 
 func _phase(id: String) -> Dictionary:
 	if not phase_stats.has(id):
@@ -138,6 +179,20 @@ func _restart(reason: StringName) -> void:
 		defeats += 1
 		var stats := _phase(str(manager.call("get_active_phase_id")))
 		stats["defeats"] += 1
+		var phase_id := str(manager.call("get_active_phase_id"))
+		if first_defeat_phase.is_empty():
+			first_defeat_phase = phase_id
+		var key := "%s/%d" % [phase_id, manager.call("get_current_wave")]
+		if not defeat_details.has(key):
+			defeat_details[key] = {"count": 0, "last": {}}
+		var enemies := []
+		for unit: CombatantData in manager.call("get_enemies"):
+			enemies.append({"species": str(unit.species_id), "hp": unit.current_hp, "max_hp": unit.max_hp})
+		var heroes := []
+		for unit: CombatantData in manager.call("get_party"):
+			heroes.append({"hero": str(unit.id), "hp": unit.current_hp, "max_hp": unit.max_hp, "level": unit.level, "last_observed_hit": last_hits.get(str(unit.id), {})})
+		defeat_details[key]["count"] += 1
+		defeat_details[key]["last"] = {"heroes": heroes, "enemies": enemies}
 
 func _completed(completed: StringName, _next: StringName, _reason: StringName) -> void:
 	wins += 1
@@ -157,24 +212,60 @@ func _skill(hero_id: StringName, skill_id: StringName) -> void:
 	var key := "%s/%s" % [hero_id, skill_id]
 	skill_counts[key] = int(skill_counts.get(key, 0)) + 1
 
+func _clear_hits(_party: Array) -> void:
+	last_hits.clear()
+
+func _attack(attacker_id: StringName, target_id: StringName, damage: int, target_defeated: bool) -> void:
+	if target_id in team:
+		last_hits[str(target_id)] = {"attacker": str(attacker_id), "damage": damage, "defeated": target_defeated}
+
+func _sample_energy(delta: float) -> void:
+	var energy := int(rewards.call("get_energy"))
+	energy_min = mini(energy_min, energy)
+	session_min = mini(session_min, energy)
+	if energy < int(rewards.FINAL_CHEST_COST):
+		low_energy_seconds += delta
+		session_low_seconds += delta
+
+func _chest_claimed(payload: Dictionary) -> void:
+	if payload.get("final", false):
+		paid += 1
+	else:
+		free += 1
+	for entry in payload.get("items", []):
+		var item := Catalog.get_item(StringName(entry["item_id"]))
+		if item != null and item.category == "equipment":
+			gear_received += int(entry["quantity"])
+	_sample_energy(0.0)
+
 func _handle_chests() -> void:
 	var chests: Dictionary = rewards.call("get_chests")
 	for id in chests:
-		if id == "final":
-			if manager.call("resolve_final_chest", true):
-				paid += 1
+		if id != "final":
+			rewards.call("claim_chest", str(id))
+	if chests.has("final"):
+		rewards.call("refresh_energy")
+		var before := paid
+		var insufficient := int(rewards.call("get_energy")) < int(rewards.FINAL_CHEST_COST)
+		var resolved := bool(manager.call("resolve_final_chest", true))
+		if not resolved:
+			resolved = bool(manager.call("resolve_final_chest", false))
+		if resolved:
+			if paid > before:
 				_equip()
-			elif manager.call("resolve_final_chest", false):
+			else:
 				skipped += 1
-		elif rewards.call("claim_chest", str(id)):
-			free += 1
+				if insufficient:
+					skipped_energy += 1
+				else:
+					skipped_other += 1
 
 func _maintain() -> void:
 	for hero in team:
 		var profile := roster.call("get_profile", hero) as HeroProfile
-		var budget := mini(profile.talent_points(), 1 if policy == 0 else 40)
+		var budget := 0 if talent_mode == "None" else mini(profile.talent_points(), 1 if policy == 0 else 40)
 		for index in range(budget):
-			var talent := Policy.next_talent(profile, policy)
+			var talent := Policy.next_talent(profile, policy, talent_mode)
 			if talent.is_empty() or not roster.call("invest_talent", hero, talent):
 				break
 			metrics["talents_spent"] += 1
@@ -182,7 +273,7 @@ func _maintain() -> void:
 		if skills != profile.equipped_skills and roster.call("set_equipped_skills", hero, skills):
 			metrics["loadout_changes"] += 1
 	_equip()
-	if policy >= 2:
+	if gear_mode == "On" and policy >= 2:
 		_reforge()
 		_equip()
 	_enhance()
@@ -198,6 +289,8 @@ func _maintain() -> void:
 	_cleanup()
 
 func _equip() -> void:
+	if gear_mode == "Off":
+		return
 	var inventory: Dictionary = rewards.call("get_inventory")
 	for raw in inventory:
 		var id := StringName(raw)
@@ -219,9 +312,13 @@ func _equip() -> void:
 				gain = difference
 		if selected != &"" and rewards.call("equip_item", selected, id):
 			metrics["equips"] += 1
+			if first_equip_phase.is_empty():
+				first_equip_phase = str(manager.call("get_active_phase_id"))
 
 func _reforge() -> void:
+	reforge_checks += 1
 	var groups := {}
+	var triple_found := false
 	for raw in rewards.call("get_inventory"):
 		var id := StringName(raw)
 		if not rewards.call("reforge_eligible", id):
@@ -231,13 +328,19 @@ func _reforge() -> void:
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(id)
+		reforge_peak = maxi(reforge_peak, groups[key].size())
 	for key in groups:
 		var ids: Array = groups[key]
 		if ids.size() < 3:
 			continue
+		triple_found = true
 		var batch := ids.slice(0, 3)
 		var preview: Dictionary = rewards.call("preview_reforge", batch)
-		if not preview.get("ok", false) or not preview.get("affordable", false) or int(rewards.call("get_currency_balance")) - int(preview["cost"]) < int(Policy.RESERVE[policy]):
+		if not preview.get("ok", false):
+			reforge_failed += 1
+			continue
+		if not preview.get("affordable", false) or int(rewards.call("get_currency_balance")) - int(preview["cost"]) < int(Policy.RESERVE[policy]):
+			reforge_unaffordable += 1
 			continue
 		var result: Dictionary = rewards.call("reforge_items", batch)
 		if result.get("ok", false):
@@ -246,8 +349,14 @@ func _reforge() -> void:
 			if result.get("upgraded", false):
 				metrics["reforge_upgrades"] += 1
 			break
+		else:
+			reforge_failed += 1
+	if not triple_found:
+		reforge_no_triple += 1
 
 func _enhance() -> void:
+	if gear_mode == "Off":
+		return
 	for hero in team:
 		var slots: Dictionary = rewards.call("get_equipment", hero)
 		for raw in slots.values():
@@ -274,7 +383,21 @@ func _cleanup() -> void:
 		var item := Catalog.get_item(id)
 		if item != null and item.category == "equipment" and int(rewards.call("equipped_count", id)) == 0 and not rewards.call("is_item_locked", id):
 			candidates.append(id)
-	candidates.sort_custom(func(a: StringName, b: StringName) -> bool: return Policy.item_score(a, team[0], policy) < Policy.item_score(b, team[0], policy))
+	var retention := {}
+	if policy >= 2 and gear_mode == "On":
+		for id in candidates:
+			if rewards.call("reforge_eligible", id):
+				var key := str(Catalog.template_for(id)) + ":" + str(Catalog.instances[id].get("rarity", 0))
+				retention[key] = int(retention.get(key, 0)) + 1
+	candidates.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var ka := str(Catalog.template_for(a)) + ":" + str(Catalog.instances.get(a, {}).get("rarity", 0))
+		var kb := str(Catalog.template_for(b)) + ":" + str(Catalog.instances.get(b, {}).get("rarity", 0))
+		var sa := int(retention.get(ka, 0))
+		var sb := int(retention.get(kb, 0))
+		if sa != sb:
+			return sa < sb
+		return Policy.item_score(a, team[0], policy) < Policy.item_score(b, team[0], policy)
+	)
 	for id in candidates:
 		if int(rewards.call("get_inventory_used_slots")) < limit:
 			break
