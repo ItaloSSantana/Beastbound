@@ -9,6 +9,15 @@ const PANEL = preload("res://ui/emerald/hero_panel.svg")
 const BUTTON = preload("res://ui/emerald/hero_button.svg")
 const GOLD_BUTTON = preload("res://ui/emerald/hero_button_gold.svg")
 const SLOT = preload("res://ui/emerald/hero_slot.svg")
+const FX = preload("res://scripts/ui/emerald_visual_fx.gd")
+
+static func effects(parent: Control, kind: String) -> Control:
+	var fx: Control = FX.new()
+	fx.name = "EmeraldFX"
+	fx.set("effect_kind", kind)
+	parent.add_child(fx)
+	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return fx
 
 static func textured_plate(texture: Texture2D, margin: int = 18) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -111,6 +120,8 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 		portrait_card.size.y = 160
 		var card_frame := portrait_card.get_child(0) as TextureRect
 		card_frame.size.y = 160
+		var selection_fx: Control = effects(portrait_card, "selection")
+		selection_fx.hide()
 		for child in card.get_children():
 			if child is Label and child.visible:
 				var caption := child as Label
@@ -156,11 +167,23 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	Emerald.fit(hero, Rect2(252, 60, 464, 523))
 	var shadow := sanctuary.get_node("sprite_shadow") as TextureRect
 	Emerald.rect(shadow, Rect2(300, 530, 368, 68))
-	Emerald.frame(sanctuary)
+	var ambient: Control = effects(sanctuary, "sanctuary")
+	sanctuary.move_child(ambient, hero.get_index())
+	var ornate_frame := NinePatchRect.new()
+	ornate_frame.name = "SanctuaryFrame"
+	ornate_frame.texture = preload("res://ui/emerald/hero_ornate_frame.svg")
+	ornate_frame.draw_center = false
+	ornate_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ornate_frame.patch_margin_left = 32
+	ornate_frame.patch_margin_top = 32
+	ornate_frame.patch_margin_right = 32
+	ornate_frame.patch_margin_bottom = 32
+	sanctuary.add_child(ornate_frame)
+	ornate_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var identity := focus.get_node("Identidade") as Control
 	identity.position.y = 747
 	var name_label := identity.get_node("Tigran") as Label
-	Type.label(name_label, Type.FONT_DISPLAY, 58, Type.INK, true)
+	Type.label(name_label, Type.FONT_DISPLAY, 60, Type.INK, true)
 	name_label.clip_text = true
 	name_label.size.x = 338
 	var class_row := identity.get_node("ClassRow") as Control
@@ -187,20 +210,21 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 			if child is Label:
 				var stat_label: Label = child as Label
 				var is_value: bool = stat_label.position.y >= 40.0
-				Type.label(stat_label, Type.FONT_DISPLAY if is_value else Type.FONT_TITLE, 45 if is_value else 29, Type.GOLD_INK if is_value else Type.INK)
+				Type.label(stat_label, Type.FONT_DISPLAY if is_value else Type.FONT_TITLE, 47 if is_value else 29, Type.GOLD_INK if is_value else Type.INK, true)
 	for label_key in ["ExperienceLabel", "ExperienceCounter"]:
 		Type.label(attributes.get_node(label_key) as Label, Type.FONT_BODY, 29, Type.SECONDARY)
 	var track := attributes.get_node("ExperienceTrackA31") as TextureRect
-	track.texture = preload("res://ui/emerald/xp_track.svg")
+	track.texture = preload("res://ui/emerald/hero_xp_track.svg")
 	track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	track.stretch_mode = TextureRect.STRETCH_SCALE
 	track.size.y = 30
 	var fill := track.get_node("ExperienceFillA31") as TextureRect
-	fill.texture = preload("res://ui/emerald/xp_fill.svg")
+	fill.texture = preload("res://ui/emerald/hero_xp_fill.svg")
 	fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fill.stretch_mode = TextureRect.STRETCH_SCALE
 	fill.position = Vector2(5, 5)
 	fill.size.y = 20
+	effects(fill, "xp")
 	(scroll_content.get_node("Minha_Equipe") as Control).hide()
 	scroll.position.y = 284
 	scroll_content.custom_minimum_size = Vector2(1080, 1075)

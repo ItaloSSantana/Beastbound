@@ -37,3 +37,7 @@ Embedded Heroes now uses the L opening for the real active team, actual bond nam
 ### Heroes polish pass
 
 Revisited the approved generated mockup and local screenshot. Richer nine-slice plates and gold primary actions, cropped cached hero portraits, larger roster, title crest, illustrated stone sanctuary overlay, larger equipment presentation, consistent attributes and XP. Team header keeps the actual conditional Beastbond power and adds real progress toward the next bond level, hidden during team management. Native 1080-wide layout uses most of the available vertical space; Safe Area may still require scrolling. Existing original character portraits and item icons are retained, not replacements copied from mockup. Static checks only; local Godot rendering pending.
+
+### Illustrated-light polish
+
+Reference-inspired metallic gradients, layered gold borders, corner ornaments and deeper emerald panels. Hero cards and the persistent selected navigation tab have animated edge glints. Sanctuary has a separate lightweight 24 Hz decorative overlay with light rays, glowing rune ring and 14 floating motes; original hero sprite, item slots, input and data remain separate. XP and bond bars use updated gradient textures, XP tip has animated glint. No global glow postprocessing or gameplay changes. Shared header geometry and navigation geometry preserved. Static review only; render and mobile performance need local verification.

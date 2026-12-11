@@ -264,14 +264,14 @@ func _capture_emerald_shell() -> void:
 		holder.modulate.a = 1.0
 		_emerald_header_extras.append(holder)
 	_emerald_nav_surface = _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Emerald.DARK)
-	Emerald.add_plate(_emerald_nav_surface, "teal")
-	Emerald.frame(_emerald_nav_surface)
+	_emerald_nav_surface.add_theme_stylebox_override("panel", preload("res://scripts/ui/emerald_heroes_skin.gd").textured_plate(preload("res://ui/emerald/hero_panel.svg"), 26))
 	tab_bar.move_child(_emerald_nav_surface, 0)
 	# Existing background is above index zero; move the emerald layer above it, below tabs.
 	tab_bar.move_child(_emerald_nav_surface, 2)
 	_emerald_nav_line = _shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 5), Emerald.GOLD)
 	_emerald_selected = _shell_surface(tab_bar, Rect2(0, 0, 216, tab_bar.size.y), Color("#594c32"), 12)
-	Emerald.add_plate(_emerald_selected, "gold", 2)
+	_emerald_selected.add_theme_stylebox_override("panel", preload("res://scripts/ui/emerald_heroes_skin.gd").textured_plate(preload("res://ui/emerald/hero_button_gold.svg"), 22))
+	preload("res://scripts/ui/emerald_heroes_skin.gd").effects(_emerald_selected, "selection")
 	var diamond := TextureRect.new()
 	diamond.texture = preload("res://ui/emerald/selection_diamond.svg")
 	diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE

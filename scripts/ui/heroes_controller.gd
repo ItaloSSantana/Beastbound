@@ -1134,6 +1134,9 @@ func _refresh_selection() -> void:
 					_transition_label(child, ADD_COLOR if portrait_id == hero_id else (Type.INK if _emerald_enabled else Color(0.913725, 0.835294, 0.905882)), not changed)
 		else:
 			frame.texture = EmeraldHeroes.LOCKED if _emerald_enabled else LOCKED_FRAME
+		var fx := portrait.get_node_or_null("EmeraldFX") as Control
+		if fx != null:
+			fx.visible = unlocked and portrait_id == hero_id
 		portrait.set_meta("last_selected", portrait_id == hero_id)
 
 func _refresh_team() -> void:
@@ -1492,7 +1495,7 @@ func _build_emerald_summary() -> void:
 	bg.texture = preload("res://scenario/emerald_forest/forest.webp")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(0.35, 0.55, 0.48, 0.65)
+	bg.modulate = Color(0.56, 0.76, 0.59, 0.9)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_emerald_summary.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1530,6 +1533,8 @@ func _build_emerald_summary() -> void:
 		caption.name = "Caption"
 		Type.label(caption, Type.FONT_DISPLAY, 25)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var member_fx: Control = EmeraldHeroes.effects(member, "selection")
+		member_fx.hide()
 		_emerald_members.append(member)
 	var bond_icon := TextureRect.new()
 	bond_icon.texture = preload("res://icons/heroes_bond.svg")
@@ -1550,8 +1555,8 @@ func _build_emerald_summary() -> void:
 	_emerald_bond_progress.name = "BondProgress"
 	_emerald_bond_progress.show_percentage = false
 	_emerald_bond_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_emerald_bond_progress.add_theme_stylebox_override("background", Emerald.panel_style(Color("#0c2326"), Emerald.EDGE))
-	_emerald_bond_progress.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#81bd91"), Emerald.GOLD))
+	_emerald_bond_progress.add_theme_stylebox_override("background", EmeraldHeroes.textured_plate(preload("res://ui/emerald/bond_track.svg"), 5))
+	_emerald_bond_progress.add_theme_stylebox_override("fill", EmeraldHeroes.textured_plate(preload("res://ui/emerald/bond_fill.svg"), 5))
 	_emerald_summary.add_child(_emerald_bond_progress)
 	Emerald.rect(_emerald_bond_progress, Rect2(391, 157, 396, 13))
 	_emerald_action = EmeraldHeroes.button(_emerald_summary, "", Rect2(328, 157, 467, 47), 25)
@@ -1578,10 +1583,12 @@ func _refresh_emerald_summary() -> void:
 			image.texture = _emerald_portrait(id)
 			caption.text = profile.display_name if profile != null else String(id)
 			frame.texture = EmeraldHeroes.SELECTED if id == selected else EmeraldHeroes.AVAILABLE
+			(member.get_node("EmeraldFX") as Control).visible = id == selected
 		else:
 			image.texture = null
 			caption.text = "Vazio"
 			frame.texture = EmeraldHeroes.AVAILABLE
+			(member.get_node("EmeraldFX") as Control).hide()
 	if team.size() == 2:
 		var bond: Dictionary = get_node("/root/BondManager").call("describe", StringName(team[0]), StringName(team[1]))
 		_emerald_bond_name.text = str(bond.get("name", "Vínculo Beastbond"))

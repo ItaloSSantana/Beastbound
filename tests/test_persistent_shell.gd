@@ -62,6 +62,15 @@ func _run() -> void:
 					slot_count += 1
 					_check(Rect2(Vector2.ZERO, sanctuary.size).encloses(slot.get_rect()))
 			_check(slot_count == 8)
+			_check(sanctuary.get_node_or_null("EmeraldFX") != null)
+			_check(sanctuary.get_node_or_null("SanctuaryFrame") != null)
+			var roster_panel := hero_screen.get_node("Conteudo/Escolha_Seu_Heroi") as Control
+			var glowing_cards: int = 0
+			for card in roster_panel.get_children():
+				var glow := card.get_node_or_null("EmeraldFX") as Control
+				if glow != null and glow.visible:
+					glowing_cards += 1
+			_check(glowing_cards == 1)
 			var controller := hero_screen.get_node("HeroSelectionController")
 			var manage := summary.get_node("ManageTeam") as Control
 			var target: Dictionary = controller.call("_target_at", manage.get_global_rect().get_center())
