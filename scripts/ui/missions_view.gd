@@ -3,6 +3,8 @@ extends Control
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Premium = preload("res://scripts/ui/emerald_premium.gd")
+const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const Categories := ["daily", "weekly", "journey"]
 const Captions := ["Diárias", "Semanais", "Jornada"]
 var category := "daily"
@@ -11,6 +13,9 @@ var _scroll: ScrollContainer
 var _stack: VBoxContainer
 var _tabs: Array[Button] = []
 var _summary: Label
+var _banner: Panel
+var _completion_bar: ProgressBar
+var _reward_tiles: Dictionary = {}
 var _page_title: Label
 var _reset: Label
 var _feedback: Label
@@ -26,8 +31,19 @@ func _ready() -> void:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page_title = _label(self, "Missões", Rect2(38, 192, 1004, 72), 54, Type.INK)
 	Type.label(_page_title, Type.FONT_DISPLAY, 54, Type.INK, true)
-	_summary = _label(self, "", Rect2(38, 274, 1004, 48), 30, Design.MODAL_GOLD)
-	_reset = _label(self, "", Rect2(38, 326, 1004, 44), 28, Design.MUTED)
+	_banner = Premium.plate(self, Rect2(38, 274, 1004, 146))
+	_banner.clip_contents = true
+	Premium.art(_banner, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 1004, 146), true, Color(0.42, 0.58, 0.48, 0.60))
+	Premium.plate(_banner, Rect2(0, 0, 1004, 146), "slot")
+	_summary = Premium.text(_banner, "", Rect2(24, 8, 956, 54), 34, Type.GOLD_INK, true)
+	_completion_bar = ProgressBar.new()
+	_completion_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_completion_bar.show_percentage = false
+	_completion_bar.add_theme_stylebox_override("background", Emerald.glass_style("slot"))
+	_completion_bar.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#65b88a"), Color("#a9d9ad")))
+	_banner.add_child(_completion_bar)
+	Emerald.rect(_completion_bar, Rect2(24, 67, 956, 20))
+	_reset = Premium.text(_banner, "", Rect2(24, 94, 956, 40), 26, Type.SECONDARY)
 	for index in range(3):
 		var button := _button(self, Rect2(38 + index * 338, 385, 328, 78), Captions[index], select_category.bind(Categories[index]))
 		button.name = "MissionTab_" + Categories[index]
@@ -57,11 +73,10 @@ func apply_shared_header_layout(top: float, bottom: float) -> void:
 	var start := Emerald.COMPACT_HEADER_HEIGHT + 18.0 + maxf(0.0, top)
 	var end := Emerald.NAV_TOP - maxf(0.0, bottom)
 	_page_title.position.y = start
-	_summary.position.y = start + 76.0
-	_reset.position.y = start + 128.0
+	_banner.position.y = start + 80.0
 	for tab in _tabs:
-		tab.position.y = start + 181.0
-	_scroll.position.y = start + 274.0
+		tab.position.y = start + 238.0
+	_scroll.position.y = start + 330.0
 	_feedback.position.y = end - 100.0
 	_scroll.size.y = maxf(1.0, _feedback.position.y - _scroll.position.y - 12.0)
 
@@ -121,17 +136,20 @@ func select_category(next: String) -> void:
 func _build_row(entry: Dictionary) -> void:
 	var card := Panel.new()
 	card.name = "Mission_" + str(entry["id"])
-	card.custom_minimum_size = Vector2(976, 242)
+	card.custom_minimum_size = Vector2(976, 250)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_stack.add_child(card)
-	var heading := _label(card, str(entry["title"]), Rect2(22, 12, 930, 52), 34, Type.INK)
+	var medallion := Premium.plate(card, Rect2(18, 18, 110, 110), "selected")
+	var art_path := "res://icons/heroes_attack.svg" if category == "daily" else "res://icons/heroes_details.svg" if category == "weekly" else "res://icons/heroes_bond.svg"
+	Premium.art(medallion, art_path, Rect2(20, 20, 70, 70))
+	var heading := _label(card, str(entry["title"]), Rect2(146, 12, 806, 52), 34, Type.INK)
 	Type.label(heading, Type.FONT_TITLE, 34, Type.INK, true)
 	heading.clip_text = true
-	Type.fit_width(heading, 930, 34, 24)
-	var description := _label(card, str(entry["description"]), Rect2(22, 65, 930, 42), 29, Type.SECONDARY)
+	Type.fit_width(heading, 802, 34, 24)
+	var description := _label(card, str(entry["description"]), Rect2(146, 65, 806, 42), 29, Type.SECONDARY)
 	description.clip_text = true
-	Type.fit_width(description, 930, 29, 22)
+	Type.fit_width(description, 802, 29, 22)
 	var bar := ProgressBar.new()
 	bar.name = "Progress"
 	bar.show_percentage = false
@@ -139,18 +157,22 @@ func _build_row(entry: Dictionary) -> void:
 	bar.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
 	bar.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#65b88a"), Color("#a9d9ad")))
 	card.add_child(bar)
-	bar.position = Vector2(22, 119)
-	bar.size = Vector2(680, 22)
+	bar.position = Vector2(146, 119)
+	bar.size = Vector2(560, 22)
 	bar.max_value = int(entry["goal"])
 	var counter := _label(card, "", Rect2(719, 105, 234, 50), 29, Design.MODAL_GOLD)
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Premium.rule(card, Rect2(22, 151, 930, 2))
 	var reward_text := PackedStringArray(["%d moedas" % int(entry["coins"])])
 	if int(entry["energy"]) > 0:
 		reward_text.append("+%d energia" % int(entry["energy"]))
 	for key in entry["items"]:
-		var name := "gelatina" if key == "slime_jelly" else "esporo"
+		var definition := Catalog.get_item(StringName(key))
+		var name := definition.display_name if definition != null else str(key)
 		reward_text.append("%d %s(s)" % [int(entry["items"][key]), name])
-	_label(card, "  ·  ".join(reward_text), Rect2(22, 157, 620, 76), 26, Design.TEXT, true)
+	var reward_plate := Premium.plate(card, Rect2(18, 160, 616, 76), "slot")
+	_label(reward_plate, "RECOMPENSAS", Rect2(12, 0, 590, 28), 20, Type.GOLD_INK)
+	_label(reward_plate, "  ·  ".join(reward_text), Rect2(12, 29, 590, 44), 24, Type.INK, true)
 	var claim := _button(card, Rect2(652, 160, 301, 64), "Resgatar", _claim.bind(str(entry["id"])))
 	claim.name = "Claim_" + str(entry["id"])
 	_rows[entry["id"]] = {"bar": bar, "counter": counter, "button": claim, "card": card}
@@ -198,6 +220,8 @@ func _refresh() -> void:
 		if ordered[index].get_index() != index:
 			_stack.move_child(ordered[index], index)
 	_summary.text = "%d/%d resgatadas  ·  %d disponíveis" % [claimed, entries.size(), ready]
+	_completion_bar.max_value = maxi(1, entries.size())
+	_completion_bar.value = claimed
 	if category == "journey":
 		_reset.text = "Objetivos permanentes · sem prazo"
 	else:

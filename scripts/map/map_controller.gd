@@ -3,6 +3,7 @@ extends Node
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Premium = preload("res://scripts/ui/emerald_premium.gd")
 
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const PHASE_MARKER_ROOT := "res://map_assets/phase_markers/"
@@ -35,6 +36,7 @@ var _pending_difficulty_id: StringName = &""
 var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
 var _current_phase_button: Control
+var _back_combat_button: Control
 const COMPLETED_COLOR := Design.COMPLETED
 const BOSS_COLOR := Design.BOSS
 
@@ -217,6 +219,8 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		var option_index: int = _difficulty.call("get_option_controls").find(target)
 		var difficulty_id: StringName = [&"normal", &"hard", &"extreme"][option_index]
 		_difficulty.call("choose_difficulty", difficulty_id)
+	elif target == _back_combat_button:
+		_return_to_combat()
 	elif target == _current_phase_button:
 		_focus_active_phase()
 	elif target == _start_label or target == _start_icon:
@@ -235,6 +239,8 @@ func _target_at(point: Vector2) -> Control:
 		var trigger := _difficulty.call("get_trigger_control") as Control
 		if trigger.get_global_rect().has_point(point):
 			return trigger
+	if is_instance_valid(_back_combat_button) and _back_combat_button.get_global_rect().has_point(point):
+		return _back_combat_button
 	if is_instance_valid(_current_phase_button) and _current_phase_button.get_global_rect().has_point(point):
 		return _current_phase_button
 	if _start_label.visible and _phase_button_enabled:
@@ -539,6 +545,10 @@ func _confirm_start_phase() -> void:
 func _start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> void:
 	if not bool(_manager.call("start_phase", phase_id, difficulty_id, replacement_confirmed)):
 		return
+	_return_to_combat()
+
+func _return_to_combat() -> void:
+	_difficulty.call("close_menu")
 	if get_tree().current_scene != null and get_tree().current_scene.has_method("navigate"):
 		get_tree().current_scene.call("navigate", &"adventure")
 	else:
@@ -565,16 +575,24 @@ func _apply_modern_map() -> void:
 	var title := _content.get_node("Titulo/MAPA") as Label
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.INK, true)
 	title.clip_text = true
-	title.size.x = minf(title.size.x, 470.0)
+	title.size.x = minf(title.size.x, 330.0)
 	_current_phase_button = Control.new()
 	_current_phase_button.name = "CurrentPhaseShortcut"
 	_current_phase_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.get_node("Titulo").add_child(_current_phase_button)
-	Emerald.rect(_current_phase_button, Rect2(680, 5, 324, 68))
+	Emerald.rect(_current_phase_button, Rect2(410, 5, 248, 68))
 	var shortcut_surface := Design.backdrop(_current_phase_button)
 	shortcut_surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
-	var shortcut_text := Emerald.label(_current_phase_button, "Fase em combate", Rect2(6, 0, 312, 68), 30, Type.GOLD_INK)
+	var shortcut_text := Emerald.label(_current_phase_button, "Fase ativa", Rect2(6, 0, 236, 68), 28, Type.GOLD_INK)
 	shortcut_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_back_combat_button = Control.new()
+	_back_combat_button.name = "BackToCombat"
+	_back_combat_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.get_node("Titulo").add_child(_back_combat_button)
+	Emerald.rect(_back_combat_button, Rect2(670, 5, 334, 68))
+	Premium.plate(_back_combat_button, Rect2(0, 0, 334, 68), "selected")
+	var back_text := Premium.text(_back_combat_button, "‹ Voltar ao combate", Rect2(8, 0, 318, 68), 28, Type.GOLD_INK, true)
+	back_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.get_node("Titulo/heroes_heading_rule").hide()
 	var header := get_parent().get_node_or_null("Cabecalho") as Control
 	if header != null:
@@ -651,7 +669,8 @@ func _reflow_modern_map() -> void:
 	chip.self_modulate.a = 0.0
 	chip.position = Vector2(20, 14)
 	chip.size = Vector2(400, 82)
-	Design.backdrop(chip, Design.SURFACE, Design.ACTION_OUTLINE)
+	var chapter_plate := Design.backdrop(chip, Design.SURFACE, Design.ACTION_OUTLINE)
+	chapter_plate.add_theme_stylebox_override("panel", Emerald.glass_style("selected"))
 	_chapter_number.position = Vector2(36, 17)
 	_chapter_number.size = Vector2(368, 30)
 	_chapter_title.position = Vector2(36, 42)
@@ -693,6 +712,7 @@ func _reflow_modern_map() -> void:
 	_panel_id.position = Vector2(150, 10)
 	_panel_title.position = Vector2(390, 12)
 	_panel_badge.position = Vector2(350, 23)
+	Premium.rule(_panel, Rect2(26, 110, 953, 2))
 	_panel_status.position = Vector2(26, 65)
 	_panel_waves.position.y = 65
 	_difficulty.position.y = 116

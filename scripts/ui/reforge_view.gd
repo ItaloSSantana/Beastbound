@@ -4,6 +4,7 @@ signal closed
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const RARITY_COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
@@ -156,7 +157,11 @@ func _rebuild() -> void:
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
+	panel.clip_contents = true
+	Premium.art(panel, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 1020, 310), true, Color(0.50, 0.43, 0.30, 0.65))
+	Premium.plate(panel, Rect2(0, 0, 1020, 158), "panel")
 	_label(panel, "Ferreiro", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
+	Premium.rule(panel, Rect2(26, 154, 968, 2))
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
 	var reforge_tab := _button(panel, Rect2(26, 92, 474, 60), "Reforja", set_mode.bind("reforge"), mode == "reforge")
@@ -167,14 +172,15 @@ func _rebuild() -> void:
 		_build_enhancement(panel)
 		return
 	for index in range(3):
-		var slot := _panel(panel, Rect2(26 + index * 326, 155, 316, 154), Design.ELEVATED, Design.BORDER)
+		var slot := _panel(panel, Rect2(26 + index * 326, 166, 316, 144), Design.ELEVATED, Design.GOLD if index < selected.size() else Design.BORDER)
 		if index >= selected.size():
 			_label(slot, "Slot %d · vazio" % (index + 1), Rect2(16, 32, 284, 76), 29, Design.MUTED)
 			continue
 		var id := selected[index]
 		var item := Catalog.get_item(id)
 		var data: Dictionary = Catalog.instances[id]
-		_label(slot, item.display_name, Rect2(12, 8, 292, 85), 26, RARITY_COLORS[clampi(int(data["rarity"]), 0, 5)], true)
+		Premium.art(slot, item.icon_path, Rect2(12, 10, 78, 78))
+		_label(slot, item.display_name, Rect2(100, 8, 204, 85), 24, RARITY_COLORS[clampi(int(data["rarity"]), 0, 5)], true)
 		var remove := _button(slot, Rect2(12, 95, 292, 50), "Remover", toggle_item.bind(id))
 		remove.disabled = _confirming
 	_label(panel, "Equipamentos disponíveis", Rect2(26, 318, 960, 50), 32, Design.TEXT)
@@ -206,8 +212,9 @@ func _rebuild() -> void:
 		Emerald.glass_button(row, active)
 		row.disabled = _confirming or (selected.size() >= 3 and not active)
 		stack.add_child(row)
-		_label(row, ("✓ " if active else "") + item.display_name, Rect2(16, 4, 900, 45), 29, RARITY_COLORS[clampi(int(data["rarity"]), 0, 5)])
-		_label(row, item.description, Rect2(16, 50, 900, 80), 23, Design.MUTED, true)
+		Premium.art(row, item.icon_path, Rect2(16, 18, 100, 100))
+		Premium.text(row, ("✓ " if active else "") + item.display_name, Rect2(132, 4, 784, 45), 29, RARITY_COLORS[clampi(int(data["rarity"]), 0, 5)], true)
+		_label(row, item.description, Rect2(132, 50, 784, 80), 23, Design.MUTED, true)
 		row.pressed.connect(toggle_item.bind(id))
 	if eligible_count == 0:
 		var empty := Design.make_label("Nenhum equipamento elegível. Itens de treino, equipados, bloqueados ou aprimorados não entram na reforja.", Design.FONT_BODY, 29, Design.MUTED)
@@ -249,7 +256,8 @@ func _rebuild() -> void:
 		info = "%s · Nv. %d   |   %d moedas\n%d%% manter %s" % [preview["template"][0], int(preview["level"]), int(preview["cost"]), 100 - chance, Catalog.RARITIES[rank]]
 		if chance > 0:
 			info += "   ·   %d%% evoluir para %s" % [chance, Catalog.RARITIES[rank + 1]]
-	_label(panel, info, Rect2(26, 1040, 968, 100), 30, Design.MODAL_GOLD, true)
+	var outcome := Premium.plate(panel, Rect2(26, 1038, 968, 112), "selected")
+	_label(outcome, info, Rect2(16, 4, 936, 104), 30, Design.MODAL_GOLD, true)
 	var status := _message
 	if _result_id != &"" and Catalog.has_item(_result_id):
 		var result := Catalog.get_item(_result_id)
@@ -306,16 +314,31 @@ func _confirm_enhancement() -> void:
 	_queue_rebuild()
 
 func _build_enhancement(panel: Control) -> void:
-	_label(panel, "Escolha um equipamento · Sucesso garantido", Rect2(26, 160, 968, 56), 30, Design.TEXT)
+	_label(panel, "Escolha um equipamento", Rect2(26, 160, 968, 56), 30, Design.TEXT)
+	var showcase := Premium.plate(panel, Rect2(412, 223, 582, 550))
+	showcase.clip_contents = true
+	Premium.art(showcase, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 582, 305), true, Color(0.40, 0.62, 0.49, 0.62))
+	Premium.rule(showcase, Rect2(20, 307, 542, 2))
+	var chosen := Catalog.get_item(enhancement_id)
+	if chosen != null:
+		Premium.art(showcase, chosen.icon_path, Rect2(141, 28, 300, 270))
+		var rarity_index := clampi(int(Catalog.instances.get(enhancement_id, {}).get("rarity", 0)), 0, 5)
+		var rarity_label := Premium.text(showcase, Catalog.RARITIES[rarity_index], Rect2(20, 316, 542, 44), 27, RARITY_COLORS[rarity_index])
+		rarity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var name_label := Premium.text(showcase, Presentation.title(chosen), Rect2(18, 366, 546, 60), 34, Type.INK, true)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label(showcase, "Aprimoramento com sucesso garantido", Rect2(24, 438, 534, 86), 26, Type.GOLD_INK, true)
+	else:
+		_label(showcase, "Selecione uma peça\npara visualizar", Rect2(30, 330, 522, 170), 36, Type.SECONDARY, true)
 	var scroll := ScrollContainer.new()
 	scroll.name = "EnhancementItems"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	scroll.position = Vector2(26, 223)
-	scroll.size = Vector2(968, 550)
+	scroll.size = Vector2(374, 550)
 	_list_scroll = scroll
 	var stack := VBoxContainer.new()
-	stack.custom_minimum_size.x = 934
+	stack.custom_minimum_size.x = 340
 	stack.add_theme_constant_override("separation", 10)
 	scroll.add_child(stack)
 	var inventory: Dictionary = _rewards.call("get_inventory")
@@ -329,27 +352,29 @@ func _build_enhancement(panel: Control) -> void:
 		var data: Dictionary = Catalog.instances[id]
 		var row := Button.new()
 		row.name = "EnhanceItem_" + String(id)
-		row.custom_minimum_size = Vector2(934, 120)
+		row.custom_minimum_size = Vector2(340, 120)
 		row.focus_mode = Control.FOCUS_NONE
 		Emerald.glass_button(row, id == enhancement_id)
 		stack.add_child(row)
-		_label(row, "%s%s  +%d" % ["✓ " if id == enhancement_id else "", item.display_name, Catalog.enhancement(id)], Rect2(16, 4, 900, 53), 29, RARITY_COLORS[clampi(int(data.get("rarity", 0)), 0, 5)], true)
+		Premium.art(row, item.icon_path, Rect2(10, 16, 88, 88))
+		Premium.text(row, Presentation.title(item), Rect2(108, 8, 220, 48), 24, RARITY_COLORS[clampi(int(data.get("rarity", 0)), 0, 5)], true)
 		var tags := "Nv. %d" % int(data.get("level", 1))
 		if int(_rewards.call("equipped_count", id)) > 0:
 			tags += " · Equipado"
 		if bool(_rewards.call("is_item_locked", id)):
 			tags += " · Bloqueado"
-		_label(row, tags, Rect2(16, 62, 900, 50), 25, Design.MUTED)
+		_label(row, tags, Rect2(108, 58, 220, 58), 21, Design.MUTED, true)
 		row.pressed.connect(select_enhancement.bind(id))
 	if count == 0:
 		var empty := Design.make_label("Nenhum equipamento gerado disponível.", Design.FONT_BODY, 29, Design.MUTED)
-		empty.custom_minimum_size = Vector2(900, 90)
+		empty.custom_minimum_size = Vector2(340, 130)
 		stack.add_child(empty)
 	scroll.set_deferred("scroll_vertical", _scroll_position)
 	var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
 	var valid := bool(preview.get("ok", false))
 	_last_affordable = bool(preview.get("affordable", false))
 	if valid:
+		Premium.plate(panel, Rect2(26, 780, 968, 336), "slot")
 		_label(panel, "+%d → +%d    |    100%% de sucesso" % [int(preview["current"]), int(preview["next"])], Rect2(26, 783, 968, 62), 38, Design.MODAL_GOLD)
 		var stats := ScrollContainer.new()
 		stats.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -371,7 +396,9 @@ func _build_enhancement(panel: Control) -> void:
 		for material in preview["materials"]:
 			var item := Catalog.get_item(StringName(material))
 			costs.append("%s: %d/%d%s" % [item.display_name, int(_rewards.call("get_item_quantity", material)), int(preview["materials"][material]), " (bloqueado)" if bool(_rewards.call("is_item_locked", material)) else ""])
-		_label(panel, "  ·  ".join(costs), Rect2(26, 1122, 968, 128), 27, Design.MODAL_GOLD, true)
+		var cost_plate := Premium.plate(panel, Rect2(26, 1122, 968, 128), "selected")
+		_label(cost_plate, "CUSTO DE APRIMORAMENTO", Rect2(16, 4, 936, 38), 25, Type.GOLD_INK)
+		_label(cost_plate, "  ·  ".join(costs), Rect2(16, 44, 936, 80), 27, Type.INK, true)
 	else:
 		_label(panel, str(preview.get("error", "Selecione um equipamento.")), Rect2(26, 785, 968, 250), 34, Design.MUTED, true)
 	var status := _message

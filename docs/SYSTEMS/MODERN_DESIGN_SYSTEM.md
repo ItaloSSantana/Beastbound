@@ -191,3 +191,7 @@ Slots vazios mais discretos; slots reais equipados abrem detalhes reais; slots v
 ## Polimento e checkpoint
 
 Controles de combate usam uma única placa de vidro compartilhada, repetição mostra Loop ativo; números de HP ajustam fonte e sinalizam vida crítica. A barra de ondas interrompe atualização decorativa quando invisível. Modais compartilhados usam scrim esmeralda, transição suave e margem inferior respeitando a safe area do shell. TabBar de Missões indica recompensas prontas, sem criar uma regra nova de resgate. Revisão estática concluída; importação, regressão e validação visual Godot/Android ainda pendentes. Não integrar na dev antes de aprovar o checkpoint.
+
+## Segunda rodada visual — conceito aprovado
+
+Mapa: atalho independente Voltar ao combate (sem reiniciar fase), foco na fase ativa preservado. Missões: banner ilustrado e progresso real de resgates, medalhões, recompensas agrupadas. Ferreiro: itens ilustrados, seleção lateral e destaque do equipamento, custos em placa própria, regras atuais de aprimoramento e reforja. Detalhes do item: arte ampliada, raridade, comparação em colunas e ações Equipar/Aprimorar conectadas aos sistemas existentes. Sem pontos diários, novos baús de missão, recompensas fictícias ou mudança de balanceamento. Arte existente reutilizada; validação Godot e visual pendente.
