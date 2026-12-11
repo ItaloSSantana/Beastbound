@@ -3,6 +3,8 @@ extends RefCounted
 # can be installed under ui/emerald/reference without changing any scene paths.
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const COMPACT_HEADER_HEIGHT := 170.0
+const NAV_TOP := 1765.0
 const DARK := Color("#10282d")
 const SURFACE := Color("#193638")
 const EDGE := Color("#728e7d")

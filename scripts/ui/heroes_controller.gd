@@ -1485,12 +1485,12 @@ func _on_modern_hero_progress_changed(hero_id: StringName) -> void:
 	if hero_id == StringName(_roster.call("get_selected_hero_id")):
 		_refresh_selection()
 
-# Header opening belongs to this route, not to the persistent resource/header nodes.
+# Team summary belongs below the compact shared header.
 func _build_emerald_summary() -> void:
 	var parent := get_parent() as Control
 	_emerald_summary = parent.get_node("EmeraldTeamSummary") as Control
 	_emerald_summary.show()
-	Emerald.rect(_emerald_summary, Rect2(230, 160, 818, 222))
+	Emerald.rect(_emerald_summary, Rect2(37.8, Emerald.COMPACT_HEADER_HEIGHT + 12.0, 1004.4, 180))
 	var bg := TextureRect.new()
 	bg.texture = preload("res://scenario/emerald_forest/forest.webp")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1502,21 +1502,21 @@ func _build_emerald_summary() -> void:
 	_emerald_summary.clip_contents = true
 	var shade := Panel.new()
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.add_theme_stylebox_override("panel", EmeraldHeroes.textured_plate(preload("res://ui/emerald/hero_team_glass.svg"), 24))
+	shade.add_theme_stylebox_override("panel", EmeraldHeroes.textured_plate(EmeraldHeroes.LIGHT_PANEL, 24))
 	_emerald_summary.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title := Emerald.label(_emerald_summary, "Heróis da equipe", Rect2(23, 8, 310, 48), 32)
+	var title := Emerald.label(_emerald_summary, "Heróis da equipe", Rect2(23, 4, 310, 44), 32)
 	Type.label(title, Type.FONT_DISPLAY, 34, Type.INK)
-	_emerald_count = Emerald.label(_emerald_summary, "", Rect2(326, 12, 158, 44), 27, Type.GOLD_INK)
+	_emerald_count = Emerald.label(_emerald_summary, "", Rect2(326, 5, 158, 44), 27, Type.GOLD_INK)
 	Type.label(_emerald_count, Type.FONT_NUMERIC, 27, Type.GOLD_INK)
-	_emerald_manage = EmeraldHeroes.button(_emerald_summary, "Gerenciar equipe", Rect2(507, 10, 288, 48), 26)
+	_emerald_manage = EmeraldHeroes.button(_emerald_summary, "Gerenciar equipe", Rect2(688, 5, 288, 44), 26)
 	_emerald_manage.name = "ManageTeam"
 	for i in range(2):
 		var member := Control.new()
 		member.name = "TeamMember%d" % i
 		member.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_emerald_summary.add_child(member)
-		Emerald.rect(member, Rect2(22 + i * 146, 65, 136, 149))
+		Emerald.rect(member, Rect2(22 + i * 146, 51, 136, 121))
 		var frame := TextureRect.new()
 		frame.name = "Frame"
 		frame.texture = EmeraldHeroes.AVAILABLE
@@ -1528,8 +1528,8 @@ func _build_emerald_summary() -> void:
 		portrait.name = "Portrait"
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		member.add_child(portrait)
-		Emerald.fit(portrait, Rect2(6, 4, 124, 112))
-		var caption := Emerald.label(member, "", Rect2(3, 117, 130, 30), 25)
+		Emerald.fit(portrait, Rect2(6, 3, 124, 89))
+		var caption := Emerald.label(member, "", Rect2(3, 91, 130, 28), 25)
 		caption.name = "Caption"
 		Type.label(caption, Type.FONT_DISPLAY, 25)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1540,16 +1540,16 @@ func _build_emerald_summary() -> void:
 	bond_icon.texture = preload("res://icons/heroes_bond.svg")
 	bond_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_emerald_summary.add_child(bond_icon)
-	Emerald.fit(bond_icon, Rect2(320, 85, 58, 58))
+	Emerald.fit(bond_icon, Rect2(320, 65, 58, 58))
 	var divider := ColorRect.new()
 	divider.color = Color("#759480")
 	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_emerald_summary.add_child(divider)
-	Emerald.rect(divider, Rect2(310, 71, 2, 132))
-	_emerald_bond_name = Emerald.label(_emerald_summary, "", Rect2(391, 66, 402, 43), 30, Type.GOLD_INK)
+	Emerald.rect(divider, Rect2(310, 52, 2, 115))
+	_emerald_bond_name = Emerald.label(_emerald_summary, "", Rect2(391, 52, 580, 36), 30, Type.GOLD_INK)
 	Type.label(_emerald_bond_name, Type.FONT_TITLE, 30, Type.GOLD_INK)
 	_emerald_bond_name.clip_text = true
-	_emerald_bond_detail = Emerald.label(_emerald_summary, "", Rect2(391, 110, 402, 37), 26, Type.SECONDARY)
+	_emerald_bond_detail = Emerald.label(_emerald_summary, "", Rect2(391, 88, 580, 35), 26, Type.SECONDARY)
 	_emerald_bond_detail.clip_text = true
 	_emerald_bond_progress = ProgressBar.new()
 	_emerald_bond_progress.name = "BondProgress"
@@ -1558,8 +1558,8 @@ func _build_emerald_summary() -> void:
 	_emerald_bond_progress.add_theme_stylebox_override("background", EmeraldHeroes.textured_plate(preload("res://ui/emerald/bond_track.svg"), 5))
 	_emerald_bond_progress.add_theme_stylebox_override("fill", EmeraldHeroes.textured_plate(preload("res://ui/emerald/bond_fill.svg"), 5))
 	_emerald_summary.add_child(_emerald_bond_progress)
-	Emerald.rect(_emerald_bond_progress, Rect2(391, 157, 396, 13))
-	_emerald_action = EmeraldHeroes.button(_emerald_summary, "", Rect2(328, 157, 467, 47), 25)
+	Emerald.rect(_emerald_bond_progress, Rect2(391, 140, 580, 13))
+	_emerald_action = EmeraldHeroes.button(_emerald_summary, "", Rect2(391, 127, 580, 43), 25)
 	_emerald_action.name = "TeamAction"
 	_emerald_action.hide()
 
@@ -1601,8 +1601,8 @@ func _refresh_emerald_summary() -> void:
 	else:
 		_emerald_bond_name.text = "Vínculo Beastbond"
 		_emerald_bond_detail.text = "Forme uma dupla para ativar"
-	Type.fit_width(_emerald_bond_name, 396, 30, 22)
-	Type.fit_width(_emerald_bond_detail, 396, 26, 20)
+	Type.fit_width(_emerald_bond_name, 576, 30, 22)
+	Type.fit_width(_emerald_bond_detail, 576, 26, 20)
 	_emerald_bond_progress.visible = team.size() == 2 and not _emerald_managing
 	_emerald_manage.text = "Concluir" if _emerald_managing else "Gerenciar equipe"
 	_emerald_action.visible = _emerald_managing
@@ -1625,13 +1625,13 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 		return
 	var content := get_node("../Conteudo") as Control
 	content.scale = Vector2.ONE
-	content.position = Vector2(0, 390.0 + top)
-	content.size = Vector2(1080, maxf(1.0, 1765.0 - bottom - content.position.y))
+	content.position = Vector2(0, Emerald.COMPACT_HEADER_HEIGHT + 204.0 + top)
+	content.size = Vector2(1080, maxf(1.0, Emerald.NAV_TOP - bottom - content.position.y))
 	_scroll_container.size.y = maxf(1.0, content.size.y - _scroll_container.position.y - 12.0)
 	_scroll_track.position.y = _scroll_container.position.y
 	_scroll_track.size.y = _scroll_container.size.y
 	if is_instance_valid(_emerald_summary):
-		_emerald_summary.position.y = 160.0 + top
+		_emerald_summary.position.y = Emerald.COMPACT_HEADER_HEIGHT + 12.0 + top
 	_fit_emerald_bonds()
 	_update_scroll_thumb()
 

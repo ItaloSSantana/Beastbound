@@ -663,7 +663,7 @@ func _refresh_inventory() -> void:
 	if preview_mode != 0:
 		capacity = 100
 		used = 100 if preview_mode == 3 else _inventory_items.size()
-	_capacity_fill.size = Vector2((688.0 if _emerald_enabled else 961.2) * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 16.0 if _emerald_enabled else 10.0)
+	_capacity_fill.size = Vector2((940.0 if _emerald_enabled else 961.2) * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 16.0 if _emerald_enabled else 10.0)
 	if _emerald_enabled:
 		Type.fit_width(_capacity_count, 300.0, 45, 26)
 		_capacity_text.position.x = _capacity_count.position.x + Type.measured_width(_capacity_count) + 22.0
@@ -1817,7 +1817,7 @@ func _open_live_item_details() -> void:
 	_register_target(close, [close], "modal_cancel")
 	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
 
-# Shared header is unchanged. Inventory owns only the content in its L opening.
+# Capacity summary belongs below the shared compact header.
 func _apply_emerald_inventory_layout() -> void:
 	var content := _screen.get_node("Conteudo") as Control
 	var root_bg := _screen.get_node_or_null("Fundo_Base") as ColorRect
@@ -1829,7 +1829,7 @@ func _apply_emerald_inventory_layout() -> void:
 	_emerald_header_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(_emerald_header_panel)
 	content.move_child(_emerald_header_panel, 1)
-	Emerald.rect(_emerald_header_panel, Rect2(230, -230, 818, 222))
+	Emerald.rect(_emerald_header_panel, Rect2(37.8, -150, 1004.4, 138))
 	var forest := TextureRect.new()
 	forest.texture = preload("res://scenario/emerald_forest/forest.webp")
 	forest.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1844,22 +1844,21 @@ func _apply_emerald_inventory_layout() -> void:
 	glass.add_theme_stylebox_override("panel", InventorySkin.plate("glass"))
 	_emerald_header_panel.add_child(glass)
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var title := Emerald.label(_emerald_header_panel, "Capacidade da mochila", Rect2(25, 12, 765, 53), 35)
+	var title := Emerald.label(_emerald_header_panel, "Capacidade da mochila", Rect2(25, 5, 710, 43), 35)
 	Type.label(title, Type.FONT_DISPLAY, 36, Type.INK, true)
-	# Preserve original node paths and update logic. Negative local Y positions
-	# are deliberate: the resource summary occupies the open area of the L.
+	# Keep the existing data nodes and their paths; the summary is below the HUD.
 	Type.label(_capacity_count, Type.FONT_NUMERIC, 45, Type.GOLD_INK, true)
 	_capacity_count.clip_text = true
-	Emerald.rect(_capacity_count, Rect2(260, -165, 320, 65))
+	Emerald.rect(_capacity_count, Rect2(63, -101, 320, 47))
 	Type.label(_capacity_text, Type.FONT_BODY, 28, Type.SECONDARY)
-	Emerald.rect(_capacity_text, Rect2(635, -155, 385, 49))
+	Emerald.rect(_capacity_text, Rect2(418, -99, 385, 43))
 	var track := content.get_node("CapacityTrackA2") as TextureRect
 	# Native nine-slice track: do not stretch a tiny rounded SVG across the entire bar.
 	track.self_modulate.a = 0.0
 	for child in track.get_children():
 		if child is Panel:
 			(child as Panel).add_theme_stylebox_override("panel", InventorySkin.plate("capacity_track"))
-	Emerald.rect(track, Rect2(260, -75, 698, 26))
+	Emerald.rect(track, Rect2(63, -46, 950, 26))
 	_capacity_fill.self_modulate.a = 0.0
 	for child in _capacity_fill.get_children():
 		if child is Panel:
@@ -1919,8 +1918,8 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 		return
 	var content := _screen.get_node("Conteudo") as Control
 	content.scale = Vector2.ONE
-	content.position = Vector2(0, 390.0 + top)
-	_emerald_view_height = maxf(1.0, 1765.0 - bottom - content.position.y)
+	content.position = Vector2(0, Emerald.COMPACT_HEADER_HEIGHT + 162.0 + top)
+	_emerald_view_height = maxf(1.0, Emerald.NAV_TOP - bottom - content.position.y)
 	content.size = Vector2(1080, _emerald_view_height)
 	var forge := content.get_node("CraftingButton") as Control
 	forge.position.y = _emerald_view_height - forge.size.y - 24.0

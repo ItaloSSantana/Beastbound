@@ -4,7 +4,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const NAV_HEIGHT := 155.0
-const NAV_TOP := 1765.0
+const NAV_TOP := Emerald.NAV_TOP
 const HEADER_BOTTOM := 390.0
 const RESOURCE_LEFT := 30.0
 const RESOURCE_TOP := 174.0
@@ -38,6 +38,11 @@ var _compact_adventure := false
 var _compact_header: Panel
 var _compact_resources: Panel
 var _compact_avatar_trim: TextureRect
+var _shared_stage: Control
+var _shared_stage_title: Label
+var _shared_wave_label: Label
+var _shared_wave_bar: Control
+var _shared_stage_emblem: TextureRect
 var _safe_bottom := 0.0
 var _safe_top := 0.0
 
@@ -63,6 +68,8 @@ func _ready() -> void:
 	_capture_emerald_shell()
 	_setup_global_emerald_navigation()
 	_apply_emerald_shell(true)
+	var manager := get_node("/root/GameManager")
+	manager.connect("wave_changed", _refresh_shared_stage)
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
 	var feedback := preload("res://scripts/ui/press_feedback.gd").new()
@@ -105,10 +112,13 @@ func navigate(route: StringName) -> void:
 		screen.remove_child(local_controller)
 		local_controller.free()
 	active_tab = route
-	_compact_adventure = route == &"adventure"
-	_apply_emerald_shell(true)
-	if _compact_adventure:
-		_apply_compact_adventure_header()
+	var compact := route in [&"adventure", &"heroes", &"equipment"]
+	if compact != _compact_adventure:
+		_compact_adventure = compact
+		_apply_emerald_shell(true)
+		if compact:
+			_apply_compact_adventure_header()
+	_update_shared_stage_visibility()
 	$ScreenContainer.add_child(screen)
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
@@ -412,7 +422,7 @@ func _apply_emerald_shell(enabled: bool) -> void:
 
 func _apply_compact_adventure_header() -> void:
 	if not is_instance_valid(_compact_header):
-		_compact_header = _shell_surface(global_header, Rect2(0, 0, 1080, 170), Color("#102e30"), 0)
+		_compact_header = _shell_surface(global_header, Rect2(0, 0, 1080, Emerald.COMPACT_HEADER_HEIGHT), Color("#102e30"), 0)
 		var style := Emerald.panel_style(Color("#102e30"), Color("#88764c"))
 		style.set_corner_radius_all(0)
 		style.set_border_width_all(0)
@@ -470,6 +480,66 @@ func _apply_compact_adventure_header() -> void:
 		amount.add_theme_color_override("font_color", Type.INK)
 		_fit_resource_amount(amount)
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(944, 94, 134, 46))
+
+# Adventure retains its original stage nodes; secondary tabs mirror the live
+# stage in the same coordinates without starting or owning a combat scene.
+func _update_shared_stage_visibility() -> void:
+	var visible_on_route := active_tab in [&"heroes", &"equipment"]
+	if not is_instance_valid(_shared_stage) and visible_on_route:
+		_build_shared_stage()
+	if not is_instance_valid(_shared_stage):
+		return
+	_shared_stage.visible = visible_on_route
+	if visible_on_route:
+		var manager := get_node("/root/GameManager")
+		_refresh_shared_stage(int(manager.call("get_current_wave")), int(manager.call("get_total_waves")))
+
+func _build_shared_stage() -> void:
+	_shared_stage = Control.new()
+	_shared_stage.name = "SharedStageHUD"
+	_shared_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	global_header.add_child(_shared_stage)
+	Emerald.rect(_shared_stage, Rect2(340, 12, 360, 146))
+	var plate := _shell_surface(_shared_stage, Rect2(0, 6, 360, 52), Emerald.SURFACE, 14)
+	plate.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#203c38"), Emerald.GOLD))
+	_shared_stage_emblem = TextureRect.new()
+	_shared_stage_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shared_stage.add_child(_shared_stage_emblem)
+	Emerald.fit(_shared_stage_emblem, Rect2(8, 13, 34, 36))
+	_shared_stage_title = Emerald.label(_shared_stage, "", Rect2(43, 6, 309, 52), 32)
+	Type.label(_shared_stage_title, Type.FONT_BODY, 32, Type.INK, true)
+	_shared_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shared_stage_title.clip_text = true
+	_shared_wave_label = Emerald.label(_shared_stage, "", Rect2(0, 60, 360, 38), 29, Type.SECONDARY)
+	_shared_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shared_wave_bar = preload("res://scripts/ui/emerald_wave_bar.gd").new()
+	_shared_stage.add_child(_shared_wave_bar)
+	Emerald.rect(_shared_wave_bar, Rect2(12, 109, 309, 23))
+	var boss := TextureRect.new()
+	boss.texture = preload("res://ui/emerald/boss_diamond.svg")
+	boss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shared_stage.add_child(boss)
+	Emerald.fit(boss, Rect2(326, 105, 31, 31))
+
+func _refresh_shared_stage(current: int, total: int) -> void:
+	if not is_instance_valid(_shared_stage) or not _shared_stage.visible:
+		return
+	var manager := get_node("/root/GameManager")
+	var phase_id := StringName(manager.call("get_active_phase_id"))
+	var progression := get_node("/root/MapProgression")
+	var phase: Variant = progression.call("get_phase", phase_id)
+	var region_name := "Aventura"
+	if phase != null:
+		var chapter: Variant = progression.call("get_chapter", int(phase.chapter_id))
+		if chapter != null:
+			region_name = str(chapter.display_name)
+			var emblem_path := "res://map_assets/chapters/" + String(chapter.emblem_asset)
+			if ResourceLoader.exists(emblem_path, "Texture2D"):
+				_shared_stage_emblem.texture = Emerald.art("forest_emblem" if int(chapter.chapter_id) == 1 else "", load(emblem_path) as Texture2D)
+	_shared_stage_title.text = "%s · %s" % [region_name, str(phase_id)]
+	Type.fit_width(_shared_stage_title, 305.0, 32, 20)
+	_shared_wave_label.text = "Onda %d/%d" % [current, total]
+	_shared_wave_bar.call("set_wave", current, total)
 
 func _fit_resource_amount(amount: Label) -> void:
 	var width := RESOURCE_TEXT_WIDTH
