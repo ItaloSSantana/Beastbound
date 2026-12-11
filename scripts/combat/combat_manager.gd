@@ -26,6 +26,7 @@ const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
+var _bond_manager: Node
 var _hero_roster: Node
 var _wave_manager: Node
 var _reward_manager: Node
@@ -59,6 +60,7 @@ var _enemy_reward_serial := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_bond_manager = get_node("/root/BondManager")
 	_hero_roster = get_node("/root/HeroRoster")
 	_reward_manager = get_node("/root/RewardManager")
 	_map_progression = get_node("/root/MapProgression")
@@ -212,6 +214,7 @@ func start_phase(phase_id: StringName, difficulty_id: StringName, replacement_co
 	_start_new_battle(true)
 	return true
 func _start_new_battle(restore_health: bool) -> void:
+	_bond_manager.call("begin_battle")
 	_final_chest_deadline_msec = 0
 	_battle_generation += 1
 	_battle_active = true
@@ -277,6 +280,7 @@ func _set_battle_status(status: StringName) -> void:
 func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -> void:
 	if not _battle_active:
 		return
+	_bond_manager.call("clear_combat")
 	for old_enemy in _enemies:
 		_stop_attack_timer(old_enemy.id)
 		_units_by_id.erase(old_enemy.id)
@@ -429,6 +433,7 @@ func _process(delta: float) -> void:
 	if _battle_status != &"combat":
 		return
 	_refresh_living_allies()
+	_bond_manager.call("advance", delta)
 	for unit in _party:
 		_advance_unit_effects(unit, delta)
 		unit.advance_skill_cooldowns(delta)
@@ -555,6 +560,11 @@ func _refresh_living_allies() -> void:
 			member.living_ally = value
 			member.attack_rate_revision = -1
 
+func _resolve_bond_hit(attacker: CombatantData, target: CombatantData, multiplier: float = 1.0) -> Dictionary:
+	var defense_scale: float = _bond_manager.call("defense_scale", _party, attacker, target)
+	var result := attacker.resolve_against(target, multiplier, defense_scale)
+	return _bond_manager.call("modify_hit", _party, attacker, target, result)
+
 func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
 		return
@@ -586,7 +596,7 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 				break
 			if not hero.is_alive():
 				continue
-			var area_result := attacker.resolve_against(hero)
+			var area_result := _resolve_bond_hit(attacker, hero)
 			var area_damage := hero.receive_damage(int(area_result["damage"]))
 			area_result["damage"] = area_damage
 			attack_details.emit(attacker.id, hero.id, area_result)
@@ -601,7 +611,7 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		if _are_all_defeated(_party):
 			_handle_party_defeat()
 		return
-	var result := attacker.resolve_against(target)
+	var result := _resolve_bond_hit(attacker, target)
 	var applied_damage := target.receive_damage(int(result["damage"]))
 	result["damage"] = applied_damage
 	attack_details.emit(attacker.id, target.id, result)
@@ -628,7 +638,8 @@ func _register_support_hit(attacker: CombatantData) -> void:
 		_support_heal(attacker)
 
 func _retaliate(guardian: CombatantData, attacker: CombatantData) -> void:
-	var amount := attacker.receive_damage(HeroPassives.retaliation_damage(guardian.attributes(), attacker.attributes()))
+	var multiplier: float = _bond_manager.call("retaliation_multiplier", _party, guardian)
+	var amount := attacker.receive_damage(roundi(float(HeroPassives.retaliation_damage(guardian.attributes(), attacker.attributes())) * multiplier))
 	if amount <= 0:
 		return
 	unit_updated.emit(attacker)
@@ -642,6 +653,7 @@ func _support_heal(caster: CombatantData) -> void:
 		if ally.is_alive() and ally.current_hp < ally.max_hp and (recipient == null or float(ally.current_hp) / ally.max_hp < float(recipient.current_hp) / recipient.max_hp):
 			recipient = ally
 	if recipient != null and recipient.receive_healing(HeroPassives.healing_amount(caster.attributes()), float(caster.attributes()["healing_done"])) > 0:
+		_bond_manager.call("on_heal", _party, caster, recipient)
 		unit_updated.emit(recipient)
 
 func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
@@ -688,6 +700,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 			healing_targets.assign(_party)
 		for ally in healing_targets:
 			if ally.receive_healing(float(attacker.attributes()["magic"]) * float(definition["heal_factor"]), float(attacker.attributes()["healing_done"])) > 0:
+				_bond_manager.call("on_heal", _party, attacker, ally)
 				unit_updated.emit(ally)
 		return true
 	var targets: Array[CombatantData] = []
@@ -698,7 +711,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 	for victim in targets:
 		if not attacker.is_alive() or not victim.is_alive() or _battle_status != &"combat":
 			continue
-		var result := attacker.resolve_against(victim, float(definition["multiplier"]))
+		var result := _resolve_bond_hit(attacker, victim, float(definition["multiplier"]))
 		var applied := victim.receive_damage(int(result["damage"]))
 		result["damage"] = applied
 		attack_details.emit(attacker.id, victim.id, result)
@@ -707,7 +720,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		_apply_lifesteal(attacker, applied)
 		if definition.has("effect") and victim.is_alive() and randf() < clampf(float(definition.get("chance", 0.0)) + float(attacker.attributes()["effect_chance"]), 0.0, 1.0):
 			var effect := StringName(definition["effect"])
-			victim.status_effects.apply(effect, float(definition["duration"]) * float(attacker.attributes()["effect_duration"]), float(definition["potency"]) * float(attacker.attributes()["effect_power"]), attacker.id, float(victim.attributes().get("resist_" + String(effect), 0.0)), randf())
+			victim.status_effects.apply(effect, float(definition["duration"]) * float(attacker.attributes()["effect_duration"]), float(definition["potency"]) * float(attacker.attributes()["effect_power"]) * float(_bond_manager.call("effect_multiplier", _party, attacker)), attacker.id, float(victim.attributes().get("resist_" + String(effect), 0.0)), randf())
 		unit_updated.emit(victim)
 		attack_resolved.emit(attacker.id, victim.id, applied, not victim.is_alive())
 		if not victim.is_alive():
@@ -725,6 +738,8 @@ func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
 func _handle_unit_defeat(target: CombatantData) -> void:
 	_stop_attack_timer(target.id)
 	_refresh_living_allies()
+	if not target.is_enemy:
+		_bond_manager.call("clear_combat")
 	if target.is_enemy:
 		for hero in _party:
 			if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
@@ -778,6 +793,13 @@ func _on_victory_exit_timer_timeout() -> void:
 	var wave_number := get_current_wave()
 	var old_enemy_ids := _unit_ids(_enemies)
 	var summary: Dictionary = _reward_manager.call("complete_wave", wave_number)
+	if not bool(summary.get("duplicate", false)):
+		var boss_wave := false
+		for enemy in _enemies:
+			if String(enemy.species_id).contains("guardian") or String(enemy.species_id).contains("phoenix"):
+				boss_wave = true
+				break
+		summary["bond_xp"] = _bond_manager.call("award_wave", _party, wave_number, boss_wave)
 	wave_completed.emit(wave_number, summary, old_enemy_ids)
 	for enemy in _enemies:
 		_units_by_id.erase(enemy.id)

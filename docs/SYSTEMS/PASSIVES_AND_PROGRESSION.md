@@ -30,3 +30,7 @@ The user requested two advanced actives on each missing branch. The existing def
 ## Manual talent test sandbox
 
 Launch a debug build with `-- --talent-test` to grant each hero 100 extra talent points without increasing levels or base attributes. Normal prerequisites and paid reset remain intact. Hero roster, economy and map progression use separate `*_talent_test.cfg` save files (legacy loadouts are not imported). The flag is ignored by release builds. Restart with the same flag to verify persistence; launch normally to return to regular progression. The ordinary regression runner does not pass this flag.
+
+## Beastbond V1
+
+All 10 unordered hero pairs have one fixed offensive specialization. Stable internal hero IDs remain unchanged. XP thresholds 0/100/300/700/1500; effect strength 0/25/50/75/100% of configured maximum. Award 5 XP per victorious wave, 10 for boss waves; repeated runs count but duplicate awards within a run do not. Both participants gain shared pair XP even if one falls, provided the wave is won. Effects require both heroes alive. Pair XP is saved separately, with a separate talent-test sandbox file. Conditional effects do not stack, refresh duration, and reset each wave. Block/retaliation/heal/crit triggers and damage/status calculations use actual combat events. No extra skill slot, combined active, resonance meter or specialization tree. Hero Details exposes a collapsible Vínculos section. Values provisional; no Balance Lab runs.

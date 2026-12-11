@@ -39,6 +39,8 @@ var category_tweens: Dictionary = {}
 var press_tweens: Dictionary = {}
 var closing := false
 var selected_profile: HeroProfile
+var bonds_expanded := false
+const BondCatalog = preload("res://scripts/heroes/bond_catalog.gd")
 const STAT_KEYS := [
 	["physical", "magic", "speed", "crit", "crit_damage", "physical_pen", "magic_pen", "accuracy"],
 	["hp", "armor", "magic_defense", "block", "block_efficiency", "dodge", "reduction"],
@@ -128,6 +130,8 @@ func _build() -> void:
 		_icon(block, item[2], Rect2(16, 29, 45, 45))
 		_label(block, item[0], Rect2(72, 15, 220, 30), 23, MUTED, NUNITO)
 		_label(block, item[1], Rect2(72, 48, 210, 48), 41, TEXT, EXO)
+	if interactive_mode and selected != null:
+		_build_bonds_section(stack, selected)
 	var heading := _block(stack, Vector2(925, 54), false)
 	_label(heading, "ATRIBUTOS", Rect2(0, 0, 310, 50), 30, GOLD, EXO)
 	_label(heading, "6 CATEGORIAS", Rect2(690, 0, 235, 50), 23, MUTED, NUNITO)
@@ -403,3 +407,53 @@ func _label(parent: Node, value: String, rect: Rect2, font_size: int, color: Col
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label
+
+func _build_bonds_section(stack: VBoxContainer, selected: HeroProfile) -> void:
+	var manager := get_node_or_null("/root/BondManager")
+	var roster := get_node_or_null("/root/HeroRoster")
+	if manager == null or roster == null:
+		return
+	var heading := _block(stack, Vector2(925, 88))
+	heading.name = "BondHeading"
+	_label(heading, "VÍNCULOS · BEASTBOND", Rect2(24, 0, 720, 88), 32, GOLD, EXO)
+	var arrow := _label(heading, "−" if bonds_expanded else "+", Rect2(835, 0, 70, 88), 42, GOLD, EXO)
+	var rows := VBoxContainer.new()
+	rows.name = "BondRows"
+	rows.add_theme_constant_override("separation", 12)
+	stack.add_child(rows)
+	rows.visible = bonds_expanded
+	_button(heading, Rect2(0, 0, 925, 88), "ToggleBonds", func() -> void:
+		bonds_expanded = not bonds_expanded
+		rows.visible = bonds_expanded
+		arrow.text = "−" if bonds_expanded else "+"
+	)
+	for raw_id in BondCatalog.HERO_IDS:
+		var partner_id := StringName(raw_id)
+		if partner_id == selected.id:
+			continue
+		var partner := roster.call("get_profile", partner_id) as HeroProfile
+		if partner == null:
+			continue
+		var bond: Dictionary = manager.call("describe", selected.id, partner_id)
+		var card := _block(rows, Vector2(925, 222))
+		var portrait := _texture(card, HeroVisuals.portrait(partner_id), Rect2(16, 16, 104, 104))
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_label(card, partner.display_name, Rect2(140, 12, 565, 42), 34, TEXT, EXO)
+		_label(card, str(bond["name"]), Rect2(140, 54, 560, 40), 28, GOLD, NUNITO)
+		_label(card, "Nv. %d/5" % int(bond["level"]), Rect2(735, 14, 174, 42), 31, GOLD, EXO)
+		var description := _label(card, "%s: +%s%% (máx. %s%%)" % [bond["description"], _stat_number(float(bond["power"]) * 100.0), _stat_number(float(bond["max"]) * 100.0)], Rect2(140, 94, 755, 78), 24, MUTED, NUNITO)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var level: int = bond["level"]
+		var xp: int = bond["xp"]
+		var floor_xp: int = BondCatalog.THRESHOLDS[level - 1]
+		var ceiling: int = bond["next_xp"]
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.position = Vector2(24, 178)
+		bar.size = Vector2(580, 22)
+		bar.max_value = maxi(1, ceiling - floor_xp)
+		bar.value = bar.max_value if level == 5 else xp - floor_xp
+		bar.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
+		bar.add_theme_stylebox_override("fill", Design.surface(Design.GOLD, Design.GOLD))
+		card.add_child(bar)
+		_label(card, "MÁXIMO" if level == 5 else "%d / %d XP" % [xp, ceiling], Rect2(620, 165, 280, 48), 24, MUTED, NUNITO)

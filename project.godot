@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 HeroRoster="*res://scripts/heroes/hero_roster.gd"
 RewardManager="*res://scripts/rewards/reward_manager.gd"
 MapProgression="*res://scripts/map/map_progression.gd"
+BondManager="*res://scripts/heroes/bond_manager.gd"
 GameManager="*res://scripts/combat/combat_manager.gd"
 
 [display]

@@ -1,0 +1,184 @@
+extends Node
+
+signal bond_changed(key: String)
+const Catalog = preload("res://scripts/heroes/bond_catalog.gd")
+const TestMode = preload("res://scripts/heroes/talent_test_mode.gd")
+var persistence_test_path := ""
+var _xp: Dictionary = {}
+var _timed: Dictionary = {}
+var _charges: Dictionary = {}
+var _wave_awards: Dictionary = {}
+
+func _ready() -> void:
+	if TestMode.enabled():
+		persistence_test_path = "user://beastbond_talent_test.cfg"
+	_load_progress()
+
+func get_xp(key: String) -> int:
+	return int(_xp.get(key, 0))
+
+func describe(first: StringName, second: StringName) -> Dictionary:
+	var key := Catalog.pair_key(first, second)
+	if key.is_empty():
+		return {}
+	var result: Dictionary = Catalog.DEFINITIONS[key].duplicate()
+	var xp := get_xp(key)
+	var level := Catalog.level_for_xp(xp)
+	result.merge({"key": key, "xp": xp, "level": level, "power": Catalog.power(key, xp), "next_xp": int(Catalog.THRESHOLDS[mini(level, 4)])})
+	return result
+
+func begin_battle() -> void:
+	_wave_awards.clear()
+	clear_combat()
+
+func clear_combat() -> void:
+	_timed.clear()
+	_charges.clear()
+
+func award_wave(party: Array, wave: int, boss: bool = false) -> int:
+	# Called only from the actual victory path, not reward finalization on defeat.
+	if party.size() != 2 or wave <= 0 or _wave_awards.has(wave):
+		return 0
+	var first := party[0] as CombatantData
+	var second := party[1] as CombatantData
+	if first == null or second == null or first.is_enemy or second.is_enemy:
+		return 0
+	var key := Catalog.pair_key(first.species_id, second.species_id)
+	if key.is_empty():
+		return 0
+	_wave_awards[wave] = true
+	var previous := get_xp(key)
+	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + (Catalog.BOSS_XP if boss else Catalog.WAVE_XP))
+	if next != previous:
+		_xp[key] = next
+		_save_progress()
+		bond_changed.emit(key)
+	return next - previous
+
+func active(party: Array) -> Dictionary:
+	if party.size() != 2:
+		return {}
+	var first := party[0] as CombatantData
+	var second := party[1] as CombatantData
+	if first == null or second == null or first.is_enemy or second.is_enemy or not first.is_alive() or not second.is_alive():
+		clear_combat()
+		return {}
+	return describe(first.species_id, second.species_id)
+
+func advance(delta: float) -> void:
+	for key in _timed.keys():
+		_timed[key] = float(_timed[key]) - maxf(0.0, delta)
+		if float(_timed[key]) <= 0.0:
+			_timed.erase(key)
+
+func _mark(key: String, unit: CombatantData, duration: float) -> void:
+	_timed[key + ":" + String(unit.id)] = duration
+
+func _marked(key: String, unit: CombatantData) -> bool:
+	return _timed.has(key + ":" + String(unit.id))
+
+func _in_party(party: Array, unit: CombatantData) -> bool:
+	return unit != null and unit in party and not unit.is_enemy and unit.is_alive()
+
+func defense_scale(party: Array, attacker: CombatantData, target: CombatantData) -> float:
+	var bond := active(party)
+	if bond.get("kind") == "armor_break" and _in_party(party, attacker) and target.is_enemy and _marked("armor", target):
+		return 1.0 - float(bond["power"])
+	return 1.0
+
+func modify_hit(party: Array, attacker: CombatantData, target: CombatantData, result: Dictionary) -> Dictionary:
+	var bond := active(party)
+	var power := float(bond.get("power", 0.0))
+	if power <= 0.0 or int(result.get("damage", 0)) <= 0:
+		return result
+	var kind := str(bond["kind"])
+	if attacker.is_enemy and _in_party(party, target) and target.species_id == &"brutus" and bool(result.get("blocked", false)):
+		match kind:
+			"block_charge": _charges["maeron"] = true
+			"armor_break": _mark("armor", attacker, 5.0)
+			"block_critical": _mark("critical", attacker, 5.0)
+	if not _in_party(party, attacker) or not target.is_enemy:
+		return result
+	var bonus := 0.0
+	match kind:
+		"block_charge":
+			if attacker.species_id == &"tigran" and _charges.erase("maeron"):
+				bonus = power
+		"direct_damage":
+			bonus = power
+		"heal_damage":
+			if _marked("heal", attacker):
+				bonus = power
+		"execution":
+			if float(target.current_hp) / float(maxi(1, target.max_hp)) < 0.30:
+				bonus = power
+		"block_critical":
+			if bool(result.get("critical", false)) and _marked("critical", target):
+				bonus = power
+		"afflicted_damage":
+			if not target.status_effects.effects.is_empty():
+				bonus = power
+		"critical_mark":
+			if _marked("vulnerable", target):
+				bonus = power
+			if attacker.species_id == &"niko" and bool(result.get("critical", false)):
+				_mark("vulnerable", target, 4.0)
+	if bonus > 0.0:
+		result["damage"] = maxi(1, roundi(float(result["damage"]) * (1.0 + bonus)))
+		for key in ["physical", "magic"]:
+			if result.has(key):
+				result[key] = float(result[key]) * (1.0 + bonus)
+		var elemental: Dictionary = result.get("elemental", {})
+		for key in elemental:
+			elemental[key] = float(elemental[key]) * (1.0 + bonus)
+	return result
+
+func on_heal(party: Array, caster: CombatantData, recipient: CombatantData) -> void:
+	var bond := active(party)
+	if float(bond.get("power", 0.0)) <= 0.0 or not _in_party(party, caster) or not _in_party(party, recipient) or caster.species_id != &"luma":
+		return
+	match str(bond["kind"]):
+		"heal_damage": _mark("heal", recipient, 5.0)
+		"heal_retaliation": _charges["bramor"] = true
+
+func retaliation_multiplier(party: Array, guardian: CombatantData) -> float:
+	var bond := active(party)
+	if bond.get("kind") == "heal_retaliation" and _in_party(party, guardian) and guardian.species_id == &"brutus" and _charges.erase("bramor"):
+		return 1.0 + float(bond["power"])
+	return 1.0
+
+func effect_multiplier(party: Array, caster: CombatantData) -> float:
+	var bond := active(party)
+	if bond.get("kind") == "effect_power" and _in_party(party, caster):
+		return 1.0 + float(bond["power"])
+	return 1.0
+
+func _save_path() -> String:
+	return "user://beastbond.cfg" if persistence_test_path.is_empty() else persistence_test_path
+
+func _persistence_enabled() -> bool:
+	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
+
+func _save_progress() -> void:
+	if not _persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	cfg.set_value("beastbond", "version", 1)
+	cfg.set_value("beastbond", "xp", _xp)
+	var error := cfg.save(_save_path())
+	if error != OK:
+		push_error("Beastbond save failed: %s" % error)
+
+func _load_progress() -> void:
+	_xp.clear()
+	if not _persistence_enabled():
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(_save_path()) != OK or cfg.get_value("beastbond", "version", 0) != 1:
+		return
+	var saved: Variant = cfg.get_value("beastbond", "xp", {})
+	if saved is Dictionary:
+		for key in Catalog.DEFINITIONS:
+			var value: Variant = saved.get(key, 0)
+			if value is int:
+				_xp[key] = clampi(value, 0, int(Catalog.THRESHOLDS[-1]))

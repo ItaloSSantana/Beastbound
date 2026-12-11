@@ -98,7 +98,7 @@ func refresh_max_hp() -> void:
 func damage_against(target: CombatantData, multiplier: float = 1.0) -> int:
 	return int(resolve_against(target, multiplier)["damage"])
 
-func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictionary:
+func resolve_against(target: CombatantData, multiplier: float = 1.0, defense_scale: float = 1.0) -> Dictionary:
 	var offense := attributes()
 	if not is_enemy:
 		passive_strikes += 1
@@ -111,7 +111,11 @@ func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictiona
 	for element in Attributes.ELEMENTS:
 		var key: String = "damage_" + element
 		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
-	return Attributes.resolve_attack(offense, target.attributes(), randf(), randf(), randf())
+	var target_stats := target.attributes()
+	if defense_scale < 1.0:
+		for key in ["armor", "magic_defense"]:
+			target_stats[key] = float(target_stats[key]) * clampf(defense_scale, 0.0, 1.0)
+	return Attributes.resolve_attack(offense, target_stats, randf(), randf(), randf())
 
 func apply_skill_guard(amount: float, duration: float) -> void:
 	if is_alive() and amount > 0.0 and duration > 0.0:
