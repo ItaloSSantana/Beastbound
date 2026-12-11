@@ -28,7 +28,7 @@ var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
 var _emerald_wave_bar: Control
 const EmeraldWaveBar = preload("res://scripts/ui/emerald_wave_bar.gd")
-const HUD_BODY = preload("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 var _party_slot_views: Array[Dictionary] = []
 var _phase_label: Label
 var _emerald_chapter_index := -1
@@ -884,15 +884,15 @@ func _apply_emerald_adventure() -> void:
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
 	Emerald.fit(emblem, Rect2(30, 13, 85, 88))
 	Emerald.rect(_chapter_label, Rect2(133, 17, 184, 40))
-	Design.label_style(_chapter_label, Design.FONT_BODY, 28, Color("#dde5d5"))
+	Type.label(_chapter_label, Type.FONT_CHAPTER, 30, Type.SECONDARY, true)
 	_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	Emerald.rect(_region_heading, Rect2(317, 17, 485, 40))
-	Design.label_style(_region_heading, Design.FONT_EMPHASIS, 30, Color("#fff7e4"))
+	Type.label(_region_heading, Type.FONT_TITLE, 30, Type.INK, true)
 	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	Emerald.rect(_phase_label, Rect2(133, 53, 185, 36))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Design.label_style(_phase_label, HUD_BODY, 28, Color("#edf4e8"))
+	Type.label(_phase_label, Type.FONT_BODY, 29, Type.SECONDARY.lightened(0.15), true)
 	for child in _phase_label.get_children():
 		if child is Panel:
 			child.hide()
@@ -905,7 +905,7 @@ func _apply_emerald_adventure() -> void:
 	for entry in [["ONDA", 0, 100], ["18", 104, 48], ["30", 155, 90]]:
 		var label := wave_chip.get_node(entry[0]) as Label
 		Emerald.rect(label, Rect2(float(entry[1]), 0, float(entry[2]), 36))
-		Design.label_style(label, HUD_BODY, 28, Color("#edf4e8"))
+		Type.label(label, Type.FONT_BODY, 29, Type.SECONDARY.lightened(0.15), true)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	(wave_chip.get_node("ONDA") as Label).text = "•  ONDA "
 	var progress := panel.get_node("Progresso") as Control
@@ -923,8 +923,8 @@ func _apply_emerald_adventure() -> void:
 	var boss_name := panel.get_node("Guardiao_da_Floresta") as Label
 	Emerald.rect(next_boss, Rect2(30, 135, 181, 39))
 	Emerald.rect(boss_name, Rect2(211, 135, 580, 39))
-	Design.label_style(next_boss, HUD_BODY, 28, Color("#edf4e8"))
-	Design.label_style(boss_name, HUD_BODY, 28, Color("#edf4e8"))
+	Type.label(next_boss, Type.FONT_BODY, 28, Type.SECONDARY.lightened(0.15), true)
+	Type.label(boss_name, Type.FONT_BODY, 28, Type.SECONDARY.lightened(0.15), true)
 	next_boss.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	boss_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -940,15 +940,12 @@ func _apply_emerald_adventure() -> void:
 		elif child is Label:
 			Emerald.rect(child, Rect2(0, 0, 110, 54))
 			child.text = "MAPA"
-			Design.label_style(child, Design.FONT_EMPHASIS, 27, Color("#fff1d2"))
+			Type.label(child, Type.FONT_TITLE, 28, Color("#fff1d2"), true)
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	for label in [_chapter_label, _region_heading, _phase_label, next_boss, boss_name, wave_chip.get_node("ONDA"), wave_chip.get_node("18"), wave_chip.get_node("30")]:
-		label.modulate = Color.WHITE
-		label.self_modulate = Color.WHITE
-		label.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.08, 0.82))
-		label.add_theme_constant_override("shadow_offset_x", 1)
-		label.add_theme_constant_override("shadow_offset_y", 2)
+	# Keep the inherited parent opacity at full strength as well.
+	panel.modulate = Color.WHITE
+	wave_chip.modulate = Color.WHITE
 	_layout_chapter_text()
 	var area := _root.get_node("Combate") as Control
 	var base := area.get_node("Fundo") as ColorRect
@@ -963,12 +960,22 @@ func _apply_emerald_adventure() -> void:
 	Emerald.restyle(chip, Emerald.panel_style())
 	var ribbon := TextureRect.new()
 	ribbon.name = "VictoryRibbon"
-	ribbon.texture = Emerald.art("victory", null)
+	ribbon.texture = preload("res://ui/emerald/victory_plate.svg")
 	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	chip.add_child(ribbon)
 	ribbon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ribbon.hide()
+	var victory_label := Type.FONT_DISPLAY
+	var banner_text := Label.new()
+	banner_text.text = "●  VITÓRIA"
+	banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Type.label(banner_text, victory_label, 31, Color("#fff1cb"), true)
+	ribbon.add_child(banner_text)
+	banner_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var status_label := indicators.get_node("EM_COMBATE") as Label
+	Type.label(status_label, Type.FONT_TITLE, 29, Type.INK, true)
 	var controls := indicators.get_node("Controles") as Control
 	controls.position = Vector2(754, 0)
 	controls.scale = Vector2(0.92, 0.92)
@@ -977,8 +984,10 @@ func _apply_emerald_adventure() -> void:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.EDGE))
 		Emerald.add_plate(health, "teal", 2)
-		(view["name_label"] as Label).add_theme_color_override("font_color", Emerald.TEXT)
-		(view["level_label"] as Label).add_theme_color_override("font_color", Emerald.PALE)
+		Type.label(view["name_label"] as Label, Type.FONT_TITLE, 29, Type.INK, true)
+		Type.label(view["level_label"] as Label, Type.FONT_SMALL, 22, Type.SECONDARY)
+		Type.label(view["current_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
+		Type.label(view["maximum_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
 		var fill := view["fill"] as TextureRect
 		fill.texture = preload("res://ui/emerald/hp_fill.svg")
 		fill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -1001,7 +1010,7 @@ func _apply_emerald_adventure() -> void:
 	Emerald.rect(title, Rect2(224, -25, 224, 43))
 	title.z_index = 3
 	Emerald.restyle(title, Emerald.panel_style(Color("#193d38"), Emerald.EDGE))
-	Design.label_style(title, Design.FONT_EMPHASIS, 26, Emerald.TEXT)
+	Type.label(title, Type.FONT_TITLE, 27, Type.INK, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var title_plate := TextureRect.new()
 	title_plate.texture = preload("res://ui/emerald/title_plate.svg")
@@ -1018,7 +1027,7 @@ func _apply_emerald_adventure() -> void:
 			if child is Label:
 				Emerald.rect(child, Rect2(0, 0, 327, 30))
 				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				Design.label_style(child, Design.FONT_BODY, 23, Emerald.PALE)
+				Type.label(child, Type.FONT_SMALL, 24, Type.SECONDARY)
 			elif child is TextureRect and String(child.name).begins_with("marker_"):
 				child.hide()
 			elif child.name == &"divider_heroes":
@@ -1042,7 +1051,7 @@ func _apply_emerald_adventure() -> void:
 			for sub in holder.get_children():
 				if sub is Label:
 					Emerald.rect(sub, Rect2(0, 103, 154, 38))
-					Design.label_style(sub, Design.FONT_BODY, 20, Emerald.TEXT)
+					Type.label(sub, Type.FONT_SMALL, 21, Type.INK)
 					sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					sub.max_lines_visible = 2
 					sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1056,7 +1065,7 @@ func _apply_emerald_adventure() -> void:
 	forge.text = "Ferreiro"
 	forge.icon = Emerald.art("anvil", preload("res://ui/emerald/anvil.svg"))
 	forge.add_theme_constant_override("icon_max_width", 35)
-	forge.add_theme_font_override("font", Design.FONT_BODY)
+	forge.add_theme_font_override("font", Type.FONT_BODY)
 	forge.add_theme_font_size_override("font_size", 26)
 	forge.add_theme_stylebox_override("normal", Emerald.panel_style())
 	forge.add_theme_stylebox_override("pressed", Emerald.panel_style(Emerald.SURFACE, Emerald.GOLD))
@@ -1077,27 +1086,31 @@ func _apply_emerald_adventure() -> void:
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
-	var chapter_width := _chapter_label.get_theme_font("font").get_string_size(_chapter_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _chapter_label.get_theme_font_size("font_size")).x
+	var chapter_width := Type.measured_width(_chapter_label)
 	_chapter_label.size.x = chapter_width + 2.0
 	_region_heading.position.x = _chapter_label.position.x + chapter_width + 9.0
+	_region_heading.clip_text = true
 	_region_heading.size.x = maxf(1.0, 796.0 - _region_heading.position.x)
+	Type.fit_width(_region_heading, _region_heading.size.x - 3.0, 30, 23)
 	var wave_chip := _root.get_node("Regiao/Painel_Regiao/Onda") as Control
-	var phase_width := _phase_label.get_theme_font("font").get_string_size(_phase_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _phase_label.get_theme_font_size("font_size")).x
+	var phase_width := Type.measured_width(_phase_label)
 	_phase_label.size.x = phase_width + 2.0
 	wave_chip.position.x = _phase_label.position.x + phase_width + 13.0
 	var x := 0.0
 	for label_name in ["ONDA", "18", "30"]:
 		var label := wave_chip.get_node(label_name) as Label
-		var width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		var width := Type.measured_width(label)
 		label.position.x = x
 		label.size.x = width + 2.0
 		x += width
 	var next_boss := _root.get_node("Regiao/Painel_Regiao/Proximo_chefe") as Label
 	var boss_name := _root.get_node("Regiao/Painel_Regiao/Guardiao_da_Floresta") as Label
-	var prefix_width := next_boss.get_theme_font("font").get_string_size(next_boss.text, HORIZONTAL_ALIGNMENT_LEFT, -1, next_boss.get_theme_font_size("font_size")).x
+	var prefix_width := Type.measured_width(next_boss)
 	next_boss.size.x = prefix_width + 2.0
 	boss_name.position.x = next_boss.position.x + prefix_width + 7.0
+	boss_name.clip_text = true
 	boss_name.size.x = maxf(1.0, 785.0 - boss_name.position.x)
+	Type.fit_width(boss_name, boss_name.size.x - 3.0, 28, 22)
 
 func _wave_style(ink: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -1375,7 +1388,7 @@ func _refresh_chests() -> void:
 		button.add_theme_stylebox_override("normal", Emerald.panel_style())
 		button.add_theme_stylebox_override("hover", Emerald.panel_style(Emerald.SURFACE.lightened(0.1)))
 		button.add_theme_stylebox_override("pressed", Emerald.panel_style(Emerald.SURFACE.darkened(0.1), Emerald.GOLD))
-		button.add_theme_font_override("font", Design.FONT_EMPHASIS)
+		button.add_theme_font_override("font", Type.FONT_TITLE)
 		button.add_theme_font_size_override("font_size", 26)
 		button.text = "Baú final · 10 energia" if final else "Baú encontrado · Abrir"
 		button.disabled = final and int(_reward_manager.call("get_energy")) < 10

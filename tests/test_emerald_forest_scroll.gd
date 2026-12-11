@@ -22,6 +22,9 @@ func _run() -> void:
 	var area := scene.get_node("Combate") as Control
 	var hud := scene.get_node("CombatRuntime/CombatUI")
 	var wave_bar := scene.get_node("Regiao/Painel_Regiao/Progresso/EmeraldWaveBar") as Control
+	var typography = preload("res://scripts/ui/emerald_typography.gd")
+	var heading := scene.get_node("Regiao/Painel_Regiao/Floresta_Encantada") as Label
+	_check(heading.get_theme_font("font") == typography.FONT_TITLE, "nova tipografia do capítulo")
 	hud.call("update_wave", 5, 12)
 	_check(is_equal_approx(float(wave_bar.get("target_progress")), 5.0 / 12.0), "barra representa fração real da onda")
 	wave_bar.call("_set_displayed", 5.0 / 12.0)

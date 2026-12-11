@@ -2,6 +2,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
@@ -47,7 +48,7 @@ func _ready() -> void:
 	_repeat_button.button_up.connect(_on_repeat_button_up)
 	_repeat_button.pressed.connect(_on_repeat_button_pressed)
 	for caption in [_pause_label, _repeat_label]:
-		Design.label_style(caption, Design.FONT_EMPHASIS, 23, Design.TEXT)
+		Type.label(caption, Type.FONT_SMALL, 25, Type.INK, true)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	get_tree().root.focus_exited.connect(_cancel_button_feedback)
 	visibility_changed.connect(_on_visibility_changed)
@@ -109,7 +110,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_pause_selected_chip.hide()
 	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if is_paused else Emerald.SURFACE, Emerald.GOLD if is_paused else Emerald.EDGE))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
-	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
+	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
 	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if repeat_enabled else Emerald.SURFACE, Emerald.GOLD if repeat_enabled else Emerald.EDGE))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
@@ -118,7 +119,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		var plate := button.get_node("EmeraldPlate") as NinePatchRect
 		var enabled := is_paused if button == _pause_button else repeat_enabled
 		plate.texture = preload("res://ui/emerald/plate_gold.svg") if enabled else preload("res://ui/emerald/plate_teal.svg")
-	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Design.TEXT)
+	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
 	if _button_scale_tweens.get(button) == tween:

@@ -2,6 +2,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const NAV_HEIGHT := 155.0
 const NAV_TOP := 1765.0
 const HEADER_BOTTOM := 390.0
@@ -258,9 +259,9 @@ func _capture_emerald_shell() -> void:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(icon)
 		Emerald.fit(icon, Rect2(16, 0, 64, 64))
-		var caption := Emerald.label(holder, captions[i], Rect2(0, 64, 96, 38), 24, Emerald.PALE)
+		var caption := Emerald.label(holder, captions[i], Rect2(0, 63, 96, 39), 25, Type.SECONDARY)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		holder.modulate.a = 0.94
+		holder.modulate.a = 1.0
 		_emerald_header_extras.append(holder)
 	_emerald_nav_surface = _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Emerald.DARK)
 	Emerald.add_plate(_emerald_nav_surface, "teal")
@@ -302,7 +303,8 @@ func _setup_global_emerald_navigation() -> void:
 		Emerald.fit(icon, Rect2(62, 8, 92, 88))
 		caption.position = Vector2(0, 98)
 		caption.size = Vector2(216, 42)
-		caption.add_theme_font_size_override("font_size", 27)
+		Type.label(caption, Type.FONT_BODY, 27, Type.SECONDARY)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _apply_emerald_shell(enabled: bool) -> void:
 	_emerald_mode = enabled
@@ -332,16 +334,36 @@ func _apply_emerald_shell(enabled: bool) -> void:
 	Emerald.fit(avatar, Rect2(24, 12, 132, 132))
 	var xp_fill_size: Vector2 = _original_header[&"ExperienceFill"]["size"]
 	var xp_track_size: Vector2 = _original_header[&"ExperienceTrack"]["size"]
-	var xp_width := 285.0 * xp_fill_size.x / maxf(1.0, xp_track_size.x)
-	for entry in [["PlayerName",162,21,280,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,xp_width,20]]:
+	var xp_ratio := clampf(xp_fill_size.x / maxf(1.0, xp_track_size.x), 0.0, 1.0)
+	var xp_width := 298.0 * xp_ratio
+	for entry in [["PlayerName",162,17,280,61],["LevelChip",400,29,89,37],["Level",400,29,89,37],["ExperienceIcon",162,83,34,34],["ExperienceTrack",180,88,314,26],["ExperienceFill",188,93,xp_width,16]]:
 		var node := global_header.get_node(entry[0]) as Control
 		Emerald.rect(node, Rect2(float(entry[1]), float(entry[2]), float(entry[3]), float(entry[4])))
 		if node is Label:
 			node.add_theme_font_size_override("font_size", 44 if entry[0] == "PlayerName" else 28)
 	var level_chip := global_header.get_node("LevelChip") as TextureRect
 	level_chip.texture = preload("res://ui/emerald/level_chip.svg")
-	(global_header.get_node("Level") as Label).add_theme_color_override("font_color", Emerald.TEXT)
-	(global_header.get_node("PlayerName") as Label).add_theme_color_override("font_color", Emerald.TEXT)
+	var player_name := global_header.get_node("PlayerName") as Label
+	Type.label(player_name, Type.FONT_DISPLAY, 43, Type.INK, true)
+	player_name.clip_text = true
+	player_name.size.x = 232
+	Type.fit_width(player_name, 228, 43, 30)
+	var level := global_header.get_node("Level") as Label
+	Type.label(level, Type.FONT_NUMERIC, 26, Type.SECONDARY)
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var track := global_header.get_node("ExperienceTrack") as TextureRect
+	track.texture = preload("res://ui/emerald/xp_track.svg")
+	track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	track.stretch_mode = TextureRect.STRETCH_SCALE
+	var fill := global_header.get_node("ExperienceFill") as TextureRect
+	fill.texture = preload("res://ui/emerald/xp_fill.svg")
+	fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fill.stretch_mode = TextureRect.STRETCH_SCALE
+	var jewel := global_header.get_node("ExperienceIcon") as TextureRect
+	jewel.texture = preload("res://ui/emerald/xp_diamond.svg")
+	jewel.z_index = 1
+	jewel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	jewel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	for i in range(3):
 		var icon_names := ["GoldIcon", "CrystalIcon", "EnergyIcon"]
 		var amount_names := ["GoldAmount", "CrystalAmount", "EnergyAmount"]
@@ -353,18 +375,14 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		amount.clip_text = true
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		amount.add_theme_font_override("font", Design.FONT_EMPHASIS)
+		Type.label(amount, Type.FONT_NUMERIC, 30)
 		amount.add_theme_color_override("font_color", [Color("#f0d18a"), Color("#c5a0ed"), Color("#9ce6b4")][i])
 		Emerald.rect(amount, Rect2(RESOURCE_LEFT + 48, RESOURCE_TOP + i * RESOURCE_PITCH + 1, RESOURCE_TEXT_WIDTH, RESOURCE_HEIGHT - 2))
 		_fit_resource_amount(amount)
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(RESOURCE_LEFT, RESOURCE_TOP + 2 * RESOURCE_PITCH, RESOURCE_WIDTH, RESOURCE_HEIGHT))
 
 func _fit_resource_amount(amount: Label) -> void:
-	var font := amount.get_theme_font("font")
-	var font_size := 30
-	while font_size > 12 and font.get_string_size(amount.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > RESOURCE_TEXT_WIDTH - 4:
-		font_size -= 1
-	amount.add_theme_font_size_override("font_size", font_size)
+	Type.fit_width(amount, RESOURCE_TEXT_WIDTH - 4, 30, 12)
 	amount.size.x = RESOURCE_TEXT_WIDTH
 
 func _setup_energy_header() -> void:

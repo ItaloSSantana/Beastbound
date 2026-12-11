@@ -18,6 +18,10 @@ func _run() -> void:
 	var bar := shell.get("tab_bar") as Control
 	var shared_header := shell.get_node("GlobalHeader") as Control
 	var first_gold := (shared_header.get_node("GoldAmount") as Label).get_rect()
+	var typography = preload("res://scripts/ui/emerald_typography.gd")
+	_check((shared_header.get_node("PlayerName") as Label).get_theme_font("font") == typography.FONT_DISPLAY)
+	_check((shared_header.get_node("ExperienceTrack") as TextureRect).texture.resource_path.ends_with("xp_track.svg"))
+	_check((bar.get_node("NavTab1/Caption") as Label).get_theme_font("font") == typography.FONT_BODY)
 	shell.call("_refresh_energy", 100)
 	var energy := shared_header.get_node("EnergyAmount") as Label
 	var energy_chip := shared_header.get_node("EmeraldResource2") as Control

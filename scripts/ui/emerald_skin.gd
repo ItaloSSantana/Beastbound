@@ -2,6 +2,7 @@ extends RefCounted
 # Visual experiment; no gameplay dependencies. Optional extracted reference art
 # can be installed under ui/emerald/reference without changing any scene paths.
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const DARK := Color("#10282d")
 const SURFACE := Color("#193638")
 const EDGE := Color("#728e7d")
@@ -60,7 +61,7 @@ static func frame(parent: Control) -> void:
 	frame_node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 static func label(parent: Control, value: String, bounds: Rect2, font_size: int, ink: Color = TEXT) -> Label:
-	var label_node := Design.make_label(value, Design.FONT_BODY, font_size, ink)
+	var label_node := Design.make_label(value, Type.FONT_BODY, font_size, ink)
 	parent.add_child(label_node)
 	rect(label_node, bounds)
 	return label_node
