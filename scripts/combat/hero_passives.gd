@@ -15,4 +15,4 @@ static func retaliation_damage(guardian: Dictionary, target: Dictionary) -> int:
 	return maxi(1, roundi(maxf(0.0, float(guardian["armor"]) * 0.45 + float(guardian["physical"]) * 0.20 - float(target["armor"]) * 0.25) * (1.0 - clampf(float(target["reduction"]), 0.0, 0.9))))
 
 static func healing_amount(caster: Dictionary) -> float:
-	return maxf(0.0, float(caster["magic"]) * 0.65)
+	return maxf(0.0, float(caster["magic"]) * 0.55)

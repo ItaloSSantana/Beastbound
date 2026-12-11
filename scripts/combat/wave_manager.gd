@@ -34,7 +34,7 @@ func configure(total_waves: int, chapter: int = 1, phase: int = 1, difficulty: S
 	_chapter = chapter
 	_phase = phase
 	_difficulty = difficulty
-	_total_waves = clampi(total_waves, MIN_WAVES, MAX_PHASE_WAVES)
+	_total_waves = 1 if phase == 10 else clampi(total_waves, MIN_WAVES, MAX_PHASE_WAVES)
 
 func get_total_waves() -> int:
 	return _total_waves

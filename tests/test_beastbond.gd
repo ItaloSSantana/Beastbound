@@ -38,7 +38,7 @@ func _run() -> void:
 	check(manager.award_phase(party, 10) == 40, "Phase victory XP")
 	check(manager.award_phase(party, 10) == 0, "Duplicate phase ignored")
 	manager.begin_battle()
-	check(manager.award_phase(party, 20, true) == 90, "Boss phase XP")
+	check(manager.award_phase(party, 1, true) == 90, "Boss phase XP")
 	manager.begin_battle()
 	check(manager.get_xp(key) == 130, "Starting another attempt grants no XP")
 	manager.begin_battle()

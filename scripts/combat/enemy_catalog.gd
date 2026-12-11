@@ -3,10 +3,10 @@ extends RefCounted
 
 const Balance = preload("res://scripts/combat/combat_balance.gd")
 const BASE_STATS := {
-	&"emerald_guardian": {"name": "Guardião Esmeralda", "hp": 1500, "attack": 100, "defense": 30, "attack_speed": 0.65},
-	&"crystal_guardian": {"name": "Guardião de Cristal", "hp": 1650, "attack": 105, "defense": 35, "attack_speed": 0.60},
-	&"phoenix": {"name": "Fênix", "hp": 1500, "attack": 110, "defense": 28, "attack_speed": 0.75},
-	&"glacial_guardian": {"name": "Guardião Glacial", "hp": 1800, "attack": 115, "defense": 35, "attack_speed": 0.60},
+	&"emerald_guardian": {"name": "Guardião Esmeralda", "hp": 6500, "attack": 155, "defense": 30, "attack_speed": 0.65},
+	&"crystal_guardian": {"name": "Guardião de Cristal", "hp": 7600, "attack": 150, "defense": 35, "attack_speed": 0.60},
+	&"phoenix": {"name": "Fênix", "hp": 8300, "attack": 125, "defense": 28, "attack_speed": 0.75},
+	&"glacial_guardian": {"name": "Guardião Glacial", "hp": 10000, "attack": 150, "defense": 35, "attack_speed": 0.60},
 	&"slime": {
 		"name": "Slime",
 		"hp": 540,
@@ -36,7 +36,8 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 
 static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
 	var base: Dictionary = BASE_STATS.get(enemy_id, BASE_STATS[&"slime"])
-	var wave_level := maxi(1, wave_number)
+	# Bosses have dedicated base stats and do not depend on old wave-20 scaling.
+	var wave_level := 1 if phase == 10 else maxi(1, wave_number)
 	var scale := Balance.scales(chapter, phase, wave_level, difficulty)
 	var scaled_hp := roundi(float(base["hp"]) * float(scale["hp"]))
 	var scaled_attack := roundi(float(base["attack"]) * float(scale["attack"]))

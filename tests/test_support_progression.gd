@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var enemy := Attributes.base_values(&"slime", 500, 80, 30, 1.0)
 	var caster := Attributes.base_values(&"luma", 720, 126, 31, 1.05)
 	var ok := Passives.retaliation_damage(guardian, enemy) > 0
-	ok = ok and is_equal_approx(Passives.healing_amount(caster), 81.9)
+	ok = ok and is_equal_approx(Passives.healing_amount(caster), 69.3)
 	var previous := Balance.scales(1, 10, 1, &"normal")
 	var next := Balance.scales(2, 1, 1, &"normal")
 	ok = ok and float(next["hp"]) / float(previous["hp"]) < 1.2

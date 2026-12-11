@@ -20,11 +20,18 @@ func _run() -> void:
 					check(not ids.has(enemy.id), "Unique instance ID")
 					ids[enemy.id] = true
 					check(Rewards.has_enemy(enemy.species_id), "Reward catalog")
-				if phase == 10 and wave == 20:
+				if phase == 10 and wave == 1:
 					check(enemies.size() == 1 and enemies[0].species_id == bosses[chapter - 1], "Chapter boss")
 				else:
 					for enemy in enemies:
 						check(enemy.species_id not in bosses, "No premature boss")
+	for chapter in range(1, 5):
+		check(Balance.wave_count(10) == 1, "Boss phase has exactly one wave")
+		check(Enemies.create_wave(2, chapter, 10).is_empty(), "No additional boss waves")
+		var boss := Enemies.create_enemy(bosses[chapter - 1], 1, chapter, 10)
+		var old_wave := Enemies.create_enemy(bosses[chapter - 1], 20, chapter, 10)
+		check(boss.max_hp == old_wave.max_hp and boss.attack == old_wave.attack, "Boss tuning independent of wave index")
+		check(boss.max_hp > Enemies.create_enemy(&"mushroom", 15, chapter, 9).max_hp * 3, "Boss has dedicated endurance")
 	check(Enemies.create_wave(5, 1, 1).size() == 1, "Intro single enemy")
 	check(Enemies.create_wave(6, 1, 1).size() == 2, "Intro paired enemies")
 	var normal := Enemies.create_enemy(&"slime", 1)

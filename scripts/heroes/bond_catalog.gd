@@ -4,12 +4,12 @@ const HERO_IDS := ["tigran", "brutus", "fyra", "luma", "niko"]
 const THRESHOLDS := [0, 500, 2000, 8000, 25000]
 # Wave count is a weighting for a completed phase, never an individual award.
 const XP_PER_PHASE_WAVE := 4
-const BOSS_PHASE_BONUS := 10
+const BOSS_PHASE_XP := 90 # Preserve R1 chapter-final reward after reducing boss phases to one wave.
 
 static func phase_xp(total_waves: int, boss: bool = false) -> int:
 	if total_waves <= 0:
 		return 0
-	return total_waves * XP_PER_PHASE_WAVE + (BOSS_PHASE_BONUS if boss else 0)
+	return BOSS_PHASE_XP if boss else total_waves * XP_PER_PHASE_WAVE
 # Sorted stable IDs; display names are resolved from the roster.
 const DEFINITIONS := {
 	"brutus|tigran": {"name": "Bastião de Guerra", "kind": "block_charge", "max": 0.25, "description": "Bloqueio de Bramor fortalece o próximo golpe de Maeron"},

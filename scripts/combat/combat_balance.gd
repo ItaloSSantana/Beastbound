@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PHASE_WAVE_COUNTS := [10, 10, 10, 12, 12, 12, 15, 15, 15, 20]
+const PHASE_WAVE_COUNTS := [10, 10, 10, 12, 12, 12, 15, 15, 15, 1]
 # Provisional tuning, not recovered historical values.
 const DIFFICULTY := {&"normal": 1.0, &"hard": 1.35, &"extreme": 1.8}
 const INTRO_HP := Vector2(0.40, 0.56)
@@ -41,7 +41,9 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:
 	var result: Array[StringName] = []
-	if phase == 10 and wave == wave_count(phase):
+	if phase == 10:
+		if wave != 1:
+			return result
 		result.append(StringName(["emerald_guardian", "crystal_guardian", "phoenix", "glacial_guardian"][clampi(chapter, 1, 4) - 1]))
 		return result
 	if phase == 1 and chapter == 1 and wave <= 5:

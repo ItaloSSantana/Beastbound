@@ -4,6 +4,7 @@ signal unit_updated(unit: CombatantData)
 signal attack_resolved(attacker_id: StringName, target_id: StringName, damage: int, target_defeated: bool)
 signal attack_details(attacker_id: StringName, target_id: StringName, result: Dictionary)
 signal skill_used(attacker_id: StringName, skill_id: StringName)
+signal healing_resolved(caster_id: StringName, target_id: StringName, amount: int, source: StringName)
 signal wave_changed(wave_number: int, total_waves: int)
 signal battle_status_changed(status: StringName)
 signal battle_ended(victory: bool, wave_number: int)
@@ -437,7 +438,9 @@ func _process(delta: float) -> void:
 	for unit in _party:
 		_advance_unit_effects(unit, delta)
 		unit.advance_skill_cooldowns(delta)
-		if unit.advance_regeneration(delta) > 0:
+		var regenerated := unit.advance_regeneration(delta)
+		if regenerated > 0:
+			healing_resolved.emit(unit.id, unit.id, regenerated, &"regeneration")
 			unit_updated.emit(unit)
 		if _battle_status != &"combat":
 			return
@@ -657,9 +660,13 @@ func _support_heal(caster: CombatantData) -> void:
 	for ally in _party:
 		if ally.is_alive() and ally.current_hp < ally.max_hp and (recipient == null or float(ally.current_hp) / ally.max_hp < float(recipient.current_hp) / recipient.max_hp):
 			recipient = ally
-	if recipient != null and recipient.receive_healing(HeroPassives.healing_amount(caster.attributes()), float(caster.attributes()["healing_done"])) > 0:
-		_bond_manager.call("on_heal", _party, caster, recipient)
-		unit_updated.emit(recipient)
+	if recipient != null:
+		var stats := caster.attributes()
+		var healed := recipient.receive_healing(HeroPassives.healing_amount(stats), float(stats["healing_done"]))
+		if healed > 0:
+			healing_resolved.emit(caster.id, recipient.id, healed, &"passive")
+			_bond_manager.call("on_heal", _party, caster, recipient)
+			unit_updated.emit(recipient)
 
 func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
@@ -703,8 +710,11 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		var healing_targets: Array[CombatantData] = [recipient]
 		if bool(definition.get("heal_all", false)):
 			healing_targets.assign(_party)
+		var stats := attacker.attributes()
 		for ally in healing_targets:
-			if ally.receive_healing(float(attacker.attributes()["magic"]) * float(definition["heal_factor"]), float(attacker.attributes()["healing_done"])) > 0:
+			var healed := ally.receive_healing(float(stats["magic"]) * float(definition["heal_factor"]), float(stats["healing_done"]))
+			if healed > 0:
+				healing_resolved.emit(attacker.id, ally.id, healed, &"skill")
 				_bond_manager.call("on_heal", _party, attacker, ally)
 				unit_updated.emit(ally)
 		return true
@@ -713,6 +723,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		targets.assign(_party if attacker.is_enemy else _enemies)
 	else:
 		targets.append(target)
+	var landed := false
 	for victim in targets:
 		if not attacker.is_alive() or not victim.is_alive() or _battle_status != &"combat":
 			continue
@@ -722,6 +733,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		attack_details.emit(attacker.id, victim.id, result)
 		if applied <= 0:
 			continue
+		landed = true
 		_apply_lifesteal(attacker, applied)
 		if definition.has("effect") and victim.is_alive() and randf() < clampf(float(definition.get("chance", 0.0)) + float(attacker.attributes()["effect_chance"]), 0.0, 1.0):
 			var effect := StringName(definition["effect"])
@@ -732,13 +744,18 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 			_handle_unit_defeat(victim)
 		elif victim.species_id == &"brutus" and not victim.is_enemy and bool(result["blocked"]) and attacker.is_alive():
 			_retaliate(victim, attacker)
+	# One successful offensive action counts once, even when it hits several enemies.
+	if landed:
 		_register_support_hit(attacker)
 	return true
 
 func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
 	var rate := clampf(float(attacker.attributes()["lifesteal"]), 0.0, 1.0)
-	if rate > 0.0 and attacker.receive_healing(damage * rate, float(attacker.attributes()["healing_done"])) > 0:
-		unit_updated.emit(attacker)
+	if rate > 0.0:
+		var healed := attacker.receive_healing(damage * rate, float(attacker.attributes()["healing_done"]))
+		if healed > 0:
+			healing_resolved.emit(attacker.id, attacker.id, healed, &"lifesteal")
+			unit_updated.emit(attacker)
 
 func _handle_unit_defeat(target: CombatantData) -> void:
 	_stop_attack_timer(target.id)

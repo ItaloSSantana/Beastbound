@@ -21,7 +21,7 @@ func _run() -> void:
 		for phase_number in range(1, 11):
 			var phase: Variant = chapter.get_phase(phase_number)
 			_check(phase.phase_id == StringName("%d-%d" % [chapter_id, phase_number]), "fase usa identificador numérico")
-			_check(phase.wave_count >= 10 and phase.wave_count <= 20, "fase %s tem entre dez e vinte ondas" % String(phase.phase_id))
+			_check(phase.wave_count == 1 if phase_number == 10 else (phase.wave_count >= 10 and phase.wave_count <= 20), "fase %s possui total correto de ondas" % String(phase.phase_id))
 			_check(phase.is_boss == (phase_number == 10), "fase 10 é o marcador de chefe")
 	for chapter_id in [2, 3, 4]:
 		_check(not progression.call("is_chapter_unlocked", chapter_id), "capítulo %d começa bloqueado" % chapter_id)
@@ -44,6 +44,8 @@ func _run() -> void:
 	_check(manager.call("get_total_waves") == 10, "total mínimo de ondas é dez")
 	wave_manager.call("configure", 22)
 	_check(manager.call("get_total_waves") == 20, "total máximo de ondas é vinte")
+	wave_manager.call("configure", 20, 1, 10)
+	_check(manager.call("get_total_waves") == 1, "fase de chefe tem uma única onda")
 	wave_manager.call("configure", 15)
 	_check(manager.call("get_total_waves") == 15, "onda total da fase segue os dados da fase")
 

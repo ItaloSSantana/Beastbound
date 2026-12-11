@@ -33,7 +33,14 @@ func _run() -> void:
 	check(guardian.current_hp == 200, "No healing before third successful hit")
 	manager.call("_execute_skill", caster, enemy, &"brutal")
 	check(caster.support_hits == 3, "Active damage advances support counter")
-	check(guardian.current_hp == 279 and caster.current_hp == 800, "Lowest HP ratio receives scaled healing")
+	check(guardian.current_hp == 267 and caster.current_hp == 800, "Lowest HP ratio receives scaled healing")
+	var enemy_two := CombatantData.new(&"slime_2", "Slime 2", true, 10000, 100, 0, 1.0, 1)
+	enemies.append(enemy_two)
+	manager.set("_enemies", enemies)
+	caster.skill_cooldowns.clear()
+	var previous_hits := caster.support_hits
+	manager.call("_execute_skill", caster, enemy, &"quake")
+	check(caster.support_hits == previous_hits + 1, "Area damage counts as one support action")
 	guardian.current_hp = 0
 	manager.call("_support_heal", caster)
 	check(guardian.current_hp == 0 and caster.current_hp > 800, "No resurrection; living ally healed")

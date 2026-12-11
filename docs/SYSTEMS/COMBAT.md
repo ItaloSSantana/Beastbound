@@ -22,9 +22,9 @@ A troca entre Aventura, Mapa, Heróis e Equipamentos não destrói o Autoload. S
 
 ## Ondas, inimigos e chefe
 
-O total de ondas é escolhido pela posição da fase no capítulo: 10, 10, 10, 12, 12, 12, 15, 15, 15 e 20. CombatBalance também define papéis e escala atributos conforme capítulo, fase, onda e dificuldade.
+O total de ondas é escolhido pela posição da fase no capítulo: 10, 10, 10, 12, 12, 12, 15, 15, 15 e 1. CombatBalance também define papéis e escala atributos conforme capítulo, fase, onda e dificuldade.
 
-A última onda da fase 10 de cada capítulo usa o chefe do capítulo. O catálogo de inimigos define esses chefes e CombatantData implementa habilidades especiais. A conclusão de ondas alimenta o fluxo de recompensas e a progressão do Mapa.
+A fase 10 de cada capítulo contém uma única onda, exclusivamente com o chefe do capítulo. O catálogo de inimigos define esses chefes e CombatantData implementa habilidades especiais. A conclusão de ondas alimenta o fluxo de recompensas e a progressão do Mapa.
 
 ## Dificuldade
 
@@ -69,4 +69,4 @@ O teste test_global_combat.gd foi atualizado para o novo contrato. A execução 
 
 ## Core recovery — provisional tuning
 
-The recovery branch centralizes encounter generation in combat_balance.gd. Chapter and phase factors are 1 + 0.25*(chapter-1) and 1 + 0.06*(phase-1). Difficulty factors are 1.0, 1.35 and 1.8. HP wave growth is 1.2% capped at 24%; attack growth is 0.8% capped at 16%. Encounters contain one to three enemies. Chapter bosses replace the final encounter of phase 10. Boss artwork uses temporary slime views. Boss rewards are provisional coins and XP only. The new test_combat_balance.gd checks encounter generation, unique IDs, reward definitions and scaling. Runtime and visual regression remain pending; this document does not certify the implementation.
+The recovery branch centralizes encounter generation in combat_balance.gd. Chapter and phase factors are 1 + 0.25*(chapter-1) and 1 + 0.06*(phase-1). Difficulty factors are 1.0, 1.35 and 1.8. HP wave growth is 1.2% capped at 24%; attack growth is 0.8% capped at 16%. Encounters contain one to three enemies. R2: chapter bosses occupy the only encounter of phase 10. Boss artwork uses temporary slime views. Boss rewards are provisional coins and XP only. The new test_combat_balance.gd checks encounter generation, unique IDs, reward definitions and scaling. Runtime and visual regression remain pending; this document does not certify the implementation.

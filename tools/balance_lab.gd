@@ -17,7 +17,7 @@ var skipped := 0
 var best := 0
 var policy := 0
 var rng := RandomNumberGenerator.new()
-var metrics := {"talents_spent": 0, "loadout_changes": 0, "equips": 0, "enhancements": 0, "reforges": 0, "reforge_upgrades": 0, "daily_claims": 0, "weekly_claims": 0, "journey_claims": 0, "skill_uses": 0, "waves_won": 0, "forge_coins": 0, "mission_coins": 0, "mission_energy": 0, "discarded_gear": 0}
+var metrics := {"talents_spent": 0, "loadout_changes": 0, "equips": 0, "enhancements": 0, "reforges": 0, "reforge_upgrades": 0, "daily_claims": 0, "weekly_claims": 0, "journey_claims": 0, "skill_uses": 0, "waves_won": 0, "forge_coins": 0, "mission_coins": 0, "mission_energy": 0, "discarded_gear": 0, "healing_passive": 0, "healing_skill": 0, "healing_regeneration": 0, "healing_lifesteal": 0, "damage_taken": 0}
 var timeline: Array[Dictionary] = []
 var phase_stats: Dictionary = {}
 var skill_counts: Dictionary = {}
@@ -124,6 +124,7 @@ func _run() -> void:
 	manager.skill_used.connect(_skill)
 	manager.wave_completed.connect(_wave)
 	manager.attack_resolved.connect(_attack)
+	manager.healing_resolved.connect(_healing)
 	manager.battle_reset.connect(_clear_hits)
 	rewards.chest_claimed.connect(_chest_claimed)
 	_maintain()
@@ -158,7 +159,7 @@ func _run() -> void:
 			_set_clock(EPOCH + (day + 1) * 86400)
 			rewards.call("refresh_energy")
 	var result := _snapshot(days)
-	result.merge({"schema": 4, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
+	result.merge({"schema": 5, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
@@ -179,7 +180,7 @@ func _snapshot(day: int) -> Dictionary:
 
 func _phase(id: String) -> Dictionary:
 	if not phase_stats.has(id):
-		phase_stats[id] = {"wins": 0, "defeats": 0, "waves": 0}
+		phase_stats[id] = {"wins": 0, "defeats": 0, "waves": 0, "healing_passive": 0, "healing_skill": 0, "healing_regeneration": 0, "healing_lifesteal": 0, "damage_taken": 0}
 	return phase_stats[id]
 
 func _restart(reason: StringName) -> void:
@@ -235,7 +236,18 @@ func _clear_hits(_party: Array) -> void:
 
 func _attack(attacker_id: StringName, target_id: StringName, damage: int, target_defeated: bool) -> void:
 	if target_id in team:
+		metrics["damage_taken"] += damage
+		_phase(str(manager.call("get_active_phase_id")))["damage_taken"] += damage
 		last_hits[str(target_id)] = {"attacker": str(attacker_id), "damage": damage, "defeated": target_defeated}
+
+func _healing(caster_id: StringName, target_id: StringName, amount: int, source: StringName) -> void:
+	if caster_id not in team or target_id not in team:
+		return
+	var key := "healing_" + str(source)
+	if not metrics.has(key):
+		return
+	metrics[key] += amount
+	_phase(str(manager.call("get_active_phase_id")))[key] += amount
 
 func _sample_energy(delta: float) -> void:
 	var energy := int(rewards.call("get_energy"))
