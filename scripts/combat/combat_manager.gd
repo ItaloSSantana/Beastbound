@@ -600,6 +600,27 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	attack_resolved.emit(attacker.id, target.id, applied_damage, defeated)
 	if defeated:
 		_handle_unit_defeat(target)
+	elif target.species_id == &"brutus" and not target.is_enemy and bool(result["blocked"]) and attacker.is_alive():
+		_retaliate(target, attacker)
+	if not attacker.is_enemy and attacker.species_id == &"luma" and attacker.passive_strikes % 3 == 0 and _battle_status == &"combat":
+		_support_heal(attacker)
+
+func _retaliate(guardian: CombatantData, attacker: CombatantData) -> void:
+	var amount := attacker.receive_damage(HeroPassives.retaliation_damage(guardian.attributes(), attacker.attributes()))
+	if amount <= 0:
+		return
+	unit_updated.emit(attacker)
+	attack_resolved.emit(guardian.id, attacker.id, amount, not attacker.is_alive())
+	if not attacker.is_alive():
+		_handle_unit_defeat(attacker)
+
+func _support_heal(caster: CombatantData) -> void:
+	var recipient: CombatantData = null
+	for ally in _party:
+		if ally.is_alive() and ally.current_hp < ally.max_hp and (recipient == null or float(ally.current_hp) / ally.max_hp < float(recipient.current_hp) / recipient.max_hp):
+			recipient = ally
+	if recipient != null and recipient.receive_healing(HeroPassives.healing_amount(caster.attributes()), float(caster.attributes()["healing_done"])) > 0:
+		unit_updated.emit(recipient)
 
 func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
 	if not _battle_active or _is_paused or _battle_status != &"combat":

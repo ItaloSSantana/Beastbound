@@ -120,9 +120,10 @@ func attribute_breakdown(key: String) -> Dictionary:
 
 func refresh_level_stats() -> void:
 	var offset := maxi(0, level - 1)
+	var growth := float(mini(offset, 20)) + float(maxi(0, offset - 20)) * 0.55
 	var previous_hp := max_hp
 	var was_alive := current_hp > 0
-	max_hp = roundi(base_hp * (1.0 + 0.03 * offset))
-	attack = roundi(base_attack * (1.0 + 0.025 * offset))
-	defense = roundi(base_defense * (1.0 + 0.02 * offset))
+	max_hp = roundi(base_hp * (1.0 + 0.03 * growth))
+	attack = roundi(base_attack * (1.0 + 0.025 * growth))
+	defense = roundi(base_defense * (1.0 + 0.02 * growth))
 	current_hp = clampi(current_hp + max_hp - previous_hp, 0, max_hp) if was_alive else 0

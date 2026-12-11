@@ -15,10 +15,11 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 	var progression := (1.0 + 0.25 * maxi(0, chapter - 1)) * (1.0 + 0.06 * maxi(0, phase - 1))
 	var factor := progression * float(DIFFICULTY.get(difficulty, 1.0))
 	# Introductory curve: gradually remove the early campaign handicap.
-	var intro := clampf(float(phase - 1) / 9.0, 0.0, 1.0) if chapter == 1 else 1.0
-	var hp_factor := lerpf(INTRO_HP.x, INTRO_HP.y, intro) if chapter == 1 else 1.0
-	var attack_factor := lerpf(INTRO_ATTACK.x, INTRO_ATTACK.y, intro) if chapter == 1 else 1.0
-	var defense_factor := lerpf(INTRO_DEFENSE.x, INTRO_DEFENSE.y, intro) if chapter == 1 else 1.0
+	var intro := clampf(float(phase - 1) / 9.0, 0.0, 1.0)
+	var transition := clampf(float((chapter - 2) * 10 + phase) / 10.0, 0.0, 1.0)
+	var hp_factor := lerpf(INTRO_HP.x, INTRO_HP.y, intro) if chapter == 1 else lerpf(0.56, 1.0, transition)
+	var attack_factor := lerpf(INTRO_ATTACK.x, INTRO_ATTACK.y, intro) if chapter == 1 else lerpf(0.50, 1.0, transition)
+	var defense_factor := lerpf(INTRO_DEFENSE.x, INTRO_DEFENSE.y, intro) if chapter == 1 else lerpf(0.80, 1.0, transition)
 	return {"hp": factor * hp_factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * attack_factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor * defense_factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:

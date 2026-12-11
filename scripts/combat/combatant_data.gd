@@ -28,6 +28,7 @@ func attributes() -> Dictionary:
 var id: StringName
 var species_id: StringName
 var attacks_performed := 0
+var passive_strikes := 0
 var display_name: String
 var is_enemy: bool
 var max_hp: int
@@ -77,6 +78,9 @@ func damage_against(target: CombatantData, multiplier: float = 1.0) -> int:
 
 func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictionary:
 	var offense := attributes()
+	if not is_enemy:
+		passive_strikes += 1
+		multiplier *= HeroPassives.attack_multiplier(species_id, passive_strikes, float(target.current_hp) / float(target.max_hp))
 	for key in ["physical", "magic"]:
 		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
 	for element in Attributes.ELEMENTS:
