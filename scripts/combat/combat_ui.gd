@@ -13,7 +13,7 @@ const NUNITO_EXTRABOLD_FONT: Font = Design.FONT_EMPHASIS
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
-const HERO_HEALTH_SCALE := 0.78
+const HERO_HEALTH_SCALE := 0.88
 const HEALTH_GAP := 8.0
 const HEALTH_TOP_LIMIT := 145.0
 
@@ -87,6 +87,7 @@ func configure_party(party: Array) -> void:
 		var animated := HeroVisuals.animation(sprite)
 		if animated != null:
 			animated.call("set_alive", unit.is_alive())
+			animated.call("enlarge_presentation", 1.24 if unit.id == &"tigran" else 1.18)
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
 		sprite.pivot_offset = sprite.size * 0.5
@@ -878,15 +879,19 @@ func _apply_emerald_adventure() -> void:
 	Emerald.restyle(panel, Emerald.panel_style(Color("#193b37"), Emerald.EDGE))
 	var backdrop := panel.get_child(1) as TextureRect
 	if backdrop != null:
-		backdrop.modulate = Color(0.62, 0.80, 0.71, 0.60)
+		backdrop.texture = load("res://scenario/emerald_forest/forest.webp") as Texture2D
+		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		backdrop.modulate = Color(0.42, 0.57, 0.52, 0.27)
+	panel.clip_contents = true
 	Emerald.frame(panel)
 	var emblem := panel.get_node("forest_emblem") as TextureRect
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
 	Emerald.fit(emblem, Rect2(18, 24, 78, 85))
-	Emerald.rect(_chapter_label, Rect2(110, 13, 255, 37))
-	Design.label_style(_chapter_label, Design.FONT_EMPHASIS, 27, Emerald.PALE)
-	Emerald.rect(_region_heading, Rect2(360, 13, 440, 37))
+	Emerald.rect(_chapter_label, Rect2(110, 14, 231, 37))
+	Design.label_style(_chapter_label, Design.FONT_BODY, 25, Emerald.PALE)
+	Emerald.rect(_region_heading, Rect2(340, 14, 460, 37))
 	Design.label_style(_region_heading, Design.FONT_EMPHASIS, 29, Emerald.TEXT)
+	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	Emerald.rect(_phase_label, Rect2(110, 56, 210, 40))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	Design.label_style(_phase_label, Design.FONT_BODY, 28, Emerald.TEXT)
@@ -895,21 +900,22 @@ func _apply_emerald_adventure() -> void:
 			child.hide()
 	var wave_chip := panel.get_node("Onda") as Control
 	wave_chip.scale = Vector2.ONE
-	Emerald.rect(wave_chip, Rect2(340, 53, 275, 45))
+	Emerald.rect(wave_chip, Rect2(320, 53, 275, 45))
 	for child in wave_chip.get_children():
 		if child is Panel or child is TextureRect:
 			(child as CanvasItem).hide()
-	for entry in [["ONDA", 0, 95], ["18", 102, 65], ["30", 171, 90]]:
+	for entry in [["ONDA", 0, 90], ["18", 94, 48], ["30", 145, 90]]:
 		var label := wave_chip.get_node(entry[0]) as Label
 		Emerald.rect(label, Rect2(float(entry[1]), 0, float(entry[2]), 45))
-		Design.label_style(label, Design.FONT_BODY, 28, Emerald.TEXT)
+		Design.label_style(label, Design.FONT_BODY, 29, Emerald.TEXT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var progress := panel.get_node("Progresso") as Control
 	Emerald.rect(progress, Rect2(28, 112, 625, 34))
 	var segments := progress.get_node("Segmentos") as Control
-	Emerald.rect(segments, Rect2(0, 4, 583, 23))
+	Emerald.rect(segments, Rect2(0, 2, 583, 26))
 	Emerald.restyle(segments, Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
 	for i in range(_wave_segments.size()):
-		Emerald.rect(_wave_segments[i], Rect2(3 + i * 57.6, 2, 54, 19))
+		Emerald.rect(_wave_segments[i], Rect2(4 + i * 57.6, 3, 54, 20))
 	var boss := progress.get_node("badge_boss") as TextureRect
 	Emerald.fit(boss, Rect2(588, -2, 35, 35))
 	var next_boss := panel.get_node("Proximo_chefe") as Label
@@ -924,6 +930,7 @@ func _apply_emerald_adventure() -> void:
 	map_button.texture = null
 	map_button.set_meta("emerald_native", true)
 	Emerald.restyle(map_button, Emerald.panel_style(Color("#73532d"), Emerald.GOLD))
+	Emerald.add_plate(map_button, "gold", 3)
 	for child in map_button.get_children():
 		if child is TextureRect:
 			child.hide()
@@ -952,62 +959,84 @@ func _apply_emerald_adventure() -> void:
 	ribbon.hide()
 	var controls := indicators.get_node("Controles") as Control
 	controls.position = Vector2(754, 0)
-	controls.scale = Vector2(0.85, 0.85)
+	controls.scale = Vector2(0.92, 0.92)
+	controls.position.x = 765
 	for view in _party_slot_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.EDGE))
+		Emerald.add_plate(health, "teal", 2)
 		(view["name_label"] as Label).add_theme_color_override("font_color", Emerald.TEXT)
 		(view["level_label"] as Label).add_theme_color_override("font_color", Emerald.PALE)
 		var fill := view["fill"] as TextureRect
 		fill.texture = preload("res://ui/emerald/hp_fill.svg")
+		fill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# The illustration remains behind the compact skill panel.
 	var skill_section := _root.get_node("Habilidades") as Control
 	for child in skill_section.get_children():
 		if child is Panel:
 			child.hide()
 	var skills := skill_section.get_node("Painel_Habilidades") as Control
-	Emerald.rect(skills, Rect2(200, 0, 1004, 305))
-	skills.scale = Vector2(0.675, 0.675)
+	Emerald.rect(skills, Rect2(204, -2, 672, 210))
+	skills.scale = Vector2.ONE
 	Emerald.restyle(skills, Emerald.panel_style(Color("#153333"), Emerald.EDGE))
 	for child in skills.get_children():
-		if child is TextureRect and child.name != &"panel_skills":
+		if child is TextureRect:
 			child.hide()
+	Emerald.add_plate(skills, "teal", 2)
 	Emerald.frame(skills)
 	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
 	title.text = "Habilidades"
-	Emerald.rect(title, Rect2(350, -22, 304, 54))
+	Emerald.rect(title, Rect2(224, -25, 224, 43))
+	title.z_index = 3
 	Emerald.restyle(title, Emerald.panel_style(Color("#193d38"), Emerald.EDGE))
-	Design.label_style(title, Design.FONT_EMPHASIS, 35, Emerald.TEXT)
+	Design.label_style(title, Design.FONT_EMPHASIS, 26, Emerald.TEXT)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title_plate := TextureRect.new()
+	title_plate.texture = preload("res://ui/emerald/title_plate.svg")
+	title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title.add_child(title_plate)
+	title_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_plate.show_behind_parent = true
+	var group_index := 0
 	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
 		var group := skills.get_node(group_name) as Control
-		group.position.y = 48
+		Emerald.rect(group, Rect2(9 + group_index * 327, 27, 327, 176))
 		for child in group.get_children():
 			if child is Label:
-				Emerald.rect(child, Rect2(0, 0, group.size.x, 45))
+				Emerald.rect(child, Rect2(0, 0, 327, 30))
 				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				Design.label_style(child, Design.FONT_BODY, 32, Emerald.PALE)
+				Design.label_style(child, Design.FONT_BODY, 23, Emerald.PALE)
 			elif child is TextureRect and String(child.name).begins_with("marker_"):
 				child.hide()
+			elif child.name == &"divider_heroes":
+				Emerald.rect(child, Rect2(0, 4, 2, 163))
 		var index := 0
 		for child in group.get_children():
 			if not String(child.name).begins_with("Habilidade_"):
 				continue
 			var holder := child as Control
-			Emerald.rect(holder, Rect2(38 + index * 220, 48, 198, 185))
+			Emerald.rect(holder, Rect2(6 + index * 160, 33, 154, 143))
 			var slot := holder.get_node("Espaco_da_Habilidade") as Control
-			Emerald.rect(slot, Rect2(33, 0, 132, 132))
-			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD if group_name.ends_with("Tigran") else Emerald.EDGE))
+			Emerald.rect(slot, Rect2(27, 0, 100, 100))
+			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD if group_index == 0 else Emerald.EDGE))
 			for sub in slot.get_children():
 				if sub is TextureRect and String(sub.name).begins_with("icon_skill_"):
-					Emerald.fit(sub, Rect2(6, 6, 120, 120))
+					Emerald.fit(sub, Rect2(4, 4, 92, 92))
 				elif sub is TextureRect and sub.name != &"indicator_auto":
 					sub.hide()
+				elif sub.name == &"indicator_auto":
+					Emerald.rect(sub, Rect2(74, 4, 22, 22))
 			for sub in holder.get_children():
 				if sub is Label:
-					Emerald.rect(sub, Rect2(0, 137, 198, 44))
-					sub.add_theme_font_size_override("font_size", 25)
+					Emerald.rect(sub, Rect2(0, 103, 154, 38))
+					Design.label_style(sub, Design.FONT_BODY, 20, Emerald.TEXT)
+					sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					sub.max_lines_visible = 2
 					sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+					sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			index += 1
+		group_index += 1
 	var guild := Emerald.label(skill_section, "Guilda", Rect2(20, 145, 155, 48), 28)
 	guild.modulate.a = 0.55
 	var forge := Button.new()
@@ -1039,7 +1068,9 @@ func _wave_style(ink: Color) -> StyleBoxFlat:
 		style.bg_color = Color("#65c99b")
 		style.border_color = Color("#c1edb0")
 		style.set_border_width_all(2)
-	style.set_corner_radius_all(5)
+	style.set_corner_radius_all(7)
+	style.border_color = Color("#82b3a0") if ink != Design.BORDER else Color("#4d7469")
+	style.set_border_width_all(1)
 	return style
 
 func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
@@ -1067,8 +1098,10 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 							reference_icon = {"rush":"rush", "brutal":"brutal", "roots":"wild"}.get(String(skill_id), "")
 						elif unit.species_id == &"luma":
 							reference_icon = {"roots":"wild", "blood":"heal"}.get(String(skill_id), "")
+						if unit.species_id == &"niko" and skill_id in [&"brutal", &"quake", &"rush"]:
+							fallback = load("res://ui/emerald/dastan_%s.svg" % String(skill_id)) as Texture2D
 						artwork.texture = Emerald.art(reference_icon, fallback)
-						Emerald.fit(artwork, Rect2(6, 6, 120, 120))
+						Emerald.fit(artwork, Rect2(4, 4, 92, 92))
 					elif artwork.name == &"indicator_auto":
 						(artwork as Control).visible = bool(unit.skill_modes.get(skill_id, true))
 					elif artwork.name == &"chip_cooldown" or artwork is Label:
@@ -1076,6 +1109,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 				for caption in holder.get_children():
 					if caption is Label:
 						caption.text = str(definition["name"])
+						caption.tooltip_text = str(definition["name"])
 				var button := holder.get_node_or_null("SkillInput") as Button
 				if button != null:
 					holder.remove_child(button)
@@ -1156,8 +1190,16 @@ func _refresh_active_phase() -> void:
 					if _chapter_label != null:
 						_chapter_label.text = "CAPÍTULO %02d" % int(chapter.chapter_id)
 					if _region_heading != null:
-						_region_heading.text = str(chapter.display_name)
+						_region_heading.text = "— " + str(chapter.display_name).to_upper()
 						_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+					var region := _root.get_node("Regiao/Painel_Regiao") as Control
+					var boss_names := ["Guardião Esmeralda", "Guardião de Cristal", "Fênix", "Guardião Glacial"]
+					var chapter_index := clampi(int(chapter.chapter_id) - 1, 0, boss_names.size() - 1)
+					(region.get_node("Guardiao_da_Floresta") as Label).text = boss_names[chapter_index]
+					var emblem := region.get_node("forest_emblem") as TextureRect
+					var emblem_path := "res://map_assets/branding/" + String(chapter.emblem_asset)
+					if ResourceLoader.exists(emblem_path, "Texture2D"):
+						emblem.texture = Emerald.art("forest_emblem" if chapter_index == 0 else "", load(emblem_path) as Texture2D)
 
 func show_defeat_notice() -> void:
 	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))

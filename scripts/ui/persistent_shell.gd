@@ -189,6 +189,7 @@ func _capture_emerald_shell() -> void:
 				entry["texture_filter"] = control.texture_filter
 			elif control is Label:
 				entry["size_font"] = control.get_theme_font_size("font_size")
+				entry["font_color"] = control.get_theme_color("font_color")
 			_original_header[control.name] = entry
 	_original_nav_height = tab_bar.size.y
 	for i in range(1, 6):
@@ -203,6 +204,7 @@ func _capture_emerald_shell() -> void:
 	global_header.move_child(header_panel, 0)
 	Emerald.rect(header_panel, Rect2(0, 0, 1080, 154))
 	header_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
+	Emerald.add_plate(header_panel, "teal")
 	_emerald_header_extras.append(header_panel)
 	var resources := Panel.new()
 	resources.name = "EmeraldResources"
@@ -211,6 +213,7 @@ func _capture_emerald_shell() -> void:
 	global_header.move_child(resources, 1)
 	Emerald.rect(resources, Rect2(10, 154, 212, 230))
 	resources.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
+	Emerald.add_plate(resources, "teal", 2)
 	_emerald_header_extras.append(resources)
 	for i in range(3):
 		var chip := Panel.new()
@@ -232,17 +235,20 @@ func _capture_emerald_shell() -> void:
 		icon.texture = Emerald.art(names[i], load(shortcuts[i]) as Texture2D)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(icon)
-		Emerald.fit(icon, Rect2(20, 0, 56, 56))
-		var caption := Emerald.label(holder, captions[i], Rect2(0, 60, 96, 42), 23, Emerald.PALE)
+		Emerald.fit(icon, Rect2(16, 0, 64, 64))
+		var caption := Emerald.label(holder, captions[i], Rect2(0, 64, 96, 38), 24, Emerald.PALE)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		holder.modulate.a = 0.85
+		holder.modulate.a = 0.94
 		_emerald_header_extras.append(holder)
 	_emerald_nav_surface = _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Emerald.DARK)
+	Emerald.add_plate(_emerald_nav_surface, "teal")
+	Emerald.frame(_emerald_nav_surface)
 	tab_bar.move_child(_emerald_nav_surface, 0)
 	# Existing background is above index zero; move the emerald layer above it, below tabs.
 	tab_bar.move_child(_emerald_nav_surface, 2)
 	_emerald_nav_line = _shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 5), Emerald.GOLD)
 	_emerald_selected = _shell_surface(tab_bar, Rect2(0, 0, 216, tab_bar.size.y), Color("#594c32"), 12)
+	Emerald.add_plate(_emerald_selected, "gold", 2)
 	tab_bar.move_child(_emerald_selected, 3)
 	for child in _emerald_header_extras:
 		child.hide()
@@ -271,6 +277,7 @@ func _apply_emerald_shell(enabled: bool) -> void:
 			node.texture_filter = int(entry["texture_filter"])
 		elif node is Label:
 			node.add_theme_font_size_override("font_size", int(entry["size_font"]))
+			node.add_theme_color_override("font_color", entry["font_color"])
 	tab_bar.size.y = 155.0 if enabled else _original_nav_height
 	_emerald_nav_surface.size.y = tab_bar.size.y
 	apply_navigation_safe_inset(_safe_bottom)
@@ -283,9 +290,9 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		icon.texture = Emerald.art(name_key, saved["texture"]) if enabled else saved["texture"]
 		tab.position = Vector2(float(i - 1) * 216.0, 4.0) if enabled else saved["position"]
 		tab.size = Vector2(216, 147) if enabled else saved["size"]
-		icon.position = Vector2(69, 11) if enabled else saved["icon_position"]
-		icon.size = Vector2(78, 78) if enabled else saved["icon_size"]
-		caption.position = Vector2(0, 93) if enabled else saved["caption_position"]
+		icon.position = Vector2(62, 8) if enabled else saved["icon_position"]
+		icon.size = Vector2(92, 88) if enabled else saved["icon_size"]
+		caption.position = Vector2(0, 98) if enabled else saved["caption_position"]
 		caption.size = Vector2(216, 42) if enabled else saved["caption_size"]
 		caption.add_theme_font_size_override("font_size", 27 if enabled else int(saved["caption_font"]))
 	if not enabled:
@@ -294,15 +301,19 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		(global_header.get_node(key) as Control).hide()
 	var avatar := global_header.get_node("Avatar") as TextureRect
 	avatar.texture = Emerald.art("avatar", preload("res://ui/emerald/avatar_fallback.svg"))
-	Emerald.fit(avatar, Rect2(26, 16, 122, 122))
+	Emerald.fit(avatar, Rect2(24, 12, 132, 132))
 	var xp_fill_size: Vector2 = _original_header[&"ExperienceFill"]["size"]
 	var xp_track_size: Vector2 = _original_header[&"ExperienceTrack"]["size"]
 	var xp_width := 285.0 * xp_fill_size.x / maxf(1.0, xp_track_size.x)
-	for entry in [["PlayerName",160,22,260,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,xp_width,20]]:
+	for entry in [["PlayerName",162,21,280,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,xp_width,20]]:
 		var node := global_header.get_node(entry[0]) as Control
 		Emerald.rect(node, Rect2(float(entry[1]), float(entry[2]), float(entry[3]), float(entry[4])))
 		if node is Label:
-			node.add_theme_font_size_override("font_size", 40 if entry[0] == "PlayerName" else 28)
+			node.add_theme_font_size_override("font_size", 44 if entry[0] == "PlayerName" else 28)
+	var level_chip := global_header.get_node("LevelChip") as TextureRect
+	level_chip.texture = preload("res://ui/emerald/level_chip.svg")
+	(global_header.get_node("Level") as Label).add_theme_color_override("font_color", Emerald.TEXT)
+	(global_header.get_node("PlayerName") as Label).add_theme_color_override("font_color", Emerald.TEXT)
 	for i in range(3):
 		var icon_names := ["GoldIcon", "CrystalIcon", "EnergyIcon"]
 		var amount_names := ["GoldAmount", "CrystalAmount", "EnergyAmount"]
@@ -312,7 +323,8 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		Emerald.fit(icon, Rect2(37, 173 + i * 65, 38, 38))
 		var amount := global_header.get_node(amount_names[i]) as Label
 		Emerald.rect(amount, Rect2(84, 169 + i * 65, 121, 48))
-		amount.add_theme_font_size_override("font_size", 28)
+		amount.add_theme_font_size_override("font_size", 30)
+		amount.add_theme_color_override("font_color", [Color("#f0d18a"), Color("#c5a0ed"), Color("#9ce6b4")][i])
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(25, 296, 182, 54))
 
 func _setup_energy_header() -> void:

@@ -64,3 +64,20 @@ static func label(parent: Control, value: String, bounds: Rect2, font_size: int,
 	parent.add_child(label_node)
 	rect(label_node, bounds)
 	return label_node
+
+static func add_plate(parent: Control, kind: String, inset: float = 0.0) -> void:
+	var plate := NinePatchRect.new()
+	plate.name = "EmeraldPlate"
+	plate.texture = load("res://ui/emerald/plate_%s.svg" % kind) as Texture2D
+	plate.patch_margin_left = 16
+	plate.patch_margin_right = 16
+	plate.patch_margin_top = 16
+	plate.patch_margin_bottom = 16
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(plate)
+	parent.move_child(plate, mini(1, parent.get_child_count() - 1))
+	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plate.offset_left = inset
+	plate.offset_right = -inset
+	plate.offset_top = inset
+	plate.offset_bottom = -inset

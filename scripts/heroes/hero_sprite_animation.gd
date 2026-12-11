@@ -62,6 +62,10 @@ func _finish_setup(frames: SpriteFrames, area: Vector2, anchor: Vector2, visible
 
 # Stable approximate body bounds in the parent TextureRect coordinates.
 # Exclude transparent atlas padding and extended attack weapons.
+func enlarge_presentation(factor: float) -> void:
+	scale *= factor
+	_idle_body_size *= factor
+
 func get_idle_body_rect() -> Rect2:
 	return Rect2(position - Vector2(_idle_body_size.x * 0.5, _idle_body_size.y), _idle_body_size)
 

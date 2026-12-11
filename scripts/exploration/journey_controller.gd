@@ -48,7 +48,7 @@ var _presentation_ground_offset := 0.0
 
 func _ready() -> void:
 	# Presentation offset only: battle positions, range and attack timing stay logical.
-	_presentation_ground_offset = maxf(0.0, _combat_area.size.y - 950.0) * 0.76
+	_presentation_ground_offset = maxf(0.0, _combat_area.size.y - 950.0) * 0.60
 	var illustrated := _prepare_illustrated_background()
 	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
 	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
@@ -296,12 +296,14 @@ func _prepare_illustrated_background() -> bool:
 		return false
 	var terrain_height := area_size.y * float(terrain.get_height()) / float(forest.get_height())
 	forest_rect.texture = forest
+	forest_rect.flip_h = true
 	forest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	forest_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	forest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	forest_rect.position = Vector2.ZERO
 	forest_rect.size = Vector2(tile_width, area_size.y)
 	terrain_rect.texture = terrain
+	terrain_rect.flip_h = true
 	terrain_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	terrain_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
