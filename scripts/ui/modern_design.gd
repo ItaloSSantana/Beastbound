@@ -1,15 +1,15 @@
 extends RefCounted
-## Shared visual primitives for the experimental UI. No gameplay dependencies.
-const BACKGROUND := Color("#201a2b")
-const SURFACE := Color("#2c2438")
-const ELEVATED := Color("#372d44")
-const BORDER := Color("#483c54")
-const GOLD := Color("#c5a06b")
+## Emerald fantasy visual primitives. No gameplay dependencies.
+const BACKGROUND := Color("#102629")
+const SURFACE := Color("#193638")
+const ELEVATED := Color("#28473d")
+const BORDER := Color("#51675b")
+const GOLD := Color("#c5a366")
 const SUCCESS_SURFACE := Color("#293a30")
 const SUCCESS_OUTLINE := Color("#64866b")
 const SUCCESS_TEXT := Color("#a8d7a2")
-const TEXT := Color("#f2edf6")
-const MUTED := Color("#a99db8")
+const TEXT := Color("#f3ead7")
+const MUTED := Color("#a9beb3")
 const RADIUS := 18
 const BORDER_WIDTH := 2
 const FAST_TRANSITION := 0.18
@@ -21,8 +21,8 @@ const DEFENSE := Color("#82c8ed")
 const UTILITY := Color("#9bd58a")
 const COMPLETED := UTILITY
 const BOSS := OFFENSE
-const SHELL_HEADER := Color("#30243e")
-const SHELL_NAVIGATION := Color("#292135")
+const SHELL_HEADER := Color("#102e30")
+const SHELL_NAVIGATION := Color("#102629")
 const MODAL_GOLD := Color("#e8c58f")
 const REFERENCE_SIZE := Vector2(1080, 1920)
 
@@ -47,7 +47,7 @@ static func backdrop(target: Control, fill: Color = SURFACE, outline: Color = BO
 # Shared layout and cached rarity textures.
 const CONTENT_INSET := 18.0
 const CONTROL_GAP := 16.0
-const ACTION_OUTLINE := Color("#80657b")
+const ACTION_OUTLINE := Color("#8b8060")
 static var _rarity_textures: Dictionary = {}
 
 static func column_width(total: float, count: int, gap: float = CONTROL_GAP) -> float:
@@ -69,10 +69,10 @@ static func rarity_texture(hue: Color) -> GradientTexture2D:
 	return texture
 
 static func action_surface() -> StyleBoxFlat:
-	return surface(Color("#3b3047"), ACTION_OUTLINE)
+	return surface(Color("#304b40"), ACTION_OUTLINE)
 
 static func stat_surface() -> StyleBoxFlat:
-	var style := surface(ELEVATED, Color("#69546f"))
+	var style := surface(ELEVATED, Color("#7b8869"))
 	style.set_border_width_all(3)
 	return style
 
@@ -144,7 +144,7 @@ const FONT_EMPHASIS = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf"
 const FONT_DISPLAY = preload("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf")
 const STAT_TITLE_SIZE := 34
 const STAT_VALUE_SIZE := 50
-const STAT_TITLE_COLOR := Color("ceb8d6")
+const STAT_TITLE_COLOR := Color("c5d1bf")
 const STAT_VALUE_COLOR := Color("ffe4b4")
 const SLOT_TITLE_SIZE := 27
 const SLOT_LONG_TITLE_SIZE := 23
@@ -175,10 +175,10 @@ static func make_label(value: String, font: Font, font_size: int, ink: Color) ->
 
 # Ornamental action surface, opt-in for fantasy controls.
 static func fantasy_action_surface(active: bool = false) -> StyleBoxFlat:
-	var style := surface(Color("#473047") if active else Color("#302438"), Color("#e8bb75") if active else Color("#a77b65"))
+	var style := surface(Color("#43533b") if active else Color("#203c38"), Color("#e8bb75") if active else Color("#988661"))
 	style.set_border_width_all(3)
 	style.border_width_top = 4
-	style.shadow_color = Color("#160f20")
+	style.shadow_color = Color("#091b1c")
 	style.shadow_size = 3
 	style.shadow_offset = Vector2(0, 3)
 	return style
@@ -191,7 +191,7 @@ static func rpg_surface(fill: Color, outline: Color, radius: int = 14) -> StyleB
 	style.set_border_width_all(3)
 	style.border_width_top = 5
 	style.border_width_bottom = 5
-	style.shadow_color = Color("#160f20")
+	style.shadow_color = Color("#091b1c")
 	style.shadow_size = 4
 	style.shadow_offset = Vector2(0, 3)
 	return style
