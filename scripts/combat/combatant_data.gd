@@ -4,6 +4,9 @@ extends RefCounted
 const Attributes = preload("res://scripts/combat/combat_attributes.gd")
 const StatusEffectsScript = preload("res://scripts/combat/status_effects.gd")
 var attribute_modifiers: Dictionary = {}
+const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
+var talent_ranks: Dictionary = {}
+var living_ally := false
 var status_effects := StatusEffectsScript.new()
 var attack_rate_revision := -1
 var equipped_skills: Array[StringName] = []
@@ -13,7 +16,21 @@ var regeneration_remainder := 0.0
 var regeneration_rate := 0.0
 
 func attributes() -> Dictionary:
-	var result := Attributes.resolve(Attributes.base_values(species_id, base_max_hp, attack, defense, attack_speed), attribute_modifiers)
+	var sources := attribute_modifiers
+	if not talent_ranks.is_empty():
+		sources = attribute_modifiers.duplicate(true)
+		var extra := TalentCatalog.conditional_stats(talent_ranks, float(current_hp) / float(maxi(1, max_hp)), living_ally)
+		var existing: Dictionary = sources.get("skills", {})
+		for key in extra:
+			if key == "percent":
+				var percentages: Dictionary = existing.get(key, {})
+				for stat in extra[key]:
+					percentages[stat] = float(percentages.get(stat, 0.0)) + float(extra[key][stat])
+				existing[key] = percentages
+			else:
+				existing[key] = float(existing.get(key, 0.0)) + float(extra[key])
+		sources["skills"] = existing
+	var result := Attributes.resolve(Attributes.base_values(species_id, base_max_hp, attack, defense, attack_speed), sources)
 	if status_effects.has(&"slow"):
 		result["speed"] = float(result["speed"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
 		result["movement"] = float(result["movement"]) * (1.0 - clampf(status_effects.potency(&"slow"), 0.0, 0.8))
@@ -81,7 +98,10 @@ func resolve_against(target: CombatantData, multiplier: float = 1.0) -> Dictiona
 	var offense := attributes()
 	if not is_enemy:
 		passive_strikes += 1
-		multiplier *= HeroPassives.attack_multiplier(species_id, passive_strikes, float(target.current_hp) / float(target.max_hp))
+		var target_ratio := float(target.current_hp) / float(target.max_hp)
+		multiplier *= HeroPassives.attack_multiplier(species_id, passive_strikes, target_ratio)
+		if talent_ranks.has("hunt") and target_ratio <= 0.35:
+			multiplier *= 1.10
 	for key in ["physical", "magic"]:
 		offense[key] = float(offense[key]) * maxf(0.0, multiplier)
 	for element in Attributes.ELEMENTS:

@@ -18,6 +18,27 @@ const DEFINITIONS := {
 	"roots": {"max": 1, "requires": "trail", "flat": {"healing_received": 0.10}},
 	"wild": {"max": 1, "requires": "roots", "flat": {"healing_done": 0.10}},
 	"wall": {"max": 1, "requires": "bastion", "percent": {"hp": 0.08}},
+	"energy": {"max":5,"requires":"step","flat":{"cooldown":0.01}},
+	"duelist": {"max":1,"requires":"blood","flat":{"physical_pen":0.08,"magic_pen":0.08}},
+	"king": {"max":1,"requires":"duelist","percent":{"physical":0.1,"magic":0.1}},
+	"brutal": {"max":4,"requires":"edge"},
+	"quake": {"max":4,"requires":"skin"},
+	"rush": {"max":4,"requires":"energy"},
+	"frenzy": {"max":1,"requires":"focus"},
+	"blood": {"max":5,"requires":"frenzy"},
+	"last": {"max":1,"requires":"guard"},
+	"hunt": {"max":1,"requires":"trail"},
+	"steel": {"max":1,"requires":"force"},
+	"rhythm": {"max":1,"requires":"quake"},
+	"accord": {"max":1,"requires":"blood"},
+	"brutal-force": {"max":1,"requires":"brutal"},
+	"double": {"max":1,"requires":"brutal"},
+	"bleed": {"max":1,"requires":"blood"},
+	"long-bleed": {"max":1,"requires":"blood"},
+	"area": {"max":1,"requires":"quake"},
+	"stun": {"max":1,"requires":"quake"},
+	"quick": {"max":1,"requires":"rush"},
+	"break": {"max":1,"requires":"rush"},
 }
 
 static func spent(ranks: Dictionary) -> int:
@@ -31,20 +52,22 @@ static func can_invest(ranks: Dictionary, id: String, level: int) -> bool:
 		return false
 	var definition: Dictionary = DEFINITIONS[id]
 	var prerequisite := str(definition["requires"])
-	return int(ranks.get(id, 0)) < int(definition["max"]) and (prerequisite.is_empty() or int(ranks.get(prerequisite, 0)) > 0)
+	return int(ranks.get(id, 0)) < int(definition["max"]) and (prerequisite.is_empty() or int(ranks.get(prerequisite, 0)) > 0 or prerequisite in STARTER_ACTIVES)
 
 static func sanitize(raw: Variant, level: int) -> Dictionary:
 	var result := {}
 	if not raw is Dictionary:
 		return result
-	# Definitions are ordered with prerequisites before dependents.
-	for id in DEFINITIONS:
-		var rank: Variant = raw.get(id, 0)
-		if not rank is int:
-			continue
-		for i in range(clampi(rank, 0, int(DEFINITIONS[id]["max"]))):
-			if can_invest(result, id, level):
+	var changed := true
+	while changed:
+		changed = false
+		for id in DEFINITIONS:
+			var rank: Variant = raw.get(id, 0)
+			if not rank is int:
+				continue
+			if int(result.get(id, 0)) < clampi(rank, 0, int(DEFINITIONS[id]["max"])) and can_invest(result, id, level):
 				result[id] = int(result.get(id, 0)) + 1
+				changed = true
 	return result
 
 static func modifiers(ranks: Dictionary, hero_id: StringName = &"tigran") -> Dictionary:
@@ -81,6 +104,27 @@ const EFFECT_TEXT := {
 	"roots": "+10 p.p. de cura recebida",
 	"wild": "+10 p.p. de cura realizada",
 	"wall": "+8% de vida",
+	"energy": "+1 p.p. de redução de recarga",
+	"duelist": "+8 p.p. de penetração física e mágica",
+	"king": "+10% de ataque físico e mágico",
+	"brutal": "+8% de potência base",
+	"quake": "+8% de potência base",
+	"rush": "+8% de potência base",
+	"blood": "Desbloqueia a quarta ativa; +8% de potência por melhoria",
+	"frenzy": "+10% de ataque abaixo de 40% da própria vida",
+	"last": "+8 p.p. de redução de dano abaixo de 30% da própria vida",
+	"hunt": "+10% de dano contra alvo abaixo de 35% da vida",
+	"steel": "+4 p.p. de redução de dano com aliado vivo",
+	"rhythm": "+6% de velocidade de ataque com aliado vivo",
+	"accord": "+8% de ataque com aliado vivo",
+	"brutal-force": "+15% de dano da primeira ativa",
+	"double": "+25% de dano da primeira ativa",
+	"bleed": "+20% de potência da quarta ativa",
+	"long-bleed": "+2 s de efeito ou −15% de recarga para cura",
+	"area": "+15% de dano em área",
+	"stun": "+35 p.p. de chance de atordoar (substitui lentidão)",
+	"quick": "−20% de recarga da investida",
+	"break": "+15% de dano da investida",
 }
 
 # Stable atlas node IDs preserve existing version-3 saves. Each hero supplies its own effects and names.
@@ -562,3 +606,34 @@ static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary
 
 static func get_effect(hero_id: StringName, talent_id: String) -> String:
 	return str(get_definition(hero_id, talent_id).get("effect", EFFECT_TEXT.get(talent_id, "")))
+
+const STARTER_ACTIVES := ["brutal", "quake", "rush"]
+
+static func active_unlocked(ranks: Dictionary, skill_id: StringName) -> bool:
+	return String(skill_id) in STARTER_ACTIVES or (skill_id == &"blood" and int(ranks.get("blood", 0)) > 0)
+
+static func display_rank(ranks: Dictionary, id: String) -> int:
+	return int(ranks.get(id, 0)) + (1 if id in STARTER_ACTIVES else 0)
+
+static func display_max(id: String) -> int:
+	return int(DEFINITIONS.get(id, {}).get("max", 0)) + (1 if id in STARTER_ACTIVES else 0)
+
+static func conditional_stats(ranks: Dictionary, ratio: float, ally_alive: bool) -> Dictionary:
+	var result := {}
+	var percent := {}
+	if ranks.has("frenzy") and ratio <= 0.4:
+		percent["physical"] = 0.10
+		percent["magic"] = 0.10
+	if ranks.has("last") and ratio <= 0.3:
+		result["reduction"] = 0.08
+	if ally_alive:
+		if ranks.has("steel"):
+			result["reduction"] = float(result.get("reduction", 0.0)) + 0.04
+		if ranks.has("rhythm"):
+			percent["speed"] = 0.06
+		if ranks.has("accord"):
+			percent["physical"] = float(percent.get("physical", 0.0)) + 0.08
+			percent["magic"] = float(percent.get("magic", 0.0)) + 0.08
+	if not percent.is_empty():
+		result["percent"] = percent
+	return result

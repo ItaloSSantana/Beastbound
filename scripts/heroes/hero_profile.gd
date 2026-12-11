@@ -109,6 +109,7 @@ func create_combatant() -> CombatantData:
 		current_hp
 	)
 	unit.attribute_modifiers = attribute_modifiers.duplicate(true)
+	unit.talent_ranks = talent_ranks.duplicate(true)
 	unit.equipped_skills = equipped_skills.duplicate()
 	unit.skill_modes = skill_modes.duplicate()
 	unit.refresh_max_hp()

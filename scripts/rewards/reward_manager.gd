@@ -320,6 +320,14 @@ func complete_wave(wave_number: int) -> Dictionary:
 func get_currency_balance() -> int:
 	return _currency_balance
 
+func spend_currency(amount: int) -> bool:
+	if amount <= 0 or amount > _currency_balance:
+		return false
+	_currency_balance -= amount
+	_save_economy()
+	currency_changed.emit(_currency_balance)
+	return true
+
 func get_inventory() -> Dictionary:
 	return _inventory.duplicate(true)
 

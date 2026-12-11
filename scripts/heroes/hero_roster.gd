@@ -11,6 +11,8 @@ const ACTION_FULL: StringName = &"full"
 const ACTION_LOCKED: StringName = &"locked"
 const CharacterCatalogScript = preload("res://scripts/combat/character_catalog.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
+const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
+const TALENT_RESET_COST := 500
 
 var _profiles: Dictionary = {}
 var _selected_hero_id: StringName = &"tigran"
@@ -33,6 +35,20 @@ func invest_talent(hero_id: StringName, talent_id: String) -> bool:
 	hero_progress_changed.emit(hero_id)
 	return true
 
+func reset_talents(hero_id: StringName) -> bool:
+	var profile := get_profile(hero_id)
+	if profile == null or profile.talent_ranks.is_empty():
+		return false
+	var economy := get_node_or_null("/root/RewardManager")
+	if economy == null or not economy.call("spend_currency", TALENT_RESET_COST):
+		return false
+	profile.restore_talents({})
+	profile.equipped_skills.clear()
+	profile.skill_modes.clear()
+	_save_roster()
+	hero_progress_changed.emit(hero_id)
+	return true
+
 func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 	var profile := get_profile(hero_id)
 	if profile == null or slots.size() > 2:
@@ -44,7 +60,7 @@ func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 		var id := StringName(raw)
 		if id == &"":
 			continue
-		if SkillCatalogScript.get_skill(id).is_empty() or valid.has(id):
+		if SkillCatalogScript.get_skill(id).is_empty() or not TalentCatalog.active_unlocked(profile.talent_ranks, id) or valid.has(id):
 			return false
 		valid.append(id)
 	profile.equipped_skills = valid
@@ -213,7 +229,7 @@ func _load_roster() -> void:
 			var saved_selected_skills: Array = saved_skills.get("equipped", [])
 			var valid_skills: Array[StringName] = []
 			for value in saved_selected_skills:
-				if (value is String or value is StringName) and not SkillCatalogScript.get_skill(StringName(value)).is_empty() and StringName(value) not in valid_skills and valid_skills.size() < 2:
+				if (value is String or value is StringName) and not SkillCatalogScript.get_skill(StringName(value)).is_empty() and TalentCatalog.active_unlocked(profile.talent_ranks, StringName(value)) and StringName(value) not in valid_skills and valid_skills.size() < 2:
 					valid_skills.append(StringName(value))
 			profile.equipped_skills = valid_skills
 			var saved_modes: Variant = saved_skills.get("modes", {})
@@ -235,5 +251,5 @@ func _load_legacy_skill_loadouts() -> void:
 		if not slots is Array:
 			continue
 		for raw in slots:
-			if (raw is String or raw is StringName) and not SkillCatalogScript.get_skill(StringName(raw)).is_empty() and StringName(raw) not in profile.equipped_skills and profile.equipped_skills.size() < 2:
+			if (raw is String or raw is StringName) and not SkillCatalogScript.get_skill(StringName(raw)).is_empty() and TalentCatalog.active_unlocked(profile.talent_ranks, StringName(raw)) and StringName(raw) not in profile.equipped_skills and profile.equipped_skills.size() < 2:
 				profile.equipped_skills.append(StringName(raw))

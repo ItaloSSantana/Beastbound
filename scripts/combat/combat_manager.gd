@@ -428,6 +428,7 @@ func _process(delta: float) -> void:
 		return
 	if _battle_status != &"combat":
 		return
+	_refresh_living_allies()
 	for unit in _party:
 		_advance_unit_effects(unit, delta)
 		unit.advance_skill_cooldowns(delta)
@@ -543,6 +544,17 @@ func _stop_all_attack_timers() -> void:
 	for unit_id in _attack_timers.keys():
 		_stop_attack_timer(StringName(unit_id))
 
+func _refresh_living_allies() -> void:
+	var alive := 0
+	for member in _party:
+		if member.is_alive():
+			alive += 1
+	for member in _party:
+		var value := member.is_alive() and alive > 1
+		if member.living_ally != value:
+			member.living_ally = value
+			member.attack_rate_revision = -1
+
 func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
 		return
@@ -646,14 +658,26 @@ func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
 	return _execute_skill(attacker, target, skill_id)
 
 func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: StringName) -> bool:
-	var definition := SkillCatalogScript.get_skill(skill_id, attacker.species_id)
+	_refresh_living_allies()
+	var definition := SkillCatalogScript.get_skill(skill_id, attacker.species_id, attacker.talent_ranks)
 	if definition.is_empty() or float(attacker.skill_cooldowns.get(skill_id, 0.0)) > 0.0:
 		return false
+	var recipient: CombatantData = null
+	if definition.has("heal_factor"):
+		for ally in _party:
+			if ally.is_alive() and ally.current_hp < ally.max_hp and (recipient == null or float(ally.current_hp) / ally.max_hp < float(recipient.current_hp) / recipient.max_hp):
+				recipient = ally
+		if recipient == null:
+			return false
 	var cooldown_reduction := clampf(float(attacker.attributes()["cooldown"]), 0.0, 0.8)
 	attacker.skill_cooldowns[skill_id] = float(definition["cooldown"]) * (1.0 - cooldown_reduction)
 	if Battlefield.is_melee(attacker.id):
 		_melee_recovery[attacker.id] = Battlefield.recovery_duration(attacker.id, attacker.attack_speed)
 	skill_used.emit(attacker.id, skill_id)
+	if recipient != null:
+		if recipient.receive_healing(float(attacker.attributes()["magic"]) * float(definition["heal_factor"]), float(attacker.attributes()["healing_done"])) > 0:
+			unit_updated.emit(recipient)
+		return true
 	var targets: Array[CombatantData] = []
 	if bool(definition.get("area", false)):
 		targets.assign(_party if attacker.is_enemy else _enemies)
@@ -688,6 +712,7 @@ func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
 
 func _handle_unit_defeat(target: CombatantData) -> void:
 	_stop_attack_timer(target.id)
+	_refresh_living_allies()
 	if target.is_enemy:
 		for hero in _party:
 			if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
@@ -847,6 +872,7 @@ func _on_hero_progress_changed(hero_id: StringName) -> void:
 			hero.attack = profile.attack
 			hero.defense = profile.defense
 			hero.attribute_modifiers = profile.attribute_modifiers.duplicate(true)
+			hero.talent_ranks = profile.talent_ranks.duplicate(true)
 			hero.equipped_skills = profile.equipped_skills.duplicate()
 			hero.skill_modes = profile.skill_modes.duplicate()
 			hero.attack_rate_revision = -1
