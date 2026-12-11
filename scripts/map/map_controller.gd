@@ -176,8 +176,11 @@ func _handle_pointer(pointer_id: String, point: Vector2, pressed: bool) -> void:
 		return
 
 	if _pressed_by_pointer.has(pointer_id):
+		# Consume the event before activating a target: navigation can detach this scene.
+		var viewport := get_viewport()
+		if is_instance_valid(viewport):
+			viewport.set_input_as_handled()
 		_release_pointer(pointer_id, point)
-		get_viewport().set_input_as_handled()
 
 func _handle_drag(pointer_id: String, point: Vector2, _relative: Vector2) -> void:
 	if not _pressed_by_pointer.has(pointer_id):

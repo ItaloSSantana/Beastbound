@@ -152,6 +152,20 @@ func _run() -> void:
 		await process_frame
 		_check(shell.get("screen").get_node_or_null("Navegacao") == null, "shell.get(\"screen\").get_node_or_null(\"Navegacao\") == null")
 		_check(is_equal_approx(bar.position.y, 1723.0), "is_equal_approx(bar.position.y, 1723.0)")
+	var map_controller := (shell.get("screen") as Node).get_node("MapController")
+	var back := map_controller.get_node_or_null("../Conteudo/Titulo/BackToCombat") as Control
+	_check(is_instance_valid(back) and back.is_visible_in_tree(), "Mapa possui botão Voltar ao combate")
+	if is_instance_valid(back):
+		var phase_before := StringName(manager.call("get_active_phase_id"))
+		var wave_before := int(manager.call("get_current_wave"))
+		var point := back.get_global_rect().get_center()
+		map_controller.call("_handle_pointer", "back_regression", point, true)
+		map_controller.call("_handle_pointer", "back_regression", point, false)
+		await process_frame
+		_check(shell.get("active_tab") == &"adventure", "Voltar ao combate retorna pelo shell")
+		_check(StringName(manager.call("get_active_phase_id")) == phase_before, "Voltar não reinicia a fase")
+		_check(int(manager.call("get_current_wave")) == wave_before, "Voltar preserva a onda")
+		_check(bool(manager.call("is_paused")), "Voltar preserva pausa")
 	print("CHECK: touch, safe inset, no local navigation")
 	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and route-aware compact header")
 	quit(1 if failures > 0 else 0)
