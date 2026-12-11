@@ -13,6 +13,29 @@ const PALE := Color("#b1c9bd")
 const TEXT := Color("#f2efdc")
 const FRAME := preload("res://ui/emerald/frame.svg")
 
+# Shared lightweight glass plates; immutable cached styles for ordinary UI.
+static var _glass_styles: Dictionary = {}
+
+static func glass_style(kind: String = "panel") -> StyleBoxTexture:
+	if not _glass_styles.has(kind):
+		var texture := load("res://ui/emerald/light_glass_%s.svg" % kind) as Texture2D
+		var style := StyleBoxTexture.new()
+		style.texture = texture
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			style.set_texture_margin(side, 18)
+			style.set_content_margin(side, 0.0)
+		_glass_styles[kind] = style
+	return _glass_styles[kind] as StyleBoxTexture
+
+static func glass_button(button: Button, primary: bool = false) -> void:
+	button.add_theme_stylebox_override("normal", glass_style("selected" if primary else "button"))
+	button.add_theme_stylebox_override("hover", glass_style("selected"))
+	button.add_theme_stylebox_override("pressed", glass_style("slot"))
+	button.add_theme_stylebox_override("disabled", glass_style("slot"))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, Type.GOLD_INK if primary else Type.INK)
+	button.add_theme_color_override("font_disabled_color", Type.SECONDARY.darkened(0.15))
+
 static func art(name: String, fallback: Texture2D) -> Texture2D:
 	if not name.is_empty():
 		var path := "res://ui/emerald/reference/%s.png" % name

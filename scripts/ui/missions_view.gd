@@ -1,6 +1,8 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Categories := ["daily", "weekly", "journey"]
 const Captions := ["Diárias", "Semanais", "Jornada"]
 var category := "daily"
@@ -18,11 +20,12 @@ var _elapsed := 0.0
 func _ready() -> void:
 	_rewards = get_node("/root/RewardManager")
 	var background := ColorRect.new()
-	background.color = Design.BACKGROUND
+	background.color = Emerald.DARK
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_page_title = _label(self, "Missões", Rect2(38, 192, 1004, 72), 54, Design.TEXT)
+	_page_title = _label(self, "Missões", Rect2(38, 192, 1004, 72), 54, Type.INK)
+	Type.label(_page_title, Type.FONT_DISPLAY, 54, Type.INK, true)
 	_summary = _label(self, "", Rect2(38, 274, 1004, 48), 30, Design.MODAL_GOLD)
 	_reset = _label(self, "", Rect2(38, 326, 1004, 44), 28, Design.MUTED)
 	for index in range(3):
@@ -51,8 +54,8 @@ func _ready() -> void:
 func apply_shared_header_layout(top: float, bottom: float) -> void:
 	if not is_instance_valid(_scroll):
 		return
-	var start := 400.0 + maxf(0.0, top)
-	var end := 1765.0 - maxf(0.0, bottom)
+	var start := Emerald.COMPACT_HEADER_HEIGHT + 18.0 + maxf(0.0, top)
+	var end := Emerald.NAV_TOP - maxf(0.0, bottom)
 	_page_title.position.y = start
 	_summary.position.y = start + 76.0
 	_reset.position.y = start + 128.0
@@ -75,7 +78,7 @@ func _on_energy(_value: int) -> void:
 	_refresh()
 
 func _label(parent: Control, text_value: String, rect: Rect2, size_value: int, ink: Color, wrap: bool = false) -> Label:
-	var label := Design.make_label(text_value, Design.FONT_EMPHASIS, size_value, ink)
+	var label := Design.make_label(text_value, Type.FONT_BODY, size_value, ink)
 	if wrap:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(label)
@@ -91,8 +94,9 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 	button.position = rect.position
 	button.size = rect.size
 	button.text = caption
-	button.add_theme_font_override("font", Design.FONT_EMPHASIS)
+	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 30)
+	Emerald.glass_button(button)
 	button.pressed.connect(callback)
 	return button
 
@@ -107,6 +111,7 @@ func select_category(next: String) -> void:
 	_rows.clear()
 	for index in range(_tabs.size()):
 		_tabs[index].set("variant", 0 if Categories[index] == category else 1)
+		Emerald.glass_button(_tabs[index], Categories[index] == category)
 	_scroll.scroll_vertical = 0
 	var entries: Array = _rewards.call("get_missions", category)
 	for entry in entries:
@@ -118,16 +123,21 @@ func _build_row(entry: Dictionary) -> void:
 	card.name = "Mission_" + str(entry["id"])
 	card.custom_minimum_size = Vector2(976, 242)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", Design.surface())
+	card.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_stack.add_child(card)
-	_label(card, str(entry["title"]), Rect2(22, 12, 930, 52), 34, Design.TEXT)
-	_label(card, str(entry["description"]), Rect2(22, 65, 930, 42), 29, Design.MUTED)
+	var heading := _label(card, str(entry["title"]), Rect2(22, 12, 930, 52), 34, Type.INK)
+	Type.label(heading, Type.FONT_TITLE, 34, Type.INK, true)
+	heading.clip_text = true
+	Type.fit_width(heading, 930, 34, 24)
+	var description := _label(card, str(entry["description"]), Rect2(22, 65, 930, 42), 29, Type.SECONDARY)
+	description.clip_text = true
+	Type.fit_width(description, 930, 29, 22)
 	var bar := ProgressBar.new()
 	bar.name = "Progress"
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
-	bar.add_theme_stylebox_override("fill", Design.surface(Design.GOLD, Design.MODAL_GOLD))
+	bar.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#65b88a"), Color("#a9d9ad")))
 	card.add_child(bar)
 	bar.position = Vector2(22, 119)
 	bar.size = Vector2(680, 22)
@@ -151,6 +161,9 @@ func _refresh() -> void:
 	var entries: Array = _rewards.call("get_missions", category)
 	var ready := 0
 	var claimed := 0
+	var ready_cards: Array[Control] = []
+	var active_cards: Array[Control] = []
+	var claimed_cards: Array[Control] = []
 	for entry in entries:
 		if not _rows.has(entry["id"]):
 			continue
@@ -169,14 +182,27 @@ func _refresh() -> void:
 		var variant := 0 if is_ready else 1
 		if int(button.get("variant")) != variant:
 			button.set("variant", variant)
+			Emerald.glass_button(button, is_ready)
 		var card := row["card"] as Panel
-		card.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.GOLD if is_ready else Design.BORDER))
+		var style := Emerald.glass_style("selected" if is_ready else "panel")
+		if card.get_theme_stylebox("panel") != style:
+			card.add_theme_stylebox_override("panel", style)
+		if is_claimed:
+			claimed_cards.append(card)
+		elif is_ready:
+			ready_cards.append(card)
+		else:
+			active_cards.append(card)
+	var ordered := ready_cards + active_cards + claimed_cards
+	for index in range(ordered.size()):
+		if ordered[index].get_index() != index:
+			_stack.move_child(ordered[index], index)
 	_summary.text = "%d/%d resgatadas  ·  %d disponíveis" % [claimed, entries.size(), ready]
 	if category == "journey":
 		_reset.text = "Objetivos permanentes · sem prazo"
 	else:
 		var seconds := int(_rewards.call("mission_reset_seconds", category))
-		_reset.text = "Renova em %dd %02dh %02dm (UTC)" % [floori(float(seconds) / 86400.0), floori(float(seconds % 86400) / 3600.0), floori(float(seconds % 3600) / 60.0)]
+		_reset.text = "Renova em %dd %02dh %02dm" % [floori(float(seconds) / 86400.0), floori(float(seconds % 86400) / 3600.0), floori(float(seconds % 3600) / 60.0)]
 
 func _claim(id: String) -> void:
 	var result: Dictionary = _rewards.call("claim_mission", id)

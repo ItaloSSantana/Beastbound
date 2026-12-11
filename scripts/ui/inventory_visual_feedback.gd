@@ -1743,7 +1743,7 @@ func _open_item_sheet() -> void:
 		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * action_step, 170), Vector2(action_width, 70))
 		panel.add_child(button)
 		var kind: String = actions[index][1]
-		var enabled := (kind == "inline_details" and preview_mode != 0) or (preview_mode == 0 and (kind == "inline_lock" or kind == "inline_equip" or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
+		var enabled := (kind == "inline_details") or (preview_mode == 0 and (kind == "inline_lock" or kind == "inline_equip" or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
 		if enabled:
 			_register_target(button, [button], actions[index][1])
 		else:

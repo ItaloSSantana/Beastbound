@@ -112,7 +112,7 @@ func navigate(route: StringName) -> void:
 		screen.remove_child(local_controller)
 		local_controller.free()
 	active_tab = route
-	var compact := route in [&"adventure", &"heroes", &"equipment"]
+	var compact := route in [&"adventure", &"heroes", &"equipment", &"missions"]
 	if compact != _compact_adventure:
 		_compact_adventure = compact
 		_apply_emerald_shell(true)
@@ -484,7 +484,7 @@ func _apply_compact_adventure_header() -> void:
 # Adventure retains its original stage nodes; secondary tabs mirror the live
 # stage in the same coordinates without starting or owning a combat scene.
 func _update_shared_stage_visibility() -> void:
-	var visible_on_route := active_tab in [&"heroes", &"equipment"]
+	var visible_on_route := active_tab in [&"heroes", &"equipment", &"missions"]
 	if not is_instance_valid(_shared_stage) and visible_on_route:
 		_build_shared_stage()
 	if not is_instance_valid(_shared_stage):

@@ -19,15 +19,15 @@ func _run() -> void:
 	var shared_header := shell.get_node("GlobalHeader") as Control
 	var first_gold := (shared_header.get_node("GoldAmount") as Label).get_rect()
 	var typography = preload("res://scripts/ui/emerald_typography.gd")
-	_check((shared_header.get_node("PlayerName") as Label).get_theme_font("font") == typography.FONT_DISPLAY)
+	_check((shared_header.get_node("PlayerName") as Label).get_theme_font("font") == typography.FONT_BODY)
 	_check((shared_header.get_node("ExperienceTrack") as TextureRect).texture.resource_path.ends_with("xp_track.svg"))
 	_check((bar.get_node("NavTab1/Caption") as Label).get_theme_font("font") == typography.FONT_BODY)
 	shell.call("_refresh_energy", 100)
 	var energy := shared_header.get_node("EnergyAmount") as Label
-	var energy_chip := shared_header.get_node("EmeraldResource2") as Control
+	var energy_chip := shell.get("_compact_resources") as Control
 	_check(energy_chip.get_rect().encloses(energy.get_rect()))
 	_check(energy.get_theme_font("font").get_string_size(energy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, energy.get_theme_font_size("font_size")).x <= energy.size.x - 4.0)
-	_check(energy_chip.get_rect().end.y <= 365.0)
+	_check(energy_chip.get_rect().end.y <= 170.0)
 	shell.call("_refresh_energy", int(root.get_node("RewardManager").call("get_energy")))
 	var first_icon := (bar.get_node("NavTab1/Icon") as TextureRect).texture
 	var first_rect := (bar.get_node("NavTab1") as Control).get_rect()
@@ -42,13 +42,14 @@ func _run() -> void:
 		_check(shell.get("tab_bar") == bar)
 		_check(bool(shell.get("_emerald_mode")))
 		_check(shell.get_node("GlobalHeader") == shared_header and shared_header.visible)
-		_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold)
+		if route != &"map":
+			_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold)
 		_check(shell.get("screen").get_node_or_null("Cabecalho") == null)
 		_check(is_equal_approx(bar.size.y, 155.0))
 		_check((bar.get_node("NavTab1/Icon") as TextureRect).texture == first_icon)
 		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
 		_check((shell.get("_emerald_selected") as Panel).visible)
-		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible)
+		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == (route == &"map"))
 		if route == &"heroes":
 			var hero_screen: Node = shell.get("screen")
 			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control
@@ -83,20 +84,22 @@ func _run() -> void:
 			_check(not (summary.get_node("TeamAction") as Button).visible)
 			_check(not (hero_screen.get_node("Conteudo/HeroScroll/ScrollContent/Minha_Equipe") as Control).visible)
 			_check(is_equal_approx((hero_screen.get_node("Conteudo") as Control).scale.x, 1.0))
-			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)
+			_check(summary.get_global_rect().position.y >= roster_panel.get_global_rect().end.y)
+			_check(summary.get_global_rect().end.y <= (hero_screen.get_node("Conteudo/HeroScroll") as Control).get_global_rect().position.y)
 		if route == &"equipment":
 			var inventory_screen: Node = shell.get("screen")
 			var inventory_content := inventory_screen.get_node("Conteudo") as Control
 			var summary := inventory_content.get_node("EmeraldInventorySummary") as Control
 			_check(is_equal_approx(inventory_content.scale.x, 1.0))
-			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)
+			_check(summary.get_global_rect().position.y >= shared_header.position.y + 170.0)
+			_check(summary.get_global_rect().end.y <= inventory_content.get_global_rect().position.y)
 			var forge := inventory_content.get_node("CraftingButton") as Control
 			var grid_view := inventory_content.get_node("ItemViewport") as ScrollContainer
 			_check(forge.get_global_rect().end.y <= bar.position.y)
 			_check(grid_view.get_global_rect().end.y <= forge.get_global_rect().position.y)
 		var content := shell.get("screen").get_node_or_null("Conteudo") as Control
 		if route != &"adventure" and content != null:
-			_check(content.get_global_rect().position.y >= shared_header.position.y + 390.0 - 0.1)
+			_check(content.get_global_rect().position.y >= shared_header.position.y + (390.0 if route == &"map" else 170.0) - 0.1)
 			_check(content.get_global_rect().end.y <= bar.position.y + 0.1)
 		_check(manager.call("is_paused"))
 		_check(manager.call("is_repeat_enabled"))
@@ -148,5 +151,5 @@ func _run() -> void:
 		_check(shell.get("screen").get_node_or_null("Navegacao") == null)
 		_check(is_equal_approx(bar.position.y, 1723.0))
 	print("CHECK: touch, safe inset, no local navigation")
-	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and persistent L header")
+	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and route-aware compact header")
 	quit(1 if failures > 0 else 0)

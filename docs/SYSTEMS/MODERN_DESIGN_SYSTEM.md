@@ -1,8 +1,8 @@
 # Beastbound — Design System moderno
 
-Status: experimental. Branch: experiment/modern-inventory-ui.
+Status: identidade Esmeralda consolidada na main/dev; refinamento em feature/ui-ux-refinement.
 Referência: 1080 × 1920, orientação vertical, respeitando Safe Area.
-Não representa aprovação para merge na main.
+As mudanças desta branch exigem validação antes de integrar à dev.
 
 ## Arquitetura
 
@@ -22,13 +22,13 @@ Controladores fornecem dados e coordenam interações. Componentes não devem al
 
 | Token | Valor |
 |---|---|
-| Background | #201A2B |
-| Surface | #2C2438 |
-| Elevated | #372D44 |
-| Border | #483C54 |
-| Gold | #C5A06B |
-| Text | #F2EDF6 |
-| Muted | #A99DB8 |
+| Background | #102629 |
+| Surface | #193638 |
+| Elevated | #28473D |
+| Border | #51675B |
+| Gold | #C5A366 |
+| Text | #F3EAD7 |
+| Muted | #A9BEB3 |
 | Primary button | #B18A55 |
 | Destructive text | #D98888 |
 | Radius | 18 |
@@ -36,7 +36,15 @@ Controladores fornecem dados e coordenam interações. Componentes não devem al
 | Content inset | 18 |
 | Control gap | 16 |
 
-Usar Exo 2 para identidade e Nunito para leitura, respeitando as fontes específicas já aprovadas. Títulos de atributos 34, valores 50, nomes de slots 27 ou 23 quando longos, status 25 ou 22 quando indisponível. Valores são unidades da resolução de referência, não dp Android.
+Usar os papéis de fonte de emerald_typography.gd nas telas Esmeralda (Lora nos títulos, Roboto nas informações). Exo 2/Nunito permanecem em componentes legados até migração. Títulos de atributos 34, valores 50, nomes de slots 27 ou 23 quando longos, status 25 ou 22 quando indisponível. Valores são unidades da resolução de referência, não dp Android.
+
+## Padrão Esmeralda atual
+
+- Superfícies leves: `Emerald.glass_style()` reutiliza os SVGs light_glass; sem blur de tela em tempo real.
+- `Emerald.glass_button()` padroniza os estados de botão; dourado reservado para seleção e ações prioritárias.
+- Shell compacto de 170 unidades, TabBar a partir de 1765, ambos com safe area. Aventura, Heróis, Inventário e Missões usam o mesmo cabeçalho; Mapa ainda usa o legado até sua migração.
+- Missões: cards com progresso esmeralda, prontas para resgate primeiro, concluídas/resgatadas por último, sem alterar catálogo ou recompensas.
+- Inventário: detalhes reais acessíveis pelo painel inline. Não alterar dados ou regras de equipamento nesta etapa.
 
 ## Movimento
 
