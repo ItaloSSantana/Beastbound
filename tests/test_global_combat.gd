@@ -13,6 +13,11 @@ func _run() -> void:
 	var manager := root.get_node("GameManager") as Node
 	var wave_manager := manager.call("get_wave_manager") as Node
 	var rewards := root.get_node("RewardManager") as Node
+	var bonds := root.get_node("BondManager") as Node
+	var bond_catalog = preload("res://scripts/heroes/bond_catalog.gd")
+	var team: Array = manager.call("get_active_team_ids")
+	var bond_key: String = bond_catalog.pair_key(StringName(team[0]), StringName(team[1]))
+	var initial_bond_xp := int(bonds.call("get_xp", bond_key))
 	manager.call("set_paused", false)
 	manager.call("set_repeat_enabled", false)
 	manager.connect("automatic_restart_started", Callable(self, "_on_automatic_restart"))
@@ -32,6 +37,7 @@ func _run() -> void:
 		await _wait_for_wave(wave_manager, 2, 5.0),
 		"ataques e próxima onda continuam sem uma cena de combate"
 	)
+	_check(int(bonds.call("get_xp", bond_key)) == initial_bond_xp, "onda parcial não concede XP de vínculo")
 	_check(int(rewards.call("get_processed_enemy_count")) == 1, "mortes fora da Aventura são registradas uma vez")
 	_check(int(rewards.call("get_currency_balance")) == initial_currency, "monstros não concedem moedas fora da Aventura")
 	_check(
@@ -161,7 +167,9 @@ func _run() -> void:
 	_check((rewards.call("get_inventory") as Dictionary) == inventory_before_plain_defeat, "derrota preserva itens")
 	_check(int(rewards.call("get_processed_enemy_count")) == processed_before_plain_defeat, "derrota não duplica recompensas")
 	_check(await _wait_for_wave(wave_manager, 1, 5.0), "reinício automático inicia onda um")
+	_check(int(bonds.call("get_xp", bond_key)) == initial_bond_xp, "derrotas e reinícios não concedem XP de vínculo")
 	manager.call("set_repeat_enabled", true)
+	var phase_bond_xp: int = bond_catalog.phase_xp(int(manager.call("get_total_waves")))
 	var end_count_before_campaign := _battle_end_results.size()
 	wave_manager.set("current_wave", int(manager.call("get_total_waves")))
 	rewards.call("begin_wave", int(manager.call("get_total_waves")), manager.call("get_active_team_ids"))
@@ -169,6 +177,7 @@ func _run() -> void:
 		enemy.current_hp = 0
 	manager.call("_begin_victory_exit")
 	_check(await _skip_chest_and_restart(manager, 4.0), "conclusão da última onda também repete a fase")
+	_check(int(bonds.call("get_xp", bond_key)) == initial_bond_xp + phase_bond_xp, "vitória em repetição concede XP mesmo ignorando o baú")
 	_check(_last_restart_reason == &"campaign", "conclusão da campanha usa o caminho de repetição")
 	_check(int(manager.call("get_current_wave")) == 0, "campanha repetida retorna à onda um")
 	_check(_battle_end_results.size() >= end_count_before_campaign + 1, "repetição da campanha não exibe a tela de conclusão")
@@ -182,6 +191,7 @@ func _run() -> void:
 	manager.call("_begin_victory_exit")
 	var previous_phase := StringName(manager.call("get_active_phase_id"))
 	_check(await _skip_chest_and_restart(manager, 4.0), "sem repetição, vitória avança automaticamente")
+	_check(int(bonds.call("get_xp", bond_key)) == initial_bond_xp + phase_bond_xp * 2, "nova vitória na mesma fase concede XP novamente")
 	_check(_last_restart_reason == &"advance", "vitória registra avanço")
 	_check(StringName(manager.call("get_active_phase_id")) != previous_phase, "fase ativa muda")
 	_check(bool(manager.call("is_battle_active")), "avanço mantém combate ativo")
