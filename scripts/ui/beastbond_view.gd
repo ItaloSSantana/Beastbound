@@ -150,7 +150,7 @@ func _rebuild() -> void:
 			continue
 		var at: Vector2 = positions[index]
 		var line := Line2D.new()
-		var in_team := hero_id in team and id in team
+		var in_team: bool = team.has(hero_id) and team.has(id)
 		var recruited := bool(_roster.call("is_unlocked", id))
 		line.width = 4.0 if in_team or id == partner_id else 2.0
 		line.default_color = Type.GOLD_INK if in_team else XP_COLOR if recruited else Color("#49615b")
