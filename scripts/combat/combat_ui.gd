@@ -8,8 +8,8 @@ const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 const COMPLETE_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_complete.svg")
 const EMPTY_SEGMENT_TEXTURE: Texture2D = preload("res://ui/wave_segment_empty.svg")
-const NUNITO_BOLD_FONT: Font = Design.FONT_BODY
-const NUNITO_EXTRABOLD_FONT: Font = Design.FONT_EMPHASIS
+const FEEDBACK_BODY_FONT: Font = preload("res://fonts/emerald/body.tres")
+const FEEDBACK_TITLE_FONT: Font = preload("res://fonts/emerald/heading.tres")
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
@@ -395,7 +395,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 	panel.add_child(content)
 	var coin_line := Label.new()
 	coin_line.text = "+%s moedas" % str(_reward_manager.call("format_currency", int(rewards.get("coins", 0))))
-	coin_line.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+	coin_line.add_theme_font_override("font", FEEDBACK_TITLE_FONT)
 	coin_line.add_theme_font_size_override("font_size", 22)
 	coin_line.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
 	coin_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -406,7 +406,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 		var item: Dictionary = item_variant
 		var item_line := Label.new()
 		item_line.text = "%s ×%d" % [str(item.get("display_name", "Item")), int(item.get("quantity", 0))]
-		item_line.add_theme_font_override("font", NUNITO_BOLD_FONT)
+		item_line.add_theme_font_override("font", FEEDBACK_BODY_FONT)
 		item_line.add_theme_font_size_override("font_size", 20)
 		item_line.add_theme_color_override("font_color", Design.TEXT)
 		item_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -417,7 +417,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 	if critical_count > 0:
 		var critical_line := Label.new()
 		critical_line.text = "DROP CRÍTICO · QUANTIDADE DOBRADA"
-		critical_line.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+		critical_line.add_theme_font_override("font", FEEDBACK_TITLE_FONT)
 		critical_line.add_theme_font_size_override("font_size", 17)
 		critical_line.add_theme_color_override("font_color", Color(1.0, 0.68, 0.38, 1.0))
 		critical_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -469,7 +469,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var heading := Label.new()
 	heading.text = "Recompensas · Onda %d" % int(summary.get("wave", 0))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_override("font", NUNITO_EXTRABOLD_FONT)
+	heading.add_theme_font_override("font", FEEDBACK_TITLE_FONT)
 	heading.add_theme_font_size_override("font_size", 25)
 	heading.add_theme_color_override("font_color", Design.GOLD)
 	content.add_child(heading)
@@ -490,7 +490,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		var line := Label.new()
 		line.text = reward_line
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		line.add_theme_font_override("font", NUNITO_BOLD_FONT)
+		line.add_theme_font_override("font", FEEDBACK_BODY_FONT)
 		line.add_theme_font_size_override("font_size", 21)
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
@@ -988,6 +988,10 @@ func _apply_emerald_adventure() -> void:
 		Type.label(view["level_label"] as Label, Type.FONT_SMALL, 22, Type.SECONDARY)
 		Type.label(view["current_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
 		Type.label(view["maximum_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
+		for suffix_name in ["Rotulo", "HP"]:
+			var suffix := health.get_node_or_null(suffix_name) as Label
+			if suffix != null:
+				Type.label(suffix, Type.FONT_SMALL, 21, Type.SECONDARY)
 		var fill := view["fill"] as TextureRect
 		fill.texture = preload("res://ui/emerald/hp_fill.svg")
 		fill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -1297,11 +1301,11 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	stack.add_theme_constant_override("separation", 6)
 	panel.add_child(stack)
 	var lines := message.split("\n", false, 1)
-	var heading := Design.make_label(lines[0].trim_prefix("◆ ").trim_prefix("✓ "), Design.display_heavy(), 32, ink)
+	var heading := Design.make_label(lines[0].trim_prefix("◆ ").trim_prefix("✓ "), Type.FONT_TITLE, 32, ink)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(heading)
 	if lines.size() > 1:
-		var detail := Design.make_label(lines[1], Design.FONT_BODY, 24, Design.TEXT)
+		var detail := Design.make_label(lines[1], Type.FONT_BODY, 24, Type.INK)
 		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stack.add_child(detail)
 	area.add_child(panel)
@@ -1430,7 +1434,7 @@ func _show_chest_reward(rewards: Dictionary) -> void:
 	if int(rewards["coins"]) > 0:
 		lines.append("+%d moedas" % int(rewards["coins"]))
 	for line in lines:
-		var label := Design.make_label(line, Design.FONT_EMPHASIS, 26, Design.GOLD if line == lines[0] else Design.TEXT)
+		var label := Design.make_label(line, Type.FONT_TITLE if line == lines[0] else Type.FONT_BODY, 26, Type.GOLD_INK if line == lines[0] else Type.INK)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(label)
