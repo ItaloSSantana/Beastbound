@@ -570,6 +570,8 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	var area_interval := 4 if attacker.species_id == &"emerald_guardian" else (3 if attacker.species_id == &"glacial_guardian" else 0)
 	if attacker.is_enemy and area_interval > 0 and attacker.attacks_performed % area_interval == 0:
 		for hero in _party:
+			if not attacker.is_alive() or _battle_status != &"combat":
+				break
 			if not hero.is_alive():
 				continue
 			var area_result := attacker.resolve_against(hero)
@@ -582,6 +584,8 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 			attack_resolved.emit(attacker.id, hero.id, area_damage, not hero.is_alive())
 			if not hero.is_alive():
 				_stop_attack_timer(hero.id)
+			elif area_damage > 0 and hero.species_id == &"brutus" and bool(area_result["blocked"]):
+				_retaliate(hero, attacker)
 		if _are_all_defeated(_party):
 			_handle_party_defeat()
 		return
