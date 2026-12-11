@@ -1,4 +1,4 @@
-param([string]$Godot = "godot", [ValidateRange(10,3600)][int]$TimeoutSeconds = 120)
+param([string]$Godot = "godot", [ValidateRange(10,3600)][int]$TimeoutSeconds = 120, [string]$TestFilter = "test_*.gd")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application -ErrorAction Stop).Source
@@ -46,8 +46,8 @@ if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--editor",
     throw "Falha na importacao do projeto (consulte ExitCode e ErrosNoLog acima)"
 }
 $failed = @()
-$tests = @(Get-ChildItem (Join-Path $root "tests") -Filter "test_*.gd" | Sort-Object Name)
-if ($tests.Count -eq 0) { throw "Nenhum teste encontrado" }
+$tests = @(Get-ChildItem (Join-Path $root "tests") -Filter $TestFilter | Sort-Object Name)
+if ($tests.Count -eq 0) { throw "Nenhum teste encontrado para o filtro $TestFilter" }
 foreach ($test in $tests) {
     Write-Host "=== $($test.Name) ==="
     if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--script","res://tests/$($test.Name)") -Limit $TimeoutSeconds)) { $failed += $test.Name }

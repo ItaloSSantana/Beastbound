@@ -759,7 +759,11 @@ func _expand_advanced_layout(data: Dictionary) -> void:
 func _atlas_descendants(placements: Array, root_id: int) -> Dictionary:
 	var result := {root_id: true}
 	for item: Dictionary in placements:
-		if result.has(int(item.get("parent", -1))):
+		# Exported root has a null parent; it is not a numeric node ID.
+		var parent_id: Variant = item.get("parent", null)
+		if parent_id == null:
+			continue
+		if result.has(int(parent_id)):
 			result[int(item["id"])] = true
 	return result
 

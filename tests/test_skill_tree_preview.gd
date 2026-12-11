@@ -34,6 +34,11 @@ func run_test() -> void:
 	check(shell.call("navigation_blocked"), "navegação subjacente bloqueada")
 	check(preview.get("nodes").size() == 28, "28 nós principais")
 	check(preview.get("modifiers").size() == 12, "doze modificadores adicionais")
+	var actions_initial := preview.get_node("Interactions")
+	var rendered_nodes: Dictionary = actions_initial.get("interactive_nodes")
+	check(rendered_nodes.size() == 40, "40 nos renderizados, incluindo os quatro novos modificadores")
+	for id in ["bastion", "roots", "bastion-strength", "bastion-duration", "roots-power", "roots-quick"]:
+		check(rendered_nodes.has(id), "no renderizado: %s" % id)
 	var topology: Dictionary = preview.call("_read_json", "res://skill_tree_ui/figma/atlas-topology.json")
 	var modifier_ids: Array[String] = []
 	var active_counts := {}
