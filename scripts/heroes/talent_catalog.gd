@@ -11,6 +11,13 @@ const DEFINITIONS := {
 	"skin": {"max": 1, "requires": "armor", "flat": {"reduction": 0.03}},
 	"step": {"max": 1, "requires": "", "percent": {"speed": 0.03}},
 	"breath": {"max": 5, "requires": "step", "flat": {"cooldown": 0.02}},
+	"focus": {"max": 1, "requires": "edge", "flat": {"crit_damage": 0.10}},
+	"guard": {"max": 1, "requires": "skin", "flat": {"block_efficiency": 0.05}},
+	"bastion": {"max": 1, "requires": "guard", "flat": {"reduction": 0.03}},
+	"trail": {"max": 1, "requires": "breath", "percent": {"speed": 0.05}},
+	"roots": {"max": 1, "requires": "trail", "flat": {"healing_received": 0.10}},
+	"wild": {"max": 1, "requires": "roots", "flat": {"healing_done": 0.10}},
+	"wall": {"max": 1, "requires": "bastion", "percent": {"hp": 0.08}},
 }
 
 static func spent(ranks: Dictionary) -> int:
@@ -57,3 +64,21 @@ static func modifiers(ranks: Dictionary) -> Dictionary:
 	if not percentages.is_empty():
 		result["percent"] = percentages
 	return result
+
+const EFFECT_TEXT := {
+	"force": "+2% ataque físico e mágico",
+	"edge": "+2 p.p. de crítico",
+	"vigor": "+3% de vida",
+	"armor": "+3% de ambas as defesas",
+	"balance": "+2 p.p. de bloqueio",
+	"skin": "+3 p.p. de redução de dano",
+	"step": "+3% de velocidade de ataque",
+	"breath": "+2 p.p. de redução de recarga",
+	"focus": "+10 p.p. de dano crítico",
+	"guard": "+5 p.p. de eficiência de bloqueio",
+	"bastion": "+3 p.p. de redução de dano",
+	"trail": "+5% de velocidade de ataque",
+	"roots": "+10 p.p. de cura recebida",
+	"wild": "+10 p.p. de cura realizada",
+	"wall": "+8% de vida",
+}

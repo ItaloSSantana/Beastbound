@@ -254,7 +254,17 @@ func _add_sheet_buttons() -> void:
 					for label: Label in labels:
 						if label.text.to_lower().contains("equipar"):
 							_add_hit(child.get_meta("figma_origin", Vector2.ZERO), child.size, toggle_active_skill, child)
+						elif label.text.to_lower() in ["aprender", "melhorar"]:
+							_add_hit(child.get_meta("figma_origin", Vector2.ZERO), child.size, _invest_selected_talent, child)
 			return
+
+func _invest_selected_talent() -> void:
+	var roster := get_node_or_null("/root/HeroRoster")
+	if roster == null or not TalentCatalog.DEFINITIONS.has(selected_id):
+		return
+	if roster.call("invest_talent", StringName(loadout_hero), selected_id):
+		_update_sheet()
+		_update_loadout()
 
 func _add_mode_button() -> void:
 	if not is_instance_valid(sheet):
@@ -291,9 +301,7 @@ func _toggle_skill_mode() -> void:
 	if roster == null:
 		return
 	if TalentCatalog.DEFINITIONS.has(selected_id):
-		roster.call("invest_talent", StringName(loadout_hero), selected_id)
-		_update_mode_button()
-		_update_sheet()
+		_invest_selected_talent()
 		return
 	if selected_id not in equipped_slots:
 		return
@@ -382,6 +390,7 @@ func _refresh_after_loadout_change() -> void:
 
 func _update_loadout() -> void:
 	_update_mode_button()
+	_update_real_talent_labels()
 	var slot_index := 0
 	for item: Control in preview.get("elements").values():
 		var name := str(item.get_meta("figma_name", ""))
@@ -913,3 +922,69 @@ func _read_saved_loadouts() -> Dictionary:
 		if slots is Array and slots.size() == 2 and slots[0] is String and slots[1] is String:
 			valid[id] = slots
 	return valid
+
+# Replace exported example values without altering the native atlas geometry.
+func _update_real_talent_labels() -> void:
+	var roster := get_node_or_null("/root/HeroRoster")
+	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
+	if profile == null:
+		return
+	for item: Control in preview.get("elements").values():
+		var role := str(item.get_meta("figma_name", ""))
+		if role == "atlas-hero":
+			for label: Label in item.find_children("*", "Label", true, false):
+				match str(label.get_meta("figma_text", "")):
+					"Tigran": label.text = profile.display_name
+					"Guerreiro": label.text = profile.hero_class
+					"Nível 24": label.text = "Nível %d" % profile.level
+		elif role == "atlas-points":
+			var invested := false
+			for label: Label in item.find_children("*", "Label", true, false):
+				if str(label.get_meta("figma_text", "")) == "Pontos investidos":
+					invested = true
+			for label: Label in item.find_children("*", "Label", true, false):
+				if str(label.get_meta("figma_text", "")).is_valid_int():
+					label.text = str(TalentCatalog.spent(profile.talent_ranks) if invested else profile.talent_points())
+	for id in interactive_nodes:
+		if not TalentCatalog.DEFINITIONS.has(id):
+			continue
+		var node := interactive_nodes[id] as Control
+		var rank := int(profile.talent_ranks.get(id, 0))
+		for label: Label in node.find_children("*", "Label", true, false):
+			var parent := label.get_parent()
+			if str(parent.get_meta("figma_name", "")) == "atlas-rank":
+				label.text = "%d/%d" % [rank, int(TalentCatalog.DEFINITIONS[id]["max"])]
+	if not is_instance_valid(sheet) or not TalentCatalog.DEFINITIONS.has(selected_id):
+		return
+	var definition: Dictionary = TalentCatalog.DEFINITIONS[selected_id]
+	var rank := int(profile.talent_ranks.get(selected_id, 0))
+	var maximum := int(definition["max"])
+	var effect := str(TalentCatalog.EFFECT_TEXT[selected_id])
+	var prerequisite := str(definition["requires"])
+	var requirement := "Origem" if prerequisite.is_empty() else str(_skill(prerequisite).get("name", prerequisite))
+	for item: Control in preview.get("elements").values():
+		if not sheet.is_ancestor_of(item):
+			continue
+		var role := str(item.get_meta("figma_name", ""))
+		if role == "atlas-effects" or role == "atlas-requirement":
+			for label: Label in item.find_children("*", "Label", true, false):
+				if str(label.get_parent().get_meta("figma_name", "")) != "strong":
+					continue
+				var group := label.get_parent().get_parent()
+				var heading := ""
+				for sibling: Label in group.find_children("*", "Label", true, false):
+					var original := str(sibling.get_meta("figma_text", ""))
+					if original in ["Efeito atual", "Próximo nível", "Requisito"]:
+						heading = original
+				match heading:
+					"Efeito atual": label.text = "Não aprendido" if rank == 0 else "%d × %s" % [rank, effect]
+					"Próximo nível": label.text = "Máximo" if rank >= maximum else "%d × %s" % [rank + 1, effect]
+					"Requisito": label.text = requirement
+	for label: Label in sheet.find_children("*", "Label", true, false):
+		var original := str(label.get_meta("figma_text", ""))
+		if original.begins_with("Nv."):
+			label.text = "Nv. %d/%d" % [rank, maximum]
+		elif original in ["Aprender", "Melhorar"]:
+			label.text = "MÁXIMO" if rank >= maximum else ("APRENDER" if rank == 0 else "MELHORAR")
+		elif original.begins_with("Fortalece ") or original.begins_with("Reduz o impacto") or original == "Descrição não disponível na prévia.":
+			label.text = effect + " por ponto investido."
