@@ -448,6 +448,10 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 
 func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false) -> void:
 	_clear_wave_summary()
+	var detailed := over_end_screen
+	for reward in summary.get("experience_by_hero", []):
+		if int(reward.get("levels_gained", 0)) > 0:
+			detailed = true
 	var layer := CanvasLayer.new()
 	layer.name = "WaveRewardSummary"
 	layer.layer = 21 if over_end_screen else 18
@@ -456,7 +460,11 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.position = Vector2(0.0, 545.0)
+	var hud_top := 0.0
+	var shell := get_tree().current_scene
+	if shell != null and shell.has_node("GlobalHeader"):
+		hud_top = (shell.get_node("GlobalHeader") as Control).position.y
+	panel.position = Vector2(28.0, 370.0 + hud_top if not detailed else 545.0 + hud_top)
 	layer.add_child(panel)
 	var style := _make_reward_panel_style()
 	style.content_margin_left = 20.0
@@ -469,7 +477,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	content.add_theme_constant_override("separation", 2)
 	panel.add_child(content)
 	var heading := Label.new()
-	heading.text = "Recompensas · Onda %d" % int(summary.get("wave", 0))
+	heading.text = ("Recompensas · Onda %d" if detailed else "Onda %d concluída") % int(summary.get("wave", 0))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", FEEDBACK_TITLE_FONT)
 	heading.add_theme_font_size_override("font_size", 25)
@@ -488,6 +496,24 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		if int(item_reward.get("critical_count", 0)) > 0:
 			item_line += " · CRÍTICO"
 		reward_lines.append(item_line)
+	if not detailed:
+		var compact := PackedStringArray()
+		var coins := int(summary.get("coins", 0))
+		var experience := 0
+		var item_count := 0
+		for hero_reward in summary.get("experience_by_hero", []):
+			experience += int(hero_reward.get("experience", 0))
+		for item_reward in summary.get("items", []):
+			item_count += int(item_reward.get("quantity", 0))
+		if coins > 0:
+			compact.append("+%s moedas" % str(_reward_manager.call("format_currency", coins)))
+		if experience > 0:
+			compact.append("+%d XP (equipe)" % experience)
+		if item_count > 0:
+			compact.append("+%d itens" % item_count)
+		reward_lines.clear()
+		if not compact.is_empty():
+			reward_lines.append("  ·  ".join(compact))
 	for reward_line in reward_lines:
 		var line := Label.new()
 		line.text = reward_line
@@ -496,11 +522,12 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		line.add_theme_font_size_override("font_size", 21)
 		line.add_theme_color_override("font_color", Color(0.92, 0.86, 0.91, 1.0))
 		content.add_child(line)
-	panel.custom_minimum_size = Vector2(480.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
+	panel.custom_minimum_size = Vector2(480.0 if detailed else 0.0, 36.0 + float(reward_lines.size() + 1) * 24.0)
 	panel.size = panel.custom_minimum_size
-	panel.position.x = (get_viewport().get_visible_rect().size.x - panel.size.x) * 0.5
+	if detailed:
+		panel.position.x = (get_viewport().get_visible_rect().size.x - panel.size.x) * 0.5
 	panel.modulate.a = 0.0
-	var lifetime := 6.0 if over_end_screen else 3.2
+	var lifetime := 6.0 if detailed else 2.0
 	var tween := Design.motion(self, panel)
 	tween.tween_property(panel, "modulate:a", 1.0, Design.FAST_TRANSITION)
 	tween.tween_interval(maxf(0.5, lifetime - 0.8 - Design.FAST_TRANSITION))
@@ -509,7 +536,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	tween.finished.connect(_clear_wave_summary)
 
 func _make_reward_panel_style() -> StyleBoxFlat:
-	return Design.rpg_surface(Color(Design.SURFACE, 0.96), Design.GOLD)
+	return Emerald.panel_style(Color(0.06, 0.19, 0.17, 0.88), Emerald.EDGE)
 
 func _clear_wave_summary() -> void:
 	if _wave_summary_tween != null and _wave_summary_tween.is_running():

@@ -42,14 +42,13 @@ func _run() -> void:
 		_check(shell.get("tab_bar") == bar)
 		_check(bool(shell.get("_emerald_mode")))
 		_check(shell.get_node("GlobalHeader") == shared_header and shared_header.visible)
-		if route != &"map":
-			_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold)
+		_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold)
 		_check(shell.get("screen").get_node_or_null("Cabecalho") == null)
 		_check(is_equal_approx(bar.size.y, 155.0))
 		_check((bar.get_node("NavTab1/Icon") as TextureRect).texture == first_icon)
 		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
 		_check((shell.get("_emerald_selected") as Panel).visible)
-		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == (route == &"map"))
+		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == false)
 		if route == &"heroes":
 			var hero_screen: Node = shell.get("screen")
 			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control
@@ -99,7 +98,7 @@ func _run() -> void:
 			_check(grid_view.get_global_rect().end.y <= forge.get_global_rect().position.y)
 		var content := shell.get("screen").get_node_or_null("Conteudo") as Control
 		if route != &"adventure" and content != null:
-			_check(content.get_global_rect().position.y >= shared_header.position.y + (390.0 if route == &"map" else 170.0) - 0.1)
+			_check(content.get_global_rect().position.y >= shared_header.position.y + 170.0 - 0.1)
 			_check(content.get_global_rect().end.y <= bar.position.y + 0.1)
 		_check(manager.call("is_paused"))
 		_check(manager.call("is_repeat_enabled"))

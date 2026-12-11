@@ -1,6 +1,8 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 signal difficulty_selected(difficulty_id: StringName)
 
@@ -58,7 +60,7 @@ var _popup_controls: Array[Control] = []
 func _ready() -> void:
 	_progression = get_node(MapProgressionPath)
 	_style_texture_surface(_trigger, Design.ELEVATED, Design.ACTION_OUTLINE)
-	Design.label_style(_trigger_label, Design.FONT_EMPHASIS, 25, Design.TEXT)
+	Type.label(_trigger_label, Type.FONT_BODY, 27, Type.INK)
 	_set_menu_open(false)
 	_update_visuals()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -228,7 +230,7 @@ func _create_popup_overlay() -> void:
 		if control is Label:
 			var label := control as Label
 			var heading := label.name in [&"NORMAL_2", &"DIFICIL", &"EXTREMO"]
-			Design.label_style(label, Design.FONT_EMPHASIS if heading else Design.FONT_BODY, 23 if heading else 18, Design.TEXT if heading else Design.MUTED)
+			Type.label(label, Type.FONT_BODY, 25 if heading else 20, Type.INK if heading else Type.SECONDARY)
 	_set_popup_node_geometry("heroes_check", Vector2(570.0, 22.0))
 	_set_popup_node_geometry("heroes_lock", Vector2(570.0, 87.0))
 	_set_popup_node_geometry("heroes_lock_2", Vector2(570.0, 152.0))
@@ -274,4 +276,5 @@ func _on_viewport_size_changed() -> void:
 
 func _style_texture_surface(target: TextureRect, fill: Color, outline: Color) -> void:
 	target.self_modulate.a = 0.0
-	Design.backdrop(target, fill, outline)
+	var surface := Design.backdrop(target, fill, outline)
+	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.BACKGROUND else "panel"))

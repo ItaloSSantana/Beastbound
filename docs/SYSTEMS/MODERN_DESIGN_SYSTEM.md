@@ -42,7 +42,7 @@ Usar os papéis de fonte de emerald_typography.gd nas telas Esmeralda (Lora nos 
 
 - Superfícies leves: `Emerald.glass_style()` reutiliza os SVGs light_glass; sem blur de tela em tempo real.
 - `Emerald.glass_button()` padroniza os estados de botão; dourado reservado para seleção e ações prioritárias.
-- Shell compacto de 170 unidades, TabBar a partir de 1765, ambos com safe area. Aventura, Heróis, Inventário e Missões usam o mesmo cabeçalho; Mapa ainda usa o legado até sua migração.
+- Shell compacto de 170 unidades, TabBar a partir de 1765, ambos com safe area. Aventura, Heróis, Inventário, Missões e Mapa usam o mesmo cabeçalho compacto.
 - Missões: cards com progresso esmeralda, prontas para resgate primeiro, concluídas/resgatadas por último, sem alterar catálogo ou recompensas.
 - Inventário: detalhes reais acessíveis pelo painel inline. Não alterar dados ou regras de equipamento nesta etapa.
 
@@ -175,3 +175,7 @@ Aprovada visualmente pelo usuário em 11/12/2026 após os checkpoints de Aventur
 - Cabeçalho em L e Navbar são persistentes, não duplicar. A abertura do L recebe informação contextual real: capítulo na Aventura, equipe/vínculo em Heróis, capacidade em Inventário. Usar largura lógica 1080, conteúdo abaixo de 390 + safe top, terminar antes de 1765 - safe bottom. Preferir reflow e scroll à redução da tela inteira.
 - Adotar gradualmente por tela, não recolorir ModernDesign em bloco. Reutilizar dados e assets reais, manter regras, sinais, ações e acessibilidade. O protótipo ilustrado é referência de linguagem, não textura de interface estática.
 - Inventário: `emerald_inventory_skin.gd` reutiliza placas existentes; cards mostram nome, quantidade ou raridade/nível reais. Capacidade vai para o L, grade ocupa largura original, Forja e ações inline/bulk ajustam ao rodapé. Modais de inventário adotam parcialmente a nova apresentação, Forja e suas telas secundárias ainda não migradas. Os botões de filtro/ordenação originalmente visuais mantêm o comportamento anterior. Validação de execução pendente.
+
+## Refinamento de Mapa e Aventura
+
+Mapa: superfícies Esmeralda compartilhadas, tipografia, progresso verde, atalho Fase em combate, cabeçalho compacto e safe area. Mantidos os marcadores, dificuldades e confirmação de troca de batalha. Aventura: resumo de onda compacto no canto esquerdo; resumo detalhado preservado em ganho de nível e fim de fase. Sem mudança nas recompensas. Testes de shell ajustados; validação Godot/Android pendente.

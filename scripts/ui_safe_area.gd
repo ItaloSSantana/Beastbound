@@ -1,5 +1,7 @@
 extends Control
 
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+
 @onready var _header: Control = get_node_or_null("Cabecalho") as Control
 @onready var _region: Control = get_node_or_null("Regiao") as Control
 @onready var _combat: Control = get_node_or_null("Combate") as Control
@@ -121,8 +123,9 @@ func _apply_section_insets(
 func _fit_emerald_content(top: float, bottom: float) -> void:
 	var base: Dictionary = _base_layout["content"]
 	var original_size: Vector2 = base["size"]
-	var available := maxf(1.0, 1765.0 - bottom - (390.0 + top))
+	var content_top := Emerald.COMPACT_HEADER_HEIGHT + 18.0 + top
+	var available := maxf(1.0, Emerald.NAV_TOP - bottom - content_top)
 	var factor := minf(1.0, available / maxf(1.0, original_size.y))
 	_content.size = original_size
 	_content.scale = Vector2.ONE * factor
-	_content.position = Vector2((1080.0 - original_size.x * factor) * 0.5, 390.0 + top)
+	_content.position = Vector2((1080.0 - original_size.x * factor) * 0.5, content_top)

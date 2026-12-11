@@ -1,6 +1,8 @@
 extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 const ADVENTURE_SCENE_PATH := "res://Gameplay_Mobile_1080x1920.tscn"
 const PHASE_MARKER_ROOT := "res://map_assets/phase_markers/"
@@ -32,6 +34,7 @@ var _pending_phase_id: StringName = &""
 var _pending_difficulty_id: StringName = &""
 var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
+var _current_phase_button: Control
 const COMPLETED_COLOR := Design.COMPLETED
 const BOSS_COLOR := Design.BOSS
 
@@ -68,14 +71,14 @@ func _ready() -> void:
 	_apply_modern_map()
 	_reflow_modern_map()
 	_confirmation = ConfirmationDialog.new()
-	_confirmation.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.ACTION_OUTLINE))
+	_confirmation.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
 	_confirmation.title = "Iniciar outra fase?"
 	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
 	_confirmation.ok_button_text = "Substituir batalha"
 	_confirmation.cancel_button_text = "Cancelar"
 	_confirmation.exclusive = true
 	var dialog_theme := Theme.new()
-	dialog_theme.default_font = Design.FONT_BODY
+	dialog_theme.default_font = Type.FONT_BODY
 	dialog_theme.default_font_size = 24
 	dialog_theme.set_color("font_color", "Label", Design.TEXT)
 	dialog_theme.set_stylebox("normal", "Button", Design.action_surface())
@@ -214,6 +217,8 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 		var option_index: int = _difficulty.call("get_option_controls").find(target)
 		var difficulty_id: StringName = [&"normal", &"hard", &"extreme"][option_index]
 		_difficulty.call("choose_difficulty", difficulty_id)
+	elif target == _current_phase_button:
+		_focus_active_phase()
 	elif target == _start_label or target == _start_icon:
 		_request_start_phase()
 
@@ -230,6 +235,8 @@ func _target_at(point: Vector2) -> Control:
 		var trigger := _difficulty.call("get_trigger_control") as Control
 		if trigger.get_global_rect().has_point(point):
 			return trigger
+	if is_instance_valid(_current_phase_button) and _current_phase_button.get_global_rect().has_point(point):
+		return _current_phase_button
 	if _start_label.visible and _phase_button_enabled:
 		if _start_icon.get_global_rect().has_point(point):
 			return _start_icon
@@ -260,6 +267,20 @@ func _press(target: Control, pointer_id: String) -> void:
 func _release_feedback(target: Control, pointer_id: String) -> void:
 	if _press_feedback != null:
 		_press_feedback.call("release", target, pointer_id)
+
+func _focus_active_phase() -> void:
+	var phase_id := StringName(_manager.call("get_active_phase_id"))
+	if not bool(_progression.call("can_start_phase", phase_id)):
+		phase_id = StringName(_progression.call("get_current_phase_id"))
+	var parts := String(phase_id).split("-")
+	if parts.size() != 2:
+		return
+	_difficulty.call("close_menu")
+	_selected_chapter_id = int(parts[0])
+	_display_chapter_id = _selected_chapter_id
+	_selected_phase_id = phase_id
+	_locked_chapter_view = false
+	_update_screen()
 
 func _select_chapter(chapter_id: int) -> void:
 	if chapter_id < 1 or chapter_id > CHAPTER_CARD_NAMES.size():
@@ -322,7 +343,7 @@ func _update_chapter_cards() -> void:
 			background.self_modulate.a = 0.0
 			var modern := card.get_node_or_null("ModernChapterSurface") as Panel
 			if modern != null:
-				modern.add_theme_stylebox_override("panel", Design.rpg_surface(Design.BACKGROUND if locked else Design.ELEVATED, Design.GOLD if selected and not locked else Design.ACTION_OUTLINE))
+				modern.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if selected and not locked else "slot" if locked else "panel"))
 		var lock_icon := card.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
 			lock_icon.visible = locked
@@ -358,6 +379,7 @@ func _update_chapter_map() -> void:
 		return
 	_chapter_number.text = "CAPÍTULO %02d" % _display_chapter_id
 	_chapter_title.text = chapter.display_name
+	Type.fit_width(_chapter_title, 364.0, 32, 22)
 	var completed := int(_progression.call("get_completed_phase_count", _display_chapter_id))
 	_chapter_completion.text = "%d / 10 concluídas" % completed
 	var progress := _trail.get_node_or_null("ModernChapterProgress") as ProgressBar
@@ -379,17 +401,17 @@ func _update_markers() -> void:
 		var selected := phase_id == _selected_phase_id and not _locked_chapter_view
 		var modern_marker := marker.get_node_or_null("ModernPhaseSurface") as Panel
 		if modern_marker != null:
-			var fill := Design.ELEVATED
-			var outline := Design.BORDER
+			var fill := Color("#203f38")
+			var outline := Emerald.EDGE
 			if state == &"completed":
 				fill = Color("#304b42")
 				outline = Color("#82b69b")
 			elif state == &"current":
-				fill = Color("#594330")
+				fill = Color("#466347")
 				outline = Design.GOLD
 			elif is_boss:
-				fill = Color("#4b3046")
-				outline = Design.ACTION_OUTLINE
+				fill = Color("#463831")
+				outline = Color("#a77f58")
 			modern_marker.add_theme_stylebox_override("panel", Design.rpg_surface(fill, outline))
 			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
 			marker_style.set_border_width_all(5 if selected else 3)
@@ -401,7 +423,7 @@ func _update_markers() -> void:
 				trim_style.set_corner_radius_all(8)
 				trim.add_theme_stylebox_override("panel", trim_style)
 				trim.visible = selected or state == &"current" or is_boss
-			modern_marker.modulate = Color(0.82, 0.80, 0.86) if state == &"locked" and not is_boss else Color.WHITE
+			modern_marker.modulate = Color(0.68, 0.75, 0.72) if state == &"locked" else Color.WHITE
 			_update_phase_glow(modern_marker, state == &"current")
 		for marker_state in [&"done", &"current", &"locked", &"boss"]:
 			var marker_node := marker.get_node_or_null(String(marker_state)) as TextureRect
@@ -442,7 +464,7 @@ func _update_phase_panel() -> void:
 	_phase_button_enabled = phase_state != &"locked"
 	_start_icon.visible = true
 	_start_icon.modulate = Color.WHITE if _phase_button_enabled else Color(0.55, 0.55, 0.62)
-	_start_label.add_theme_color_override("font_color", Design.BACKGROUND if _phase_button_enabled else Design.TEXT)
+	_start_label.add_theme_color_override("font_color", Type.GOLD_INK if _phase_button_enabled else Type.SECONDARY)
 	_start_label.visible = true
 	match phase_state:
 		&"completed":
@@ -536,8 +558,23 @@ func _apply_modern_map() -> void:
 	background.self_modulate.a = 0.0
 	var page := Design.backdrop(_content, Design.BACKGROUND, Design.BACKGROUND)
 	page.name = "ModernMapSurface"
+	page.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
+	var root_bg := get_parent().get_node_or_null("Fundo_Base") as ColorRect
+	if root_bg != null:
+		root_bg.color = Emerald.DARK
 	var title := _content.get_node("Titulo/MAPA") as Label
-	Design.label_style(title, Design.display_heavy(), 56, Design.TEXT)
+	Type.label(title, Type.FONT_DISPLAY, 52, Type.INK, true)
+	title.clip_text = true
+	title.size.x = minf(title.size.x, 470.0)
+	_current_phase_button = Control.new()
+	_current_phase_button.name = "CurrentPhaseShortcut"
+	_current_phase_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.get_node("Titulo").add_child(_current_phase_button)
+	Emerald.rect(_current_phase_button, Rect2(680, 5, 324, 68))
+	var shortcut_surface := Design.backdrop(_current_phase_button)
+	shortcut_surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+	var shortcut_text := Emerald.label(_current_phase_button, "Fase em combate", Rect2(6, 0, 312, 68), 30, Type.GOLD_INK)
+	shortcut_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.get_node("Titulo/heroes_heading_rule").hide()
 	var header := get_parent().get_node_or_null("Cabecalho") as Control
 	if header != null:
@@ -547,12 +584,14 @@ func _apply_modern_map() -> void:
 	for card in _chapter_cards:
 		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
 		surface.name = "ModernChapterSurface"
+		surface.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_panel.get_node("heroes_small_panel").hide()
-	Design.backdrop(_panel, Design.SURFACE, Design.ACTION_OUTLINE)
-	Design.label_style(_panel_type, Design.FONT_EMPHASIS, 36, Design.GOLD)
+	var phase_surface := Design.backdrop(_panel, Design.SURFACE, Design.ACTION_OUTLINE)
+	phase_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
+	Type.label(_panel_type, Type.FONT_BODY, 32, Type.GOLD_INK)
 	_panel_type.size.x = 110
-	Design.label_style(_panel_id, Design.display_heavy(), 40, Design.TEXT)
-	Design.label_style(_panel_title, Design.FONT_EMPHASIS, 30, Design.TEXT)
+	Type.label(_panel_id, Type.FONT_NUMERIC, 40, Type.INK, true)
+	Type.label(_panel_title, Type.FONT_TITLE, 30, Type.INK, true)
 	_panel_title.position = Vector2(390, 22)
 	_panel_title.size = Vector2(589, 48)
 	_panel_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -561,17 +600,18 @@ func _apply_modern_map() -> void:
 	_panel_waves.position.x = 790
 	_panel_waves.size.x = 189
 	_panel_waves.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	Design.label_style(_panel_status, Design.FONT_BODY, 26, Design.MUTED)
-	Design.label_style(_panel_waves, Design.FONT_EMPHASIS, 28, Design.GOLD)
-	Design.label_style(_start_label, Design.display_heavy(), 30, Design.BACKGROUND)
+	Type.label(_panel_status, Type.FONT_BODY, 26, Type.SECONDARY)
+	Type.label(_panel_waves, Type.FONT_NUMERIC, 28, Type.GOLD_INK)
+	Type.label(_start_label, Type.FONT_TITLE, 30, Type.INK)
 	_start_label.position.x = 25.375
 	_start_label.size.x = 953.65625
 	_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_start_icon.self_modulate.a = 0.0
-	Design.rpg_frame(_start_icon, Design.PRIMARY_BUTTON, Design.GOLD)
+	var action := Design.backdrop(_start_icon)
+	action.add_theme_stylebox_override("panel", Emerald.glass_style("selected"))
 	Design.label_style(_chapter_title, Design.display_heavy(), 38, Design.TEXT)
-	Design.label_style(_chapter_number, Design.FONT_EMPHASIS, 24, Design.GOLD)
-	Design.label_style(_chapter_completion, Design.FONT_EMPHASIS, 24, Design.TEXT)
+	Type.label(_chapter_number, Type.FONT_BODY, 24, Type.GOLD_INK)
+	Type.label(_chapter_completion, Type.FONT_NUMERIC, 24, Type.INK)
 	for card in _chapter_cards:
 		for child in card.get_children():
 			if child is Label:
@@ -581,12 +621,12 @@ func _apply_modern_map() -> void:
 				label.size = Vector2(card.size.x - 16, 24 if is_number else 60)
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				label.autowrap_mode = TextServer.AUTOWRAP_OFF if is_number else TextServer.AUTOWRAP_WORD_SMART
-				Design.label_style(label, Design.FONT_EMPHASIS, 21 if is_number else 23, Design.MUTED if is_number else Design.TEXT)
+				Type.label(label, Type.FONT_SMALL, 21 if is_number else 23, Type.SECONDARY if is_number else Type.INK)
 	for marker in _phase_markers:
 		for child in marker.get_children():
 			if child is Label:
 				var label := child as Label
-				Design.label_style(label, Design.display_heavy(), label.get_theme_font_size("font_size"), Design.TEXT)
+				Type.label(label, Type.FONT_NUMERIC, label.get_theme_font_size("font_size"), Type.INK, true)
 
 
 func _reflow_modern_map() -> void:
@@ -616,14 +656,15 @@ func _reflow_modern_map() -> void:
 	_chapter_number.size = Vector2(368, 30)
 	_chapter_title.position = Vector2(36, 42)
 	_chapter_title.size = Vector2(368, 42)
-	Design.label_style(_chapter_title, Design.display_heavy(), 32, Design.TEXT)
+	Type.label(_chapter_title, Type.FONT_TITLE, 32, Type.INK, true)
+	_chapter_title.clip_text = true
 	_chapter_completion.position = Vector2(650, 26)
 	_chapter_completion.size = Vector2(325, 45)
 	_chapter_completion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var progress_bg := Panel.new()
 	progress_bg.name = "ModernProgressSurface"
 	progress_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	progress_bg.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
+	progress_bg.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 	_trail.add_child(progress_bg)
 	_trail.move_child(progress_bg, _chapter_completion.get_index())
 	progress_bg.position = _chapter_completion.position
@@ -635,7 +676,7 @@ func _reflow_modern_map() -> void:
 	progress.show_percentage = false
 	progress.max_value = 10
 	progress.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
-	progress.add_theme_stylebox_override("fill", Design.surface(Design.PRIMARY_BUTTON, Design.GOLD))
+	progress.add_theme_stylebox_override("fill", Emerald.panel_style(Color("#65b88a"), Color("#a9d9ad")))
 	_trail.add_child(progress)
 	progress.position = Vector2(650, 76)
 	progress.size = Vector2(325, 12)
@@ -651,7 +692,7 @@ func _reflow_modern_map() -> void:
 	_panel_type.position = Vector2(26, 19)
 	_panel_id.position = Vector2(150, 10)
 	_panel_title.position = Vector2(390, 12)
-	_panel_badge.position = Vector2(805, 23)
+	_panel_badge.position = Vector2(350, 23)
 	_panel_status.position = Vector2(26, 65)
 	_panel_waves.position.y = 65
 	_difficulty.position.y = 116
