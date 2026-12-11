@@ -40,6 +40,9 @@ var _rows: Dictionary = {}
 var _gold_style: StyleBoxTexture
 var _gold_hover: StyleBoxTexture
 var _gold_pressed: StyleBoxTexture
+var _action_style: StyleBoxTexture
+var _action_hover: StyleBoxTexture
+var _action_pressed: StyleBoxTexture
 var _tab_style: StyleBoxTexture
 var _progress_style: StyleBoxTexture
 var _reward_style: StyleBoxTexture
@@ -56,6 +59,11 @@ func _ready() -> void:
 	_gold_hover.modulate_color = Color(1.08, 1.06, 1.02)
 	_gold_pressed = _gold_style.duplicate() as StyleBoxTexture
 	_gold_pressed.modulate_color = Color(0.82, 0.78, 0.70)
+	_action_style = _texture_style(preload("res://ui/emerald/premium/mission_action.svg"))
+	_action_hover = _action_style.duplicate() as StyleBoxTexture
+	_action_hover.modulate_color = Color(1.09, 1.12, 1.06)
+	_action_pressed = _action_style.duplicate() as StyleBoxTexture
+	_action_pressed.modulate_color = Color(0.76, 0.85, 0.80)
 	_tab_style = _texture_style(TAB_ART)
 	_reward_style = _texture_style(REWARD_ART)
 	_progress_style = _texture_style(PROGRESS_ART)
@@ -105,9 +113,12 @@ func _ready() -> void:
 	summary_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(summary_plate)
 	Emerald.rect(summary_plate, Rect2(16, 10, 246, 170))
-	Premium.text(summary_plate, "Resgatadas", Rect2(12, 4, 222, 37), 29, Type.INK)
-	_summary = Premium.text(summary_plate, "", Rect2(12, 41, 222, 78), 58, Type.GOLD_INK, true)
-	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var summary_caption := Premium.text(summary_plate, "Resgatadas", Rect2(12, 4, 222, 37), 28, Type.INK)
+	summary_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Premium.art(summary_plate, ART + "mission_star.svg", Rect2(22, 52, 58, 58))
+	_summary = Premium.text(summary_plate, "", Rect2(87, 41, 145, 78), 60, Type.GOLD_INK)
+	Type.label(_summary, Type.FONT_NUMERIC, 60, Type.GOLD_INK, true)
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_ready_summary = Premium.text(summary_plate, "", Rect2(12, 121, 222, 38), 26, Type.GOLD_INK)
 	_ready_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Premium.text(_banner, "Progresso de resgate", Rect2(278, 6, 704, 34), 28, Type.INK, true)
@@ -118,8 +129,10 @@ func _ready() -> void:
 	Emerald.rect(_milestone_host, Rect2(278, 40, 708, 108))
 	_completion_bar = _progress(_milestone_host, Rect2(18, 70, 642, 17))
 	_completion_bar.name = "ClaimProgress"
-	_reset = Premium.text(_banner, "", Rect2(278, 150, 704, 34), 25, Type.SECONDARY)
+	Premium.art(_banner, ART + "mission_clock.svg", Rect2(278, 151, 30, 30))
+	_reset = Premium.text(_banner, "", Rect2(314, 150, 668, 34), 25, Type.SECONDARY)
 	Premium.rule(_banner, Rect2(263, 16, 1, 158))
+	# Small milestone ticks connect the illustrations visually to the actual progress.
 	_scroll = ScrollContainer.new()
 	_scroll.name = "MissionScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -254,6 +267,12 @@ func _build_milestones(count: int) -> void:
 		tick.name = "ClaimedCheck"
 		tick.hide()
 		var number := Premium.text(marker, str(index + 1), Rect2(0, 87, marker_width, 23), 22, Type.GOLD_INK)
+		number.name = "MilestoneNumber"
+		var tick_mark := ColorRect.new()
+		tick_mark.color = Color("#c1a76b")
+		tick_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marker.add_child(tick_mark)
+		Emerald.rect(tick_mark, Rect2(marker_width * 0.5 - 1.0, 70, 2, 17))
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_milestones.append(marker)
 		_milestone_icons.append(icon)
@@ -288,13 +307,14 @@ func _build_row(entry: Dictionary) -> void:
 	Premium.art(card, _mission_icon(metric), Rect2(30, 49, 84, 84))
 	var heading := Premium.text(card, str(entry["title"]), Rect2(144, 12, 438, 43), 34, Type.INK, true)
 	heading.name = "MissionTitle"
-	var description := Premium.text(card, str(entry["description"]), Rect2(144, 56, 438, 64), 28, Type.SECONDARY)
+	var description := Premium.text(card, str(entry["description"]), Rect2(144, 54, 438, 66), 28, Type.SECONDARY)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_font_size_override("font_size", 27)
 	description.max_lines_visible = 2
 	description.clip_text = true
 	var counter := Premium.text(card, "", Rect2(476, 126, 108, 32), 25, Type.GOLD_INK)
 	counter.name = "ProgressCount"
+	Type.label(counter, Type.FONT_NUMERIC, 25, Type.GOLD_INK)
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var bar := _progress(card, Rect2(144, 134, 324, 22))
 	bar.name = "Progress"
@@ -329,10 +349,13 @@ func _build_row(entry: Dictionary) -> void:
 		Premium.art(tile, str(reward["icon"]), Rect2((tile_width - 66) * 0.5, 7, 60, 60))
 		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 70, tile_width - 14, 36), 28, Type.INK)
 		quantity.name = "Quantity"
+		Type.label(quantity, Type.FONT_NUMERIC, 28, Type.INK)
+		Type.fit_width(quantity, tile_width - 18, 28, 18)
 		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var claim := _button(card, Rect2(811, 50, 177, 82), "Resgatar", _on_action.bind(id))
 	claim.name = "Claim_" + id
 	claim.add_theme_font_size_override("font_size", 29)
+	claim.add_theme_font_override("font", Type.FONT_TITLE)
 	var ready_dot := Panel.new()
 	ready_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_style := Emerald.panel_style(Color("#c84e36"), Color("#f4d99b"))
@@ -380,6 +403,10 @@ func _refresh() -> void:
 			Emerald.glass_button(button)
 			if is_ready:
 				_gold_button(button)
+			elif not is_claimed:
+				button.add_theme_stylebox_override("normal", _action_style)
+				button.add_theme_stylebox_override("hover", _action_hover)
+				button.add_theme_stylebox_override("pressed", _action_pressed)
 			button.text = "Resgatado" if is_claimed else "Resgatar" if is_ready else "Ir"
 			button.disabled = is_claimed or (not is_ready and StringName(row["route"]).is_empty())
 			(row["ready_dot"] as Control).visible = is_ready
@@ -400,6 +427,7 @@ func _refresh() -> void:
 		if ordered[index].get_index() != index:
 			_stack.move_child(ordered[index], index)
 	_summary.text = "%d/%d" % [claimed, entries.size()]
+	Type.fit_width(_summary, 140, 60, 37)
 	_ready_summary.text = "%d disponíveis" % ready
 	_completion_bar.max_value = maxi(1, entries.size())
 	_completion_bar.value = claimed
@@ -408,6 +436,7 @@ func _refresh() -> void:
 		_milestone_icons[index].texture = CLAIM_CHEST
 		_milestone_icons[index].modulate = Color.WHITE if done else Color(0.60, 0.67, 0.63)
 		(_milestones[index].get_node("ClaimedCheck") as TextureRect).visible = done
+		(_milestones[index].get_node("MilestoneNumber") as Label).add_theme_color_override("font_color", Color("#b6e49e") if done else Type.GOLD_INK)
 		_milestones[index].tooltip_text = "Missão resgatada" if done else "Marco de resgate pendente"
 	for index in range(Categories.size()):
 		var group: Array = entries if Categories[index] == category else _rewards.call("get_missions", Categories[index])

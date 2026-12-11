@@ -215,3 +215,6 @@ Cards de 182 unidades (antes 244), ícone de objetivo menor, contador junto à b
 
 ### Missões — acabamento e feedback funcional
 Mantida altura de 182 unidades. Cards alinhados à mesma largura de 1004 unidades do painel e das abas, espaço lateral para scrollbar, refinamento de bordas metálicas e realces, estados visuais distintos ao pressionar e passar sobre Resgatar. Mensagem de resgate temporária animada com o resultado real do RewardManager, sem ocupar permanentemente a lista. Títulos e contadores distinguem missões prontas. Fundo mais visível na área livre. Nenhuma alteração no catálogo, recompensas ou persistência; validação visual e regressão pendentes.
+
+### Missões — leitura dos estados
+Mantida escala compacta de 182 unidades. Estrela dourada decorativa junto ao contador real de resgates, marcas ligadas à trilha, relógio no prazo, tipografia numérica consistente e botão secundário verde com feedback de interação. Não representa pontos diários nem concede baús adicionais. Nenhuma alteração de metas/recompensas. Validação em Godot pendente.
