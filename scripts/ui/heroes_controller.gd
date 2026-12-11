@@ -984,7 +984,8 @@ func _open_bonds() -> void:
 	_bond_screen.connect("close_requested", close_bonds)
 	get_node("../Conteudo").add_child(_bond_screen)
 	if _emerald_enabled:
-		_emerald_summary.hide()
+		_emerald_managing = false
+		_refresh_emerald_summary()
 		_fit_emerald_bonds()
 
 func close_bonds() -> bool:
@@ -1113,8 +1114,9 @@ func _refresh_selection() -> void:
 						card_label.text = card_profile.hero_class
 
 		if unlocked:
-			frame.texture = EmeraldHeroes.SELECTED if portrait_id == hero_id else EmeraldHeroes.AVAILABLE if _emerald_enabled else AVAILABLE_FRAME
-			if not _emerald_enabled:
+			if _emerald_enabled:
+				frame.texture = EmeraldHeroes.SELECTED if portrait_id == hero_id else EmeraldHeroes.AVAILABLE
+			else:
 				frame.texture = SELECTED_FRAME if portrait_id == hero_id else AVAILABLE_FRAME
 			var changed := bool(portrait.get_meta("last_selected", portrait_id == hero_id)) != (portrait_id == hero_id)
 			if changed:
@@ -1438,7 +1440,7 @@ func _update_modern_roster_indicator(hero_id: StringName) -> void:
 		var dot := get_node_or_null("../Conteudo/Escolha_Seu_Heroi/ModernDot%d" % index) as Panel
 		if dot != null:
 			var style := StyleBoxFlat.new()
-			style.bg_color = ModernDesign.GOLD if HERO_IDS[index] == hero_id else ModernDesign.BORDER
+			style.bg_color = (Emerald.GOLD if HERO_IDS[index] == hero_id else Emerald.EDGE) if _emerald_enabled else (ModernDesign.GOLD if HERO_IDS[index] == hero_id else ModernDesign.BORDER)
 			style.set_corner_radius_all(7)
 			dot.add_theme_stylebox_override("panel", style)
 
@@ -1475,10 +1477,8 @@ func _on_modern_hero_progress_changed(hero_id: StringName) -> void:
 # Header opening belongs to this route, not to the persistent resource/header nodes.
 func _build_emerald_summary() -> void:
 	var parent := get_parent() as Control
-	_emerald_summary = Control.new()
-	_emerald_summary.name = "EmeraldTeamSummary"
-	_emerald_summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(_emerald_summary)
+	_emerald_summary = parent.get_node("EmeraldTeamSummary") as Control
+	_emerald_summary.show()
 	Emerald.rect(_emerald_summary, Rect2(230, 163, 818, 214))
 	var bg := TextureRect.new()
 	bg.texture = preload("res://scenario/emerald_forest/forest.webp")

@@ -53,6 +53,16 @@ func _run() -> void:
 			var hero_screen: Node = shell.get("screen")
 			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control
 			_check(summary.get_node("ManageTeam") != null)
+			var controller := hero_screen.get_node("HeroSelectionController")
+			var manage := summary.get_node("ManageTeam") as Control
+			var target: Dictionary = controller.call("_target_at", manage.get_global_rect().get_center())
+			_check(target.get("kind") == &"emerald_manage")
+			controller.set("_emerald_managing", true)
+			controller.call("_refresh_emerald_summary")
+			_check((summary.get_node("TeamAction") as Button).visible)
+			controller.set("_emerald_managing", false)
+			controller.call("_refresh_emerald_summary")
+			_check(not (summary.get_node("TeamAction") as Button).visible)
 			_check(not (hero_screen.get_node("Conteudo/HeroScroll/ScrollContent/Minha_Equipe") as Control).visible)
 			_check(is_equal_approx((hero_screen.get_node("Conteudo") as Control).scale.x, 1.0))
 			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)

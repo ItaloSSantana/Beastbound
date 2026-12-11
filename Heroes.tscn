@@ -1395,6 +1395,14 @@ theme_override_font_sizes/font_size = 28
 text = "Loja"
 vertical_alignment = 1
 
+[node name="EmeraldTeamSummary" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 230.0
+offset_top = 163.0
+offset_right = 1048.0
+offset_bottom = 377.0
+
 [node name="HeroSelectionController" type="Node" parent="."]
 script = ExtResource("53_heroes_controller")
 
