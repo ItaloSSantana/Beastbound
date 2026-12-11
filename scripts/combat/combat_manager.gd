@@ -639,7 +639,12 @@ func _register_support_hit(attacker: CombatantData) -> void:
 
 func _retaliate(guardian: CombatantData, attacker: CombatantData) -> void:
 	var multiplier: float = _bond_manager.call("retaliation_multiplier", _party, guardian)
-	var amount := attacker.receive_damage(roundi(float(HeroPassives.retaliation_damage(guardian.attributes(), attacker.attributes())) * multiplier))
+	var target_stats := attacker.attributes()
+	var defense_scale: float = _bond_manager.call("defense_scale", _party, guardian, attacker)
+	target_stats["armor"] = float(target_stats["armor"]) * defense_scale
+	var raw := roundi(float(HeroPassives.retaliation_damage(guardian.attributes(), target_stats)) * multiplier)
+	var result: Dictionary = _bond_manager.call("modify_hit", _party, guardian, attacker, {"damage": raw})
+	var amount := attacker.receive_damage(int(result["damage"]))
 	if amount <= 0:
 		return
 	unit_updated.emit(attacker)
@@ -796,7 +801,7 @@ func _on_victory_exit_timer_timeout() -> void:
 	if not bool(summary.get("duplicate", false)):
 		var boss_wave := false
 		for enemy in _enemies:
-			if String(enemy.species_id).contains("guardian") or String(enemy.species_id).contains("phoenix"):
+			if enemy.species_id in [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]:
 				boss_wave = true
 				break
 		summary["bond_xp"] = _bond_manager.call("award_wave", _party, wave_number, boss_wave)

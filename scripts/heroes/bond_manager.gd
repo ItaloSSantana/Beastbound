@@ -13,6 +13,11 @@ func _ready() -> void:
 	if TestMode.enabled():
 		persistence_test_path = "user://beastbond_talent_test.cfg"
 	_load_progress()
+	# Explicit opt-in, only inside the already isolated debug sandbox.
+	if TestMode.enabled() and OS.get_cmdline_user_args().has("--bond-test"):
+		for key in Catalog.DEFINITIONS:
+			_xp[key] = int(Catalog.THRESHOLDS[-1])
+		_save_progress()
 
 func get_xp(key: String) -> int:
 	return int(_xp.get(key, 0))

@@ -22,6 +22,14 @@ func run_checks() -> void:
 	check(modal != null, "modal aberto sobre Heróis")
 	var profile := root.get_node("HeroRoster").call("get_profile", selected) as HeroProfile
 	check(modal.get("selected_profile") == profile, "ficha usa perfil selecionado")
+	var bond_rows := modal.find_child("BondRows", true, false) as VBoxContainer
+	var bond_toggle := modal.find_child("ToggleBonds", true, false) as Button
+	check(bond_rows != null and bond_rows.get_child_count() == 4, "quatro vinculos do heroi")
+	check(bond_toggle != null and not bond_rows.visible, "vinculos inicialmente recolhidos")
+	if bond_toggle != null and bond_rows != null:
+		bond_toggle.pressed.emit()
+		check(bond_rows.visible, "vinculos expandidos")
+		bond_toggle.pressed.emit()
 	var offense: Dictionary = modal.get("category_nodes")[0]
 	var expected_physical := str(roundi(profile.effective_attributes()["physical"]))
 	var matching_labels := 0
