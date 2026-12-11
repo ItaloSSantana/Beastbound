@@ -49,6 +49,13 @@ func _run() -> void:
 		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
 		_check((shell.get("_emerald_selected") as Panel).visible)
 		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible)
+		if route == &"heroes":
+			var hero_screen: Node = shell.get("screen")
+			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control
+			_check(summary.get_node("ManageTeam") != null)
+			_check(not (hero_screen.get_node("Conteudo/HeroScroll/ScrollContent/Minha_Equipe") as Control).visible)
+			_check(is_equal_approx((hero_screen.get_node("Conteudo") as Control).scale.x, 1.0))
+			_check(summary.get_global_rect().end.y <= shared_header.position.y + 390.0)
 		var content := shell.get("screen").get_node_or_null("Conteudo") as Control
 		if route != &"adventure" and content != null:
 			_check(content.get_global_rect().position.y >= shared_header.position.y + 390.0 - 0.1)
