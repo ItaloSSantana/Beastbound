@@ -13,7 +13,8 @@ static func wave_count(phase: int) -> int:
 static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) -> Dictionary:
 	var offset := maxi(0, wave - 1)
 	var progression := (1.0 + 0.25 * maxi(0, chapter - 1)) * (1.0 + 0.06 * maxi(0, phase - 1))
-	var factor := progression * float(DIFFICULTY.get(difficulty, 1.0))
+	var late_chapter := maxi(0, chapter - 2)
+	var factor := progression * (1.0 + 0.08 * late_chapter) * float(DIFFICULTY.get(difficulty, 1.0))
 	# Introductory curve: gradually remove the early campaign handicap.
 	var intro := clampf(float(phase - 1) / 9.0, 0.0, 1.0)
 	var transition := clampf(float((chapter - 2) * 10 + phase) / 10.0, 0.0, 1.0)

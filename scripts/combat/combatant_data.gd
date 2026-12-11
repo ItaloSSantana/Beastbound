@@ -29,6 +29,7 @@ var id: StringName
 var species_id: StringName
 var attacks_performed := 0
 var passive_strikes := 0
+var support_hits := 0
 var display_name: String
 var is_enemy: bool
 var max_hp: int

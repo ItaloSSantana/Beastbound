@@ -85,7 +85,7 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 		["Escudo gigante", "weapon", "armor", 16.0, "brutus"],
 		["Grimório", "weapon", "magic", 12.0, "fyra"],
 		["Cajado", "weapon", "magic", 12.0, "luma"],
-		["Lâminas duplas", "weapon", "physical", 12.0, "niko"],
+		["Lâmina curva", "weapon", "physical", 12.0, "niko"],
 		["Capacete", "helmet", "magic_defense", 8.0, ""],
 		["Armadura", "armor", "hp", 100.0, ""],
 		["Botas", "boots", "dodge", 0.02, ""],
@@ -111,6 +111,7 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var tier := floori(float(level) / 10.0)
 	var flat_scale := 1.0 + 0.35 * tier
 	var rate_scale := 1.0 + 0.12 * tier
+	var defensive_scale := 1.0 + 0.45 * tier + 0.04 * tier * tier
 	var primary: String = template[2]
 	var amount: float = template[3]
 	if template[1] == "weapon":
@@ -130,12 +131,14 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 	var rates := ["crit", "dodge", "block", "physical_pen", "magic_pen", "speed", "healing_done"]
 	var mods := {}
 	var is_rate := primary in rates
+	var primary_scale := defensive_scale if primary in ["hp", "armor", "magic_defense"] else flat_scale
 	var two_handed: bool = template[1] == "weapon" and template[4] == "brutus"
 	var switched: bool = primary != template[2]
-	mods[primary] = snappedf(amount * (rate_scale if is_rate else flat_scale) * (1.0 if switched else 1.0 + 0.12 * rank), 0.001 if is_rate else 1.0)
+	mods[primary] = snappedf(amount * (rate_scale if is_rate else primary_scale) * (1.0 if switched else 1.0 + 0.12 * rank), 0.001 if is_rate else 1.0)
 	if two_handed:
+		mods["hp"] = roundf(60.0 * defensive_scale)
 		if primary == "block":
-			mods["armor"] = roundf(16.0 * flat_scale)
+			mods["armor"] = roundf(16.0 * defensive_scale)
 		else:
 			mods["block"] = snappedf(0.03 * rate_scale * (1.0 + 0.12 * rank), 0.001)
 	var pool := {"hp": 25.0, "armor": 3.0, "magic_defense": 3.0, "crit": 0.008, "dodge": 0.006, "block": 0.008, "physical_pen": 0.01, "magic_pen": 0.01, "speed": 0.012}
@@ -154,7 +157,7 @@ static func generate(rng: RandomNumberGenerator, level: int, serial: int, active
 		keys.erase(existing_key)
 	for index in range(mini(rank, keys.size())):
 		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
-		mods[key] = snappedf(float(pool[key]) * (1.6 if two_handed else 1.0) * (rate_scale if key in rates else flat_scale) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
+		mods[key] = snappedf(float(pool[key]) * (1.6 if two_handed else 1.0) * (rate_scale if key in rates else (defensive_scale if key in ["hp", "armor", "magic_defense"] else flat_scale)) * rng.randf_range(0.8, 1.2), 0.001 if key in rates else 1.0)
 	var id := StringName("gear_%d" % serial)
 	var labels := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
 	var lines := PackedStringArray()

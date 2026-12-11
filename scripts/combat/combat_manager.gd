@@ -602,7 +602,13 @@ func _on_attack_timer_timeout(unit_id: StringName) -> void:
 		_handle_unit_defeat(target)
 	elif target.species_id == &"brutus" and not target.is_enemy and bool(result["blocked"]) and attacker.is_alive():
 		_retaliate(target, attacker)
-	if not attacker.is_enemy and attacker.species_id == &"luma" and attacker.passive_strikes % 3 == 0 and _battle_status == &"combat":
+	_register_support_hit(attacker)
+
+func _register_support_hit(attacker: CombatantData) -> void:
+	if attacker.is_enemy or attacker.species_id != &"luma" or not attacker.is_alive() or _battle_status != &"combat":
+		return
+	attacker.support_hits += 1
+	if attacker.support_hits % 3 == 0:
 		_support_heal(attacker)
 
 func _retaliate(guardian: CombatantData, attacker: CombatantData) -> void:
@@ -650,7 +656,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 	else:
 		targets.append(target)
 	for victim in targets:
-		if not victim.is_alive() or _battle_status != &"combat":
+		if not attacker.is_alive() or not victim.is_alive() or _battle_status != &"combat":
 			continue
 		var result := attacker.resolve_against(victim, float(definition["multiplier"]))
 		var applied := victim.receive_damage(int(result["damage"]))
@@ -666,6 +672,9 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		attack_resolved.emit(attacker.id, victim.id, applied, not victim.is_alive())
 		if not victim.is_alive():
 			_handle_unit_defeat(victim)
+		elif victim.species_id == &"brutus" and not victim.is_enemy and bool(result["blocked"]) and attacker.is_alive():
+			_retaliate(victim, attacker)
+		_register_support_hit(attacker)
 	return true
 
 func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
