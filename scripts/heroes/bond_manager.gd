@@ -8,6 +8,13 @@ var _xp: Dictionary = {}
 var _timed: Dictionary = {}
 var _charges: Dictionary = {}
 var _wave_awards: Dictionary = {}
+var _simulation_effects_enabled := true
+
+# Only headless script experiments may suppress effects; XP still accrues.
+func set_simulation_effects_enabled(enabled: bool) -> void:
+	if OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s"):
+		_simulation_effects_enabled = enabled
+		clear_combat()
 
 func _ready() -> void:
 	if TestMode.enabled():
@@ -61,7 +68,7 @@ func award_wave(party: Array, wave: int, boss: bool = false) -> int:
 	return next - previous
 
 func active(party: Array) -> Dictionary:
-	if party.size() != 2:
+	if not _simulation_effects_enabled or party.size() != 2:
 		return {}
 	var first := party[0] as CombatantData
 	var second := party[1] as CombatantData

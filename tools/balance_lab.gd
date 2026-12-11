@@ -22,6 +22,10 @@ var timeline: Array[Dictionary] = []
 var phase_stats: Dictionary = {}
 var skill_counts: Dictionary = {}
 var gear_mode := "On"
+var bond_mode := "On"
+var active_seconds := 0.0
+var phase_entered_seconds := 0.0
+var tracked_phase := "1-1"
 var talent_mode := "Auto"
 var minutes_override := 0
 var energy_min := 100
@@ -47,17 +51,19 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3 and args.size() != 7:
+	if args.size() not in [3, 7, 8]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
 	var days := int(args[1])
 	policy = Policy.NAMES.find(args[2])
-	if args.size() == 7:
+	if args.size() >= 7:
 		gear_mode = args[4]
 		talent_mode = args[5]
 		minutes_override = int(args[6])
-	if policy < 0 or days < 1 or gear_mode not in ["On", "Off"] or talent_mode not in ["Auto", "None", "Offense", "Defense", "Utility"] or minutes_override < 0 or minutes_override > 1440:
+	if args.size() == 8:
+		bond_mode = args[7]
+	if policy < 0 or days < 1 or bond_mode not in ["On", "Off"] or gear_mode not in ["On", "Off"] or talent_mode not in ["Auto", "None", "Offense", "Defense", "Utility"] or minutes_override < 0 or minutes_override > 1440:
 		quit(2)
 		return
 	manager = root.get_node("GameManager")
@@ -87,7 +93,7 @@ func _run() -> void:
 		var first := rng.randi_range(0, 4)
 		var second := (first + rng.randi_range(1, 4)) % 5
 		team.assign([HEROES[first], HEROES[second]])
-	if args.size() == 7 and args[3] != "Random":
+	if args.size() >= 7 and args[3] != "Random":
 		var pair := String(args[3]).split("+")
 		if pair.size() != 2 or pair[0] == pair[1] or StringName(pair[0]) not in HEROES or StringName(pair[1]) not in HEROES:
 			push_error("Invalid team: " + args[3])
@@ -106,6 +112,7 @@ func _run() -> void:
 	rewards.get("_missions").restore({})
 	rewards.get("_missions").refresh(EPOCH)
 	bonds.set("_xp", {})
+	bonds.call("set_simulation_effects_enabled", bond_mode == "On")
 	bonds.call("begin_battle")
 	var loot_rng := rewards.get("_rng") as RandomNumberGenerator
 	loot_rng.seed = player_seed + 1
@@ -141,6 +148,7 @@ func _run() -> void:
 			var delta := root.get_process_delta_time()
 			_sample_energy(delta)
 			elapsed += delta
+			active_seconds += delta
 		manager.call("set_paused", true)
 		_handle_chests()
 		_maintain()
@@ -150,7 +158,7 @@ func _run() -> void:
 			_set_clock(EPOCH + (day + 1) * 86400)
 			rewards.call("refresh_energy")
 	var result := _snapshot(days)
-	result.merge({"schema": 3, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
+	result.merge({"schema": 4, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
@@ -165,7 +173,7 @@ func _snapshot(day: int) -> Dictionary:
 	for id in team:
 		var profile := roster.call("get_profile", id) as HeroProfile
 		levels.append(profile.level)
-		builds[str(id)] = {"level": profile.level, "talents": profile.talent_ranks.duplicate(), "skills": profile.equipped_skills.duplicate(), "equipment": rewards.call("get_equipment", id), "unspent": profile.talent_points()}
+		builds[str(id)] = {"level": profile.level, "talents": profile.talent_ranks.duplicate(), "skills": profile.equipped_skills.duplicate(), "equipment": rewards.call("get_equipment", id), "unspent": profile.talent_points(), "effective_attributes": profile.effective_attributes()}
 	var bond: Dictionary = bonds.call("describe", team[0], team[1])
 	return {"day": day, "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "levels": levels, "best_completed": best, "wins": wins, "defeats": defeats, "energy": rewards.call("get_energy"), "coins": rewards.call("get_currency_balance"), "inventory_slots": rewards.call("get_inventory_used_slots"), "bond_level": int(bond.get("level", 0)), "bond_xp": int(bond.get("xp", 0)), "builds": builds, "actions": metrics.duplicate(), "session_energy_min": session_min, "session_low_energy_seconds": snappedf(session_low_seconds, 0.1)}
 
@@ -194,10 +202,20 @@ func _restart(reason: StringName) -> void:
 		defeat_details[key]["count"] += 1
 		defeat_details[key]["last"] = {"heroes": heroes, "enemies": enemies}
 
-func _completed(completed: StringName, _next: StringName, _reason: StringName) -> void:
+func _completed(completed: StringName, next_phase: StringName, _reason: StringName) -> void:
 	wins += 1
 	var stats := _phase(str(completed))
 	stats["wins"] += 1
+	if not stats.has("first_completed_seconds"):
+		stats["first_completed_seconds"] = snappedf(active_seconds, 0.1)
+		stats["first_clear_duration_seconds"] = snappedf(maxf(0.0, active_seconds - phase_entered_seconds), 0.1)
+		var snapshot := _snapshot(0)
+		stats["first_clear_builds"] = snapshot["builds"]
+		stats["first_clear_bond_level"] = snapshot["bond_level"]
+		stats["first_clear_energy"] = snapshot["energy"]
+	if str(next_phase) != tracked_phase:
+		tracked_phase = str(next_phase)
+		phase_entered_seconds = active_seconds
 	var parts := str(completed).split("-")
 	if parts.size() == 2:
 		best = maxi(best, (int(parts[0])-1)*10+int(parts[1]))
