@@ -996,12 +996,20 @@ func _apply_emerald_adventure() -> void:
 	var skills := skill_section.get_node("Painel_Habilidades") as Control
 	Emerald.rect(skills, Rect2(150, -64, 780, 244))
 	skills.scale = Vector2.ONE
-	Emerald.restyle(skills, Emerald.panel_style(Color("#103330"), Emerald.GOLD))
+	# Translucent glass layer: no screen sampling or per-frame blur on mobile.
 	for child in skills.get_children():
-		if child is TextureRect:
+		if child is TextureRect or child is Panel:
 			child.hide()
-	Emerald.add_plate(skills, "teal", 2)
-	Emerald.frame(skills)
+	var glass := TextureRect.new()
+	glass.name = "EmeraldSkillGlass"
+	glass.texture = preload("res://ui/emerald/skills_glass.svg")
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glass.stretch_mode = TextureRect.STRETCH_SCALE
+	glass.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	skills.add_child(glass)
+	skills.move_child(glass, 0)
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
 	title.text = "Habilidades"
 	Emerald.rect(title, Rect2(259, -26, 262, 48))
@@ -1037,7 +1045,7 @@ func _apply_emerald_adventure() -> void:
 			Emerald.rect(holder, Rect2(5 + index * 185, 37, 180, 166))
 			var slot := holder.get_node("Espaco_da_Habilidade") as Control
 			Emerald.rect(slot, Rect2(36, 0, 108, 108))
-			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD.darkened(0.12)))
+			Emerald.restyle(slot, Emerald.panel_style(Color(0.06, 0.19, 0.17, 0.78), Emerald.GOLD.darkened(0.12)))
 			for sub in slot.get_children():
 				if sub is TextureRect and String(sub.name).begins_with("icon_skill_"):
 					Emerald.fit(sub, Rect2(5, 5, 98, 98))
