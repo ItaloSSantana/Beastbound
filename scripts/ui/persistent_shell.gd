@@ -36,6 +36,8 @@ var _emerald_selected: Panel
 var _emerald_mode := false
 var _compact_adventure := false
 var _compact_header: Panel
+var _compact_resources: Panel
+var _compact_avatar_trim: TextureRect
 var _safe_bottom := 0.0
 var _safe_top := 0.0
 
@@ -324,6 +326,8 @@ func _apply_emerald_shell(enabled: bool) -> void:
 	_emerald_mode = enabled
 	if is_instance_valid(_compact_header):
 		_compact_header.hide()
+		_compact_resources.hide()
+		_compact_avatar_trim.hide()
 	for child in _emerald_header_extras:
 		child.visible = enabled
 		if child.name.begins_with("EmeraldResource"):
@@ -416,38 +420,53 @@ func _apply_compact_adventure_header() -> void:
 		style.shadow_size = 0
 		_compact_header.add_theme_stylebox_override("panel", style)
 		global_header.move_child(_compact_header, 0)
+		_compact_resources = _shell_surface(global_header, Rect2(704, 92, 364, 53), Color("#143b39"), 22)
+		var resource_style := Emerald.panel_style(Color("#143b39"), Color("#486c60"))
+		resource_style.set_corner_radius_all(22)
+		resource_style.set_border_width_all(2)
+		resource_style.shadow_size = 0
+		_compact_resources.add_theme_stylebox_override("panel", resource_style)
+		global_header.move_child(_compact_resources, 1)
+		_compact_avatar_trim = TextureRect.new()
+		_compact_avatar_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_compact_avatar_trim.texture = preload("res://ui/emerald/hero_crest.svg")
+		global_header.add_child(_compact_avatar_trim)
+		Emerald.fit(_compact_avatar_trim, Rect2(12, 12, 128, 136))
 	_compact_header.show()
+	_compact_resources.show()
+	_compact_avatar_trim.show()
 	for child in _emerald_header_extras:
 		if child.name == &"EmeraldLHeader" or child.name.begins_with("EmeraldResource"):
 			child.hide()
 		elif not child is TextureRect and not child is Panel:
 			var index := _emerald_header_extras.find(child) - 4
-			Emerald.rect(child, Rect2(775 + index * 72, 17, 65, 62))
+			Emerald.rect(child, Rect2(767 + index * 75, 13, 68, 68))
 			var icon := child.get_child(0) as TextureRect
-			Emerald.fit(icon, Rect2(8, 0, 49, 49))
+			Emerald.fit(icon, Rect2(5, 0, 56, 56))
 			(child.get_child(1) as Label).hide()
 	var avatar := global_header.get_node("Avatar") as TextureRect
-	Emerald.fit(avatar, Rect2(18, 20, 112, 112))
+	Emerald.fit(avatar, Rect2(22, 21, 108, 108))
 	var player := global_header.get_node("PlayerName") as Label
-	Emerald.rect(player, Rect2(141, 29, 192, 42))
-	Type.fit_width(player, 190, 32, 24)
+	Emerald.rect(player, Rect2(145, 24, 190, 48))
+	Type.label(player, Type.FONT_BODY, 39, Type.INK, true)
+	Type.fit_width(player, 188, 39, 27)
 	var level := global_header.get_node("Level") as Label
 	(global_header.get_node("LevelChip") as Control).hide()
-	Emerald.rect(level, Rect2(141, 70, 172, 32))
+	Emerald.rect(level, Rect2(145, 72, 172, 34))
 	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Type.label(level, Type.FONT_NUMERIC, 23, Type.SECONDARY)
+	Type.label(level, Type.FONT_BODY, 28, Type.SECONDARY)
 	var track := global_header.get_node("ExperienceTrack") as TextureRect
 	var fill := global_header.get_node("ExperienceFill") as TextureRect
 	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 16.0), 0.0, 1.0)
-	Emerald.rect(track, Rect2(142, 115, 185, 18))
-	Emerald.rect(fill, Rect2(147, 119, 175 * ratio, 10))
-	Emerald.rect(global_header.get_node("ExperienceIcon") as Control, Rect2(136, 111, 23, 23))
+	Emerald.rect(track, Rect2(145, 118, 186, 20))
+	Emerald.rect(fill, Rect2(150, 122, 176 * ratio, 12))
+	Emerald.rect(global_header.get_node("ExperienceIcon") as Control, Rect2(139, 114, 25, 25))
 	for i in range(3):
 		var icon := global_header.get_node(["GoldIcon", "CrystalIcon", "EnergyIcon"][i]) as TextureRect
 		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
-		var x: float = [707.0, 840.0, 944.0][i]
-		Emerald.fit(icon, Rect2(x, 103, 30, 30))
-		Emerald.rect(amount, Rect2(x + 33, 98, 98 if i == 0 else 70 if i == 1 else 99, 40))
+		var x: float = [712.0, 839.0, 944.0][i]
+		Emerald.fit(icon, Rect2(x, 101, 35, 35))
+		Emerald.rect(amount, Rect2(x + 36, 97, 90 if i == 0 else 69 if i == 1 else 85, 43))
 		amount.add_theme_color_override("font_color", Type.INK)
 		_fit_resource_amount(amount)
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(944, 94, 134, 46))
@@ -455,8 +474,8 @@ func _apply_compact_adventure_header() -> void:
 func _fit_resource_amount(amount: Label) -> void:
 	var width := RESOURCE_TEXT_WIDTH
 	if _compact_adventure:
-		width = 70.0 if amount.name == &"CrystalAmount" else 98.0
-	Type.fit_width(amount, width - 4, 25 if _compact_adventure else 30, 12)
+		width = 69.0 if amount.name == &"CrystalAmount" else (85.0 if amount.name == &"EnergyAmount" else 90.0)
+	Type.fit_width(amount, width - 4, 29 if _compact_adventure else 30, 12)
 	amount.size.x = width
 
 func _setup_energy_header() -> void:
