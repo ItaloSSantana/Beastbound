@@ -16,6 +16,7 @@ var _summary: Label
 var _banner: Panel
 var _completion_bar: ProgressBar
 var _reward_tiles: Dictionary = {}
+var _milestones: Array[Panel] = []
 var _page_title: Label
 var _reset: Label
 var _feedback: Label
@@ -34,7 +35,7 @@ func _ready() -> void:
 	_banner = Premium.plate(self, Rect2(38, 274, 1004, 146))
 	_banner.clip_contents = true
 	Premium.art(_banner, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 1004, 146), true, Color(0.42, 0.58, 0.48, 0.60))
-	Premium.plate(_banner, Rect2(0, 0, 1004, 146), "slot")
+	Emerald.frame(_banner)
 	_summary = Premium.text(_banner, "", Rect2(24, 8, 956, 54), 34, Type.GOLD_INK, true)
 	_completion_bar = ProgressBar.new()
 	_completion_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,12 +137,21 @@ func select_category(next: String) -> void:
 func _build_row(entry: Dictionary) -> void:
 	var card := Panel.new()
 	card.name = "Mission_" + str(entry["id"])
-	card.custom_minimum_size = Vector2(976, 250)
+	card.custom_minimum_size = Vector2(976, 280)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_stack.add_child(card)
 	var medallion := Premium.plate(card, Rect2(18, 18, 110, 110), "selected")
-	var art_path := "res://icons/heroes_attack.svg" if category == "daily" else "res://icons/heroes_details.svg" if category == "weekly" else "res://icons/heroes_bond.svg"
+	var metric := str(entry.get("metric", entry.get("id", ""))) + " " + str(entry.get("description", "")).to_lower()
+	var art_path := "res://ui/emerald/premium/swords.svg"
+	if "chest" in metric or "baú" in metric:
+		art_path = "res://ui/emerald/chest.svg"
+	elif "wave" in metric or "onda" in metric or "phase" in metric or "fase" in metric or "chapter" in metric:
+		art_path = "res://ui/emerald/premium/flag.svg"
+	elif "enhance" in metric or "reforge" in metric or "aprimor" in metric or "reforj" in metric:
+		art_path = "res://ui/emerald/anvil.svg"
+	elif "talent" in metric or "bond" in metric or "vínculo" in metric or "nível" in metric:
+		art_path = "res://ui/emerald/premium/rune.svg"
 	Premium.art(medallion, art_path, Rect2(20, 20, 70, 70))
 	var heading := _label(card, str(entry["title"]), Rect2(146, 12, 806, 52), 34, Type.INK)
 	Type.label(heading, Type.FONT_TITLE, 34, Type.INK, true)
@@ -163,17 +173,23 @@ func _build_row(entry: Dictionary) -> void:
 	var counter := _label(card, "", Rect2(719, 105, 234, 50), 29, Design.MODAL_GOLD)
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Premium.rule(card, Rect2(22, 151, 930, 2))
-	var reward_text := PackedStringArray(["%d moedas" % int(entry["coins"])])
+	var rewards: Array[Dictionary] = []
+	if int(entry["coins"]) > 0:
+		rewards.append({"icon": "res://ui/emerald/premium/coin.svg", "amount": str(entry["coins"])})
 	if int(entry["energy"]) > 0:
-		reward_text.append("+%d energia" % int(entry["energy"]))
+		rewards.append({"icon": "res://ui/emerald/premium/energy.svg", "amount": str(entry["energy"])})
 	for key in entry["items"]:
 		var definition := Catalog.get_item(StringName(key))
-		var name := definition.display_name if definition != null else str(key)
-		reward_text.append("%d %s(s)" % [int(entry["items"][key]), name])
-	var reward_plate := Premium.plate(card, Rect2(18, 160, 616, 76), "slot")
-	_label(reward_plate, "RECOMPENSAS", Rect2(12, 0, 590, 28), 20, Type.GOLD_INK)
-	_label(reward_plate, "  ·  ".join(reward_text), Rect2(12, 29, 590, 44), 24, Type.INK, true)
-	var claim := _button(card, Rect2(652, 160, 301, 64), "Resgatar", _claim.bind(str(entry["id"])))
+		rewards.append({"icon": definition.icon_path if definition != null else "res://ui/emerald/premium/rune.svg", "amount": str(entry["items"][key])})
+	Premium.text(card, "RECOMPENSAS", Rect2(22, 156, 590, 30), 22, Type.GOLD_INK)
+	var tile_width := minf(192.0, 610.0 / maxf(1.0, float(rewards.size())))
+	for i in range(rewards.size()):
+		var reward: Dictionary = rewards[i]
+		var tile := Premium.plate(card, Rect2(18 + i * tile_width, 190, tile_width - 8, 74), "slot")
+		Premium.art(tile, str(reward["icon"]), Rect2(6, 9, 55, 55))
+		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(64, 0, maxf(25.0, tile_width - 78), 74), 31, Type.INK)
+		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var claim := _button(card, Rect2(652, 190, 301, 74), "Resgatar", _claim.bind(str(entry["id"])))
 	claim.name = "Claim_" + str(entry["id"])
 	_rows[entry["id"]] = {"bar": bar, "counter": counter, "button": claim, "card": card}
 
@@ -204,7 +220,10 @@ func _refresh() -> void:
 		var variant := 0 if is_ready else 1
 		if int(button.get("variant")) != variant:
 			button.set("variant", variant)
-			Emerald.glass_button(button, is_ready)
+		Emerald.glass_button(button, is_ready)
+		if is_ready:
+			button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#b48a42"), Color("#f6d58a")))
+			button.add_theme_color_override("font_color", Color("#1f2c24"))
 		var card := row["card"] as Panel
 		var style := Emerald.glass_style("selected" if is_ready else "panel")
 		if card.get_theme_stylebox("panel") != style:

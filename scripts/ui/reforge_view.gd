@@ -158,9 +158,11 @@ func _rebuild() -> void:
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
 	panel.clip_contents = true
-	Premium.art(panel, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 1020, 310), true, Color(0.50, 0.43, 0.30, 0.65))
+	Premium.art(panel, "res://ui/emerald/premium/forge_scene.svg", Rect2(0, 0, 1020, 540), true)
+	Emerald.frame(panel)
 	Premium.plate(panel, Rect2(0, 0, 1020, 158), "panel")
-	_label(panel, "Ferreiro", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
+	Premium.art(panel, "res://ui/emerald/anvil.svg", Rect2(24, 12, 76, 70))
+	Premium.text(panel, "Ferreiro", Rect2(112, 12, 650, 74), 48, Type.GOLD_INK, true)
 	Premium.rule(panel, Rect2(26, 154, 968, 2))
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
@@ -174,7 +176,9 @@ func _rebuild() -> void:
 	for index in range(3):
 		var slot := _panel(panel, Rect2(26 + index * 326, 166, 316, 144), Design.ELEVATED, Design.GOLD if index < selected.size() else Design.BORDER)
 		if index >= selected.size():
-			_label(slot, "Slot %d · vazio" % (index + 1), Rect2(16, 32, 284, 76), 29, Design.MUTED)
+			Premium.art(slot, "res://ui/emerald/premium/rune.svg", Rect2(120, 8, 76, 76))
+			var empty_slot := Premium.text(slot, "Peça %d · vazia" % (index + 1), Rect2(12, 88, 292, 44), 26, Type.SECONDARY)
+			empty_slot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			continue
 		var id := selected[index]
 		var item := Catalog.get_item(id)
@@ -217,10 +221,14 @@ func _rebuild() -> void:
 		_label(row, item.description, Rect2(132, 50, 784, 80), 23, Design.MUTED, true)
 		row.pressed.connect(toggle_item.bind(id))
 	if eligible_count == 0:
-		var empty := Design.make_label("Nenhum equipamento elegível. Itens de treino, equipados, bloqueados ou aprimorados não entram na reforja.", Design.FONT_BODY, 29, Design.MUTED)
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.custom_minimum_size = Vector2(900, 130)
-		stack.add_child(empty)
+		var empty := Premium.plate(stack, Rect2(0, 0, 934, 500), "slot")
+		empty.custom_minimum_size = Vector2(934, 500)
+		Premium.art(empty, "res://ui/emerald/premium/item_altar.svg", Rect2(292, 8, 350, 280))
+		Premium.art(empty, "res://ui/emerald/anvil.svg", Rect2(400, 68, 134, 134))
+		var title := Premium.text(empty, "A forja aguarda suas peças", Rect2(24, 292, 886, 64), 38, Type.GOLD_INK, true)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var hint := _label(empty, "Selecione três equipamentos elegíveis do mesmo modelo e raridade. Itens de treino, equipados, bloqueados ou aprimorados não entram na reforja.", Rect2(44, 360, 846, 126), 27, Type.SECONDARY, true)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scroll.set_deferred("scroll_vertical", _scroll_position)
 	var preview: Dictionary = _rewards.call("preview_reforge", selected)
 	var valid := bool(preview.get("ok", false))
@@ -317,7 +325,8 @@ func _build_enhancement(panel: Control) -> void:
 	_label(panel, "Escolha um equipamento", Rect2(26, 160, 968, 56), 30, Design.TEXT)
 	var showcase := Premium.plate(panel, Rect2(412, 223, 582, 550))
 	showcase.clip_contents = true
-	Premium.art(showcase, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, 582, 305), true, Color(0.40, 0.62, 0.49, 0.62))
+	Premium.art(showcase, "res://ui/emerald/premium/forge_scene.svg", Rect2(0, 0, 582, 305), true)
+	Premium.art(showcase, "res://ui/emerald/premium/item_altar.svg", Rect2(116, 8, 350, 290))
 	Premium.rule(showcase, Rect2(20, 307, 542, 2))
 	var chosen := Catalog.get_item(enhancement_id)
 	if chosen != null:
@@ -329,7 +338,9 @@ func _build_enhancement(panel: Control) -> void:
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label(showcase, "Aprimoramento com sucesso garantido", Rect2(24, 438, 534, 86), 26, Type.GOLD_INK, true)
 	else:
-		_label(showcase, "Selecione uma peça\npara visualizar", Rect2(30, 330, 522, 170), 36, Type.SECONDARY, true)
+		Premium.art(showcase, "res://ui/emerald/anvil.svg", Rect2(220, 84, 142, 142))
+		var empty_title := _label(showcase, "Selecione uma peça\npara visualizar", Rect2(30, 330, 522, 170), 36, Type.SECONDARY, true)
+		empty_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	scroll.name = "EnhancementItems"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

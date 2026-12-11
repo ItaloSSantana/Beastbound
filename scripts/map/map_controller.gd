@@ -406,6 +406,9 @@ func _update_markers() -> void:
 		var marker := _phase_markers[index]
 		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
 		var state: StringName = _progression.call("get_phase_state", phase_id)
+		for child in marker.get_children():
+			if child is Label:
+				child.text = String(phase_id)
 		var is_boss := phase_number == 10
 		var selected := phase_id == _selected_phase_id and not _locked_chapter_view
 		var modern_marker := marker.get_node_or_null("ModernPhaseSurface") as Panel
@@ -413,17 +416,20 @@ func _update_markers() -> void:
 			var fill := Color("#203f38")
 			var outline := Emerald.EDGE
 			if state == &"completed":
-				fill = Color("#304b42")
-				outline = Color("#82b69b")
+				fill = Color("#205e49")
+				outline = Color("#9bd9ab")
 			elif state == &"current":
-				fill = Color("#466347")
+				fill = Color("#786033")
 				outline = Design.GOLD
 			elif is_boss:
-				fill = Color("#463831")
-				outline = Color("#a77f58")
+				fill = Color("#603b31")
+				outline = Color("#e9aa6a")
 			modern_marker.add_theme_stylebox_override("panel", Design.rpg_surface(fill, outline))
 			var marker_style := modern_marker.get_theme_stylebox("panel") as StyleBoxFlat
-			marker_style.set_border_width_all(5 if selected else 3)
+			marker_style.set_border_width_all(6 if selected else 3)
+			marker_style.set_corner_radius_all(18)
+			marker_style.shadow_size = 12 if selected else 4
+			marker_style.shadow_color = Color("#bd9c50") if selected else Color(0.02, 0.08, 0.08, 0.7)
 			if selected:
 				marker_style.border_color = Design.GOLD
 			var trim := modern_marker.get_child(0) as Panel
@@ -716,6 +722,7 @@ func _reflow_modern_map() -> void:
 	_panel_title.position = Vector2(390, 12)
 	_panel_badge.position = Vector2(350, 23)
 	Premium.rule(_panel, Rect2(26, 110, 953, 2))
+	Emerald.frame(_panel)
 	_panel_status.position = Vector2(26, 65)
 	_panel_waves.position.y = 65
 	_difficulty.position.y = 116

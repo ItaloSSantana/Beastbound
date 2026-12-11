@@ -4,6 +4,7 @@ const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
+const ItemDetailSkin = preload("res://scripts/ui/item_detail_skin.gd")
 const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
@@ -1847,86 +1848,28 @@ func _open_live_item_details() -> void:
 		return
 	var viewport_size := _screen.get_viewport_rect().size
 	var width := minf(viewport_size.x - 48.0, 1032.0)
-	var height := minf(1390.0, viewport_size.y - 160.0)
 	var roster := get_node("/root/HeroRoster")
 	var hero_id := StringName(roster.call("get_selected_hero_id"))
 	var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
 	var profile := roster.call("get_profile", hero_id) as HeroProfile
-	var data: Dictionary = ItemCatalogScript.instances.get(item.id, {})
-	var rank := clampi(int(data.get("rarity", 0)), 0, 5)
-	var rarity_colors := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
-	var rarity_color: Color = rarity_colors[rank]
+	var height := ItemDetailSkin.sheet_height(item, slots, viewport_size)
 	_confirmation_overlay = _mount_modal_overlay("LiveItemDetails", 0.84)
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
-	Premium.text(_confirmation_panel, "Detalhes do item", Rect2(30, 12, width - 130, 66), 42, Type.INK, true)
+	ItemDetailSkin.build(_confirmation_panel, item, profile, slots, _reward_manager, width, height)
 	var close_x := _make_bulk_button("CloseX", "×", Vector2(width - 94, 12), Vector2(64, 64))
 	_confirmation_panel.add_child(close_x)
 	_register_target(close_x, [close_x], "modal_cancel")
-	var showcase := Premium.plate(_confirmation_panel, Rect2(28, 86, width - 56, 312), "slot")
-	showcase.clip_contents = true
-	Premium.art(showcase, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, width - 56, 312), true, Color(0.34, 0.48, 0.40, 0.52))
-	var artwork := Premium.plate(showcase, Rect2(14, 14, 270, 284), "selected")
-	Premium.art(artwork, item.icon_path, Rect2(25, 25, 220, 234))
-	Premium.text(showcase, ItemCatalogScript.RARITIES[rank] if item.category == "equipment" else "Material", Rect2(306, 12, width - 394, 44), 29, rarity_color)
-	Premium.text(showcase, EquipmentPresentation.title(item), Rect2(306, 60, width - 394, 72), 36, Type.INK, true)
-	var description := RichTextLabel.new()
-	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	description.position = Vector2(306, 144)
-	description.size = Vector2(width - 394, 150)
-	description.add_theme_font_override("normal_font", Type.FONT_BODY)
-	description.add_theme_font_size_override("normal_font_size", 25)
-	description.add_theme_color_override("default_color", Type.SECONDARY)
-	description.text = item.description
-	showcase.add_child(description)
-	var scroll := ScrollContainer.new()
-	scroll.name = "EquipmentComparison"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_confirmation_panel.add_child(scroll)
-	Emerald.rect(scroll, Rect2(28, 416, width - 56, maxf(120.0, height - 550.0)))
-	var stack := VBoxContainer.new()
-	stack.custom_minimum_size.x = width - 86
-	stack.add_theme_constant_override("separation", 10)
-	scroll.add_child(stack)
 	if item.category == "equipment":
-		var heading := ModernDesign.make_label("Bônus de equipamento · " + (profile.display_name if profile != null else "Herói selecionado"), Type.FONT_TITLE, 31, Type.GOLD_INK)
-		heading.custom_minimum_size.y = 54
-		stack.add_child(heading)
-		var current := ItemCatalogScript.get_item(StringName(slots.get(item.equipment_slot, &"")))
-		var current_text := "Equipado: " + (EquipmentPresentation.title(current) if current != null else "Slot vazio")
-		if ItemCatalogScript.is_two_handed(item.id):
-			current_text += " · substitui arma e secundário"
-		var context := ModernDesign.make_label(current_text, Type.FONT_BODY, 25, Type.SECONDARY)
-		context.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		stack.add_child(context)
-		var columns := Premium.plate(stack, Rect2(0, 0, width - 86, 58), "selected")
-		columns.custom_minimum_size = Vector2(width - 86, 58)
-		var col_width := (width - 86.0) / 4.0
-		for index in range(4):
-			Premium.text(columns, ["Atributo", "Atual", "Novo", "Diferença"][index], Rect2(12 + index * col_width, 0, col_width - 18, 58), 25, Type.GOLD_INK)
-		var previous := EquipmentPresentation.displaced_modifiers(item, slots)
-		var keys := item.modifiers.keys()
-		for key in previous:
-			if not keys.has(key):
-				keys.append(key)
-		for key in keys:
-			var old_value := float(previous.get(key, 0.0))
-			var new_value := float(item.modifiers.get(key, 0.0))
-			var delta := new_value - old_value
-			var row := Premium.plate(stack, Rect2(0, 0, width - 86, 62), "slot")
-			row.custom_minimum_size = Vector2(width - 86, 62)
-			var values := [str(ItemCatalogScript.STAT_LABELS.get(key, key)), EquipmentPresentation.stat_value(str(key), old_value), EquipmentPresentation.stat_value(str(key), new_value), EquipmentPresentation.stat_value(str(key), delta, true)]
-			for index in range(4):
-				Premium.text(row, values[index], Rect2(12 + index * col_width, 0, col_width - 18, 62), 25, (ModernDesign.SUCCESS_TEXT if delta > 0.0 else ModernDesign.OFFENSE if delta < 0.0 else Type.SECONDARY) if index == 3 else Type.INK)
 		var reason := EquipmentPresentation.equip_block_reason(item, profile, _reward_manager, slots)
-		if not reason.is_empty():
-			var notice := ModernDesign.make_label(reason, Type.FONT_BODY, 25, ModernDesign.OFFENSE)
-			notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			stack.add_child(notice)
 		var equipped: bool = StringName(slots.get(item.equipment_slot, &"")) == item.id
 		var action := _make_bulk_button("EquipFromDetails", "Desequipar" if equipped else "Equipar", Vector2(28, height - 96), Vector2((width - 76) * 0.55, 72))
 		_confirmation_panel.add_child(action)
+		for child in action.get_children():
+			if child is Panel:
+				child.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#ac8540"), Color("#f3d28b")))
+			elif child is Label:
+				child.add_theme_color_override("font_color", Color("#182d26"))
 		if reason.is_empty():
 			_register_target(action, [action], "modal_item_equip")
 		else:
@@ -1938,8 +1881,6 @@ func _open_live_item_details() -> void:
 		else:
 			forge.modulate.a = 0.45
 	else:
-		var count := ModernDesign.make_label("Quantidade: %d" % int(_reward_manager.call("get_item_quantity", item.id)), Type.FONT_TITLE, 32, Type.GOLD_INK)
-		stack.add_child(count)
 		var close := _make_bulk_button("Close", "Fechar", Vector2(28, height - 96), Vector2(width - 56, 72))
 		_confirmation_panel.add_child(close)
 		_register_target(close, [close], "modal_cancel")

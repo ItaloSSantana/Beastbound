@@ -195,3 +195,7 @@ Controles de combate usam uma única placa de vidro compartilhada, repetição m
 ## Segunda rodada visual — conceito aprovado
 
 Mapa: atalho independente Voltar ao combate (sem reiniciar fase), foco na fase ativa preservado. Missões: banner ilustrado e progresso real de resgates, medalhões, recompensas agrupadas. Ferreiro: itens ilustrados, seleção lateral e destaque do equipamento, custos em placa própria, regras atuais de aprimoramento e reforja. Detalhes do item: arte ampliada, raridade, comparação em colunas e ações Equipar/Aprimorar conectadas aos sistemas existentes. Sem pontos diários, novos baús de missão, recompensas fictícias ou mudança de balanceamento. Arte existente reutilizada; validação Godot e visual pendente.
+
+## Refinamento visual de segunda rodada
+
+Adicionados SVGs vetoriais temáticos em `ui/emerald/premium`: forja, altar, moedas, energia e medalhões. Missões usam recompensas com ícones e quantidades reais; Mapa usa numeração dinâmica do capítulo e marcadores mais distintos. Ferreiro apresenta cenário e estados vazios ilustrados, preservando as regras. A ficha de equipamento compartilhada `item_detail_skin.gd` é reutilizada por Heróis e Inventário, com altura proporcional aos atributos e comparação real. Ações específicas de cada contexto permanecem separadas. Validar Godot e aparência antes de integrar.
