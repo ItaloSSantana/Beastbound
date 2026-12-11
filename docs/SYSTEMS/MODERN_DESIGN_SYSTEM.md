@@ -203,3 +203,6 @@ Adicionados SVGs vetoriais temáticos em `ui/emerald/premium`: forja, altar, moe
 ## Missões — composição baseada no conceito aprovado
 
 Cabeçalho e TabBar globais preservados. Título ilustrado, abas acima do painel de progresso, seleção dourada e indicador de resgates por categoria. Painel de progresso com um marco por missão real resgatada (sem criar baús, pontos ou bônus adicionais). Cards compactos com medalhão de objetivo, descrição, progresso, chips de recompensas e ação à direita. `Ir` leva à tela adequada (Aventura, Heróis ou Inventário), sem iniciar outras operações automaticamente. Assets de card e ação dourada em SVG de nove partes, reutilizados por toda a lista. Recompensas, metas, prazos e persistência permanecem no catálogo e RewardManager. Validação visual e testes Godot pendentes.
+
+### Ajuste de fidelidade — Missões
+Cards horizontais reduzidos para 200 unidades, medalhões circulares, sem divisor vertical ou rótulo repetido de recompensas. Arte de floresta contínua, título serifado, aba ativa bronze e ação dourada luminosa. Marcos ilustrados por baús exclusivamente como indicadores de resgates reais; não são baús adicionais nem pontos diários. A área livre mantém fundo ilustrado sem inventar conteúdo. Regras e navegação preservadas.
