@@ -71,7 +71,45 @@ const TEMPLATES := [
 const RARITIES := ["Comum", "Incomum", "Raro", "Épico", "Lendário", "Mítico"]
 const UPGRADE_CHANCES := [0.40, 0.30, 0.20, 0.10, 0.05, 0.0]
 const STAT_LABELS := {"hp": "Vida", "armor": "Defesa física", "magic_defense": "Defesa mágica", "physical": "Dano físico", "magic": "Dano mágico", "crit": "Crítico", "dodge": "Esquiva", "block": "Bloqueio", "physical_pen": "Penetração física", "magic_pen": "Penetração mágica", "speed": "Vel. ataque", "healing_done": "Cura realizada", "healing_received": "Cura recebida", "block_efficiency": "Eficiência de bloqueio", "reduction": "Redução de dano", "crit_damage": "Dano crítico", "element_pen": "Penetração elemental", "damage_light": "Dano de luz", "regen": "Regeneração", "cooldown": "Redução de recarga"}
+const MAX_ENHANCEMENT := 15
+const ENHANCEMENT_STEP := 0.05
+const PERCENT_KEYS := ["crit", "dodge", "block", "physical_pen", "magic_pen", "healing_done", "block_efficiency", "reduction", "crit_damage", "element_pen", "healing_received", "cooldown"]
 static var instances: Dictionary = {}
+
+static func enhancement(item_id: StringName) -> int:
+	var data: Dictionary = instances.get(item_id, {})
+	return clampi(int(data.get("enhancement", 0)), 0, MAX_ENHANCEMENT)
+
+static func enhancement_base(item_id: StringName) -> Dictionary:
+	var data: Dictionary = instances.get(item_id, {})
+	var mods: Dictionary = data.get("base_modifiers", data.get("modifiers", {}))
+	return mods.duplicate(true)
+
+static func enhanced_modifiers(item_id: StringName, target: int) -> Dictionary:
+	var mods := enhancement_base(item_id)
+	var factor := 1.0 + ENHANCEMENT_STEP * clampi(target, 0, MAX_ENHANCEMENT)
+	for key in mods:
+		mods[key] = float(mods[key]) * factor
+	return mods
+
+static func format_stat(key: String, value: float) -> String:
+	var percent := key in PERCENT_KEYS
+	var number := value * (100.0 if percent else 1.0)
+	return ("%s: +%.3f%s" % [STAT_LABELS.get(key, key), number, "%" if percent else ""]).replace(".", ",")
+
+static func enhanced_data(item_id: StringName, target: int) -> Dictionary:
+	var data: Dictionary = instances.get(item_id, {}).duplicate(true)
+	if data.is_empty():
+		return {}
+	data["base_modifiers"] = enhancement_base(item_id)
+	data["enhancement"] = clampi(target, 0, MAX_ENHANCEMENT)
+	data["modifiers"] = enhanced_modifiers(item_id, target)
+	var lines := PackedStringArray()
+	for key in data["modifiers"]:
+		lines.append(format_stat(str(key), float(data["modifiers"][key])))
+	data["description"] = "Nv. %d | +%d | %s" % [int(data.get("level", 1)), int(data["enhancement"]), ", ".join(lines)]
+	return data
+
 
 static func get_item(item_id: StringName) -> ItemDefinition:
 	if not has_item(item_id):

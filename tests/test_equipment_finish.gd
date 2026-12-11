@@ -75,6 +75,17 @@ func run_checks() -> void:
 	var forge := live_screen.get_node_or_null("ReforgeView")
 	check(forge != null and shell.call("navigation_blocked"), "Forja abre e protege navegação")
 	if forge != null:
+		var enhancement_tab := forge.find_child("EnhancementTab", true, false) as Button
+		check(enhancement_tab != null, "Aba Aprimoramento disponível")
+		if enhancement_tab != null:
+			enhancement_tab.pressed.emit()
+			await process_frame
+			check(forge.find_child("EnhancementItems", true, false) != null, "Aprimoramento abre na Forja")
+			var reforge_tab := forge.find_child("ReforgeTab", true, false) as Button
+			if reforge_tab != null:
+				reforge_tab.pressed.emit()
+				await process_frame
+			check(forge.find_child("ReforgeItems", true, false) != null, "Retorno à Reforja")
 		var back := forge.find_child("ReforgeBack", true, false) as Button
 		check(back != null, "Voltar da Forja")
 		if back != null:

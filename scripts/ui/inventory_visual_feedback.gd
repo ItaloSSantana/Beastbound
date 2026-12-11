@@ -610,6 +610,7 @@ func _refresh_inventory() -> void:
 			var data: Dictionary = ItemCatalogScript.instances.get(item_id, {})
 			entry["rarity"] = ["common", "uncommon", "rare", "epic", "legendary", "mythic"][clampi(int(data.get("rarity", 0)), 0, 5)]
 			entry["level"] = int(data.get("level", 1))
+			entry["enhancement"] = ItemCatalogScript.enhancement(item_id)
 		_inventory_items.append(entry)
 	if preview_mode != 0:
 		_inventory_items.clear()

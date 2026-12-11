@@ -556,6 +556,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 			status_text = "Arma de duas mãos"
 		elif actual_item != null:
 			status_text = actual_item.display_name
+			if int(data.get("enhancement", 0)) > 0:
+				status_text += " +%d" % int(data["enhancement"])
 		elif filled:
 			status_text = rarity_names[rarity_index]
 			if equipment_preview == 3 or (equipment_preview == 4 and index == 1):

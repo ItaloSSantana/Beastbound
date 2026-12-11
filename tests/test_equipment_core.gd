@@ -93,8 +93,60 @@ func _run() -> void:
 	if cfg.load("user://test_reforge_economy.cfg") != OK or not cfg.get_value("economy", "gear_instances", {}).has(new_id) or rewards.call("get_item_quantity", new_id) != 1:
 		_fail("persistência da reforja")
 		return
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_reforge_economy.cfg"))
 	print("PASS: reforja, atributo garantido, proteções, custo e persistência")
+	var base_mods: Dictionary = gear["modifiers"].duplicate(true)
+	var original_rank := int(gear["rarity"])
+	var original_level := int(gear["level"])
+	var balance: int = rewards.call("get_currency_balance")
+	var enhancement_preview: Dictionary = rewards.call("preview_enhancement", new_id)
+	if not enhancement_preview.get("ok", false) or enhancement_preview.get("affordable", false):
+		_fail("aprimoramento sem materiais deveria estar indisponível")
+		return
+	if rewards.call("enhance_item", new_id).get("ok", false) or rewards.call("get_currency_balance") != balance:
+		_fail("aprimoramento inválido alterou saldo")
+		return
+	rewards.call("grant_item", &"slime_jelly", 250)
+	rewards.call("grant_item", &"mushroom_spore", 250)
+	rewards.set("_currency_balance", 100000)
+	rewards.call("set_item_locked", new_id, true)
+	if not rewards.call("equip_item", &"tigran", new_id):
+		_fail("equipar resultado da reforja")
+		return
+	rewards.call("set_item_locked", &"slime_jelly", true)
+	if rewards.call("enhance_item", new_id).get("ok", false):
+		_fail("material bloqueado consumido")
+		return
+	rewards.call("set_item_locked", &"slime_jelly", false)
+	for i in range(15):
+		var upgraded: Dictionary = rewards.call("enhance_item", new_id, i)
+		if not upgraded.get("ok", false) or int(upgraded["enhancement"]) != i + 1:
+			_fail("aprimoramento recusado no nível %d" % i)
+			return
+		if i == 0 and rewards.call("enhance_item", new_id, 0).get("ok", false):
+			_fail("confirmação obsoleta aceita")
+			return
+	var enhanced: Dictionary = catalog.instances[new_id]
+	if rewards.call("enhance_item", new_id).get("ok", false) or int(enhanced["rarity"]) != original_rank or int(enhanced["level"]) != original_level or enhanced["base_modifiers"] != base_mods:
+		_fail("limite, raridade, nível ou atributos originais")
+		return
+	if rewards.call("get_item_quantity", &"slime_jelly") != 10 or rewards.call("get_item_quantity", &"mushroom_spore") != 145 or rewards.call("get_currency_balance") != 100000 - 6000 * (original_rank + 1):
+		_fail("custos acumulados incorretos")
+		return
+	for key in base_mods:
+		if not is_equal_approx(float(enhanced["modifiers"][key]), float(base_mods[key]) * 1.75) or not is_equal_approx(float(hero.attribute_modifiers["equipment"][key]), float(enhanced["modifiers"][key])):
+			_fail("atributo efetivo ou atualização do herói incorreta")
+			return
+	rewards.call("unequip_item", &"tigran", &"weapon")
+	rewards.call("set_item_locked", new_id, false)
+	if rewards.call("reforge_eligible", new_id):
+		_fail("equipamento aprimorado disponível para sacrifício")
+		return
+	rewards.call("_load_economy")
+	if catalog.enhancement(new_id) != 15 or not is_equal_approx(float(catalog.instances[new_id]["modifiers"]["crit"]), float(base_mods["crit"]) * 1.75):
+		_fail("persistência do aprimoramento")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_reforge_economy.cfg"))
+	print("PASS: aprimoramento +15, custos, proteções, atributos efetivos e persistência")
 	quit(0)
 
 func _fail(message: String) -> void:

@@ -14,6 +14,9 @@ var _message := ""
 var _result_id: StringName = &""
 var _scroll_position := 0
 var _last_affordable := false
+var mode := "reforge"
+var enhancement_id: StringName = &""
+var _expected_enhancement := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -36,6 +39,12 @@ func _on_equipment(_id: StringName) -> void:
 	_queue_rebuild()
 
 func _on_currency(_value: int) -> void:
+	if mode == "enhancement":
+		if enhancement_id != &"":
+			var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+			if bool(preview.get("affordable", false)) != _last_affordable:
+				_queue_rebuild()
+		return
 	if selected.size() == 3:
 		var preview: Dictionary = _rewards.call("preview_reforge", selected)
 		if bool(preview.get("affordable", false)) != _last_affordable:
@@ -142,10 +151,16 @@ func _rebuild() -> void:
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
-	_label(panel, "FORJA / REFORJA", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
+	_label(panel, "FORJA", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
-	_label(panel, "Combine três peças do mesmo tipo e raridade.", Rect2(26, 92, 968, 54), 29, Design.TEXT)
+	var reforge_tab := _button(panel, Rect2(26, 92, 474, 60), "Reforja", set_mode.bind("reforge"), mode == "reforge")
+	reforge_tab.name = "ReforgeTab"
+	var enhance_tab := _button(panel, Rect2(510, 92, 484, 60), "Aprimoramento", set_mode.bind("enhancement"), mode == "enhancement")
+	enhance_tab.name = "EnhancementTab"
+	if mode == "enhancement":
+		_build_enhancement(panel)
+		return
 	for index in range(3):
 		var slot := _panel(panel, Rect2(26 + index * 326, 155, 316, 154), Design.ELEVATED, Design.BORDER)
 		if index >= selected.size():
@@ -192,7 +207,7 @@ func _rebuild() -> void:
 		_label(row, item.description, Rect2(16, 50, 900, 80), 23, Design.MUTED, true)
 		row.pressed.connect(toggle_item.bind(id))
 	if eligible_count == 0:
-		var empty := Design.make_label("Nenhum equipamento elegível. Itens de treino, equipados ou bloqueados não entram na reforja.", Design.FONT_BODY, 29, Design.MUTED)
+		var empty := Design.make_label("Nenhum equipamento elegível. Itens de treino, equipados, bloqueados ou aprimorados não entram na reforja.", Design.FONT_BODY, 29, Design.MUTED)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.custom_minimum_size = Vector2(900, 130)
 		stack.add_child(empty)
@@ -248,5 +263,127 @@ func _rebuild() -> void:
 	if _confirming:
 		_button(panel, Rect2(692, 1391, 302, 88), "Cancelar", func() -> void:
 			_confirming = false
+			_queue_rebuild()
+		)
+
+func set_mode(next: String) -> void:
+	if next not in ["reforge", "enhancement"] or next == mode:
+		return
+	mode = next
+	_confirming = false
+	_expected_enhancement = -1
+	_message = ""
+	_result_id = &""
+	_queue_rebuild()
+	_scroll_position = 0
+
+func select_enhancement(id: StringName) -> void:
+	if not bool(_rewards.call("enhancement_eligible", id)):
+		return
+	enhancement_id = id
+	_confirming = false
+	_expected_enhancement = -1
+	_message = ""
+	_queue_rebuild()
+
+func _confirm_enhancement() -> void:
+	var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
+		return
+	if not _confirming:
+		_expected_enhancement = int(preview["current"])
+		_confirming = true
+		_queue_rebuild()
+		return
+	var result: Dictionary = _rewards.call("enhance_item", enhancement_id, _expected_enhancement)
+	_confirming = false
+	_expected_enhancement = -1
+	_message = "Aprimoramento concluído: +%d!" % int(result.get("enhancement", 0)) if result.get("ok", false) else str(result.get("error", "Falha no aprimoramento."))
+	_queue_rebuild()
+
+func _build_enhancement(panel: Control) -> void:
+	_label(panel, "Escolha um equipamento · Sucesso garantido", Rect2(26, 160, 968, 56), 30, Design.TEXT)
+	var scroll := ScrollContainer.new()
+	scroll.name = "EnhancementItems"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	scroll.position = Vector2(26, 223)
+	scroll.size = Vector2(968, 550)
+	_list_scroll = scroll
+	var stack := VBoxContainer.new()
+	stack.custom_minimum_size.x = 934
+	stack.add_theme_constant_override("separation", 10)
+	scroll.add_child(stack)
+	var inventory: Dictionary = _rewards.call("get_inventory")
+	var count := 0
+	for raw_id in inventory:
+		var id := StringName(raw_id)
+		if not bool(_rewards.call("enhancement_eligible", id)):
+			continue
+		count += 1
+		var item := Catalog.get_item(id)
+		var data: Dictionary = Catalog.instances[id]
+		var row := Button.new()
+		row.name = "EnhanceItem_" + String(id)
+		row.custom_minimum_size = Vector2(934, 120)
+		row.focus_mode = Control.FOCUS_NONE
+		row.add_theme_stylebox_override("normal", Design.surface(Design.ELEVATED, Design.GOLD if id == enhancement_id else Design.BORDER))
+		row.add_theme_stylebox_override("hover", Design.surface(Design.ELEVATED.lightened(0.07), Design.GOLD))
+		row.add_theme_stylebox_override("pressed", Design.surface(Design.ELEVATED.darkened(0.1), Design.GOLD))
+		stack.add_child(row)
+		_label(row, "%s%s  +%d" % ["✓ " if id == enhancement_id else "", item.display_name, Catalog.enhancement(id)], Rect2(16, 4, 900, 53), 29, RARITY_COLORS[clampi(int(data.get("rarity", 0)), 0, 5)], true)
+		var tags := "Nv. %d" % int(data.get("level", 1))
+		if int(_rewards.call("equipped_count", id)) > 0:
+			tags += " · Equipado"
+		if bool(_rewards.call("is_item_locked", id)):
+			tags += " · Bloqueado"
+		_label(row, tags, Rect2(16, 62, 900, 50), 25, Design.MUTED)
+		row.pressed.connect(select_enhancement.bind(id))
+	if count == 0:
+		var empty := Design.make_label("Nenhum equipamento gerado disponível.", Design.FONT_BODY, 29, Design.MUTED)
+		empty.custom_minimum_size = Vector2(900, 90)
+		stack.add_child(empty)
+	scroll.set_deferred("scroll_vertical", _scroll_position)
+	var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+	var valid := bool(preview.get("ok", false))
+	_last_affordable = bool(preview.get("affordable", false))
+	if valid:
+		_label(panel, "+%d → +%d    |    100%% de sucesso" % [int(preview["current"]), int(preview["next"])], Rect2(26, 783, 968, 62), 38, Design.MODAL_GOLD)
+		var stats := ScrollContainer.new()
+		stats.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		panel.add_child(stats)
+		stats.position = Vector2(26, 850)
+		stats.size = Vector2(968, 262)
+		var stats_stack := VBoxContainer.new()
+		stats_stack.custom_minimum_size.x = 930
+		stats.add_child(stats_stack)
+		var before: Dictionary = preview["before"]
+		var after: Dictionary = preview["after"]
+		for key in before:
+			var stat := Design.make_label("%s → %s" % [Catalog.format_stat(str(key), float(before[key])), Catalog.format_stat(str(key), float(after[key])).get_slice(": ", 1)], Design.FONT_BODY, 28, Design.TEXT)
+			stat.custom_minimum_size.y = 42
+			stats_stack.add_child(stat)
+		var costs := PackedStringArray(["Moedas: %d" % int(preview["cost"])])
+		for material in preview["materials"]:
+			var item := Catalog.get_item(StringName(material))
+			costs.append("%s: %d/%d%s" % [item.display_name, int(_rewards.call("get_item_quantity", material)), int(preview["materials"][material]), " (bloqueado)" if bool(_rewards.call("is_item_locked", material)) else ""])
+		_label(panel, "  ·  ".join(costs), Rect2(26, 1122, 968, 128), 27, Design.MODAL_GOLD, true)
+	else:
+		_label(panel, str(preview.get("error", "Selecione um equipamento.")), Rect2(26, 785, 968, 250), 34, Design.MUTED, true)
+	var status := _message
+	if _confirming:
+		status = "Confirme o consumo de moedas e materiais. O equipamento será preservado."
+	elif valid and not _last_affordable:
+		status = "Moedas ou materiais insuficientes ou bloqueados."
+	elif status.is_empty():
+		status = "Aumenta os atributos originais em 5% por nível, até +15."
+	_label(panel, status, Rect2(26, 1260, 968, 120), 29, Design.TEXT, true)
+	var confirm := _button(panel, Rect2(26, 1391, 650 if _confirming else 968, 88), "CONFIRMAR" if _confirming else "APRIMORAR", _confirm_enhancement, true)
+	confirm.name = "ConfirmEnhancement"
+	confirm.disabled = not valid or not _last_affordable
+	if _confirming:
+		_button(panel, Rect2(692, 1391, 302, 88), "Cancelar", func() -> void:
+			_confirming = false
+			_expected_enhancement = -1
 			_queue_rebuild()
 		)

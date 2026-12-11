@@ -55,6 +55,8 @@ func _ready() -> void:
 	refresh_energy()
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled() and OS.get_cmdline_user_args().has("--reforge-test"):
 		_seed_reforge_test_items()
+	if preload("res://scripts/heroes/talent_test_mode.gd").enabled() and OS.get_cmdline_user_args().has("--enhancement-test"):
+		_seed_enhancement_test_items()
 
 func begin_run() -> void:
 	_run_id += 1
@@ -493,9 +495,79 @@ func _seed_reforge_test_items() -> void:
 	if count < 3:
 		print("Reforge test: free inventory slots before relaunching.")
 
+func _seed_enhancement_test_items() -> void:
+	_seed_reforge_test_items()
+	for material in [&"slime_jelly", &"mushroom_spore"]:
+		var missing := maxi(0, 250 - get_item_quantity(material))
+		if missing > 0:
+			grant_item(material, missing)
+	if _currency_balance < 100000:
+		_currency_balance = 100000
+		_save_economy()
+		currency_changed.emit(_currency_balance)
+
+func enhancement_eligible(item_id: StringName) -> bool:
+	# Unique generated gear only; equipped and locked gear can be improved in place.
+	return get_item_quantity(item_id) == 1 and not ItemCatalogScript.template_for(item_id).is_empty()
+
+func preview_enhancement(item_id: StringName) -> Dictionary:
+	if not enhancement_eligible(item_id):
+		return {"ok": false, "error": "Selecione um equipamento gerado."}
+	var data: Dictionary = ItemCatalogScript.instances[item_id]
+	var current := ItemCatalogScript.enhancement(item_id)
+	if current >= ItemCatalogScript.MAX_ENHANCEMENT:
+		return {"ok": false, "error": "Aprimoramento máximo (+15)."}
+	var next := current + 1
+	var rarity := clampi(int(data.get("rarity", 0)), 0, 5)
+	var cost := 50 * (rarity + 1) * next
+	var materials := {&"slime_jelly": next * 2}
+	if next >= 6:
+		materials[&"mushroom_spore"] = next
+	var affordable := _currency_balance >= cost
+	for material in materials:
+		if is_item_locked(material) or get_item_quantity(material) < int(materials[material]):
+			affordable = false
+	return {"ok": true, "current": current, "next": next, "cost": cost, "materials": materials, "affordable": affordable, "before": data["modifiers"].duplicate(true), "after": ItemCatalogScript.enhanced_modifiers(item_id, next)}
+
+func enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
+	var preview := preview_enhancement(item_id)
+	if not bool(preview.get("ok", false)):
+		return preview
+	if expected_level >= 0 and int(preview["current"]) != expected_level:
+		return {"ok": false, "error": "O equipamento mudou. Confira novamente."}
+	if not bool(preview["affordable"]):
+		return {"ok": false, "error": "Moedas ou materiais insuficientes ou bloqueados."}
+	var previous_data: Dictionary = ItemCatalogScript.instances[item_id].duplicate(true)
+	var previous_inventory := _inventory.duplicate(true)
+	var previous_coins := _currency_balance
+	var materials: Dictionary = preview["materials"]
+	ItemCatalogScript.instances[item_id] = ItemCatalogScript.enhanced_data(item_id, int(preview["next"]))
+	_currency_balance -= int(preview["cost"])
+	for material in materials:
+		var remaining := get_item_quantity(material) - int(materials[material])
+		if remaining == 0:
+			_inventory.erase(material)
+		else:
+			_inventory[material] = remaining
+	if not _save_economy():
+		ItemCatalogScript.instances[item_id] = previous_data
+		_inventory = previous_inventory
+		_currency_balance = previous_coins
+		return {"ok": false, "error": "Falha ao salvar o aprimoramento."}
+	for hero_id in _equipped:
+		var slots: Dictionary = _equipped[hero_id]
+		if item_id in slots.values():
+			_refresh_equipment(StringName(hero_id))
+			equipment_changed.emit(StringName(hero_id))
+	for material in materials:
+		inventory_changed.emit(material, get_item_quantity(material))
+	inventory_changed.emit(item_id, 1)
+	currency_changed.emit(_currency_balance)
+	return {"ok": true, "item_id": item_id, "enhancement": int(preview["next"])}
+
 # Reforge preview is side-effect free and is revalidated immediately before commit.
 func reforge_eligible(item_id: StringName) -> bool:
-	return get_item_quantity(item_id) == 1 and not is_item_locked(item_id) and equipped_count(item_id) == 0 and not ItemCatalogScript.template_for(item_id).is_empty()
+	return get_item_quantity(item_id) == 1 and not is_item_locked(item_id) and equipped_count(item_id) == 0 and ItemCatalogScript.enhancement(item_id) == 0 and not ItemCatalogScript.template_for(item_id).is_empty()
 
 func preview_reforge(ids: Array, guaranteed: String = "") -> Dictionary:
 	if ids.size() != 3:
@@ -507,7 +579,7 @@ func preview_reforge(ids: Array, guaranteed: String = "") -> Dictionary:
 	for raw_id in ids:
 		var id := StringName(raw_id)
 		if seen.has(id) or not reforge_eligible(id):
-			return {"ok": false, "error": "Item inválido, equipado, bloqueado ou repetido."}
+			return {"ok": false, "error": "Item inválido, equipado, bloqueado, aprimorado ou repetido."}
 		seen[id] = true
 		var candidate := ItemCatalogScript.template_for(id)
 		var data: Dictionary = ItemCatalogScript.instances[id]
