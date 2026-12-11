@@ -874,13 +874,13 @@ func _apply_emerald_adventure() -> void:
 	for child in panel.get_children():
 		if child is Panel or child is TextureRect:
 			child.hide()
-	var title_plate := Panel.new()
-	title_plate.name = "CompactRegionTitlePlate"
-	title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_plate.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#203c38"), Emerald.GOLD))
-	panel.add_child(title_plate)
-	panel.move_child(title_plate, 0)
-	Emerald.rect(title_plate, Rect2(0, 6, 361, 47))
+	var region_title_plate := Panel.new()
+	region_title_plate.name = "CompactRegionTitlePlate"
+	region_title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	region_title_plate.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#203c38"), Emerald.GOLD))
+	panel.add_child(region_title_plate)
+	panel.move_child(region_title_plate, 0)
+	Emerald.rect(region_title_plate, Rect2(0, 6, 361, 47))
 	var emblem := panel.get_node("forest_emblem") as TextureRect
 	emblem.show()
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
