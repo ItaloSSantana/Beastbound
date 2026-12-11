@@ -665,7 +665,9 @@ func _refresh_inventory() -> void:
 		used = 100 if preview_mode == 3 else _inventory_items.size()
 	_capacity_fill.size = Vector2((688.0 if _emerald_enabled else 961.2) * clampf(float(used) / float(maxi(capacity, 1)), 0.0, 1.0), 16.0 if _emerald_enabled else 10.0)
 	if _emerald_enabled:
-		Type.fit_width(_capacity_count, 350.0, 45, 26)
+		Type.fit_width(_capacity_count, 300.0, 45, 26)
+		_capacity_text.position.x = _capacity_count.position.x + Type.measured_width(_capacity_count) + 22.0
+		_capacity_fill.visible = used > 0
 	_rebuild_cards()
 	_update_mode_visuals()
 	_refresh_selected_details()
@@ -1843,25 +1845,25 @@ func _apply_emerald_inventory_layout() -> void:
 	_emerald_header_panel.add_child(glass)
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var title := Emerald.label(_emerald_header_panel, "Capacidade da mochila", Rect2(25, 12, 765, 53), 35)
-	Type.label(title, Type.FONT_DISPLAY, 35, Type.INK, true)
+	Type.label(title, Type.FONT_DISPLAY, 36, Type.INK, true)
 	# Preserve original node paths and update logic. Negative local Y positions
 	# are deliberate: the resource summary occupies the open area of the L.
 	Type.label(_capacity_count, Type.FONT_NUMERIC, 45, Type.GOLD_INK, true)
 	_capacity_count.clip_text = true
-	Emerald.rect(_capacity_count, Rect2(260, -165, 360, 65))
+	Emerald.rect(_capacity_count, Rect2(260, -165, 320, 65))
 	Type.label(_capacity_text, Type.FONT_BODY, 28, Type.SECONDARY)
 	Emerald.rect(_capacity_text, Rect2(635, -155, 385, 49))
 	var track := content.get_node("CapacityTrackA2") as TextureRect
-	track.texture = preload("res://ui/emerald/bond_track.svg")
-	track.self_modulate.a = 1.0
+	# Native nine-slice track: do not stretch a tiny rounded SVG across the entire bar.
+	track.self_modulate.a = 0.0
 	for child in track.get_children():
 		if child is Panel:
-			child.hide()
+			(child as Panel).add_theme_stylebox_override("panel", InventorySkin.plate("capacity_track"))
 	Emerald.rect(track, Rect2(260, -75, 698, 26))
-	_capacity_fill.texture = preload("res://ui/emerald/bond_fill.svg")
+	_capacity_fill.self_modulate.a = 0.0
 	for child in _capacity_fill.get_children():
 		if child is Panel:
-			child.hide()
+			(child as Panel).add_theme_stylebox_override("panel", InventorySkin.plate("capacity_fill"))
 	_capacity_fill.position = Vector2(5, 5)
 	_capacity_fill.size.y = 16
 	var page_title := content.get_node("PageTitle") as Label
@@ -1885,9 +1887,23 @@ func _apply_emerald_inventory_layout() -> void:
 	_visible_count_label.position.y = 190.0
 	Type.label(_visible_count_label, Type.FONT_BODY, 34, Type.SECONDARY)
 	_bulk_hint.position.y = 280.0
+	var forge := content.get_node("CraftingButton") as Control
+	forge.size.y = 84.0
+	var forge_icon := content.get_node("CraftingIcon") as TextureRect
+	forge_icon.texture = Emerald.art("anvil", preload("res://ui/emerald/anvil.svg"))
+	Emerald.fit(forge_icon, Rect2(422, forge.position.y + 12, 60, 60))
 	var forge_label := content.get_node("CraftingLabel") as Label
-	Type.label(forge_label, Type.FONT_DISPLAY, 37, Type.INK, true)
+	Type.label(forge_label, Type.FONT_DISPLAY, 38, Type.INK, true)
+	Emerald.rect(forge_label, Rect2(496, forge.position.y, 185, 68))
 	InventorySkin.restyle_labels(content)
+	for node_name in ["CategoryLabel1", "CategoryLabel2", "CategoryLabel3"]:
+		Type.label(content.get_node(node_name) as Label, Type.FONT_TITLE, 32, Type.INK, true)
+	Type.label(title, Type.FONT_DISPLAY, 36, Type.INK, true)
+	for tool_name in ["A2_Filtros", "A2_Ordenação"]:
+		var tool := content.get_node(tool_name) as Control
+		for child in tool.get_children():
+			if child is TextureRect and child.visible:
+				(child as TextureRect).modulate = Color("#f2d492")
 	apply_emerald_layout(0.0, 0.0)
 
 func _grid_bottom() -> float:

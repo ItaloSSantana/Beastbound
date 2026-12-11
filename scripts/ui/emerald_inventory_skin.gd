@@ -16,7 +16,14 @@ static func plate(kind: String) -> StyleBoxTexture:
 	var margin: int = 18
 	match kind:
 		"gold":
-			texture = Plates.GOLD_BUTTON
+			texture = preload("res://ui/emerald/inventory_gold_button.svg")
+			margin = 18
+		"capacity_track":
+			texture = preload("res://ui/emerald/inventory_capacity_track.svg")
+			margin = 12
+		"capacity_fill":
+			texture = preload("res://ui/emerald/inventory_capacity_fill.svg")
+			margin = 7
 		"panel":
 			texture = Plates.PANEL
 			margin = 26
@@ -52,20 +59,26 @@ static func restyle_labels(root: Control) -> void:
 static func card(node: Control, item: Dictionary, rarity: Color) -> void:
 	# Keep icons and their rarity/quantity real. Reserve two clean lines under art.
 	var icon := node.get_node("Icon") as TextureRect
-	Emerald.rect(icon, Rect2(52, 27, 120, 120))
+	Emerald.rect(icon, Rect2(53, 19, 118, 118))
+	var definition: ItemDefinition = item["definition"]
+	# Replace generic lightning only for known item types, not item identity or data.
+	if definition.equipment_slot == &"amulet":
+		icon.texture = preload("res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg")
+	elif definition.equipment_slot == &"offhand" and definition.display_name.to_lower().begins_with("foco"):
+		icon.texture = preload("res://ui/emerald/inventory_focus.svg")
 	var name_label := node.get_node("Name") as Label
 	name_label.show()
-	Type.label(name_label, Type.FONT_TITLE, 27, Type.INK, true)
+	Type.label(name_label, Type.FONT_TITLE, 30, Type.INK, true)
 	name_label.clip_text = true
 	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Emerald.rect(name_label, Rect2(9, 148, 206, 32))
-	Type.fit_width(name_label, 202.0, 27, 20)
+	Emerald.rect(name_label, Rect2(9, 143, 206, 39))
+	Type.fit_width(name_label, 202.0, 30, 23)
 	var amount := node.get_node("Quantity") as Label
-	Type.label(amount, Type.FONT_SMALL, 23, rarity.lightened(0.18) if item.has("rarity") else Type.SECONDARY)
+	Type.label(amount, Type.FONT_BODY, 25, rarity.lightened(0.35) if item.has("rarity") else Type.SECONDARY)
 	amount.show()
 	amount.clip_text = true
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Emerald.rect(amount, Rect2(9, 182, 206, 30))
-	Type.fit_width(amount, 202.0, 23, 18)
+	Type.fit_width(amount, 202.0, 25, 20)
