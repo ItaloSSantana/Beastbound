@@ -19,6 +19,18 @@ func _run() -> void:
 	var manager := root.get_node("GameManager")
 	manager.call("set_paused", true)
 	check(Talents.DEFINITIONS.size() == 36, "36 atlas definitions")
+	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
+		var all_ranks := {}
+		for id in Talents.DEFINITIONS:
+			all_ranks[id] = int(Talents.DEFINITIONS[id]["max"])
+		var restored := Talents.sanitize(all_ranks, 1000)
+		check(restored == all_ranks, "All talents reachable: %s" % hero_id)
+		var names := {}
+		for id in [&"brutal", &"quake", &"rush", &"blood"]:
+			var skill := Skills.get_skill(id, hero_id, restored)
+			check(not skill.is_empty() and float(skill["cooldown"]) > 0.0, "Valid active %s %s" % [hero_id, id])
+			names[skill["name"]] = true
+		check(names.size() == 4, "Four distinct skills: %s" % hero_id)
 	var profile := roster.call("get_profile", &"luma") as HeroProfile
 	profile.level = 50
 	profile.refresh_level_stats()

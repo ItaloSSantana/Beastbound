@@ -190,7 +190,9 @@ func _load_roster() -> void:
 		return
 	var cfg := ConfigFile.new()
 	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
-		_load_legacy_skill_loadouts()
+		if persistence_test_path.is_empty():
+			_load_legacy_skill_loadouts()
+			_save_roster()
 		return
 	var saved: Variant = cfg.get_value("roster", "team", [])
 	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
@@ -213,7 +215,7 @@ func _load_roster() -> void:
 		return
 	var legacy_skill_cfg := ConfigFile.new()
 	var legacy_loadouts: Variant = {}
-	if legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
+	if persistence_test_path.is_empty() and legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
 		legacy_loadouts = legacy_skill_cfg.get_value("skills", "loadouts", {})
 	for profile in get_roster():
 		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
@@ -232,6 +234,7 @@ func _load_roster() -> void:
 				if (value is String or value is StringName) and not SkillCatalogScript.get_skill(StringName(value)).is_empty() and TalentCatalog.active_unlocked(profile.talent_ranks, StringName(value)) and StringName(value) not in valid_skills and valid_skills.size() < 2:
 					valid_skills.append(StringName(value))
 			profile.equipped_skills = valid_skills
+			profile.skill_modes.clear()
 			var saved_modes: Variant = saved_skills.get("modes", {})
 			if saved_modes is Dictionary:
 				for id in valid_skills:

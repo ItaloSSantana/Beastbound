@@ -96,5 +96,5 @@ func run_test() -> void:
 	await process_frame
 	await process_frame
 	var fresh_actions := fresh_shell.get_node("SkillTreePreview/Interactions")
-	check(fresh_actions.get("equipped_slots") == ["", ""], "nova sessão de interface começa com espaços vazios")
+	check(fresh_actions.get("equipped_slots") == ["rush", "quake"], "novo shell restaura a configuração do roster")
 	quit(1 if failures else 0)
