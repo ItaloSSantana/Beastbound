@@ -1,6 +1,8 @@
 extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 const SkillDefinitions = preload("res://scripts/combat/skill_catalog.gd")
 
@@ -275,7 +277,8 @@ func _add_mode_button() -> void:
 	mode_button.position = (sheet.get_meta("figma_origin", Vector2.ZERO) as Vector2) + Vector2(755, 10)
 	mode_button.size = Vector2(210, 70)
 	mode_button.focus_mode = Control.FOCUS_NONE
-	mode_button.add_theme_font_override("font", ModernDesign.FONT_EMPHASIS)
+	mode_button.add_theme_font_override("font", Type.FONT_SMALL)
+	Emerald.glass_button(mode_button, true)
 	mode_button.add_theme_font_size_override("font_size", 23)
 	mode_button.pressed.connect(_toggle_skill_mode)
 	preview.add_child(mode_button)
@@ -291,7 +294,8 @@ func _update_mode_button() -> void:
 	mode_button.disabled = false
 	if TalentCatalog.DEFINITIONS.has(selected_id) and selected_id not in equipped_slots:
 		var rank := TalentCatalog.display_rank(profile.talent_ranks, selected_id) if profile != null else 0
-		mode_button.text = "APRENDER %d/%d" % [rank, TalentCatalog.display_max(selected_id)]
+		var maximum := TalentCatalog.display_max(selected_id)
+		mode_button.text = "MÁXIMO" if rank >= maximum else ("APRENDER" if rank == 0 else "MELHORAR")
 		mode_button.disabled = profile == null or not TalentCatalog.can_invest(profile.talent_ranks, selected_id, profile.talent_budget_level())
 		return
 	var automatic := bool(profile.skill_modes.get(StringName(selected_id), true)) if profile != null else true
@@ -795,7 +799,7 @@ func _update_sheet() -> void:
 			elif old_text.begins_with("Nv."):
 				label.text = "Nv. " + str(selected.get("level", "0/1"))
 			elif old_text.begins_with("Fortalece ") or old_text.begins_with("Reduz o impacto") or old_text.begins_with("Um golpe") or old_text.begins_with("Um corte") or old_text.begins_with("Melhoria opcional") or old_text.begins_with("Concede vigor"):
-				label.text = "Descrição não disponível na prévia."
+				label.text = "Consulte os requisitos e efeitos deste talento."
 			elif old_text in ["+2% de dano físico", "+4% de dano físico", "−6% de dano no primeiro golpe", "Vigor aprendido", "Nó de origem conectado", "180% de dano", "210% de dano", "145% de dano físico", "Fio da lâmina alcançado", "Frenesi não aprendido", "Golpe brutal 2/5", "+12% contra alvo isolado", "+8% de energia inicial", "8 pontos investidos"]:
 				label.text = "Não informado"
 
@@ -845,7 +849,7 @@ func _open_info(legend: bool) -> void:
 	pointers.clear()
 	popup = ColorRect.new()
 	popup_closing = false
-	popup.color = Color(0.04, 0.02, 0.06, 0.85)
+	popup.color = Color(0.02, 0.09, 0.08, 0.85)
 	popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	preview.add_child(popup)
@@ -856,8 +860,8 @@ func _open_info(legend: bool) -> void:
 	panel.position = Vector2(100, 500)
 	panel.size = Vector2(880, 720)
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("392741")
-	panel_style.border_color = Color("be977f")
+	panel_style.bg_color = Emerald.DARK
+	panel_style.border_color = Emerald.EDGE
 	panel_style.set_border_width_all(3)
 	panel_style.set_corner_radius_all(18)
 	panel_style.content_margin_left = 35
@@ -872,18 +876,21 @@ func _open_info(legend: bool) -> void:
 	panel.add_child(content)
 	var title := Label.new()
 	title.text = "LEGENDA DE NÓS" if legend else "ÁRVORE DE HABILIDADES"
-	title.add_theme_font_override("font", load("res://fonts/typography_test/Exo2-Bold.ttf"))
+	title.add_theme_font_override("font", Type.FONT_TITLE)
 	title.add_theme_color_override("font_color", Color("f5d299"))
 	title.add_theme_font_size_override("font_size", 42)
 	content.add_child(title)
 	var details := Label.new()
-	details.text = "Atributos · Passivas · Ativas\nModificadores · Condicionais\nAfinidade · Supremas" if legend else "Explore os caminhos e consulte cada habilidade.\nOs dados desta prévia são demonstrativos."
+	details.text = "Dourado: talento aprendido\nÍcone claro: disponível para investir\nÍcone atenuado: bloqueado ou sem pontos\nAs cores distinguem os caminhos." if legend else "Explore os caminhos, aprenda talentos com seus pontos e equipe habilidades ativas. Toque nos nós para consultar requisitos e efeitos do herói selecionado."
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_theme_font_override("font", load("res://fonts/typography_test/Nunito-ExtraBold.ttf"))
+	details.add_theme_font_override("font", Type.FONT_BODY)
 	details.add_theme_font_size_override("font_size", 30)
 	content.add_child(details)
 	var close := Button.new()
 	close.text = "FECHAR"
+	close.add_theme_font_override("font", Type.FONT_BODY)
+	close.add_theme_font_size_override("font_size", 30)
+	Emerald.glass_button(close, true)
 	close.pressed.connect(func() -> void:
 		if popup_closing:
 			return
@@ -958,6 +965,7 @@ func _update_real_talent_labels() -> void:
 			var parent := label.get_parent()
 			if str(parent.get_meta("figma_name", "")) == "atlas-rank":
 				label.text = "%d/%d" % [rank, TalentCatalog.display_max(str(id))]
+				label.add_theme_color_override("font_color", Type.GOLD_INK if rank > 0 else Type.INK if available else Type.SECONDARY.darkened(0.25))
 	if not is_instance_valid(sheet):
 		return
 	if not TalentCatalog.DEFINITIONS.has(selected_id):

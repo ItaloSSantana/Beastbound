@@ -2,10 +2,12 @@ extends Control
 
 signal close_requested
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Visuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Catalog = preload("res://scripts/heroes/bond_catalog.gd")
 const BOND_ICON = preload("res://icons/heroes_bond.svg")
-const XP_COLOR := Color("#b77ae6")
+const XP_COLOR := Color("#65b88a")
 const ORDER := [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]
 var _roster: Node
 var _manager: Node
@@ -64,11 +66,12 @@ func _panel(parent: Control, rect: Rect2, fill: Color = Design.SURFACE, outline:
 	parent.add_child(node)
 	node.position = rect.position
 	node.size = rect.size
-	Design.backdrop(node, fill, outline)
+	var surface := Design.backdrop(node, fill, outline)
+	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.BACKGROUND else "panel"))
 	return node
 
 func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, color: Color = Design.TEXT, centered: bool = false, wrapped: bool = false) -> Label:
-	var node := Design.make_label(value, Design.FONT_EMPHASIS, font_size, color)
+	var node := Design.make_label(value, Type.FONT_TITLE if font_size >= 34 else Type.FONT_BODY, font_size, color)
 	node.position = rect.position
 	node.size = rect.size
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
@@ -91,7 +94,10 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 	parent.add_child(button)
 	button.position = rect.position
 	button.size = rect.size
-	button.call("set_centered_content", caption, null, Design.FONT_EMPHASIS, 30)
+	button.text = caption
+	button.add_theme_font_override("font", Type.FONT_BODY)
+	button.add_theme_font_size_override("font_size", 30)
+	Emerald.glass_button(button)
 	button.pressed.connect(callback)
 	return button
 
@@ -117,7 +123,7 @@ func _bar(parent: Control, rect: Rect2, bond: Dictionary) -> void:
 
 func _percent(value: float) -> String:
 	var percent := value * 100.0
-	return ("%d%%" % roundi(percent)) if is_equal_approx(percent, roundf(percent)) else ("%.2f%%" % percent).replace(".", ",").replace("0%", "%")
+	return ("%d%%" % roundi(percent)) if is_equal_approx(percent, roundf(percent)) else ("%.2f" % percent).rstrip("0").rstrip(".").replace(".", ",") + "%"
 
 func _rebuild() -> void:
 	_rebuild_pending = false
@@ -144,8 +150,10 @@ func _rebuild() -> void:
 			continue
 		var at: Vector2 = positions[index]
 		var line := Line2D.new()
-		line.width = 4.0 if id == partner_id else 2.0
-		line.default_color = Design.GOLD if id == partner_id else Design.ACTION_OUTLINE
+		var in_team := hero_id in team and id in team
+		var recruited := bool(_roster.call("is_unlocked", id))
+		line.width = 4.0 if in_team or id == partner_id else 2.0
+		line.default_color = Type.GOLD_INK if in_team else XP_COLOR if recruited else Color("#49615b")
 		line.points = PackedVector2Array([center, at + Vector2(157, 115)])
 		map.add_child(line)
 		map.move_child(line, 1)
@@ -153,9 +161,7 @@ func _rebuild() -> void:
 		var card := Button.new()
 		card.name = "Partner_" + String(id)
 		card.focus_mode = Control.FOCUS_NONE
-		card.add_theme_stylebox_override("normal", Design.surface(Design.ELEVATED, Design.GOLD if id == partner_id else Design.BORDER))
-		card.add_theme_stylebox_override("hover", Design.surface(Design.ELEVATED.lightened(0.07), Design.GOLD))
-		card.add_theme_stylebox_override("pressed", Design.surface(Design.ELEVATED.darkened(0.1), Design.GOLD))
+		Emerald.glass_button(card, id == partner_id)
 		map.add_child(card)
 		card.position = at
 		card.size = Vector2(314, 230)
@@ -165,7 +171,7 @@ func _rebuild() -> void:
 		_label(card, "Nv. %d/5" % int(bond["level"]), Rect2(102, 54, 200, 35), 25, Design.MODAL_GOLD)
 		_label(card, str(bond["name"]), Rect2(12, 100, 290, 61), 25, Design.TEXT, false, true)
 		_bar(card, Rect2(15, 166, 284, 18), bond)
-		var tag := "Na equipe" if hero_id in team and id in team else "+" + _percent(float(bond["power"])) + " de bônus"
+		var tag := "Na equipe · +" + _percent(float(bond["power"])) if in_team else "+" + _percent(float(bond["power"])) + " potencial"
 		if not bool(_roster.call("is_unlocked", id)):
 			tag = "Não recrutado"
 		_label(card, tag, Rect2(12, 186, 290, 34), 23, Design.MODAL_GOLD if hero_id in team and id in team else Design.MUTED)
@@ -186,10 +192,10 @@ func _rebuild() -> void:
 	_label(details, _name(hero_id) + " + " + _name(partner_id), Rect2(280, 76, 700, 38), 27, Design.MUTED)
 	_label(details, str(bond["description"]), Rect2(24, 122, 956, 83), 31, Design.TEXT, false, true)
 	var level := int(bond["level"])
-	var progress := "Nível %d/5  ·  %d / %d XP" % [level, int(bond["xp"]), int(bond["next_xp"])]
+	var progress := "Nível 5/5 · Vínculo máximo" if level == 5 else "Nível %d/5  ·  %d / %d XP" % [level, int(bond["xp"]), int(bond["next_xp"])]
 	_label(details, progress, Rect2(24, 210, 956, 43), 30, Design.MODAL_GOLD)
 	_bar(details, Rect2(24, 257, 956, 22), bond)
-	_label(details, "Bônus atual: +" + _percent(float(bond["power"])), Rect2(24, 285, 500, 47), 33, Design.MODAL_GOLD)
+	_label(details, ("Bônus em equipe: +" if hero_id in team and partner_id in team else "Bônus potencial: +") + _percent(float(bond["power"])), Rect2(24, 285, 500, 47), 33, Design.MODAL_GOLD)
 	_label(details, "Máximo: +" + _percent(float(bond["max"])), Rect2(540, 285, 440, 47), 29, Design.MUTED)
 	for i in range(5):
 		var step := _panel(details, Rect2(24 + i * 193, 341, 184, 58), Design.ELEVATED, Design.GOLD if i + 1 == level else Design.BORDER)

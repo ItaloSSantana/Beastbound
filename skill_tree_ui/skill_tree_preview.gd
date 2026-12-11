@@ -2,6 +2,8 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 @export_enum("Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada") var estado: int = 0:
 	set(value):
@@ -407,7 +409,7 @@ func _native_categories(parent: Control) -> void:
 			elif child is Label:
 				child.position = Vector2(58, 0)
 				child.size = Vector2(width - 70, tile.size.y)
-				Design.label_style(child, Design.FONT_EMPHASIS, 27, accent)
+				Type.label(child, Type.FONT_BODY, 27, accent)
 				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _native_sheet(target: Control) -> void:
@@ -419,7 +421,7 @@ func _native_sheet(target: Control) -> void:
 		sheet_style.border_color = Design.GOLD.darkened(0.35)
 		sheet_style.shadow_color = Color(0.06, 0.04, 0.09, 0.5)
 		sheet_style.shadow_size = 8
-		target.add_theme_stylebox_override("panel", sheet_style)
+		target.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
 	for child in target.get_children():
 		if child is not Control:
 			continue
@@ -427,7 +429,8 @@ func _native_sheet(target: Control) -> void:
 		if role == "atlas-art":
 			child.hide()
 		elif role == "atlas-sheet-heading":
-			Design.backdrop(child, Design.SURFACE, Color.TRANSPARENT)
+			var surface := Design.backdrop(child, Design.SURFACE, Color.TRANSPARENT)
+			surface.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			_native_sheet_row(child, false)
@@ -437,7 +440,7 @@ func _native_sheet(target: Control) -> void:
 					stat_style.set_border_width_all(0)
 					stat_style.border_width_left = 3
 					stat_style.border_color = Design.GOLD.darkened(0.45)
-					tile.add_theme_stylebox_override("panel", stat_style)
+					tile.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 		elif role == "atlas-requirement" and child is Panel:
 			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
 		elif role == "atlas-sheet-actions":
@@ -445,20 +448,20 @@ func _native_sheet(target: Control) -> void:
 			for action in child.get_children():
 				if action is Panel:
 					var primary: bool = str(action.get_meta("figma_name", "")).contains("action-gold")
-					action.add_theme_stylebox_override("panel", Design.fantasy_action_surface(primary))
+					action.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if primary else "button"))
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
 		if role == "atlas-sheet-title":
-			Design.label_style(label, Design.display_heavy(), 40, Design.TEXT)
+			Type.label(label, Type.FONT_TITLE, 40, Type.INK, true)
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		elif role == "revision-overline":
-			Design.label_style(label, Design.FONT_EMPHASIS, 23, Design.GOLD.lightened(0.2))
+			Type.label(label, Type.FONT_SMALL, 23, Type.GOLD_INK)
 		elif role == "atlas-desc":
-			Design.label_style(label, Design.FONT_BODY, 30, Design.TEXT)
+			Type.label(label, Type.FONT_BODY, 30, Type.INK)
 		elif role.contains("atlas-action"):
-			Design.label_style(label, Design.display_heavy(), 30, Design.TEXT)
+			Type.label(label, Type.FONT_TITLE, 30, Type.INK)
 		elif role == "strong":
-			Design.label_style(label, Design.FONT_EMPHASIS, 27, Design.GOLD.lightened(0.35))
+			Type.label(label, Type.FONT_BODY, 27, Type.GOLD_INK)
 
 func _native_talent(node: Control) -> void:
 	var state: Dictionary = node.get_meta("figma_state", {})
@@ -592,7 +595,7 @@ func _native_screen_surfaces() -> void:
 			_hide_section_art(item)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
+				item.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 			_hide_section_art(item)
 		elif role == "atlas-points" and item is Panel:
 			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
@@ -607,7 +610,7 @@ func _native_screen_surfaces() -> void:
 			if item is Panel:
 				item.add_theme_stylebox_override("panel", Design.surface(Color.TRANSPARENT, Color.TRANSPARENT))
 			for label in item.find_children("*", "Label", true, false):
-				Design.label_style(label, Design.FONT_EMPHASIS, 22, Design.TEXT)
+				Type.label(label, Type.FONT_SMALL, 22, Type.INK)
 		elif role == "atlas-rank" and item is Panel:
 			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
 		elif role == "atlas-node-fill" and item is Panel:
@@ -618,7 +621,7 @@ func _native_screen_surfaces() -> void:
 				quiet.bg_color = quiet.bg_color.darkened(0.15)
 				item.add_theme_stylebox_override("panel", quiet)
 		elif role == "atlas-portrait" and item is Panel:
-			item.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED, Color.TRANSPARENT))
+			item.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 			_hide_section_art(item)
 
 
@@ -682,16 +685,16 @@ func _native_content_typography() -> void:
 		elif role == "atlas-points":
 			for label: Label in item.find_children("*", "Label", true, false):
 				var parent_role: String = str(label.get_parent().get_meta("figma_name", ""))
-				Design.label_style(label, Design.display_heavy() if parent_role == "strong" else Design.FONT_BODY, 40 if parent_role == "strong" else 23, Design.GOLD if parent_role == "strong" else Design.MUTED)
+				Type.label(label, Type.FONT_NUMERIC if parent_role == "strong" else Type.FONT_SMALL, 40 if parent_role == "strong" else 23, Type.GOLD_INK if parent_role == "strong" else Type.SECONDARY)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			for label: Label in item.find_children("*", "Label", true, false):
 				var parent_role: String = str(label.get_parent().get_meta("figma_name", ""))
-				Design.label_style(label, Design.FONT_EMPHASIS, 29 if parent_role == "strong" else 23, Design.TEXT if parent_role == "strong" else Design.MUTED)
+				Type.label(label, Type.FONT_TITLE if parent_role == "strong" else Type.FONT_SMALL, 29 if parent_role == "strong" else 23, Type.INK if parent_role == "strong" else Type.SECONDARY)
 				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		elif role == "atlas-map-heading":
 			for label: Label in item.find_children("*", "Label", true, false):
 				if label.text.to_lower().contains("mapa"):
-					Design.label_style(label, Design.display_heavy(), 30, Design.TEXT)
+					Type.label(label, Type.FONT_TITLE, 30, Type.INK)
 		elif role == "atlas-sheet-status":
 			for label: Label in item.find_children("*", "Label", true, false):
 				label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

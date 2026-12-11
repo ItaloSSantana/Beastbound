@@ -183,3 +183,7 @@ Mapa: superfícies Esmeralda compartilhadas, tipografia, progresso verde, atalho
 ## Heróis e Inventário — refinamento de interação
 
 Slots vazios mais discretos; slots reais equipados abrem detalhes reais; slots vazios e ação Equipamentos levam ao Inventário. Itens equipados têm identificação própria, bloqueio manual permanece distinto, seleção múltipla mantém proteção. Ordenação alterna ordem padrão e raridade/nível. Comparação apresenta bônus atuais e novos em português, com percentuais e substituições de duas mãos; não representa simulação dos atributos finais de combate. Validação de Godot pendente.
+
+## Interfaces secundárias — Esmeralda
+
+Árvore: superfícies leves, tipografia, legenda de disponibilidade e rank aprendido; controles reais preservados. Ficha: categorias recolhidas por padrão, vínculos ao final, composição de dano físico preservada. Beastbond: linhas de equipe em dourado, parceiros recrutados em verde, bônus potencial separado do bônus em equipe. Ferreiro: placas compartilhadas e comparação de bônus de aprimoramento com diferença explícita; custos preservados e saldo disponível visível. Nenhuma regra de talentos, vínculo, atributos ou forja foi alterada. Validação em Godot pendente.

@@ -2,6 +2,8 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const CombatAttributes = preload("res://scripts/combat/combat_attributes.gd")
 
@@ -16,8 +18,8 @@ const TEXT := Design.TEXT
 const MUTED := Design.MUTED
 const PANEL := preload("res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg")
 const SMALL := preload("res://ui/heroes_small_panel.svg")
-const EXO := Design.FONT_DISPLAY_FIXED
-const NUNITO := Design.FONT_EMPHASIS
+const EXO := Type.FONT_TITLE
+const NUNITO := Type.FONT_BODY
 var expanded_categories: Dictionary = {}
 var interactive_mode := false
 var popup_open := false
@@ -65,7 +67,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint() and name == "HeroDetailsModal":
 		interactive_mode = true
 		for index in CATEGORIES.size():
-			expanded_categories[index] = true
+			expanded_categories[index] = false
 	_build()
 	if interactive_mode:
 		_animate_modal_open()
@@ -76,13 +78,14 @@ func _build() -> void:
 		remove_child(child)
 		child.queue_free()
 	var veil := ColorRect.new()
-	veil.color = Color(0.025, 0.015, 0.045, 0.85)
+	veil.color = Color(0.02, 0.08, 0.08, 0.85)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(veil)
 	veil_node = veil
 	var panel := _texture(self, PANEL, Rect2(32, 95, 1016, 1730))
 	panel.self_modulate.a = 0.0
-	Design.rpg_frame(panel, Design.SURFACE, Design.ACTION_OUTLINE)
+	var panel_surface := Design.backdrop(panel)
+	panel_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
 	panel_node = panel
 	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
 	_label(panel, "DETALHES DO HERÓI", Rect2(115, 55, 700, 55), 52, TEXT, EXO)
@@ -107,8 +110,9 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 12)
 	scroll.add_child(stack)
 	var profile := _block(stack, Vector2(925, 181))
-	var scenery := _texture(profile, load("res://backgrounds/heroes_sanctuary.svg") as Texture2D, Rect2(2, 2, 921, 177))
-	scenery.modulate = Color(0.45, 0.45, 0.45, 1.0)
+	var scenery := _texture(profile, preload("res://scenario/emerald_forest/forest.webp"), Rect2(2, 2, 921, 177))
+	scenery.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	scenery.modulate = Color(0.38, 0.54, 0.45, 0.75)
 	var selected: HeroProfile
 	if not Engine.is_editor_hint():
 		var roster := get_node_or_null("/root/HeroRoster")
@@ -130,11 +134,9 @@ func _build() -> void:
 		_icon(block, item[2], Rect2(16, 29, 45, 45))
 		_label(block, item[0], Rect2(72, 15, 220, 30), 23, MUTED, NUNITO)
 		_label(block, item[1], Rect2(72, 48, 210, 48), 41, TEXT, EXO)
-	if interactive_mode and selected != null:
-		_build_bonds_section(stack, selected)
 	var heading := _block(stack, Vector2(925, 54), false)
 	_label(heading, "ATRIBUTOS", Rect2(0, 0, 310, 50), 30, GOLD, EXO)
-	_label(heading, "6 CATEGORIAS", Rect2(690, 0, 235, 50), 23, MUTED, NUNITO)
+	_label(heading, "Toque para expandir", Rect2(615, 0, 310, 50), 23, MUTED, NUNITO)
 	for index in CATEGORIES.size():
 		var category: Array = CATEGORIES[index]
 		var expanded: bool = bool(expanded_categories.get(index, false)) if interactive_mode else estado == 4 or (estado == 5 and index == 0) or (estado >= 1 and estado <= 3 and index == estado - 1)
@@ -178,9 +180,12 @@ func _build() -> void:
 					value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 					if index == 0 and row_index == 0:
 						_button(section, Rect2(0, height, 925, 53), "AttributeBreakdown", _open_popup)
+	if interactive_mode and selected != null:
+		_build_bonds_section(stack, selected)
 	var close := _block(panel, Vector2(950, 80), false)
 	close.position = Vector2(33, 1600)
-	Design.rpg_frame(close, Design.PRIMARY_BUTTON, Design.GOLD)
+	var footer_surface := Design.backdrop(close)
+	footer_surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected"))
 	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.TEXT, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
@@ -189,14 +194,15 @@ func _build() -> void:
 
 func _create_popup() -> void:
 	var scrim := ColorRect.new()
-	scrim.color = Color(0.02, 0.01, 0.03, 0.8)
+	scrim.color = Color(0.02, 0.08, 0.08, 0.8)
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scrim)
 	popup_scrim = scrim
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	var popup := _texture(self, PANEL, Rect2(97, 580, 886, 760))
 	popup.self_modulate.a = 0.0
-	Design.rpg_frame(popup, Design.SURFACE, Design.GOLD)
+	var popup_surface := Design.backdrop(popup)
+	popup_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
 	popup_panel = popup
 	_label(popup, "COMPOSIÇÃO DE ATRIBUTO", Rect2(40, 30, 740, 40), 24, GOLD, NUNITO)
 	_label(popup, "Dano físico", Rect2(40, 74, 700, 60), 48, TEXT, EXO)
@@ -370,7 +376,8 @@ func _block(parent: Node, dimensions: Vector2, background: bool = true) -> Contr
 	block.size = dimensions
 	parent.add_child(block)
 	if background:
-		Design.backdrop(block, Design.ELEVATED, Design.BORDER)
+		var surface := Design.backdrop(block)
+		surface.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
 	return block
 
 func _texture(parent: Node, texture: Texture2D, rect: Rect2) -> TextureRect:
@@ -454,6 +461,6 @@ func _build_bonds_section(stack: VBoxContainer, selected: HeroProfile) -> void:
 		bar.max_value = maxi(1, ceiling - floor_xp)
 		bar.value = bar.max_value if level == 5 else xp - floor_xp
 		bar.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
-		bar.add_theme_stylebox_override("fill", Design.surface(Design.GOLD, Design.GOLD))
+		bar.add_theme_stylebox_override("fill", Design.surface(Color("#65b88a"), Color("#a9d9ad")))
 		card.add_child(bar)
 		_label(card, "MÁXIMO" if level == 5 else "%d / %d XP" % [xp, ceiling], Rect2(620, 165, 280, 48), 24, MUTED, NUNITO)

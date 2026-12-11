@@ -2,6 +2,9 @@ extends Control
 
 signal closed
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const RARITY_COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
 var selected: Array[StringName] = []
@@ -85,11 +88,12 @@ func _panel(parent: Control, rect: Rect2, fill: Color = Design.SURFACE, outline:
 	parent.add_child(node)
 	node.position = rect.position
 	node.size = rect.size
-	Design.backdrop(node, fill, outline)
+	var surface := Design.backdrop(node, fill, outline)
+	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.ELEVATED else "panel"))
 	return node
 
 func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, ink: Color = Design.TEXT, wrap: bool = false) -> Label:
-	var label := Design.make_label(value, Design.FONT_EMPHASIS, font_size, ink)
+	var label := Design.make_label(value, Type.FONT_TITLE if font_size >= 34 else Type.FONT_BODY, font_size, ink)
 	label.position = rect.position
 	label.size = rect.size
 	if wrap:
@@ -106,8 +110,9 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable, 
 	button.position = rect.position
 	button.size = rect.size
 	button.text = caption
-	button.add_theme_font_override("font", Design.FONT_EMPHASIS)
+	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 30)
+	Emerald.glass_button(button, primary)
 	button.pressed.connect(callback)
 	return button
 
@@ -146,12 +151,12 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	var veil := ColorRect.new()
-	veil.color = Color(0.06, 0.04, 0.09, 0.88)
+	veil.color = Color(0.025, 0.08, 0.07, 0.88)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
-	_label(panel, "FORJA", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
+	_label(panel, "Ferreiro", Rect2(26, 12, 740, 74), 44, Design.MODAL_GOLD)
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
 	var reforge_tab := _button(panel, Rect2(26, 92, 474, 60), "Reforja", set_mode.bind("reforge"), mode == "reforge")
@@ -198,9 +203,7 @@ func _rebuild() -> void:
 		row.name = "ReforgeItem_" + String(id)
 		row.custom_minimum_size = Vector2(934, 136)
 		row.focus_mode = Control.FOCUS_NONE
-		row.add_theme_stylebox_override("normal", Design.surface(Design.ELEVATED, Design.GOLD if active else Design.BORDER))
-		row.add_theme_stylebox_override("hover", Design.surface(Design.ELEVATED.lightened(0.07), Design.GOLD))
-		row.add_theme_stylebox_override("pressed", Design.surface(Design.ELEVATED.darkened(0.1), Design.GOLD))
+		Emerald.glass_button(row, active)
 		row.disabled = _confirming or (selected.size() >= 3 and not active)
 		stack.add_child(row)
 		_label(row, ("✓ " if active else "") + item.display_name, Rect2(16, 4, 900, 45), 29, RARITY_COLORS[clampi(int(data["rarity"]), 0, 5)])
@@ -218,10 +221,11 @@ func _rebuild() -> void:
 	_label(panel, "Atributo garantido (opcional)", Rect2(26, 910, 968, 44), 29, Design.TEXT)
 	var choice := OptionButton.new()
 	choice.name = "GuaranteedAttribute"
-	choice.add_theme_font_override("font", Design.FONT_EMPHASIS)
+	choice.add_theme_font_override("font", Type.FONT_BODY)
 	choice.add_theme_font_size_override("font_size", 29)
-	choice.add_theme_stylebox_override("normal", Design.action_surface())
-	choice.get_popup().add_theme_font_override("font", Design.FONT_BODY)
+	choice.add_theme_stylebox_override("normal", Emerald.glass_style("button"))
+	choice.get_popup().add_theme_font_override("font", Type.FONT_BODY)
+	choice.get_popup().add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
 	choice.get_popup().add_theme_font_size_override("font_size", 30)
 	panel.add_child(choice)
 	choice.position = Vector2(26, 956)
@@ -327,9 +331,7 @@ func _build_enhancement(panel: Control) -> void:
 		row.name = "EnhanceItem_" + String(id)
 		row.custom_minimum_size = Vector2(934, 120)
 		row.focus_mode = Control.FOCUS_NONE
-		row.add_theme_stylebox_override("normal", Design.surface(Design.ELEVATED, Design.GOLD if id == enhancement_id else Design.BORDER))
-		row.add_theme_stylebox_override("hover", Design.surface(Design.ELEVATED.lightened(0.07), Design.GOLD))
-		row.add_theme_stylebox_override("pressed", Design.surface(Design.ELEVATED.darkened(0.1), Design.GOLD))
+		Emerald.glass_button(row, id == enhancement_id)
 		stack.add_child(row)
 		_label(row, "%s%s  +%d" % ["✓ " if id == enhancement_id else "", item.display_name, Catalog.enhancement(id)], Rect2(16, 4, 900, 53), 29, RARITY_COLORS[clampi(int(data.get("rarity", 0)), 0, 5)], true)
 		var tags := "Nv. %d" % int(data.get("level", 1))
@@ -360,10 +362,12 @@ func _build_enhancement(panel: Control) -> void:
 		var before: Dictionary = preview["before"]
 		var after: Dictionary = preview["after"]
 		for key in before:
-			var stat := Design.make_label("%s → %s" % [Catalog.format_stat(str(key), float(before[key])), Catalog.format_stat(str(key), float(after[key])).get_slice(": ", 1)], Design.FONT_BODY, 28, Design.TEXT)
+			var old_value := float(before[key])
+			var next_value := float(after[key])
+			var stat := Design.make_label("%s: %s → %s (%s)" % [Catalog.STAT_LABELS.get(key, key), Presentation.stat_value(str(key), old_value), Presentation.stat_value(str(key), next_value), Presentation.stat_value(str(key), next_value - old_value, true)], Type.FONT_BODY, 28, Design.SUCCESS_TEXT if next_value > old_value else Type.INK)
 			stat.custom_minimum_size.y = 42
 			stats_stack.add_child(stat)
-		var costs := PackedStringArray(["Moedas: %d" % int(preview["cost"])])
+		var costs := PackedStringArray(["Moedas: %d / %d" % [int(_rewards.call("get_currency_balance")), int(preview["cost"])]])
 		for material in preview["materials"]:
 			var item := Catalog.get_item(StringName(material))
 			costs.append("%s: %d/%d%s" % [item.display_name, int(_rewards.call("get_item_quantity", material)), int(preview["materials"][material]), " (bloqueado)" if bool(_rewards.call("is_item_locked", material)) else ""])
