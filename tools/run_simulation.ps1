@@ -59,62 +59,106 @@ $scenarioCount = $scenarios.Count
 $totalRuns = $Players * $scenarioCount
 Write-Host "$Players base players x $scenarioCount scenarios = $totalRuns runs; max $Workers Godot processes."
 $started = Get-Date
-$results = @()
-$details = @()
-$pending = @()
+# Direct process scheduler: no extra PowerShell job per simulation.
+# Godot stays isolated per run, with exactly the same arguments and tick rate.
+$results = New-Object 'System.Collections.Generic.List[object]'
+$pending = New-Object 'System.Collections.Generic.List[object]'
 $next = 0
-while ($next -lt $totalRuns -or $pending.Count -gt 0) {
- while ($next -lt $totalRuns -and $pending.Count -lt $Workers) {
-  $playerIndex = [int][math]::Floor($next / $scenarioCount)
-  $scenario = $scenarios[$next % $scenarioCount]
-  $p = if ($Profile -eq "Mixed") { $profiles[$playerIndex % 6] } else { $Profile }
-  $pair = if ($Team -eq "AllPairs") { $pairs[$playerIndex % 10] } else { $Team }
-  $n = if ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
-  $scenarioId = "G{0}_T{1}_B{2}" -f [int]($scenario.Gear -eq "On"),[int]($scenario.Talents -ne "None"),[int]($scenario.Bond -eq "On")
-  $pending += Start-Job -ArgumentList $exe,$root,$n,$Days,$p,$TimeoutSeconds,$pair,$scenario.Gear,$scenario.Talents,$Minutes,$scenario.Bond,($playerIndex+1),$scenarioId -ScriptBlock {
-   param($exe,$root,$n,$days,$p,$limit,$pair,$gear,$talents,$minutes,$bond,$playerId,$scenarioId)
-   $timer = [System.Diagnostics.Stopwatch]::StartNew()
+$jsonPath = Join-Path $folder "players.json"
+$jsonTemp = Join-Path $folder "players.json.tmp"
+$writer = $null
+$finished = $false
+try {
+ $writer = New-Object System.IO.StreamWriter($jsonTemp, $false, (New-Object System.Text.UTF8Encoding($false)))
+ $writer.WriteLine("[")
+ while ($next -lt $totalRuns -or $pending.Count -gt 0) {
+  while ($next -lt $totalRuns -and $pending.Count -lt $Workers) {
+   $playerIndex = [int][math]::Floor($next / $scenarioCount)
+   $scenario = $scenarios[$next % $scenarioCount]
+   $p = if ($Profile -eq "Mixed") { $profiles[$playerIndex % 6] } else { $Profile }
+   $pair = if ($Team -eq "AllPairs") { $pairs[$playerIndex % 10] } else { $Team }
+   $n = if ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
+   $scenarioId = "G{0}_T{1}_B{2}" -f [int]($scenario.Gear -eq "On"),[int]($scenario.Talents -ne "None"),[int]($scenario.Bond -eq "On")
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $days $p $pair $gear $talents $minutes $bond"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond)"
    $info.UseShellExecute = $false
+   $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
    $info.RedirectStandardError = $true
+   $info.StandardOutputEncoding = [System.Text.Encoding]::UTF8
+   $info.StandardErrorEncoding = [System.Text.Encoding]::UTF8
+   $timer = [System.Diagnostics.Stopwatch]::StartNew()
    $proc = [System.Diagnostics.Process]::Start($info)
-   try {
-    $out = $proc.StandardOutput.ReadToEndAsync()
-    $err = $proc.StandardError.ReadToEndAsync()
-    if (-not $proc.WaitForExit($limit * 1000)) { $proc.Kill(); $proc.WaitForExit(); throw "Timeout seed $n" }
-    $stdout = $out.GetAwaiter().GetResult()
-    $stderr = $err.GetAwaiter().GetResult()
-    $line = ($stdout -split "\r?\n" | Where-Object { $_ -like "LAB_RESULT *" } | Select-Object -Last 1)
-    if ($proc.ExitCode -ne 0 -or !$line -or ($stdout + $stderr) -match '(?m)^\s*(SCRIPT ERROR:|ERROR:)') { throw "Seed $n ($pair) failed: $stderr $stdout" }
-    $record = $line.Substring(11) | ConvertFrom-Json
-    $record | Add-Member -NotePropertyName player_id -NotePropertyValue $playerId
-    $record | Add-Member -NotePropertyName scenario -NotePropertyValue $scenarioId
-    $record | Add-Member -NotePropertyName runtime_seconds -NotePropertyValue ([math]::Round($timer.Elapsed.TotalSeconds,2))
-    $record | ConvertTo-Json -Depth 30 -Compress
-   } finally { $proc.Dispose() }
+   # Register immediately so the finally block can stop any process if setup fails.
+   $job = [pscustomobject]@{Process=$proc;Out=$null;Err=$null;Timer=$timer;Seed=$n;Pair=$pair;PlayerId=($playerIndex+1);Scenario=$scenarioId}
+   $pending.Add($job)
+   $job.Out = $proc.StandardOutput.ReadToEndAsync()
+   $job.Err = $proc.StandardError.ReadToEndAsync()
+   $next++
   }
-  $next++
+  $ready = @($pending | Where-Object { $_.Process.HasExited })
+  foreach ($job in $pending) {
+   if (!$job.Process.HasExited -and $job.Timer.Elapsed.TotalSeconds -ge $TimeoutSeconds) {
+    throw "Timeout seed $($job.Seed), pair $($job.Pair), scenario $($job.Scenario)"
+   }
+  }
+  if ($ready.Count -eq 0) {
+   Start-Sleep -Milliseconds 25
+   continue
+  }
+  foreach ($job in $ready) {
+   $job.Process.WaitForExit()
+   $job.Timer.Stop()
+   $stdout = $job.Out.GetAwaiter().GetResult()
+   $stderr = $job.Err.GetAwaiter().GetResult()
+   $line = ($stdout -split "\r?\n" | Where-Object { $_ -like "LAB_RESULT *" } | Select-Object -Last 1)
+   if ($job.Process.ExitCode -ne 0 -or !$line -or ($stdout + $stderr) -match '(?m)^\s*(SCRIPT ERROR:|ERROR:)') {
+    throw "Seed $($job.Seed) ($($job.Pair), $($job.Scenario)) failed: $stderr $stdout"
+   }
+   $raw = $line.Substring(11).Trim()
+   $record = $raw | ConvertFrom-Json
+   if ($raw.Length -lt 2 -or !$raw.StartsWith("{") -or !$raw.EndsWith("}")) { throw "Invalid LAB_RESULT JSON object" }
+   $runtime = [math]::Round($job.Timer.Elapsed.TotalSeconds,2)
+   $record | Add-Member -NotePropertyName player_id -NotePropertyValue $job.PlayerId
+   $record | Add-Member -NotePropertyName scenario -NotePropertyValue $job.Scenario
+   $record | Add-Member -NotePropertyName runtime_seconds -NotePropertyValue $runtime
+   # Preserve the original nested Godot JSON; avoid repeatedly serializing the
+   # large phase/build snapshots through PowerShell and holding them in memory.
+   $metadata = [ordered]@{player_id=$job.PlayerId;scenario=$job.Scenario;runtime_seconds=$runtime} | ConvertTo-Json -Compress
+   if ($results.Count -gt 0) { $writer.WriteLine(",") }
+   $writer.Write($raw.Substring(0,$raw.Length-1) + "," + $metadata.Substring(1))
+   $row = $record | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions,defeat_details
+   $row.team = $row.team -join "+"
+   $row.levels = $row.levels -join "+"
+   $results.Add($row)
+   $row | Export-Csv (Join-Path $folder "players.csv") -NoTypeInformation -Encoding UTF8 -Append:($results.Count -gt 1)
+   $job.Process.Dispose()
+   [void]$pending.Remove($job)
+   Write-Host "$($results.Count)/$totalRuns - P$($row.player_id) $($row.scenario) - $($row.team) - fase $($row.phase)"
+  }
  }
- $done = Wait-Job -Job $pending -Any
- try {
-  $row = Receive-Job $done -ErrorAction Stop | ConvertFrom-Json
-  $details += $row
-  $row = $row | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions,defeat_details
-  $row.team = $row.team -join "+"
-  $row.levels = $row.levels -join "+"
-  $results += $row
-  $row | Export-Csv (Join-Path $folder "players.csv") -NoTypeInformation -Encoding UTF8 -Append:($results.Count -gt 1)
-  Write-Host "$($results.Count)/$totalRuns - P$($row.player_id) $($row.scenario) - $($row.team) - fase $($row.phase)"
- } finally {
-  Remove-Job $done -Force
-  $pending = @($pending | Where-Object Id -ne $done.Id)
+ if ($results.Count -ne $totalRuns) { throw "Incomplete simulation batch." }
+ $writer.WriteLine()
+ $writer.WriteLine("]")
+ $writer.Dispose()
+ $writer = $null
+ Move-Item -LiteralPath $jsonTemp -Destination $jsonPath -Force
+ $finished = $true
+} finally {
+ foreach ($job in $pending) {
+  try {
+   if (!$job.Process.HasExited) { $job.Process.Kill(); $job.Process.WaitForExit() }
+  } catch {
+   Write-Warning "Could not stop simulation process: $_"
+  } finally {
+   $job.Process.Dispose()
+  }
  }
+ if ($null -ne $writer) { $writer.Dispose() }
+ if (!$finished -and (Test-Path -LiteralPath $jsonTemp)) { Remove-Item -LiteralPath $jsonTemp -Force }
 }
-ConvertTo-Json -InputObject @($details) -Depth 20 | Set-Content (Join-Path $folder "players.json") -Encoding UTF8
 $groupKey = if ($Matrix -ne "None") { "scenario" } elseif ($Team -eq "AllPairs") { "team" } else { "profile" }
 $summary = $results | Group-Object $groupKey | ForEach-Object {
  [pscustomobject]@{Group=$_.Name;Players=$_.Count;MeanCompleted=[math]::Round(($_.Group | Measure-Object best_completed -Average).Average,2);MeanDefeats=[math]::Round(($_.Group | Measure-Object defeats -Average).Average,2);MeanPaidChests=[math]::Round(($_.Group | Measure-Object paid_chests -Average).Average,2);MeanTalents=[math]::Round(($_.Group | Measure-Object talents_spent -Average).Average,2);MeanEnhancements=[math]::Round(($_.Group | Measure-Object enhancements -Average).Average,2);MeanReforges=[math]::Round(($_.Group | Measure-Object reforges -Average).Average,2);MeanBondXP=[math]::Round(($_.Group | Measure-Object bond_xp -Average).Average,2);MeanEnergyEnd=[math]::Round(($_.Group | Measure-Object energy_end -Average).Average,2);MeanSkippedEnergy=[math]::Round(($_.Group | Measure-Object skipped_energy -Average).Average,2)}
