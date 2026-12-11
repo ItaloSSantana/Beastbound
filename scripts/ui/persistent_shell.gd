@@ -34,6 +34,8 @@ var _emerald_nav_surface: Panel
 var _emerald_nav_line: Panel
 var _emerald_selected: Panel
 var _emerald_mode := false
+var _compact_adventure := false
+var _compact_header: Panel
 var _safe_bottom := 0.0
 var _safe_top := 0.0
 
@@ -100,8 +102,13 @@ func navigate(route: StringName) -> void:
 	if local_controller != null:
 		screen.remove_child(local_controller)
 		local_controller.free()
-	$ScreenContainer.add_child(screen)
 	active_tab = route
+	_compact_adventure = route == &"adventure"
+	_apply_emerald_shell(true)
+	if _compact_adventure:
+		_apply_compact_adventure_header()
+	$ScreenContainer.add_child(screen)
+	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 	_update_selected()
 
@@ -156,7 +163,14 @@ func apply_header_safe_inset(top_inset: float) -> void:
 	_safe_top = maxf(0.0, top_inset)
 	if is_instance_valid(global_header):
 		global_header.position.y = _safe_top
+	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
+
+func _sync_adventure_header_inset() -> void:
+	if _compact_adventure and is_instance_valid(screen):
+		var region := screen.get_node_or_null("Regiao") as Control
+		if region != null:
+			region.position.y = _safe_top
 
 func _update_embedded_missions_layout() -> void:
 	if is_instance_valid(screen) and screen.is_node_ready() and screen.has_method("apply_shared_header_layout"):
@@ -308,8 +322,13 @@ func _setup_global_emerald_navigation() -> void:
 
 func _apply_emerald_shell(enabled: bool) -> void:
 	_emerald_mode = enabled
+	if is_instance_valid(_compact_header):
+		_compact_header.hide()
 	for child in _emerald_header_extras:
 		child.visible = enabled
+		if child.name.begins_with("EmeraldResource"):
+			var i := int(String(child.name).trim_prefix("EmeraldResource"))
+			Emerald.rect(child, Rect2(RESOURCE_LEFT, RESOURCE_TOP + i * RESOURCE_PITCH, RESOURCE_WIDTH, RESOURCE_HEIGHT))
 	for key in _original_header:
 		var node := global_header.get_node(String(key)) as Control
 		var entry: Dictionary = _original_header[key]
@@ -327,6 +346,11 @@ func _apply_emerald_shell(enabled: bool) -> void:
 			node.add_theme_color_override("font_color", entry["font_color"])
 	if not enabled:
 		return
+	for i in range(4):
+		var holder := _emerald_header_extras[i + 4]
+		Emerald.rect(holder, Rect2(660 + i * 100, 22, 96, 106))
+		Emerald.fit(holder.get_child(0) as TextureRect, Rect2(16, 0, 64, 64))
+		(holder.get_child(1) as Label).show()
 	for key in ["PlayerInfoPanel", "GoldChip", "CrystalChip", "EnergyChip"]:
 		(global_header.get_node(key) as Control).hide()
 	var avatar := global_header.get_node("Avatar") as TextureRect
@@ -342,6 +366,7 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		if node is Label:
 			node.add_theme_font_size_override("font_size", 44 if entry[0] == "PlayerName" else 28)
 	var level_chip := global_header.get_node("LevelChip") as TextureRect
+	level_chip.show()
 	level_chip.texture = preload("res://ui/emerald/level_chip.svg")
 	var player_name := global_header.get_node("PlayerName") as Label
 	Type.label(player_name, Type.FONT_DISPLAY, 43, Type.INK, true)
@@ -381,9 +406,58 @@ func _apply_emerald_shell(enabled: bool) -> void:
 		_fit_resource_amount(amount)
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(RESOURCE_LEFT, RESOURCE_TOP + 2 * RESOURCE_PITCH, RESOURCE_WIDTH, RESOURCE_HEIGHT))
 
+func _apply_compact_adventure_header() -> void:
+	if not is_instance_valid(_compact_header):
+		_compact_header = _shell_surface(global_header, Rect2(0, 0, 1080, 170), Color("#102e30"), 0)
+		var style := Emerald.panel_style(Color("#102e30"), Color("#88764c"))
+		style.set_corner_radius_all(0)
+		style.set_border_width_all(0)
+		style.border_width_bottom = 3
+		style.shadow_size = 0
+		_compact_header.add_theme_stylebox_override("panel", style)
+		global_header.move_child(_compact_header, 0)
+	_compact_header.show()
+	for child in _emerald_header_extras:
+		if child.name == &"EmeraldLHeader" or child.name.begins_with("EmeraldResource"):
+			child.hide()
+		elif not child is TextureRect and not child is Panel:
+			var index := _emerald_header_extras.find(child) - 4
+			Emerald.rect(child, Rect2(775 + index * 72, 17, 65, 62))
+			var icon := child.get_child(0) as TextureRect
+			Emerald.fit(icon, Rect2(8, 0, 49, 49))
+			(child.get_child(1) as Label).hide()
+	var avatar := global_header.get_node("Avatar") as TextureRect
+	Emerald.fit(avatar, Rect2(18, 20, 112, 112))
+	var player := global_header.get_node("PlayerName") as Label
+	Emerald.rect(player, Rect2(141, 29, 192, 42))
+	Type.fit_width(player, 190, 32, 24)
+	var level := global_header.get_node("Level") as Label
+	(global_header.get_node("LevelChip") as Control).hide()
+	Emerald.rect(level, Rect2(141, 70, 172, 32))
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Type.label(level, Type.FONT_NUMERIC, 23, Type.SECONDARY)
+	var track := global_header.get_node("ExperienceTrack") as TextureRect
+	var fill := global_header.get_node("ExperienceFill") as TextureRect
+	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 16.0), 0.0, 1.0)
+	Emerald.rect(track, Rect2(142, 115, 185, 18))
+	Emerald.rect(fill, Rect2(147, 119, 175 * ratio, 10))
+	Emerald.rect(global_header.get_node("ExperienceIcon") as Control, Rect2(136, 111, 23, 23))
+	for i in range(3):
+		var icon := global_header.get_node(["GoldIcon", "CrystalIcon", "EnergyIcon"][i]) as TextureRect
+		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
+		var x: float = [707.0, 840.0, 944.0][i]
+		Emerald.fit(icon, Rect2(x, 103, 30, 30))
+		Emerald.rect(amount, Rect2(x + 33, 98, 98 if i == 0 else 70 if i == 1 else 99, 40))
+		amount.add_theme_color_override("font_color", Type.INK)
+		_fit_resource_amount(amount)
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(944, 94, 134, 46))
+
 func _fit_resource_amount(amount: Label) -> void:
-	Type.fit_width(amount, RESOURCE_TEXT_WIDTH - 4, 30, 12)
-	amount.size.x = RESOURCE_TEXT_WIDTH
+	var width := RESOURCE_TEXT_WIDTH
+	if _compact_adventure:
+		width = 70.0 if amount.name == &"CrystalAmount" else 98.0
+	Type.fit_width(amount, width - 4, 25 if _compact_adventure else 30, 12)
+	amount.size.x = width
 
 func _setup_energy_header() -> void:
 	for entry in [["GoldChip", 510, 188], ["GoldIcon", 518, 42], ["GoldAmount", 562, 128], ["CrystalChip", 708, 145], ["CrystalIcon", 715, 42], ["CrystalAmount", 760, 85]]:
