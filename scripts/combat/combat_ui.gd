@@ -157,6 +157,8 @@ func update_wave(wave_number: int, total_waves: int) -> void:
 		_wave_total_label.text = "/%d" % total_waves
 	if is_instance_valid(_emerald_wave_bar):
 		_emerald_wave_bar.call("set_wave", wave_number, total_waves)
+	if is_instance_valid(_phase_label):
+		_phase_label.text = "%s  ·  ONDA %d/%d" % [_phase_label.text.get_slice("  ·  ", 0), wave_number, total_waves]
 	_layout_chapter_text()
 
 func set_battle_status(status: StringName) -> void:
@@ -883,31 +885,30 @@ func _apply_emerald_adventure() -> void:
 	var emblem := panel.get_node("forest_emblem") as TextureRect
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
 	Emerald.fit(emblem, Rect2(30, 13, 85, 88))
-	Emerald.rect(_chapter_label, Rect2(133, 17, 184, 40))
+	# Apply the new fonts before setting geometry: legacy font minimum sizes
+	# otherwise leave different heights/baselines on the old scene labels.
 	Type.label(_chapter_label, Type.FONT_CHAPTER, 30, Type.SECONDARY, true)
-	_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Emerald.rect(_region_heading, Rect2(317, 17, 485, 40))
 	Type.label(_region_heading, Type.FONT_TITLE, 30, Type.INK, true)
-	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for title_run in [_chapter_label, _region_heading]:
+		title_run.clip_text = true
+		title_run.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		title_run.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Emerald.rect(_chapter_label, Rect2(133, 15, 184, 40))
+	Emerald.rect(_region_heading, Rect2(317, 15, 485, 40))
 	_region_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	Emerald.rect(_phase_label, Rect2(133, 53, 185, 36))
+	# A single visible run guarantees an identical baseline and font metrics
+	# for the phase, separator and both wave numbers.
+	_phase_label.name = "PhaseWaveText"
+	Type.label(_phase_label, Type.FONT_BODY, 29, Type.INK, true)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	Type.label(_phase_label, Type.FONT_BODY, 29, Type.SECONDARY.lightened(0.15), true)
+	_phase_label.clip_text = true
+	Emerald.rect(_phase_label, Rect2(133, 55, 658, 37))
 	for child in _phase_label.get_children():
 		if child is Panel:
 			child.hide()
+	# Retain legacy wave nodes for existing code and regression consumers.
 	var wave_chip := panel.get_node("Onda") as Control
-	wave_chip.scale = Vector2.ONE
-	Emerald.rect(wave_chip, Rect2(320, 53, 300, 36))
-	for child in wave_chip.get_children():
-		if child is Panel or child is TextureRect:
-			(child as CanvasItem).hide()
-	for entry in [["ONDA", 0, 100], ["18", 104, 48], ["30", 155, 90]]:
-		var label := wave_chip.get_node(entry[0]) as Label
-		Emerald.rect(label, Rect2(float(entry[1]), 0, float(entry[2]), 36))
-		Type.label(label, Type.FONT_BODY, 29, Type.SECONDARY.lightened(0.15), true)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	(wave_chip.get_node("ONDA") as Label).text = "•  ONDA "
+	wave_chip.hide()
 	var progress := panel.get_node("Progresso") as Control
 	Emerald.rect(progress, Rect2(30, 103, 640, 31))
 	var segments := progress.get_node("Segmentos") as Control
@@ -945,7 +946,7 @@ func _apply_emerald_adventure() -> void:
 			child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Keep the inherited parent opacity at full strength as well.
 	panel.modulate = Color.WHITE
-	wave_chip.modulate = Color.WHITE
+	panel.self_modulate = Color.WHITE
 	_layout_chapter_text()
 	var area := _root.get_node("Combate") as Control
 	var base := area.get_node("Fundo") as ColorRect
@@ -1091,22 +1092,21 @@ func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
 	var chapter_width := Type.measured_width(_chapter_label)
-	_chapter_label.size.x = chapter_width + 2.0
-	_region_heading.position.x = _chapter_label.position.x + chapter_width + 9.0
+	_chapter_label.size = Vector2(chapter_width + 2.0, 40.0)
+	var heading_x := _chapter_label.position.x + chapter_width + 9.0
 	_region_heading.clip_text = true
-	_region_heading.size.x = maxf(1.0, 796.0 - _region_heading.position.x)
-	Type.fit_width(_region_heading, _region_heading.size.x - 3.0, 30, 23)
-	var wave_chip := _root.get_node("Regiao/Painel_Regiao/Onda") as Control
-	var phase_width := Type.measured_width(_phase_label)
-	_phase_label.size.x = phase_width + 2.0
-	wave_chip.position.x = _phase_label.position.x + phase_width + 13.0
-	var x := 0.0
-	for label_name in ["ONDA", "18", "30"]:
-		var label := wave_chip.get_node(label_name) as Label
-		var width := Type.measured_width(label)
-		label.position.x = x
-		label.size.x = width + 2.0
-		x += width
+	Type.fit_width(_region_heading, 796.0 - heading_x - 3.0, 30, 23)
+	# Align the font baselines, including when a long region name shrinks.
+	var chapter_font := _chapter_label.get_theme_font("font")
+	var region_font := _region_heading.get_theme_font("font")
+	var chapter_size := _chapter_label.get_theme_font_size("font_size")
+	var region_size := _region_heading.get_theme_font_size("font_size")
+	var chapter_baseline := (40.0 - chapter_font.get_height(chapter_size)) * 0.5 + chapter_font.get_ascent(chapter_size)
+	var region_baseline := (40.0 - region_font.get_height(region_size)) * 0.5 + region_font.get_ascent(region_size)
+	_region_heading.position = Vector2(heading_x, _chapter_label.position.y + chapter_baseline - region_baseline)
+	_region_heading.size = Vector2(maxf(1.0, 796.0 - heading_x), 40.0)
+	Type.fit_width(_phase_label, 654.0, 29, 23)
+	_phase_label.size = Vector2(658.0, 37.0)
 	var next_boss := _root.get_node("Regiao/Painel_Regiao/Proximo_chefe") as Label
 	var boss_name := _root.get_node("Regiao/Painel_Regiao/Guardiao_da_Floresta") as Label
 	var prefix_width := Type.measured_width(next_boss)
