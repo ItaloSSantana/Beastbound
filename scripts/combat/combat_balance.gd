@@ -6,6 +6,10 @@ const DIFFICULTY := {&"normal": 1.0, &"hard": 1.35, &"extreme": 1.8}
 const INTRO_HP := Vector2(0.40, 0.56)
 const INTRO_ATTACK := Vector2(0.38, 0.50)
 const INTRO_DEFENSE := Vector2(0.65, 0.80)
+# R1: preserve 1-1 through 1-7; increase build pressure without hard gear gates.
+const LATE_INTRO_HP := [1.08, 1.22, 1.28]
+const LATE_INTRO_ATTACK := [1.06, 1.18, 1.22]
+const LATE_INTRO_DEFENSE := [1.02, 1.05, 1.08]
 
 static func wave_count(phase: int) -> int:
 	return PHASE_WAVE_COUNTS[clampi(phase, 1, 10) - 1]
@@ -21,6 +25,18 @@ static func scales(chapter: int, phase: int, wave: int, difficulty: StringName) 
 	var hp_factor := lerpf(INTRO_HP.x, INTRO_HP.y, intro) if chapter == 1 else lerpf(0.56, 1.0, transition)
 	var attack_factor := lerpf(INTRO_ATTACK.x, INTRO_ATTACK.y, intro) if chapter == 1 else lerpf(0.50, 1.0, transition)
 	var defense_factor := lerpf(INTRO_DEFENSE.x, INTRO_DEFENSE.y, intro) if chapter == 1 else lerpf(0.80, 1.0, transition)
+	if chapter == 1 and phase >= 8:
+		var index := clampi(phase - 8, 0, 2)
+		hp_factor *= float(LATE_INTRO_HP[index])
+		attack_factor *= float(LATE_INTRO_ATTACK[index])
+		defense_factor *= float(LATE_INTRO_DEFENSE[index])
+	elif chapter == 2:
+		# Bridge from 1-10 instead of dropping abruptly at 2-1.
+		# Match the original chapter-2 endpoint and all later chapters.
+		var bridge := clampf(float(phase - 1) / 9.0, 0.0, 1.0)
+		hp_factor = lerpf(0.88, 1.0, bridge)
+		attack_factor = lerpf(0.75, 1.0, bridge)
+		defense_factor = lerpf(1.06, 1.0, bridge)
 	return {"hp": factor * hp_factor * (1.0 + minf(0.012 * offset, 0.24)), "attack": factor * attack_factor * (1.0 + minf(0.008 * offset, 0.16)), "defense": factor * defense_factor, "speed": 1.0 + minf(offset * 0.003, 0.12)}
 
 static func composition(chapter: int, phase: int, wave: int) -> Array[StringName]:

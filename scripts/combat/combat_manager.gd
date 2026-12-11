@@ -799,12 +799,8 @@ func _on_victory_exit_timer_timeout() -> void:
 	var old_enemy_ids := _unit_ids(_enemies)
 	var summary: Dictionary = _reward_manager.call("complete_wave", wave_number)
 	if not bool(summary.get("duplicate", false)):
-		var boss_wave := false
-		for enemy in _enemies:
-			if enemy.species_id in [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]:
-				boss_wave = true
-				break
-		summary["bond_xp"] = _bond_manager.call("award_wave", _party, wave_number, boss_wave)
+		# Affinity is granted once, after the entire phase is won.
+		summary["bond_xp"] = 0
 		_reward_manager.call("record_mission_event", "waves")
 		_reward_manager.call("refresh_mission_journey")
 	wave_completed.emit(wave_number, summary, old_enemy_ids)
@@ -857,8 +853,12 @@ func get_final_chest_seconds_left() -> int:
 func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
+	var phase_parts := str(_active_phase_id).split("-")
+	var boss_phase := phase_parts.size() == 2 and int(phase_parts[1]) == 10
+	_bond_manager.call("award_phase", _party, get_total_waves(), boss_phase)
 	_finish_battle(true)
 	_reward_manager.call("record_mission_event", "phases")
+	_reward_manager.call("refresh_mission_journey")
 	_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
 	var gear_parts := str(_active_phase_id).split("-")
 	var gear_level := 1

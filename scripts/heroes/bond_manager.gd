@@ -7,7 +7,7 @@ var persistence_test_path := ""
 var _xp: Dictionary = {}
 var _timed: Dictionary = {}
 var _charges: Dictionary = {}
-var _wave_awards: Dictionary = {}
+var _phase_awarded := false
 var _simulation_effects_enabled := true
 
 # Only headless script experiments may suppress effects; XP still accrues.
@@ -40,16 +40,16 @@ func describe(first: StringName, second: StringName) -> Dictionary:
 	return result
 
 func begin_battle() -> void:
-	_wave_awards.clear()
+	_phase_awarded = false
 	clear_combat()
 
 func clear_combat() -> void:
 	_timed.clear()
 	_charges.clear()
 
-func award_wave(party: Array, wave: int, boss: bool = false) -> int:
-	# Called only from the actual victory path, not reward finalization on defeat.
-	if party.size() != 2 or wave <= 0 or _wave_awards.has(wave):
+func award_phase(party: Array, total_waves: int, boss: bool = false) -> int:
+	# Only called from campaign victory. A fresh attempt resets the guard.
+	if party.size() != 2 or total_waves <= 0 or _phase_awarded:
 		return 0
 	var first := party[0] as CombatantData
 	var second := party[1] as CombatantData
@@ -58,9 +58,9 @@ func award_wave(party: Array, wave: int, boss: bool = false) -> int:
 	var key := Catalog.pair_key(first.species_id, second.species_id)
 	if key.is_empty():
 		return 0
-	_wave_awards[wave] = true
+	_phase_awarded = true
 	var previous := get_xp(key)
-	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + (Catalog.BOSS_XP if boss else Catalog.WAVE_XP))
+	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + Catalog.phase_xp(total_waves, boss))
 	if next != previous:
 		_xp[key] = next
 		_save_progress()
