@@ -189,6 +189,9 @@ func _run() -> void:
 	_check(manager.call("start_phase", &"1-10", &"normal", true), "a batalha da fase 10 pode começar")
 	_check(await _wait_for_wave(wave_manager, 1, 4.0), "combate da fase 10 inicia a primeira onda")
 	var final_wave := int(manager.call("get_total_waves"))
+	_check(final_wave == 1, "fase final tem somente uma onda")
+	var boss_enemies: Array = manager.call("get_enemies")
+	_check(boss_enemies.size() == 1 and boss_enemies[0].species_id == &"emerald_guardian", "primeira onda contém apenas o chefe")
 	wave_manager.set("current_wave", final_wave)
 	rewards.call("begin_wave", final_wave, manager.call("get_active_team_ids"))
 	for enemy in manager.call("get_enemies"):

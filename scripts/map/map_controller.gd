@@ -476,7 +476,7 @@ func _update_phase_panel() -> void:
 	_panel_id.text = String(_selected_phase_id)
 	_panel_badge.texture = load("res://map_assets/icons/heroes_diamond.svg")
 	_panel_badge.visible = true
-	_panel_waves.text = "%d ondas" % int(phase.wave_count)
+	_panel_waves.text = "1 onda" if int(phase.wave_count) == 1 else "%d ondas" % int(phase.wave_count)
 	_panel_title.add_theme_color_override("font_color", COMPLETED_COLOR if phase_state == &"completed" else (Design.MUTED if phase_state == &"locked" else Design.TEXT))
 	_difficulty.visible = phase_state != &"locked"
 	_difficulty.call("set_phase_id", _selected_phase_id)

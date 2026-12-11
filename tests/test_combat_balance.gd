@@ -27,6 +27,7 @@ func _run() -> void:
 						check(enemy.species_id not in bosses, "No premature boss")
 	for chapter in range(1, 5):
 		check(Balance.wave_count(10) == 1, "Boss phase has exactly one wave")
+		check(int(Rewards.get_reward_definition(bosses[chapter - 1])["experience"]) == [294, 309, 324, 344][chapter - 1], "Boss victory preserves previous full phase hero XP")
 		check(Enemies.create_wave(2, chapter, 10).is_empty(), "No additional boss waves")
 		var boss := Enemies.create_enemy(bosses[chapter - 1], 1, chapter, 10)
 		var old_wave := Enemies.create_enemy(bosses[chapter - 1], 20, chapter, 10)

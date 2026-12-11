@@ -70,3 +70,5 @@ O teste test_global_combat.gd foi atualizado para o novo contrato. A execução 
 ## Core recovery — provisional tuning
 
 The recovery branch centralizes encounter generation in combat_balance.gd. Chapter and phase factors are 1 + 0.25*(chapter-1) and 1 + 0.06*(phase-1). Difficulty factors are 1.0, 1.35 and 1.8. HP wave growth is 1.2% capped at 24%; attack growth is 0.8% capped at 16%. Encounters contain one to three enemies. R2: chapter bosses occupy the only encounter of phase 10. Boss artwork uses temporary slime views. Boss rewards are provisional coins and XP only. The new test_combat_balance.gd checks encounter generation, unique IDs, reward definitions and scaling. Runtime and visual regression remain pending; this document does not certify the implementation.
+
+R2: chapter-final hero XP on victory is 294/309/324/344, including 264 XP formerly granted by the 19 ordinary waves. No new currency reward or energy change. The boss itself must be defeated to receive this XP.

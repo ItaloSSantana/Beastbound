@@ -31,6 +31,13 @@ func _run() -> void:
 	var catalog = preload("res://scripts/rewards/item_catalog.gd")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 921
+	for defensive_template in catalog.TEMPLATES:
+		if str(defensive_template[2]) in ["hp", "armor", "magic_defense"]:
+			var setup: Dictionary = catalog._roll_setup(1, defensive_template, 0)
+			var stat: String = str(defensive_template[2])
+			if not is_equal_approx(float(setup["mods"][stat]), roundf(float(defensive_template[3]) * 1.25)):
+				_fail("novo equipamento defensivo não recebe bônus R2")
+				return
 	var template: Array = catalog.TEMPLATES[0]
 	var ids: Array[StringName] = []
 	for i in range(3):
