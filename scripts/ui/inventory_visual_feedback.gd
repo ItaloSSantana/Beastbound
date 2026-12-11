@@ -342,6 +342,11 @@ func _connect_reward_signals() -> void:
 		_reward_manager.inventory_changed.connect(_on_inventory_changed)
 	if not _reward_manager.item_lock_changed.is_connected(_on_item_lock_changed):
 		_reward_manager.item_lock_changed.connect(_on_item_lock_changed)
+	if not _reward_manager.equipment_changed.is_connected(_on_inventory_equipment_changed):
+		_reward_manager.equipment_changed.connect(_on_inventory_equipment_changed)
+
+func _on_inventory_equipment_changed(_hero_id: StringName) -> void:
+	_queue_refresh()
 
 
 func _register_base_targets() -> void:
@@ -548,6 +553,7 @@ func _activate_target(target: Dictionary) -> void:
 					_reward_manager.call("unequip_item", hero_id, definition.equipment_slot)
 				else:
 					_reward_manager.call("equip_item", hero_id, _selected_item_id)
+				_apply_card_states()
 				_open_item_sheet()
 		"management":
 			_open_management_sheet()
@@ -1788,7 +1794,7 @@ func _open_item_sheet() -> void:
 		equip_reason = EquipmentPresentation.equip_block_reason(definition, profile, _reward_manager, slots)
 		actions.push_front(["Desequipar" if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id else "Equipar", "inline_equip"])
 		if not equip_reason.is_empty():
-			var reason_label := _add_bulk_label(panel, equip_reason, Vector2(150, 125), Vector2(680, 40), 22, ModernDesign.OFFENSE, false)
+			var reason_label := _add_bulk_label(panel, equip_reason, Vector2(150, 144), Vector2(680, 25), 22, ModernDesign.OFFENSE, false)
 			reason_label.clip_text = true
 			Type.fit_width(reason_label, 676, 22, 16)
 	var action_width := 300.0 if actions.size() == 3 else (width - 20.0 * (actions.size() + 1)) / actions.size()
@@ -1838,6 +1844,8 @@ func _open_live_item_details() -> void:
 	lines.append(item.description)
 	if item.category == "equipment":
 		lines.append("Comparação de bônus de equipamentos · %s" % (profile.display_name if profile != null else "Herói selecionado"))
+		if StringName(slots.get(item.equipment_slot, &"")) == item.id:
+			lines.append("Este equipamento já está equipado no herói.")
 		lines.append("Atual → Novo (diferença)")
 		var keys := item.modifiers.keys()
 		for key in old_mods:
@@ -1858,7 +1866,9 @@ func _open_live_item_details() -> void:
 	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	var height := minf(900.0, viewport_size.y - 80.0)
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
-	_add_bulk_label(_confirmation_panel, EquipmentPresentation.title(item), Vector2(32, 24), Vector2(width - 150, 72), 32, ModernDesign.TEXT, true)
+	var item_heading := _add_bulk_label(_confirmation_panel, EquipmentPresentation.title(item), Vector2(32, 24), Vector2(width - 64, 72), 32, ModernDesign.TEXT, true)
+	item_heading.clip_text = true
+	Type.fit_width(item_heading, width - 68, 32, 22)
 	var body := RichTextLabel.new()
 	body.position = Vector2(32, 110)
 	body.size = Vector2(width - 64, height - 220)
