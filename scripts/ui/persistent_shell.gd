@@ -43,6 +43,8 @@ var _shared_stage_title: Label
 var _shared_wave_label: Label
 var _shared_wave_bar: Control
 var _shared_stage_emblem: TextureRect
+var _mission_badge: Label
+var _mission_badge_pending := false
 var _safe_bottom := 0.0
 var _safe_top := 0.0
 
@@ -67,6 +69,9 @@ func _ready() -> void:
 	_apply_modern_shell()
 	_capture_emerald_shell()
 	_setup_global_emerald_navigation()
+	_setup_mission_badge()
+	rewards.missions_changed.connect(_queue_mission_badge)
+	_queue_mission_badge()
 	_apply_emerald_shell(true)
 	var manager := get_node("/root/GameManager")
 	manager.connect("wave_changed", _refresh_shared_stage)
@@ -331,6 +336,36 @@ func _setup_global_emerald_navigation() -> void:
 		caption.size = Vector2(216, 42)
 		Type.label(caption, Type.FONT_BODY, 27, Type.SECONDARY)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _setup_mission_badge() -> void:
+	var tab := tab_bar.get_node("NavTab4") as Control
+	_mission_badge = Emerald.label(tab, "", Rect2(145, 5, 49, 38), 23, Type.GOLD_INK)
+	_mission_badge.name = "MissionRewardBadge"
+	_mission_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mission_badge.z_index = 2
+	var plate := Design.backdrop(_mission_badge)
+	plate.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#345d48"), Emerald.GOLD))
+	plate.show_behind_parent = true
+	_mission_badge.hide()
+
+func _queue_mission_badge() -> void:
+	if _mission_badge_pending:
+		return
+	_mission_badge_pending = true
+	call_deferred("_refresh_mission_badge")
+
+func _refresh_mission_badge() -> void:
+	_mission_badge_pending = false
+	if not is_instance_valid(_mission_badge):
+		return
+	var rewards := get_node("/root/RewardManager")
+	var ready := 0
+	for category in ["daily", "weekly", "journey"]:
+		for mission in rewards.call("get_missions", category):
+			if bool(mission.get("ready", false)) and not bool(mission.get("claimed", false)):
+				ready += 1
+	_mission_badge.text = "9+" if ready > 9 else str(ready)
+	_mission_badge.visible = ready > 0
 
 func _apply_emerald_shell(enabled: bool) -> void:
 	_emerald_mode = enabled

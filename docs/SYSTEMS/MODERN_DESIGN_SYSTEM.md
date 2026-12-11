@@ -187,3 +187,7 @@ Slots vazios mais discretos; slots reais equipados abrem detalhes reais; slots v
 ## Interfaces secundárias — Esmeralda
 
 Árvore: superfícies leves, tipografia, legenda de disponibilidade e rank aprendido; controles reais preservados. Ficha: categorias recolhidas por padrão, vínculos ao final, composição de dano físico preservada. Beastbond: linhas de equipe em dourado, parceiros recrutados em verde, bônus potencial separado do bônus em equipe. Ferreiro: placas compartilhadas e comparação de bônus de aprimoramento com diferença explícita; custos preservados e saldo disponível visível. Nenhuma regra de talentos, vínculo, atributos ou forja foi alterada. Validação em Godot pendente.
+
+## Polimento e checkpoint
+
+Controles de combate usam uma única placa de vidro compartilhada, repetição mostra Loop ativo; números de HP ajustam fonte e sinalizam vida crítica. A barra de ondas interrompe atualização decorativa quando invisível. Modais compartilhados usam scrim esmeralda, transição suave e margem inferior respeitando a safe area do shell. TabBar de Missões indica recompensas prontas, sem criar uma regra nova de resgate. Revisão estática concluída; importação, regressão e validação visual Godot/Android ainda pendentes. Não integrar na dev antes de aprovar o checkpoint.

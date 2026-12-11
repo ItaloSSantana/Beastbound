@@ -29,6 +29,7 @@ func _run() -> void:
 	_check(energy.get_theme_font("font").get_string_size(energy.text, HORIZONTAL_ALIGNMENT_LEFT, -1, energy.get_theme_font_size("font_size")).x <= energy.size.x - 4.0)
 	_check(energy_chip.get_rect().end.y <= 170.0)
 	shell.call("_refresh_energy", int(root.get_node("RewardManager").call("get_energy")))
+	_check(bar.get_node_or_null("NavTab4/MissionRewardBadge") is Label)
 	var first_icon := (bar.get_node("NavTab1/Icon") as TextureRect).texture
 	var first_rect := (bar.get_node("NavTab1") as Control).get_rect()
 	var manager := root.get_node("GameManager")
@@ -49,6 +50,8 @@ func _run() -> void:
 		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
 		_check((shell.get("_emerald_selected") as Panel).visible)
 		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == false)
+		var shared_stage := shared_header.get_node_or_null("SharedStageHUD") as Control
+		_check(shared_stage != null and shared_stage.visible == (route != &"adventure"))
 		if route == &"heroes":
 			var hero_screen: Node = shell.get("screen")
 			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control

@@ -74,7 +74,7 @@ func _run() -> void:
 	await create_timer(RELEASE_DURATION + 0.06).timeout
 	_check(repeat_button.scale.distance_to(Vector2.ONE) < 0.01, "REPETIR retorna à escala original ao soltar")
 	_check(bool(manager.call("is_repeat_enabled")), "toque ativa repetição pelo fluxo existente")
-	_check(_surface_active(repeat_surface, true) and repeat_label.text == "Ativo", "repetição ligada mantém texto e destaque")
+	_check(_surface_active(repeat_surface, true) and repeat_label.text == "Loop ativo", "repetição ligada mantém texto e destaque")
 	_check(repeat_icon.visible and repeat_icon.texture != null, "ícone de loop continua visível quando ligado")
 	_check(repeat_button.get_global_rect().encloses(repeat_icon.get_global_rect()), "ícone de loop permanece dentro do botão")
 	_check(_label_text_fits(repeat_label), "texto REPETIR - ON cabe completamente no botão")
@@ -96,9 +96,7 @@ func _run() -> void:
 	_finish(manager)
 
 func _surface_active(panel: Panel, active: bool) -> bool:
-	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
-	var expected := Emerald.panel_style(Color("#72512c") if active else Emerald.SURFACE, Emerald.GOLD if active else Emerald.EDGE)
-	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color
+	return panel.get_theme_stylebox("panel") == Emerald.glass_style("selected" if active else "button")
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()

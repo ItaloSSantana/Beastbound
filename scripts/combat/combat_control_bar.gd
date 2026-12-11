@@ -34,10 +34,9 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Emerald.panel_style())
+		surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
 		_action_surfaces[button] = surface
-		Emerald.add_plate(button, "teal", 3)
-		(button.get_node("EmeraldPlate") as CanvasItem).modulate.a = 0.65
+		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
 		chip.texture = null
 		Design.backdrop(chip, Design.ELEVATED.lightened(0.08), Design.GOLD)
@@ -108,17 +107,16 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_icon.texture = Emerald.art("repeat", _repeat_icon.texture)
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
 	_pause_selected_chip.hide()
-	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if is_paused else Emerald.SURFACE, Emerald.GOLD if is_paused else Emerald.EDGE))
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.glass_style("selected" if is_paused else "button"))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
-	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if repeat_enabled else Emerald.SURFACE, Emerald.GOLD if repeat_enabled else Emerald.EDGE))
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.glass_style("selected" if repeat_enabled else "button"))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
-	_repeat_label.text = "Ativo" if repeat_enabled else "Repetir"
-	for button in [_pause_button, _repeat_button]:
-		var plate := button.get_node("EmeraldPlate") as NinePatchRect
-		var enabled := is_paused if button == _pause_button else repeat_enabled
-		plate.texture = preload("res://ui/emerald/plate_gold.svg") if enabled else preload("res://ui/emerald/plate_teal.svg")
+	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
+	for caption in [_pause_label, _repeat_label]:
+		caption.clip_text = true
+		Type.fit_width(caption, maxf(1.0, caption.size.x - 2.0), 25, 17)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 
 func _forget_button_scale_tween(button: Control, tween: Tween) -> void:

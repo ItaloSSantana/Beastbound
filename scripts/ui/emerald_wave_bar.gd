@@ -15,6 +15,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	set_process(false)
+	visibility_changed.connect(_sync_processing)
+
+func _sync_processing() -> void:
+	set_process(is_visible_in_tree() and target_progress > 0.0)
 
 func set_wave(current: int, total: int) -> void:
 	var next := clampf(float(current) / float(maxi(1, total)), 0.0, 1.0)
@@ -30,7 +34,7 @@ func set_wave(current: int, total: int) -> void:
 		_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_tween.tween_method(_set_displayed, displayed_progress, next, 0.38)
 	_initialized = true
-	set_process(next > 0.0)
+	_sync_processing()
 
 func _set_displayed(value: float) -> void:
 	displayed_progress = value

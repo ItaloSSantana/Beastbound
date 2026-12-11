@@ -129,8 +129,12 @@ func update_unit(unit: CombatantData) -> void:
 	var level_label := view.get("level_label") as Label
 	if current_label != null:
 		current_label.text = str(unit.current_hp)
+		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 21, 13)
+		var hp_ratio := float(unit.current_hp) / float(maxi(1, unit.max_hp))
+		current_label.add_theme_color_override("font_color", Color("#ffb7be") if hp_ratio <= 0.25 else Type.INK)
 	if maximum_label != null:
 		maximum_label.text = str(unit.max_hp)
+		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 21, 13)
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_animate_health_bar(view, unit.current_hp, unit.max_hp)
@@ -218,8 +222,12 @@ func restore_unit(unit: CombatantData) -> void:
 	var level_label := view.get("level_label") as Label
 	if current_label != null:
 		current_label.text = str(unit.current_hp)
+		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 21, 13)
+		var hp_ratio := float(unit.current_hp) / float(maxi(1, unit.max_hp))
+		current_label.add_theme_color_override("font_color", Color("#ffb7be") if hp_ratio <= 0.25 else Type.INK)
 	if maximum_label != null:
 		maximum_label.text = str(unit.max_hp)
+		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 21, 13)
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
@@ -543,6 +551,7 @@ func _clear_wave_summary() -> void:
 		_wave_summary_tween.kill()
 	_wave_summary_tween = null
 	if is_instance_valid(_wave_summary_layer):
+		_wave_summary_layer.hide()
 		_wave_summary_layer.queue_free()
 	_wave_summary_layer = null
 
@@ -1304,7 +1313,7 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	panel.name = "CombatNotice"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.z_index = 60
-	var style := Design.rpg_surface(fill, outline)
+	var style := Emerald.panel_style(fill, outline)
 	style.content_margin_left = 20
 	style.content_margin_right = 20
 	style.content_margin_top = 12
@@ -1403,9 +1412,7 @@ func _refresh_chests() -> void:
 		button.custom_minimum_size = Vector2(330, 68)
 		button.icon = Emerald.art("chest", preload("res://ui/emerald/chest.svg"))
 		button.add_theme_constant_override("icon_max_width", 40)
-		button.add_theme_stylebox_override("normal", Emerald.panel_style())
-		button.add_theme_stylebox_override("hover", Emerald.panel_style(Emerald.SURFACE.lightened(0.1)))
-		button.add_theme_stylebox_override("pressed", Emerald.panel_style(Emerald.SURFACE.darkened(0.1), Emerald.GOLD))
+		Emerald.glass_button(button, final)
 		button.add_theme_font_override("font", Type.FONT_TITLE)
 		button.add_theme_font_size_override("font_size", 26)
 		button.text = "Baú final · 10 energia" if final else "Baú encontrado · Abrir"
@@ -1421,7 +1428,8 @@ func _refresh_chests() -> void:
 			_final_chest_button = button
 			button.text = "Baú final · 10 energia · %ds" % int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
 			var skip := Button.new()
-			skip.add_theme_stylebox_override("normal", Emerald.panel_style())
+			Emerald.glass_button(skip)
+			skip.add_theme_font_override("font", Type.FONT_BODY)
 			skip.text = "Continuar sem resgatar"
 			skip.custom_minimum_size = Vector2(300, 70)
 			skip.add_theme_font_size_override("font_size", 24)
