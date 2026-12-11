@@ -1,6 +1,7 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 
 const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
@@ -16,6 +17,13 @@ var marker: TextureRect
 var global_header: Control
 var modern_indicator: Panel
 var indicator_tween: Tween
+var _original_header: Dictionary = {}
+var _original_tab: Dictionary = {}
+var _emerald_header_extras: Array[Control] = []
+var _emerald_nav_surface: Panel
+var _emerald_nav_line: Panel
+var _emerald_selected: Panel
+var _emerald_mode := false
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
@@ -34,6 +42,7 @@ func _ready() -> void:
 	marker = tab_bar.get_node("NavTab3/Selected") as TextureRect
 	source.free()
 	_apply_modern_shell()
+	_capture_emerald_shell()
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
 	var feedback := preload("res://scripts/ui/press_feedback.gd").new()
@@ -76,6 +85,7 @@ func navigate(route: StringName) -> void:
 		local_controller.free()
 	$ScreenContainer.add_child(screen)
 	active_tab = route
+	_apply_emerald_shell(route == &"adventure")
 	_update_selected()
 
 func _update_selected() -> void:
@@ -87,6 +97,11 @@ func _update_selected() -> void:
 			indicator_tween.kill()
 		indicator_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		indicator_tween.tween_property(modern_indicator, "position:x", target_x, Design.STANDARD_TRANSITION)
+	if is_instance_valid(_emerald_selected):
+		_emerald_selected.visible = _emerald_mode
+		var current := tab_bar.get_node("NavTab%d" % selected) as Control
+		_emerald_selected.position = current.position
+		_emerald_selected.size = current.size
 	if marker != null:
 		var target := tab_bar.get_node("NavTab%d" % selected)
 		if marker.get_parent() != target:
@@ -95,7 +110,7 @@ func _update_selected() -> void:
 	for i in range(1, 6):
 		var caption := tab_bar.get_node("NavTab%d/Caption" % i) as Label
 		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
-		icon.modulate = Color.WHITE if i == selected else Color(0.84, 0.80, 0.88)
+		icon.modulate = Color.WHITE if i == selected or _emerald_mode else Color(0.84, 0.80, 0.88)
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Color(0.803922, 0.705882, 0.831373))
 
 func navigation_blocked() -> bool:
@@ -158,6 +173,119 @@ func _apply_modern_shell() -> void:
 		var caption := tab.get_node("Caption") as Label
 		caption.position.y = 105
 	modern_indicator = _shell_surface(tab_bar, Rect2(80, 8, 94, 7), Design.GOLD, 4)
+
+func _capture_emerald_shell() -> void:
+	for child in global_header.get_children():
+		if child is Control:
+			var control := child as Control
+			var entry := {"position": control.position, "size": control.size, "visible": control.visible, "modulate": control.modulate}
+			if control is TextureRect:
+				entry["texture"] = control.texture
+			elif control is Label:
+				entry["size_font"] = control.get_theme_font_size("font_size")
+			_original_header[control.name] = entry
+	for i in range(1, 6):
+		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
+		_original_tab[i] = icon.texture
+	var header_panel := Panel.new()
+	header_panel.name = "EmeraldHeaderPanel"
+	header_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	global_header.add_child(header_panel)
+	global_header.move_child(header_panel, 0)
+	Emerald.rect(header_panel, Rect2(0, 0, 1080, 154))
+	header_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
+	_emerald_header_extras.append(header_panel)
+	var resources := Panel.new()
+	resources.name = "EmeraldResources"
+	resources.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	global_header.add_child(resources)
+	global_header.move_child(resources, 1)
+	Emerald.rect(resources, Rect2(10, 154, 212, 230))
+	resources.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
+	_emerald_header_extras.append(resources)
+	for i in range(3):
+		var chip := Panel.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		global_header.add_child(chip)
+		global_header.move_child(chip, 2)
+		Emerald.rect(chip, Rect2(25, 166 + i * 65, 182, 54))
+		chip.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#11272d"), Color("#3b5554")))
+		_emerald_header_extras.append(chip)
+	for i in range(4):
+		var names := ["events", "options", "ranking", "mail"]
+		var captions := ["Eventos", "Opções", "Ranking", "Correio"]
+		var shortcuts := ["res://ui/emerald/events.svg", "res://ui/emerald/options.svg", "res://ui/emerald/ranking.svg", "res://ui/emerald/mail.svg"]
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		global_header.add_child(holder)
+		Emerald.rect(holder, Rect2(660 + i * 100, 22, 96, 106))
+		var icon := TextureRect.new()
+		icon.texture = Emerald.art(names[i], load(shortcuts[i]) as Texture2D)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(icon)
+		Emerald.fit(icon, Rect2(20, 0, 56, 56))
+		var caption := Emerald.label(holder, captions[i], Rect2(0, 60, 96, 42), 23, Emerald.PALE)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		holder.modulate.a = 0.85
+		_emerald_header_extras.append(holder)
+	_emerald_nav_surface = _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Emerald.DARK)
+	tab_bar.move_child(_emerald_nav_surface, 0)
+	# Existing background is above index zero; move the emerald layer above it, below tabs.
+	tab_bar.move_child(_emerald_nav_surface, 2)
+	_emerald_nav_line = _shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 5), Emerald.GOLD)
+	_emerald_selected = _shell_surface(tab_bar, Rect2(0, 0, 216, tab_bar.size.y), Color("#594c32"), 12)
+	tab_bar.move_child(_emerald_selected, 3)
+	for child in _emerald_header_extras:
+		child.hide()
+	_emerald_nav_surface.hide()
+	_emerald_nav_line.hide()
+	_emerald_selected.hide()
+
+func _apply_emerald_shell(enabled: bool) -> void:
+	_emerald_mode = enabled
+	for child in _emerald_header_extras:
+		child.visible = enabled
+	_emerald_nav_surface.visible = enabled
+	_emerald_nav_line.visible = enabled
+	_emerald_selected.visible = enabled
+	for key in _original_header:
+		var node := global_header.get_node(String(key)) as Control
+		var entry: Dictionary = _original_header[key]
+		node.position = entry["position"]
+		node.size = entry["size"]
+		node.visible = bool(entry["visible"])
+		node.modulate = entry["modulate"]
+		if node is TextureRect:
+			node.texture = entry["texture"]
+		elif node is Label:
+			node.add_theme_font_size_override("font_size", int(entry["size_font"]))
+	for i in range(1, 6):
+		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
+		var name_key := ["nav_adventure", "nav_heroes", "nav_equipment", "nav_missions", "chest"][i - 1]
+		icon.texture = Emerald.art(name_key, _original_tab[i]) if enabled else _original_tab[i]
+	if not enabled:
+		return
+	for key in ["PlayerInfoPanel", "GoldChip", "CrystalChip", "EnergyChip"]:
+		(global_header.get_node(key) as Control).hide()
+	var avatar := global_header.get_node("Avatar") as TextureRect
+	avatar.texture = Emerald.art("avatar", preload("res://ui/emerald/avatar_fallback.svg"))
+	Emerald.fit(avatar, Rect2(26, 16, 122, 122))
+	for entry in [["PlayerName",160,22,260,58],["LevelChip",398,32,92,38],["Level",398,32,92,38],["ExperienceIcon",160,88,28,28],["ExperienceTrack",194,93,285,20],["ExperienceFill",194,93,190,20]]:
+		var node := global_header.get_node(entry[0]) as Control
+		Emerald.rect(node, Rect2(float(entry[1]), float(entry[2]), float(entry[3]), float(entry[4])))
+		if node is Label:
+			node.add_theme_font_size_override("font_size", 40 if entry[0] == "PlayerName" else 28)
+	for i in range(3):
+		var icon_names := ["GoldIcon", "CrystalIcon", "EnergyIcon"]
+		var amount_names := ["GoldAmount", "CrystalAmount", "EnergyAmount"]
+		var asset_names := ["gold", "crystal", "energy"]
+		var icon := global_header.get_node(icon_names[i]) as TextureRect
+		icon.texture = Emerald.art(asset_names[i], icon.texture)
+		Emerald.fit(icon, Rect2(37, 173 + i * 65, 38, 38))
+		var amount := global_header.get_node(amount_names[i]) as Label
+		Emerald.rect(amount, Rect2(84, 169 + i * 65, 121, 48))
+		amount.add_theme_font_size_override("font_size", 28)
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(25, 296, 182, 54))
 
 func _setup_energy_header() -> void:
 	for entry in [["GoldChip", 510, 188], ["GoldIcon", 518, 42], ["GoldAmount", 562, 128], ["CrystalChip", 708, 145], ["CrystalIcon", 715, 42], ["CrystalAmount", 760, 85]]:

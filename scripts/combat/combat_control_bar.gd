@@ -1,6 +1,7 @@
 extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 
 const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
 const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
@@ -32,7 +33,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
+		surface.add_theme_stylebox_override("panel", Emerald.panel_style())
 		_action_surfaces[button] = surface
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
 		chip.texture = null
@@ -100,14 +101,15 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if visual_state == _last_visual_state:
 		return
 	_last_visual_state = visual_state
-	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
+	_pause_icon.texture = RESUME_ICON if is_paused else Emerald.art("pause", PAUSE_ICON)
+	_repeat_icon.texture = Emerald.art("repeat", _repeat_icon.texture)
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
 	_pause_selected_chip.hide()
-	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(is_paused))
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if is_paused else Emerald.SURFACE, Emerald.GOLD if is_paused else Emerald.EDGE))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Color(0.92, 0.86, 0.91, 1.0))
 	_repeat_selected_chip.hide()
-	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Design.fantasy_action_surface(repeat_enabled))
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.panel_style(Color("#72512c") if repeat_enabled else Emerald.SURFACE, Emerald.GOLD if repeat_enabled else Emerald.EDGE))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
 	_repeat_label.text = "Ativo" if repeat_enabled else "Repetir"
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Design.TEXT)

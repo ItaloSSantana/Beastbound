@@ -44,8 +44,11 @@ var _motion_tween: Tween
 var _motion_serial := 0
 var _attack_tweens: Dictionary = {}
 var _is_paused := false
+var _presentation_ground_offset := 0.0
 
 func _ready() -> void:
+	# Presentation offset only: battle positions, range and attack timing stay logical.
+	_presentation_ground_offset = maxf(0.0, _combat_area.size.y - 950.0) * 0.76
 	var illustrated := _prepare_illustrated_background()
 	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
 	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
@@ -385,7 +388,7 @@ func _apply_hero_positions() -> void:
 		if actor == null:
 			continue
 		var feet: Vector2 = manager.call("get_hero_battle_position", hero_id)
-		actor.position = feet - Vector2(actor.size.x * 0.5 + _camera_offset, 0.0)
+		actor.position = feet - Vector2(actor.size.x * 0.5 + _camera_offset, 0.0) + Vector2(0.0, _presentation_ground_offset)
 
 func _apply_enemy_positions() -> void:
 	for enemy_id in _enemy_ids:
@@ -399,7 +402,7 @@ func _cache_actor_anchors() -> void:
 		var actor_root := _actor_root(actor_id)
 		if actor_root != null:
 			var feet := Battlefield.enemy_feet(actor_id) if actor_id in [&"slime", &"mushroom"] or actor_id in _enemy_ids else Battlefield.formation(0 if actor_root.name == &"tigran" else 1)
-			_actor_anchors[actor_id] = feet - Vector2(actor_root.size.x * 0.5, 0.0)
+			_actor_anchors[actor_id] = feet - Vector2(actor_root.size.x * 0.5, 0.0) + Vector2(0.0, _presentation_ground_offset)
 		var sprite := _actor_sprite(actor_id)
 		if sprite != null:
 			if not _original_sprite_positions.has(sprite):

@@ -105,7 +105,7 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			"rect": target.get_global_rect(),
 		}
 		_animate_scale(target, _pressed_scale_for(target), PRESS_DURATION)
-		if target == _map_button:
+		if target == _map_button and not _map_button.has_meta("emerald_native"):
 			_map_button.texture = MAP_BUTTON_PRESSED_TEXTURE
 		var viewport_on_press := get_viewport()
 		if viewport_on_press != null:
@@ -124,7 +124,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 	if not is_instance_valid(target):
 		return
 	_animate_scale(target, Vector2.ONE, RELEASE_DURATION)
-	if target == _map_button:
+	if target == _map_button and not _map_button.has_meta("emerald_native"):
 		_map_button.texture = MAP_BUTTON_DEFAULT_TEXTURE
 	var pressed_rect: Rect2 = pressed["rect"]
 	if pressed_rect.has_point(point) and target == _map_button:
@@ -147,7 +147,8 @@ func _find_target_at(point: Vector2) -> Control:
 		if target.get_global_rect().has_point(point):
 			return target
 	for target in _skill_slots:
-		if target.get_global_rect().has_point(point):
+		# Native skill buttons must receive their own press and release.
+		if target.is_visible_in_tree() and target.get_parent().get_node_or_null("SkillInput") == null and target.get_global_rect().has_point(point):
 			return target
 	for target in _navigation_items:
 		if target.is_visible_in_tree() and target.get_global_rect().has_point(point):

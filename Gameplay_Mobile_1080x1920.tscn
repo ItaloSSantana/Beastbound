@@ -289,7 +289,7 @@ vertical_alignment = 1
 mouse_filter = 2
 offset_top = 154.421875
 offset_right = 1080
-offset_bottom = 429.328125
+offset_bottom = 390.0
 
 [node name="strip_region" type="TextureRect" parent="Regiao"]
 mouse_filter = 2
@@ -539,9 +539,9 @@ vertical_alignment = 1
 [node name="Combate" type="Control" parent="."]
 mouse_filter = 2
 clip_contents = true
-offset_top = 429.328125
+offset_top = 390.0
 offset_right = 1080
-offset_bottom = 1379.5
+offset_bottom = 1720.8
 
 [node name="Fundo" type="ColorRect" parent="Combate"]
 mouse_filter = 2
@@ -1011,9 +1011,10 @@ expand_mode = 1
 
 [node name="Habilidades" type="Control" parent="."]
 mouse_filter = 2
-offset_top = 1379.5
+z_index = 80
+offset_top = 1515.0
 offset_right = 1080
-offset_bottom = 1731.015625
+offset_bottom = 1720.8
 
 [node name="strip_skills" type="TextureRect" parent="Habilidades"]
 mouse_filter = 2

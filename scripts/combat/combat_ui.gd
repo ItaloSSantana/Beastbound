@@ -1,6 +1,7 @@
 extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_setup_unit_views()
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()
+	_apply_emerald_adventure()
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -169,6 +171,21 @@ func set_battle_status(status: StringName) -> void:
 	if _combat_status_label == null:
 		return
 	_battle_status = status
+	var chip := _root.get_node("Combate/Indicadores_do_Combate/chip_combat") as TextureRect
+	var surface := chip.get_child(0) as Panel
+	var victory := status == &"victory" and not _paused_visual
+	if surface != null:
+		surface.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#9c6728") if victory else Color("#193b39"), Color("#e9bf75") if victory else Emerald.EDGE))
+	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
+	if ribbon != null:
+		ribbon.visible = victory and ribbon.texture != null
+		surface.visible = not ribbon.visible
+	if victory and ribbon != null and ribbon.visible:
+		_combat_status_label.hide()
+		_status_dot.hide()
+	else:
+		_combat_status_label.show()
+		_status_dot.show()
 	if _paused_visual:
 		_combat_status_label.text = "Pausado"
 		_set_status_dot(Design.GOLD)
@@ -850,12 +867,176 @@ func _apply_modern_adventure_surfaces() -> void:
 		segment.add_child(fill)
 		fill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+func _apply_emerald_adventure() -> void:
+	var region := _root.get_node("Regiao") as Control
+	for child in region.get_children():
+		if child is Panel:
+			child.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
+	var panel := region.get_node("Painel_Regiao") as Control
+	Emerald.rect(panel, Rect2(232, 10, 820, 220))
+	Emerald.restyle(panel, Emerald.panel_style(Color("#193b37"), Emerald.EDGE))
+	var backdrop := panel.get_child(1) as TextureRect
+	if backdrop != null:
+		backdrop.modulate = Color(0.62, 0.80, 0.71, 0.60)
+	Emerald.frame(panel)
+	var emblem := panel.get_node("forest_emblem") as TextureRect
+	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
+	Emerald.fit(emblem, Rect2(18, 24, 78, 85))
+	Emerald.rect(_chapter_label, Rect2(110, 13, 255, 37))
+	Design.label_style(_chapter_label, Design.FONT_EMPHASIS, 27, Emerald.PALE)
+	Emerald.rect(_region_heading, Rect2(360, 13, 440, 37))
+	Design.label_style(_region_heading, Design.FONT_EMPHASIS, 29, Emerald.TEXT)
+	Emerald.rect(_phase_label, Rect2(110, 56, 210, 40))
+	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Design.label_style(_phase_label, Design.FONT_BODY, 28, Emerald.TEXT)
+	for child in _phase_label.get_children():
+		if child is Panel:
+			child.hide()
+	var wave_chip := panel.get_node("Onda") as Control
+	wave_chip.scale = Vector2.ONE
+	Emerald.rect(wave_chip, Rect2(340, 53, 275, 45))
+	for child in wave_chip.get_children():
+		if child is Panel or child is TextureRect:
+			(child as CanvasItem).hide()
+	for entry in [["ONDA", 0, 95], ["18", 102, 65], ["30", 171, 90]]:
+		var label := wave_chip.get_node(entry[0]) as Label
+		Emerald.rect(label, Rect2(float(entry[1]), 0, float(entry[2]), 45))
+		Design.label_style(label, Design.FONT_BODY, 28, Emerald.TEXT)
+	var progress := panel.get_node("Progresso") as Control
+	Emerald.rect(progress, Rect2(28, 112, 625, 34))
+	var segments := progress.get_node("Segmentos") as Control
+	Emerald.rect(segments, Rect2(0, 4, 583, 23))
+	Emerald.restyle(segments, Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
+	for i in range(_wave_segments.size()):
+		Emerald.rect(_wave_segments[i], Rect2(3 + i * 57.6, 2, 54, 19))
+	var boss := progress.get_node("badge_boss") as TextureRect
+	Emerald.fit(boss, Rect2(588, -2, 35, 35))
+	var next_boss := panel.get_node("Proximo_chefe") as Label
+	var boss_name := panel.get_node("Guardiao_da_Floresta") as Label
+	Emerald.rect(next_boss, Rect2(28, 157, 190, 45))
+	Emerald.rect(boss_name, Rect2(215, 157, 445, 45))
+	Design.label_style(next_boss, Design.FONT_BODY, 25, Emerald.PALE)
+	Design.label_style(boss_name, Design.FONT_BODY, 25, Emerald.TEXT)
+	boss_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var map_button := panel.get_node("Botao_Mapa") as TextureRect
+	Emerald.rect(map_button, Rect2(680, 113, 119, 61))
+	map_button.texture = null
+	map_button.set_meta("emerald_native", true)
+	Emerald.restyle(map_button, Emerald.panel_style(Color("#73532d"), Emerald.GOLD))
+	for child in map_button.get_children():
+		if child is TextureRect:
+			child.hide()
+		elif child is Label:
+			Emerald.rect(child, Rect2(0, 0, 119, 61))
+			child.text = "MAPA"
+			Design.label_style(child, Design.FONT_EMPHASIS, 26, Emerald.TEXT)
+	var area := _root.get_node("Combate") as Control
+	var base := area.get_node("Fundo") as ColorRect
+	base.color = Emerald.DARK
+	Emerald.rect(base, Rect2(Vector2.ZERO, area.size))
+	# Existing terrain and forest images are still selected by JourneyController.
+	var overlay := area.get_node("overlay_battlefield") as TextureRect
+	overlay.hide()
+	var indicators := area.get_node("Indicadores_do_Combate") as Control
+	Emerald.rect(indicators, Rect2(28, 18, 1024, 108))
+	var chip := indicators.get_node("chip_combat") as TextureRect
+	Emerald.restyle(chip, Emerald.panel_style())
+	var ribbon := TextureRect.new()
+	ribbon.name = "VictoryRibbon"
+	ribbon.texture = Emerald.art("victory", null)
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chip.add_child(ribbon)
+	ribbon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ribbon.hide()
+	var controls := indicators.get_node("Controles") as Control
+	controls.position = Vector2(754, 0)
+	controls.scale = Vector2(0.85, 0.85)
+	for view in _party_slot_views:
+		var health := (view["name_label"] as Label).get_parent() as Control
+		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.EDGE))
+		(view["name_label"] as Label).add_theme_color_override("font_color", Emerald.TEXT)
+		(view["level_label"] as Label).add_theme_color_override("font_color", Emerald.PALE)
+		var fill := view["fill"] as TextureRect
+		fill.texture = preload("res://ui/emerald/hp_fill.svg")
+	# The illustration remains behind the compact skill panel.
+	var skill_section := _root.get_node("Habilidades") as Control
+	for child in skill_section.get_children():
+		if child is Panel:
+			child.hide()
+	var skills := skill_section.get_node("Painel_Habilidades") as Control
+	Emerald.rect(skills, Rect2(200, 6, 1004, 305))
+	skills.scale = Vector2(0.675, 0.675)
+	Emerald.restyle(skills, Emerald.panel_style(Color("#153333"), Emerald.EDGE))
+	for child in skills.get_children():
+		if child is TextureRect and child.name != &"panel_skills":
+			child.hide()
+	Emerald.frame(skills)
+	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
+	title.text = "Habilidades"
+	Emerald.rect(title, Rect2(350, -22, 304, 54))
+	Emerald.restyle(title, Emerald.panel_style(Color("#193d38"), Emerald.EDGE))
+	Design.label_style(title, Design.FONT_EMPHASIS, 35, Emerald.TEXT)
+	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
+		var group := skills.get_node(group_name) as Control
+		group.position.y = 48
+		for child in group.get_children():
+			if child is Label:
+				Emerald.rect(child, Rect2(0, 0, group.size.x, 45))
+				child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				Design.label_style(child, Design.FONT_BODY, 32, Emerald.PALE)
+			elif child is TextureRect and String(child.name).begins_with("marker_"):
+				child.hide()
+		var index := 0
+		for child in group.get_children():
+			if not String(child.name).begins_with("Habilidade_"):
+				continue
+			var holder := child as Control
+			Emerald.rect(holder, Rect2(38 + index * 220, 48, 198, 185))
+			var slot := holder.get_node("Espaco_da_Habilidade") as Control
+			Emerald.rect(slot, Rect2(33, 0, 132, 132))
+			Emerald.restyle(slot, Emerald.panel_style(Color("#142c29"), Emerald.GOLD if group_name.ends_with("Tigran") else Emerald.EDGE))
+			for sub in slot.get_children():
+				if sub is TextureRect and String(sub.name).begins_with("icon_skill_"):
+					Emerald.fit(sub, Rect2(6, 6, 120, 120))
+				elif sub is TextureRect and sub.name != &"indicator_auto":
+					sub.hide()
+			for sub in holder.get_children():
+				if sub is Label:
+					Emerald.rect(sub, Rect2(0, 137, 198, 44))
+					sub.add_theme_font_size_override("font_size", 25)
+					sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			index += 1
+	var guild := Emerald.label(skill_section, "Guilda", Rect2(20, 145, 155, 48), 28)
+	guild.modulate.a = 0.55
+	var forge := Button.new()
+	forge.name = "EmeraldForgeShortcut"
+	forge.text = "Ferreiro"
+	forge.icon = Emerald.art("anvil", preload("res://ui/emerald/anvil.svg"))
+	forge.add_theme_constant_override("icon_max_width", 35)
+	forge.add_theme_font_override("font", Design.FONT_BODY)
+	forge.add_theme_font_size_override("font_size", 26)
+	forge.add_theme_stylebox_override("normal", Emerald.panel_style())
+	forge.add_theme_stylebox_override("pressed", Emerald.panel_style(Emerald.SURFACE, Emerald.GOLD))
+	forge.focus_mode = Control.FOCUS_NONE
+	skill_section.add_child(forge)
+	Emerald.rect(forge, Rect2(900, 145, 170, 48))
+	forge.pressed.connect(func() -> void:
+		var shell := get_tree().current_scene
+		if shell != null and shell.has_method("navigate"):
+			shell.call("navigate", &"equipment")
+			var screen: Node = shell.get("screen")
+			var feedback := screen.get_node_or_null("VisualFeedback")
+			if feedback != null:
+				feedback.call_deferred("_open_reforge")
+	)
+
 func _wave_style(ink: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = ink
+	style.bg_color = Color("#1c3435") if ink == Design.BORDER else Color("#244742").lerp(Color("#65c99b"), clampf((ink.r - Design.BORDER.r) / maxf(0.01, Design.GOLD.r - Design.BORDER.r), 0.0, 1.0))
 	if ink == Design.GOLD:
-		style.bg_color = Color("#e9ac4c")
-		style.border_color = Color("#ffda86")
+		style.bg_color = Color("#65c99b")
+		style.border_color = Color("#c1edb0")
 		style.set_border_width_all(2)
 	style.set_corner_radius_all(5)
 	return style
@@ -879,7 +1060,14 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 				var area := holder.get_node("Espaco_da_Habilidade") as Control
 				for artwork in area.get_children():
 					if artwork is TextureRect and String(artwork.name).begins_with("icon_skill_"):
-						artwork.texture = load("res://skill_tree_ui/figma/Components/beastbound/skill_atlas/icons/%s.svg" % definition["icon"]) as Texture2D
+						var fallback := load("res://skill_tree_ui/figma/Components/beastbound/skill_atlas/icons/%s.svg" % definition["icon"]) as Texture2D
+						var reference_icon := ""
+						if unit.species_id == &"tigran":
+							reference_icon = {"rush":"rush", "brutal":"brutal", "roots":"wild"}.get(String(skill_id), "")
+						elif unit.species_id == &"luma":
+							reference_icon = {"roots":"wild", "blood":"heal"}.get(String(skill_id), "")
+						artwork.texture = Emerald.art(reference_icon, fallback)
+						Emerald.fit(artwork, Rect2(6, 6, 120, 120))
 					elif artwork.name == &"indicator_auto":
 						(artwork as Control).visible = bool(unit.skill_modes.get(skill_id, true))
 					elif artwork.name == &"chip_cooldown" or artwork is Label:
@@ -1090,7 +1278,7 @@ func _refresh_chests() -> void:
 	var area := _root.get_node("Combate") as Control
 	_chest_panel = VBoxContainer.new()
 	_chest_panel.name = "ChestRewards"
-	_chest_panel.position = Vector2(24, 210)
+	_chest_panel.position = Vector2(28, 250)
 	_chest_panel.z_index = 90
 	_chest_panel.add_theme_constant_override("separation", 8)
 	area.add_child(_chest_panel)
@@ -1098,7 +1286,12 @@ func _refresh_chests() -> void:
 		var id := str(key)
 		var final := bool(chests[key]["final"])
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(300, 80)
+		button.custom_minimum_size = Vector2(330, 68)
+		button.icon = Emerald.art("chest", preload("res://ui/emerald/chest.svg"))
+		button.add_theme_constant_override("icon_max_width", 40)
+		button.add_theme_stylebox_override("normal", Emerald.panel_style())
+		button.add_theme_stylebox_override("hover", Emerald.panel_style(Emerald.SURFACE.lightened(0.1)))
+		button.add_theme_stylebox_override("pressed", Emerald.panel_style(Emerald.SURFACE.darkened(0.1), Emerald.GOLD))
 		button.add_theme_font_override("font", Design.FONT_EMPHASIS)
 		button.add_theme_font_size_override("font_size", 26)
 		button.text = "Baú final · 10 energia" if final else "Baú encontrado · Abrir"
@@ -1114,6 +1307,7 @@ func _refresh_chests() -> void:
 			_final_chest_button = button
 			button.text = "Baú final · 10 energia · %ds" % int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
 			var skip := Button.new()
+			skip.add_theme_stylebox_override("normal", Emerald.panel_style())
 			skip.text = "Continuar sem resgatar"
 			skip.custom_minimum_size = Vector2(300, 70)
 			skip.add_theme_font_size_override("font_size", 24)
