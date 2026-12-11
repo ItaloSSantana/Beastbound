@@ -67,5 +67,19 @@ func run_checks() -> void:
 	shell.call("navigate", &"equipment")
 	await process_frame
 	check(shell.get("screen").get_node("VisualFeedback").call("get_visible_item_ids").size() == 2, "itens persistem na sessão ao navegar")
+	var live_screen: Control = shell.get("screen")
+	var live_feedback := live_screen.get_node("VisualFeedback")
+	live_feedback.call("_activate_target", {"kind": "crafting"})
+	await process_frame
+	await process_frame
+	var forge := live_screen.get_node_or_null("ReforgeView")
+	check(forge != null and shell.call("navigation_blocked"), "Forja abre e protege navegação")
+	if forge != null:
+		var back := forge.find_child("ReforgeBack", true, false) as Button
+		check(back != null, "Voltar da Forja")
+		if back != null:
+			back.pressed.emit()
+		await process_frame
+		check(live_screen.get_node_or_null("ReforgeView") == null and not shell.call("navigation_blocked"), "Forja retorna ao inventário")
 	print("Resumo acabamento atual: %d falha(s)" % failures)
 	quit(1 if failures > 0 else 0)

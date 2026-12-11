@@ -58,6 +58,7 @@ var _selected_item_ids: Dictionary = {}
 var _active_filter := "all"
 var _multi_select := false
 var _refresh_queued := false
+var _reforge_view: Control
 var _confirmation_overlay: Control
 var _confirmation_panel: Control
 var _confirmation_items: Array[Dictionary] = []
@@ -372,6 +373,11 @@ func _register_target(hit: Control, visuals: Array[Control], kind: String, data:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_reforge_view):
+		if event.is_action_pressed("ui_cancel"):
+			_reforge_view.call("close")
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_handle_pointer("mouse", event.position, event.pressed)
 	elif event is InputEventScreenTouch:
@@ -556,7 +562,7 @@ func _activate_target(target: Dictionary) -> void:
 		"details":
 			_open_item_preview()
 		"crafting":
-			pass
+			_open_reforge()
 		"modal_cancel":
 			if _confirmation_overlay != null and _confirmation_overlay.has_method("close_modal"):
 				_confirmation_overlay.call("close_modal")
@@ -1356,7 +1362,22 @@ func get_active_filter() -> String:
 
 
 func has_confirmation_modal() -> bool:
-	return _confirmation_overlay != null
+	return _confirmation_overlay != null or is_instance_valid(_reforge_view)
+
+func _open_reforge() -> void:
+	if preview_mode != 0 or _multi_select or has_confirmation_modal():
+		return
+	_cancel_presses()
+	_remove_inline_panel()
+	_reforge_view = preload("res://scripts/ui/reforge_view.gd").new()
+	_reforge_view.name = "ReforgeView"
+	_reforge_view.z_index = 100
+	_screen.add_child(_reforge_view)
+	_reforge_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_reforge_view.connect("closed", func() -> void:
+		_reforge_view = null
+		_queue_refresh()
+	)
 
 
 # Experimental visual layer. Existing inventory events and data remain authoritative.
