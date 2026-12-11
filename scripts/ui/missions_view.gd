@@ -13,7 +13,7 @@ const READY_ART = preload("res://ui/emerald/premium/mission_card_ready.svg")
 const FOREST := "res://scenario/emerald_forest/forest.webp"
 const ART := "res://ui/emerald/premium/"
 const CARD_WIDTH := 976.0
-const CARD_HEIGHT := 200.0
+const CARD_HEIGHT := 244.0
 const TAB_ART = preload("res://ui/emerald/hero_button_gold.svg")
 const PROGRESS_ART = preload("res://ui/emerald/premium/mission_progress.svg")
 const CLAIM_CHEST = preload("res://ui/emerald/premium/mission_claim_chest.svg")
@@ -38,6 +38,7 @@ var _gold_style: StyleBoxTexture
 var _tab_style: StyleBoxTexture
 var _progress_style: StyleBoxTexture
 var _backdrop: TextureRect
+var _backdrop_shade: TextureRect
 var _card_style: StyleBoxTexture
 var _ready_style: StyleBoxTexture
 var _elapsed := 0.0
@@ -56,7 +57,9 @@ func _ready() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop = Premium.art(self, FOREST, Rect2(0, 170, 1080, 1595), true, Color(0.37, 0.52, 0.46, 0.46))
+	_backdrop = Premium.art(self, FOREST, Rect2(0, 170, 1080, 1595), true, Color(0.66, 0.79, 0.65, 0.70))
+	_backdrop_shade = Premium.art(self, ART + "mission_backdrop_shade.svg", Rect2(0, 170, 1080, 1595))
+	_backdrop_shade.stretch_mode = TextureRect.STRETCH_SCALE
 	_title_panel = Panel.new()
 	_title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title_panel)
@@ -64,11 +67,11 @@ func _ready() -> void:
 	_title_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_title_panel.name = "MissionHeading"
 	_title_panel.clip_contents = true
-	Premium.art(_title_panel, ART + "mission_medallion.svg", Rect2(2, 4, 68, 68))
-	Premium.art(_title_panel, ART + "flag.svg", Rect2(15, 17, 42, 42))
-	var page_title := Premium.text(_title_panel, "MISSÕES", Rect2(84, 0, 620, 76), 52, Type.INK)
-	Type.label(page_title, Type.FONT_DISPLAY, 52, Type.INK, true)
-	Premium.rule(_title_panel, Rect2(420, 38, 560, 2))
+	Premium.art(_title_panel, ART + "mission_medallion.svg", Rect2(2, 2, 76, 76))
+	Premium.art(_title_panel, ART + "mission_phase.svg", Rect2(14, 14, 52, 52))
+	var page_title := Premium.text(_title_panel, "MISSÕES", Rect2(90, 0, 620, 76), 56, Type.INK)
+	Type.label(page_title, Type.FONT_DISPLAY, 56, Type.INK, true)
+	Premium.rule(_title_panel, Rect2(430, 40, 550, 2))
 	for index in range(3):
 		var button := _button(self, Rect2(38 + index * 338, 276, 328, 78), Captions[index], select_category.bind(Categories[index]))
 		button.name = "MissionTab_" + Categories[index]
@@ -83,29 +86,29 @@ func _ready() -> void:
 		Emerald.rect(dot, Rect2(301, 8, 19, 19))
 		dot.hide()
 		_tab_dots.append(dot)
-	_banner = Premium.plate(self, Rect2(38, 366, 1004, 226))
+	_banner = Premium.plate(self, Rect2(38, 366, 1004, 250))
 	_banner.name = "MissionProgress"
 	_banner.clip_contents = true
 	_banner.add_theme_stylebox_override("panel", _card_style)
 	var summary_plate := Control.new()
 	summary_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(summary_plate)
-	Emerald.rect(summary_plate, Rect2(14, 14, 278, 198))
-	Premium.text(summary_plate, "Resgatadas", Rect2(12, 8, 254, 39), 30, Type.INK)
-	_summary = Premium.text(summary_plate, "", Rect2(12, 46, 254, 85), 64, Type.GOLD_INK, true)
+	Emerald.rect(summary_plate, Rect2(14, 14, 278, 222))
+	Premium.text(summary_plate, "Resgatadas", Rect2(14, 8, 252, 44), 33, Type.INK)
+	_summary = Premium.text(summary_plate, "", Rect2(12, 52, 254, 100), 75, Type.GOLD_INK, true)
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ready_summary = Premium.text(summary_plate, "", Rect2(12, 137, 254, 48), 26, Type.GOLD_INK)
+	_ready_summary = Premium.text(summary_plate, "", Rect2(12, 158, 254, 48), 30, Type.GOLD_INK)
 	_ready_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Premium.text(_banner, "Marcos de resgate", Rect2(312, 9, 670, 47), 29, Type.INK, true)
+	Premium.text(_banner, "Marcos de resgate", Rect2(312, 10, 670, 48), 32, Type.INK, true)
 	_milestone_host = Control.new()
 	_milestone_host.name = "ClaimMilestones"
 	_milestone_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.add_child(_milestone_host)
-	Emerald.rect(_milestone_host, Rect2(312, 54, 674, 116))
-	_completion_bar = _progress(_milestone_host, Rect2(34, 76, 600, 14))
+	Emerald.rect(_milestone_host, Rect2(312, 62, 674, 136))
+	_completion_bar = _progress(_milestone_host, Rect2(20, 96, 610, 19))
 	_completion_bar.name = "ClaimProgress"
-	_reset = Premium.text(_banner, "", Rect2(312, 176, 670, 40), 25, Type.SECONDARY)
-	Premium.rule(_banner, Rect2(292, 18, 2, 190))
+	_reset = Premium.text(_banner, "", Rect2(312, 204, 670, 36), 27, Type.SECONDARY)
+	Premium.rule(_banner, Rect2(292, 20, 2, 210))
 	_scroll = ScrollContainer.new()
 	_scroll.name = "MissionScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -130,12 +133,15 @@ func apply_shared_header_layout(top: float, bottom: float) -> void:
 	var end := Emerald.NAV_TOP - maxf(0.0, bottom)
 	_backdrop.position.y = start - 14.0
 	_backdrop.size.y = maxf(1.0, end - _backdrop.position.y)
+	_backdrop_shade.position = _backdrop.position
+	_backdrop_shade.size = _backdrop.size
 	_title_panel.position.y = start
 	for tab in _tabs:
 		tab.position.y = start + 86.0
 	_banner.position.y = start + 176.0
-	_scroll.position.y = start + 414.0
-	_feedback.position.y = end - 58.0
+	_scroll.position.y = start + 440.0
+	_feedback.position.y = end - 42.0
+	_feedback.size.y = 40.0
 	_scroll.size.y = maxf(1.0, _feedback.position.y - _scroll.position.y - 8.0)
 
 func _texture_style(texture: Texture2D) -> StyleBoxTexture:
@@ -217,15 +223,16 @@ func _build_milestones(count: int) -> void:
 	_completion_bar.max_value = maxi(1, count)
 	# Each chest illustration represents a real mission claim, not a bonus chest.
 	for index in range(count):
-		var x := 34.0 + float(index + 1) * 600.0 / float(count)
+		var x := 20.0 + float(index + 1) * 610.0 / float(count)
+		var marker_width := minf(110.0, 610.0 / float(count) - 6.0)
 		var marker := Panel.new()
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		marker.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		_milestone_host.add_child(marker)
-		Emerald.rect(marker, Rect2(x - 40, 0, 80, 76))
+		Emerald.rect(marker, Rect2(x - marker_width * 0.5, 0, marker_width, 96))
 		marker.name = "Milestone_%d" % (index + 1)
-		var icon := Premium.art(marker, ART + "mission_claim_chest.svg", Rect2(0, 0, 80, 76))
-		var number := Premium.text(marker, str(index + 1), Rect2(0, 91, 80, 24), 22, Type.GOLD_INK)
+		var icon := Premium.art(marker, ART + "mission_claim_chest.svg", Rect2(0, 0, marker_width, 92))
+		var number := Premium.text(marker, str(index + 1), Rect2(0, 115, marker_width, 24), 24, Type.GOLD_INK)
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_milestones.append(marker)
 		_milestone_icons.append(icon)
@@ -233,11 +240,13 @@ func _build_milestones(count: int) -> void:
 func _mission_icon(metric: String) -> String:
 	match metric:
 		"kills":
-			return ART + "swords.svg"
+			return ART + "mission_combat.svg"
 		"chests":
 			return ART + "mission_claim_chest.svg"
-		"waves", "phases", "unique_phases", "chapters":
-			return ART + "flag.svg"
+		"waves":
+			return ART + "mission_waves.svg"
+		"phases", "unique_phases", "chapters":
+			return ART + "mission_phase.svg"
 		"reforges", "enhancements":
 			return "res://ui/emerald/anvil.svg"
 		"bond_level":
@@ -254,19 +263,19 @@ func _build_row(entry: Dictionary) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", _card_style)
 	_stack.add_child(card)
-	Premium.art(card, ART + "mission_medallion.svg", Rect2(12, 38, 124, 124))
-	Premium.art(card, _mission_icon(metric), Rect2(33, 58, 82, 82))
-	var heading := Premium.text(card, str(entry["title"]), Rect2(148, 12, 404, 46), 34, Type.INK, true)
+	Premium.art(card, ART + "mission_medallion.svg", Rect2(12, 52, 140, 140))
+	Premium.art(card, _mission_icon(metric), Rect2(30, 70, 104, 104))
+	var heading := Premium.text(card, str(entry["title"]), Rect2(162, 18, 390, 55), 38, Type.INK, true)
 	heading.name = "MissionTitle"
-	var description := Premium.text(card, str(entry["description"]), Rect2(148, 59, 404, 64), 28, Type.SECONDARY)
+	var description := Premium.text(card, str(entry["description"]), Rect2(162, 75, 390, 76), 32, Type.SECONDARY)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.add_theme_font_size_override("font_size", 28)
+	description.add_theme_font_size_override("font_size", 30)
 	description.max_lines_visible = 2
 	description.clip_text = true
-	var counter := Premium.text(card, "", Rect2(148, 126, 404, 34), 27, Type.GOLD_INK)
+	var counter := Premium.text(card, "", Rect2(162, 157, 390, 38), 29, Type.GOLD_INK)
 	counter.name = "ProgressCount"
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var bar := _progress(card, Rect2(148, 162, 404, 25))
+	var bar := _progress(card, Rect2(162, 199, 390, 27))
 	bar.name = "Progress"
 	bar.max_value = int(entry["goal"])
 
@@ -277,26 +286,31 @@ func _build_row(entry: Dictionary) -> void:
 		rewards.append({"icon": ART + "energy.svg", "amount": str(entry["energy"]), "name": "Energia"})
 	for key in entry["items"]:
 		var definition := Catalog.get_item(StringName(key))
-		rewards.append({"icon": definition.icon_path if definition != null else ART + "rune.svg", "amount": str(entry["items"][key]), "name": definition.display_name if definition != null else str(key)})
+		var reward_icon := definition.icon_path if definition != null else ART + "rune.svg"
+		if StringName(key) == &"slime_jelly":
+			reward_icon = ART + "mission_jelly.svg"
+		elif StringName(key) == &"mushroom_spore":
+			reward_icon = ART + "mission_spore.svg"
+		rewards.append({"icon": reward_icon, "amount": str(entry["items"][key]), "name": definition.display_name if definition != null else str(key)})
 	var reward_host := Control.new()
 	reward_host.name = "Rewards"
 	reward_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(reward_host)
-	Emerald.rect(reward_host, Rect2(565, 35, 206, 130))
+	Emerald.rect(reward_host, Rect2(565, 49, 206, 146))
 	var tile_width := minf(103.0, 206.0 / maxf(1.0, float(rewards.size())))
 	var reward_start := (206.0 - tile_width * rewards.size()) * 0.5
 	for i in range(rewards.size()):
 		var reward: Dictionary = rewards[i]
-		var tile := Premium.plate(reward_host, Rect2(reward_start + i * tile_width + 3, 0, tile_width - 6, 130), "slot")
+		var tile := Premium.plate(reward_host, Rect2(reward_start + i * tile_width + 3, 0, tile_width - 6, 146), "slot")
 		tile.name = "Reward_%d" % i
 		tile.tooltip_text = str(reward["name"])
-		Premium.art(tile, str(reward["icon"]), Rect2((tile_width - 68) * 0.5, 13, 62, 66))
-		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 85, tile_width - 14, 40), 31, Type.INK)
+		Premium.art(tile, str(reward["icon"]), Rect2((tile_width - 76) * 0.5, 10, 70, 80))
+		var quantity := Premium.text(tile, str(reward["amount"]), Rect2(4, 95, tile_width - 14, 44), 34, Type.INK)
 		quantity.name = "Quantity"
 		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var claim := _button(card, Rect2(780, 53, 181, 94), "Resgatar", _on_action.bind(id))
+	var claim := _button(card, Rect2(780, 70, 181, 104), "Resgatar", _on_action.bind(id))
 	claim.name = "Claim_" + id
-	claim.add_theme_font_size_override("font_size", 30)
+	claim.add_theme_font_size_override("font_size", 32)
 	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": _mission_route(metric)}
 
 func _mission_route(metric: String) -> StringName:
@@ -359,7 +373,7 @@ func _refresh() -> void:
 	for index in range(_milestones.size()):
 		var done := index < claimed
 		_milestone_icons[index].texture = CLAIM_CHEST
-		_milestone_icons[index].modulate = Color.WHITE if done else Color(0.69, 0.74, 0.66)
+		_milestone_icons[index].modulate = Color.WHITE if done else Color(0.60, 0.67, 0.63)
 		_milestones[index].tooltip_text = "Missão resgatada" if done else "Marco de resgate pendente"
 	for index in range(Categories.size()):
 		var group: Array = entries if Categories[index] == category else _rewards.call("get_missions", Categories[index])

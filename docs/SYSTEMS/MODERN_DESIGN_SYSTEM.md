@@ -206,3 +206,6 @@ Cabeçalho e TabBar globais preservados. Título ilustrado, abas acima do painel
 
 ### Ajuste de fidelidade — Missões
 Cards horizontais reduzidos para 200 unidades, medalhões circulares, sem divisor vertical ou rótulo repetido de recompensas. Arte de floresta contínua, título serifado, aba ativa bronze e ação dourada luminosa. Marcos ilustrados por baús exclusivamente como indicadores de resgates reais; não são baús adicionais nem pontos diários. A área livre mantém fundo ilustrado sem inventar conteúdo. Regras e navegação preservadas.
+
+### Missões — acabamento e proporção
+Lista com cards de 244 unidades lógicas para aproveitar melhor a altura padrão, tipografia ampliada, faixa de marcos de 250 unidades, baús maiores, fundo de floresta com degradê de contraste. Artes locais próprias para combate, ondas, fases e materiais exibidos em recompensas, sem mudar o catálogo. Cabeçalho e TabBar globais preservados; nenhuma mecânica adicional. Revisão no Godot pendente.
