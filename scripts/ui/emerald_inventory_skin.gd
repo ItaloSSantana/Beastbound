@@ -12,11 +12,11 @@ static var _plates: Dictionary = {}
 static func plate(kind: String) -> StyleBoxTexture:
 	if _plates.has(kind):
 		return _plates[kind] as StyleBoxTexture
-	var texture: Texture2D = Plates.SLOT
+	var texture: Texture2D = Plates.LIGHT_SLOT
 	var margin: int = 18
 	match kind:
 		"gold":
-			texture = preload("res://ui/emerald/inventory_gold_button.svg")
+			texture = Plates.LIGHT_SELECTED
 			margin = 18
 		"capacity_track":
 			texture = preload("res://ui/emerald/inventory_capacity_track.svg")
@@ -25,12 +25,12 @@ static func plate(kind: String) -> StyleBoxTexture:
 			texture = preload("res://ui/emerald/inventory_capacity_fill.svg")
 			margin = 7
 		"panel":
-			texture = Plates.PANEL
+			texture = Plates.LIGHT_PANEL
 			margin = 26
 		"selected":
-			texture = SELECTED
+			texture = Plates.LIGHT_SELECTED
 		"glass":
-			texture = GLASS
+			texture = Plates.LIGHT_PANEL
 			margin = 24
 	var style := Plates.textured_plate(texture, margin)
 	_plates[kind] = style

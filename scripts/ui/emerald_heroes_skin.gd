@@ -9,6 +9,10 @@ const PANEL = preload("res://ui/emerald/hero_panel.svg")
 const BUTTON = preload("res://ui/emerald/hero_button.svg")
 const GOLD_BUTTON = preload("res://ui/emerald/hero_button_gold.svg")
 const SLOT = preload("res://ui/emerald/hero_slot.svg")
+const LIGHT_PANEL = preload("res://ui/emerald/light_glass_panel.svg")
+const LIGHT_SLOT = preload("res://ui/emerald/light_glass_slot.svg")
+const LIGHT_BUTTON = preload("res://ui/emerald/light_glass_button.svg")
+const LIGHT_SELECTED = preload("res://ui/emerald/light_glass_selected.svg")
 const FX = preload("res://scripts/ui/emerald_visual_fx.gd")
 
 static func effects(parent: Control, kind: String) -> Control:
@@ -33,9 +37,9 @@ static func panel_texture(node: Control, texture: Texture2D, margin: int = 18) -
 			(child as Panel).add_theme_stylebox_override("panel", textured_plate(texture, margin))
 
 static func finish_button(b: Button, primary: bool = false) -> void:
-	b.add_theme_stylebox_override("normal", textured_plate(GOLD_BUTTON if primary else BUTTON))
-	b.add_theme_stylebox_override("hover", textured_plate(GOLD_BUTTON if primary else BUTTON))
-	b.add_theme_stylebox_override("pressed", textured_plate(GOLD_BUTTON))
+	b.add_theme_stylebox_override("normal", textured_plate(LIGHT_SELECTED if primary else LIGHT_BUTTON))
+	b.add_theme_stylebox_override("hover", textured_plate(LIGHT_SELECTED if primary else LIGHT_BUTTON))
+	b.add_theme_stylebox_override("pressed", textured_plate(LIGHT_SELECTED))
 
 static func surface(node: Control, color: Color = Emerald.SURFACE, border: Color = Emerald.EDGE) -> void:
 	for child in node.get_children():
@@ -68,7 +72,7 @@ static func style_slot(slot: Control, filled: bool, unavailable: bool, rarity: C
 	slot.size.y = 143.0
 	surface(slot, Color("#123331") if not unavailable else Color("#172b2d"), border)
 	if not filled and not unavailable:
-		panel_texture(slot, SLOT)
+		panel_texture(slot, LIGHT_SLOT)
 	else:
 		var item_frame := slot.get_node_or_null("RarityFrame") as TextureRect
 		if item_frame != null:
@@ -112,7 +116,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	Emerald.rect(ornament, Rect2(304, 27, 674, 20))
 	var roster := content.get_node("Escolha_Seu_Heroi") as Control
 	Emerald.rect(roster, Rect2(37.8, 80, 1004.4, 192))
-	panel_texture(roster, PANEL, 24)
+	panel_texture(roster, LIGHT_PANEL, 24)
 	for card in roster.get_children():
 		if not String(card.name).begins_with("Retrato_"):
 			continue
@@ -121,6 +125,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 		var card_frame := portrait_card.get_child(0) as TextureRect
 		card_frame.size.y = 160
 		var selection_fx: Control = effects(portrait_card, "selection")
+		selection_fx.modulate.a = 0.30
 		selection_fx.hide()
 		for child in card.get_children():
 			if child is Label and child.visible:
@@ -138,7 +143,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 			(child as Control).position.y = 173
 	var focus := scroll_content.get_node("Destaque") as Control
 	Emerald.rect(focus, Rect2(37.8, 0, 1004.4, 1070))
-	panel_texture(focus, PANEL, 26)
+	panel_texture(focus, LIGHT_PANEL, 26)
 	for child in focus.get_children():
 		if child is Label and child.visible:
 			Type.label(child, Type.FONT_DISPLAY, 34, Type.INK, true)
@@ -169,15 +174,16 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	Emerald.rect(shadow, Rect2(300, 530, 368, 68))
 	var ambient: Control = effects(sanctuary, "sanctuary")
 	sanctuary.move_child(ambient, hero.get_index())
+	ambient.modulate.a = 0.30
 	var ornate_frame := NinePatchRect.new()
 	ornate_frame.name = "SanctuaryFrame"
-	ornate_frame.texture = preload("res://ui/emerald/hero_ornate_frame.svg")
+	ornate_frame.texture = preload("res://ui/emerald/frame.svg")
 	ornate_frame.draw_center = false
 	ornate_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ornate_frame.patch_margin_left = 32
-	ornate_frame.patch_margin_top = 32
-	ornate_frame.patch_margin_right = 32
-	ornate_frame.patch_margin_bottom = 32
+	ornate_frame.patch_margin_left = 28
+	ornate_frame.patch_margin_top = 28
+	ornate_frame.patch_margin_right = 28
+	ornate_frame.patch_margin_bottom = 28
 	sanctuary.add_child(ornate_frame)
 	ornate_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var identity := focus.get_node("Identidade") as Control
@@ -205,7 +211,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	attributes.position.y = 851
 	for name_key in ["HP", "Ataque", "Defesa"]:
 		var card := attributes.get_node("%s/ModernStatCard" % name_key) as Control
-		panel_texture(card, SLOT, 18)
+		panel_texture(card, LIGHT_SLOT, 18)
 		for child in card.get_children():
 			if child is Label:
 				var stat_label: Label = child as Label
