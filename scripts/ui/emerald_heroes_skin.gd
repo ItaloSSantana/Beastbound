@@ -30,13 +30,13 @@ static func button(parent: Control, caption: String, bounds: Rect2, font_size: i
 	return b
 
 static func style_slot(slot: Control, filled: bool, unavailable: bool, rarity: Color) -> void:
-	var border := rarity if filled and not unavailable else Emerald.EDGE
+	var border: Color = rarity if filled and not unavailable else Emerald.EDGE
 	surface(slot, Color("#123331") if not unavailable else Color("#172b2d"), border)
 	for child in slot.get_children():
 		if child is Label:
 			var label := child as Label
-			var is_title := label.position.y < 95.0
-			var ink := Type.INK if is_title else (label.get_theme_color("font_color") if filled or unavailable else Type.SECONDARY)
+			var is_title: bool = label.position.y < 95.0
+			var ink: Color = Type.INK if is_title else (label.get_theme_color("font_color") if filled or unavailable else Type.SECONDARY)
 			Type.label(label, Type.FONT_TITLE if is_title else Type.FONT_SMALL, 25 if is_title else 22, ink)
 			label.clip_text = true
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -128,8 +128,9 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 		surface(card, Color("#193e36"), Emerald.EDGE)
 		for child in card.get_children():
 			if child is Label:
-				var is_value := child.position.y >= 40
-				Type.label(child, Type.FONT_DISPLAY if is_value else Type.FONT_TITLE, 43 if is_value else 29, Type.GOLD_INK if is_value else Type.INK)
+				var stat_label: Label = child as Label
+				var is_value: bool = stat_label.position.y >= 40.0
+				Type.label(stat_label, Type.FONT_DISPLAY if is_value else Type.FONT_TITLE, 43 if is_value else 29, Type.GOLD_INK if is_value else Type.INK)
 	for label_key in ["ExperienceLabel", "ExperienceCounter"]:
 		Type.label(attributes.get_node(label_key) as Label, Type.FONT_BODY, 29, Type.SECONDARY)
 	var track := attributes.get_node("ExperienceTrackA31") as TextureRect
