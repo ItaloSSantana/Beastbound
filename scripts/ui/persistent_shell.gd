@@ -249,6 +249,12 @@ func _capture_emerald_shell() -> void:
 	_emerald_nav_line = _shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 5), Emerald.GOLD)
 	_emerald_selected = _shell_surface(tab_bar, Rect2(0, 0, 216, tab_bar.size.y), Color("#594c32"), 12)
 	Emerald.add_plate(_emerald_selected, "gold", 2)
+	var diamond := TextureRect.new()
+	diamond.texture = preload("res://ui/emerald/selection_diamond.svg")
+	diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_emerald_selected.add_child(diamond)
+	Emerald.fit(diamond, Rect2(93, -13, 30, 30))
+	diamond.z_index = 4
 	tab_bar.move_child(_emerald_selected, 3)
 	for child in _emerald_header_extras:
 		child.hide()

@@ -28,6 +28,7 @@ var _sprite_tweens: Dictionary = {}
 var _wave_segments: Array[TextureRect] = []
 var _party_slot_views: Array[Dictionary] = []
 var _phase_label: Label
+var _emerald_chapter_index := -1
 var _chapter_label: Label
 var _region_heading: Label
 var _wave_number_label: Label
@@ -1196,10 +1197,12 @@ func _refresh_active_phase() -> void:
 					var boss_names := ["Guardião Esmeralda", "Guardião de Cristal", "Fênix", "Guardião Glacial"]
 					var chapter_index := clampi(int(chapter.chapter_id) - 1, 0, boss_names.size() - 1)
 					(region.get_node("Guardiao_da_Floresta") as Label).text = boss_names[chapter_index]
-					var emblem := region.get_node("forest_emblem") as TextureRect
-					var emblem_path := "res://map_assets/branding/" + String(chapter.emblem_asset)
-					if ResourceLoader.exists(emblem_path, "Texture2D"):
-						emblem.texture = Emerald.art("forest_emblem" if chapter_index == 0 else "", load(emblem_path) as Texture2D)
+					if chapter_index != _emerald_chapter_index:
+						_emerald_chapter_index = chapter_index
+						var emblem := region.get_node("forest_emblem") as TextureRect
+						var emblem_path := "res://map_assets/chapters/" + String(chapter.emblem_asset)
+						if ResourceLoader.exists(emblem_path, "Texture2D"):
+							emblem.texture = Emerald.art("forest_emblem" if chapter_index == 0 else "", load(emblem_path) as Texture2D)
 
 func show_defeat_notice() -> void:
 	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))
