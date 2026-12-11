@@ -53,6 +53,15 @@ func _run() -> void:
 			var hero_screen: Node = shell.get("screen")
 			var summary := hero_screen.get_node("EmeraldTeamSummary") as Control
 			_check(summary.get_node("ManageTeam") != null)
+			_check(summary.get_node("BondProgress") is ProgressBar)
+			var sanctuary := hero_screen.get_node("Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
+			var slot_count: int = 0
+			for child in sanctuary.get_children():
+				if child is Control and String(child.name).begins_with("Slot_"):
+					var slot := child as Control
+					slot_count += 1
+					_check(Rect2(Vector2.ZERO, sanctuary.size).encloses(slot.get_rect()))
+			_check(slot_count == 8)
 			var controller := hero_screen.get_node("HeroSelectionController")
 			var manage := summary.get_node("ManageTeam") as Control
 			var target: Dictionary = controller.call("_target_at", manage.get_global_rect().get_center())
