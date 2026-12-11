@@ -42,6 +42,21 @@ function Invoke-GodotChecked {
     }
 }
 
+# Migrate old Balance Lab report directories before editor import.
+# Only mark dedicated generated-report directories; do not delete CSVs or other files.
+foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory -Filter "balance_lab*")) {
+    $marker = Join-Path $dir.FullName ".gdignore"
+    if ((Test-Path -LiteralPath $marker) -or !(Test-Path -LiteralPath (Join-Path $dir.FullName "players.csv") -PathType Leaf)) { continue }
+    $known = @("players.csv","players.json","report.html","scenario_summary.csv","paired_comparisons.csv","effect_summary.csv")
+    $unexpected = @(Get-ChildItem -LiteralPath $dir.FullName -Force | Where-Object { $_.PSIsContainer -or ($_.Name -notin $known -and $_.Name -notlike "*.translation" -and $_.Name -notlike "*.csv.import") })
+    if ($unexpected.Count -gt 0) {
+        Write-Warning "Skipping automatic Godot exclusion for $($dir.Name): unrelated files present. Move its reports outside the project."
+        continue
+    }
+    New-Item -ItemType File -Path $marker -Force | Out-Null
+    Write-Host "Godot import exclusion: $($dir.Name)"
+}
+
 if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--editor","--import") -Limit ([Math]::Max(600,$TimeoutSeconds)))) {
     throw "Falha na importacao do projeto (consulte ExitCode e ErrosNoLog acima)"
 }

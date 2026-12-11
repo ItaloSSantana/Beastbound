@@ -17,8 +17,19 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application).Source
-$folder = Join-Path $root $Export
+# Reports are data, not Godot assets. Keep the importer out of the export directory.
+$folder = [System.IO.Path]::GetFullPath((Join-Path $root $Export))
+$rootPrefix = [System.IO.Path]::GetFullPath($root).TrimEnd([char]'\', [char]'/') + [System.IO.Path]::DirectorySeparatorChar
+if (!$folder.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Export must be a dedicated subdirectory of the project." }
+if (Test-Path -LiteralPath $folder) {
+ $existing = @(Get-ChildItem -LiteralPath $folder -Force)
+ $known = @(".gdignore","players.csv","players.json","report.html","scenario_summary.csv","paired_comparisons.csv","effect_summary.csv")
+ if (@($existing | Where-Object { $_.PSIsContainer -or ($_.Name -notin $known -and $_.Name -notlike "*.translation" -and $_.Name -notlike "*.csv.import") }).Count -gt 0) {
+  throw "Export directory contains unrelated files. Choose a new dedicated export folder."
+ }
+}
 New-Item -ItemType Directory -Force $folder | Out-Null
+New-Item -ItemType File -Path (Join-Path $folder ".gdignore") -Force | Out-Null
 $profiles = @("Casual","Regular","Dedicated","Hardcore","Collector","Strategic")
 $heroes = @("tigran","fyra","luma","brutus","niko")
 $pairs = @()

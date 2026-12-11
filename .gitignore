@@ -15,3 +15,6 @@ resultado_testes.txt
 # Local editor/test artifacts
 *.tmp
 *.bak
+
+# Generated Balance Lab datasets (not game assets)
+/balance_lab*/
