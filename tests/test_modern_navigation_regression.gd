@@ -42,6 +42,46 @@ func _run() -> void:
 				if is_instance_valid(feedback):
 					_check(feedback.get("_reward_manager") == root.get_node_or_null("RewardManager"), "Inventory manager not initialized")
 					_check(is_instance_valid(feedback.get("_management_button")), "Inventory initialization did not finish")
+	shell.call("navigate", &"heroes")
+	await process_frame
+	var hero_screen: Node = shell.get("screen")
+	var hero_controller := hero_screen.get_node("HeroSelectionController")
+	var scroll := hero_screen.get_node("Conteudo/HeroScroll") as ScrollContainer
+	var action := scroll.get_node("ScrollContent/Destaque/Identidade/BondsAction") as Control
+	var hit: Dictionary = hero_controller.call("_target_at", action.get_global_rect().get_center())
+	_check(hit.get("kind") == &"bonds", "Bond access button hit target")
+	hero_controller.call("_open_bonds")
+	await process_frame
+	await process_frame
+	var view := hero_screen.get_node_or_null("Conteudo/BeastbondView") as Control
+	_check(view != null and not scroll.visible, "Bond view replaces hero body")
+	if view != null:
+		_check(view.find_children("Partner_*", "Button", true, false).size() == 4, "Four selectable partners")
+		var selected: StringName = root.get_node("HeroRoster").call("get_selected_hero_id")
+		var partner := &"fyra" if selected != &"fyra" else &"tigran"
+		view.call("select_partner", partner)
+		await process_frame
+		_check(view.get("partner_id") == partner, "Partner selection")
+		var back := view.find_child("BackToHeroes", true, false) as Button
+		_check(back != null, "Back button")
+		if back != null:
+			back.pressed.emit()
+		await process_frame
+		_check(scroll.visible and hero_screen.get_node_or_null("Conteudo/BeastbondView") == null, "Back restores ordinary hero screen")
+		_check(root.get_node("HeroRoster").call("get_selected_hero_id") == selected, "Hero selection preserved")
+	hero_controller.call("_open_bonds")
+	await process_frame
+	shell.call("navigate", &"heroes")
+	await process_frame
+	_check(scroll.visible and hero_screen.get_node_or_null("Conteudo/BeastbondView") == null, "Heroes tab returns to ordinary screen")
+	hero_controller.call("_open_bonds")
+	await process_frame
+	shell.call("navigate", &"equipment")
+	await process_frame
+	shell.call("navigate", &"heroes")
+	await process_frame
+	var returned: Node = shell.get("screen")
+	_check(returned.get_node_or_null("Conteudo/BeastbondView") == null and returned.get_node("Conteudo/HeroScroll").visible, "Leaving and returning starts normal Heroes")
 	var header := shell.get_node("GlobalHeader") as Control
 	var navigation := shell.get_node("GlobalTabBar") as Control
 	var base_header := header.position

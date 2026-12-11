@@ -71,6 +71,9 @@ var _pointer_dragged := false
 var _team_manage_button: Control
 var _press_feedback: Node
 var _selection_tweens: Dictionary = {}
+var _bond_screen: Control
+var _bond_return_scroll := 0
+const BondScreen = preload("res://scripts/ui/beastbond_view.gd")
 
 func _ready() -> void:
 	_roster = get_node("/root/HeroRoster")
@@ -632,6 +635,10 @@ func _build_custom_scrollbar(parent: Control) -> void:
 func _update_scroll_thumb(_value: float = 0.0) -> void:
 	if not is_instance_valid(_scroll_container) or not is_instance_valid(_scroll_thumb):
 		return
+	if is_instance_valid(_bond_screen):
+		_scroll_track.hide()
+		_scroll_thumb.hide()
+		return
 	var bar := _scroll_container.get_v_scroll_bar()
 	var max_scroll := maxf(0.0, bar.max_value - bar.page)
 	_scroll_track.visible = max_scroll > 0.0
@@ -644,6 +651,15 @@ func _update_scroll_thumb(_value: float = 0.0) -> void:
 	_scroll_thumb.position.y = SCROLL_TOP + thumb_range * _scroll_container.scroll_vertical / max_scroll
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_bond_screen):
+		if event.is_action_pressed("ui_cancel"):
+			close_bonds()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			_handle_pointer("mouse", event.position, event.pressed)
+		elif event is InputEventScreenTouch:
+			_handle_pointer("touch_%d" % event.index, event.position, event.pressed)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed and _scroll_container.get_global_rect().has_point(event.position):
 			_scroll_drag_id = "mouse"
@@ -734,6 +750,8 @@ func _handle_pointer(pointer_id: String, point: Vector2, is_pressed: bool) -> vo
 			_open_equipment_preview(int(target.get("slot_index", 0)))
 		&"skills":
 			_open_skills()
+		&"bonds":
+			_open_bonds()
 
 func _cancel_hero_presses() -> void:
 	for target: Dictionary in _pressed_targets.values():
@@ -820,6 +838,12 @@ func _target_at(point: Vector2) -> Dictionary:
 				var candidate = HERO_IDS[posmod(current + direction * step, HERO_IDS.size())]
 				if bool(_roster.call("is_unlocked", candidate)):
 					return {"kind": &"hero", "id": candidate, "node": arrow}
+	if is_instance_valid(_bond_screen):
+		for hero_id in HERO_IDS:
+			var portrait := _portrait_nodes[hero_id] as Control
+			if portrait.get_global_rect().has_point(point) and bool(_roster.call("is_unlocked", hero_id)):
+				return {"kind": &"hero", "id": hero_id, "node": portrait}
+		return {}
 	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
 	if _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
 		return {"kind": &"visual_only", "node": equipment}
@@ -837,6 +861,9 @@ func _target_at(point: Vector2) -> Dictionary:
 	var skills := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/SkillsVisualOnly") as Control
 	if _scroll_container.get_global_rect().has_point(point) and skills.get_global_rect().has_point(point):
 		return {"kind": &"skills", "node": skills}
+	var bonds := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Identidade/BondsAction") as Control
+	if _scroll_container.get_global_rect().has_point(point) and bonds.get_global_rect().has_point(point):
+		return {"kind": &"bonds", "node": bonds}
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
 		if portrait.get_global_rect().has_point(point) and bool(_roster.call("is_unlocked", hero_id)):
@@ -897,6 +924,36 @@ func _open_skills() -> void:
 	set_process_input(false)
 	preview.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(preview)
+
+func _open_bonds() -> void:
+	if is_instance_valid(_bond_screen):
+		return
+	_cancel_hero_presses()
+	_scroll_drag_id = ""
+	_pointer_dragged = false
+	_bond_return_scroll = _scroll_container.scroll_vertical
+	_scroll_container.hide()
+	_scroll_track.hide()
+	_scroll_thumb.hide()
+	_bond_screen = BondScreen.new()
+	_bond_screen.name = "BeastbondView"
+	_bond_screen.position = Vector2(37.8, SCROLL_TOP)
+	_bond_screen.size = Vector2(PANEL_WIDTH, 1185)
+	_bond_screen.connect("close_requested", close_bonds)
+	get_node("../Conteudo").add_child(_bond_screen)
+
+func close_bonds() -> bool:
+	if not is_instance_valid(_bond_screen):
+		return false
+	_cancel_hero_presses()
+	var old := _bond_screen
+	_bond_screen = null
+	old.get_parent().remove_child(old)
+	old.queue_free()
+	_scroll_container.show()
+	_scroll_container.set_deferred("scroll_vertical", _bond_return_scroll)
+	_update_scroll_thumb()
+	return true
 
 func _target_contains(target: Dictionary, point: Vector2) -> bool:
 	var target_node := target.get("node") as Control
@@ -1220,7 +1277,21 @@ func _apply_modern_hero_layout(content: Control, scroll_content: Control) -> voi
 		if child is TextureRect and child.visible:
 			child.texture = _equipment_svg(EQUIPMENT_SLOT_ICONS["Armadura"])
 
-	for action in [equipment, identity.get_node("Ver_Detalhes"), identity.get_node("SkillsVisualOnly"), _team_manage_button]:
+	var bonds := _make_action_button("Vínculos", "res://icons/heroes_bond.svg")
+	bonds.name = "BondsAction"
+	identity.add_child(bonds)
+	var actions: Array[Control] = [identity.get_node("Ver_Detalhes") as Control, identity.get_node("SkillsVisualOnly") as Control, bonds]
+	var start_x := 350.0
+	var width := (identity.size.x - start_x - 20.0) / 3.0
+	for index in actions.size():
+		var action := actions[index]
+		action.position = Vector2(start_x + index * (width + 10.0), 0.4)
+		action.size = Vector2(width, 86.4)
+		for child in action.get_children():
+			if child is Label:
+				child.add_theme_font_override("font", NUNITO_EXTRA_BOLD)
+				child.add_theme_font_size_override("font_size", 28)
+	for action in [equipment, actions[0], actions[1], bonds, _team_manage_button]:
 		_mount_modern_button(action as Control)
 
 

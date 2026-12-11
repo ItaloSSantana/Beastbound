@@ -42,7 +42,13 @@ func _ready() -> void:
 	navigate(&"adventure")
 
 func navigate(route: StringName) -> void:
-	if not ROUTES.has(route) or route == active_tab:
+	if not ROUTES.has(route):
+		return
+	if route == active_tab:
+		if route == &"heroes" and is_instance_valid(screen):
+			var controller := screen.get_node_or_null("HeroSelectionController")
+			if controller != null and controller.has_method("close_bonds"):
+				controller.call("close_bonds")
 		return
 	var packed := load(ROUTES[route]) as PackedScene
 	if packed == null:
