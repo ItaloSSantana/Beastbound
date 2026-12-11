@@ -874,15 +874,14 @@ func _apply_emerald_adventure() -> void:
 	var region := _root.get_node("Regiao") as Control
 	for child in region.get_children():
 		if child is Panel:
-			child.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
+			child.hide()
 	var panel := region.get_node("Painel_Regiao") as Control
 	Emerald.rect(panel, Rect2(244, 19, 808, 202))
-	Emerald.restyle(panel, Emerald.panel_style(Color("#193b37"), Emerald.EDGE))
+	Emerald.restyle(panel, Emerald.panel_style(Color(0.06, 0.16, 0.15, 0.78), Emerald.EDGE))
 	var backdrop := panel.get_child(1) as TextureRect
 	if backdrop != null:
-		backdrop.texture = load("res://scenario/emerald_forest/forest.webp") as Texture2D
-		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		backdrop.modulate = Color(0.42, 0.57, 0.52, 0.27)
+		# The continuous moving panorama is now visible through the glass-like panel.
+		backdrop.hide()
 	panel.clip_contents = true
 	Emerald.frame(panel)
 	var emblem := panel.get_node("forest_emblem") as TextureRect

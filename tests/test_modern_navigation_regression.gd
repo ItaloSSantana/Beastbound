@@ -22,7 +22,7 @@ func _run() -> void:
 			var container := shell.get_node("ScreenContainer")
 			_check(container.get_child_count() == 1, "Expected one screen: %s" % route)
 			_check(shell.get("active_tab") == route, "Incorrect active route: %s" % route)
-			_check(shell.get_node("GlobalHeader").visible == (route != &"map"), "Incorrect header visibility")
+			_check(shell.get_node("GlobalHeader").visible, "Incorrect header visibility")
 			_check(shell.get_node("GlobalTabBar").visible, "Global navigation hidden")
 			if route == &"heroes" and container.get_child_count() == 1:
 				var screen := container.get_child(0)

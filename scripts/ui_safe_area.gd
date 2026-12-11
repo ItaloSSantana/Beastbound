@@ -87,6 +87,8 @@ func apply_safe_area_insets(top_inset: float, bottom_inset: float) -> void:
 		Vector2(0.0, safe_top),
 		Vector2(0.0, -safe_top - safe_bottom)
 	)
+	if has_meta("emerald_shared_header") and is_instance_valid(_content):
+		_fit_emerald_content(safe_top, safe_bottom)
 	_apply_section_insets(_skills, "skills", Vector2(0.0, -safe_bottom), Vector2.ZERO)
 	_apply_section_insets(_navigation, "navigation", Vector2(0.0, -safe_bottom), Vector2.ZERO)
 	var shell := get_tree().current_scene
@@ -106,3 +108,14 @@ func _apply_section_insets(
 	var base: Dictionary = _base_layout[section_name]
 	section.position = base["position"] + position_delta
 	section.size = base["size"] + size_delta
+
+# Fit existing full-width layouts into the shared HUD's safe content rectangle.
+# Uniform scale preserves icon proportions, hit targets and scroll coordinates.
+func _fit_emerald_content(top: float, bottom: float) -> void:
+	var base: Dictionary = _base_layout["content"]
+	var original_size: Vector2 = base["size"]
+	var available := maxf(1.0, 1765.0 - bottom - (390.0 + top))
+	var factor := minf(1.0, available / maxf(1.0, original_size.y))
+	_content.size = original_size
+	_content.scale = Vector2.ONE * factor
+	_content.position = Vector2((1080.0 - original_size.x * factor) * 0.5, 390.0 + top)

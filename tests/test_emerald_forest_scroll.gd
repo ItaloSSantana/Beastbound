@@ -25,7 +25,7 @@ func _run() -> void:
 	var repeat_forest := area.get_node("background_forest_repeat") as TextureRect
 	_check(forest.texture.resource_path.ends_with("emerald_forest/forest.webp"), "arte nova importada")
 	_check(terrain.texture.resource_path.ends_with("emerald_forest/terrain.webp"), "terreno novo importado")
-	_check(forest.size.x >= area.size.x and is_equal_approx(forest.size.y, area.size.y), "panorama cobre a área de combate")
+	_check(forest.size.x >= area.size.x and is_equal_approx(forest.position.y + forest.size.y, area.size.y) and forest.position.y < 0.0, "panorama cobre capítulo e combate sem corte")
 	_check(is_equal_approx(terrain.position.y + terrain.size.y, area.size.y), "terreno alinhado à base")
 	_check(repeat_forest.flip_h != forest.flip_h, "repetição espelhada sem salto de borda")
 	journey.call("start_journey", [])

@@ -539,10 +539,11 @@ func _apply_modern_map() -> void:
 	var title := _content.get_node("Titulo/MAPA") as Label
 	Design.label_style(title, Design.display_heavy(), 56, Design.TEXT)
 	_content.get_node("Titulo/heroes_heading_rule").hide()
-	var header := get_parent().get_node("Cabecalho") as Control
-	var header_texture := header.get_node("panel_player_info") as TextureRect
-	header_texture.self_modulate.a = 0.0
-	Design.backdrop(header, Design.SURFACE, Design.BORDER)
+	var header := get_parent().get_node_or_null("Cabecalho") as Control
+	if header != null:
+		var header_texture := header.get_node("panel_player_info") as TextureRect
+		header_texture.self_modulate.a = 0.0
+		Design.backdrop(header, Design.SURFACE, Design.BORDER)
 	for card in _chapter_cards:
 		var surface := Design.backdrop(card, Design.SURFACE, Design.BORDER)
 		surface.name = "ModernChapterSurface"

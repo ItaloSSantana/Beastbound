@@ -699,7 +699,7 @@ func _drag_scroll(pointer_y: float) -> void:
 		_pointer_dragged = _pointer_dragged or absf(pointer_y - _scroll_drag_origin) > 12.0
 		var bar := _scroll_container.get_v_scroll_bar()
 		_scroll_container.scroll_vertical = clampi(
-			_scroll_container.scroll_vertical - roundi(delta_y),
+			_scroll_container.scroll_vertical - roundi(delta_y / maxf(0.01, _scroll_container.get_global_transform().get_scale().y)),
 			0,
 			maxi(0, int(bar.max_value - bar.page))
 		)

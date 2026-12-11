@@ -300,8 +300,11 @@ func _prepare_illustrated_background() -> bool:
 	forest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	forest_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	forest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	forest_rect.position = Vector2.ZERO
-	forest_rect.size = Vector2(tile_width, area_size.y)
+	# Keep horizontal panorama/terrain alignment; extend the same forest under the chapter.
+	var region := _combat_area.get_parent().get_node("Regiao") as Control
+	var canopy_height := maxf(0.0, _combat_area.position.y - region.position.y)
+	forest_rect.position = Vector2(0.0, -canopy_height)
+	forest_rect.size = Vector2(tile_width, area_size.y + canopy_height)
 	terrain_rect.texture = terrain
 	terrain_rect.flip_h = true
 	terrain_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

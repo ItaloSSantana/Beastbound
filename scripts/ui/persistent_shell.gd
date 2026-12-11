@@ -4,6 +4,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const NAV_HEIGHT := 155.0
 const NAV_TOP := 1765.0
+const HEADER_BOTTOM := 390.0
 
 const ROUTES := {
 	&"adventure": "res://Gameplay_Mobile_1080x1920.tscn",
@@ -27,12 +28,15 @@ var _emerald_nav_line: Panel
 var _emerald_selected: Panel
 var _emerald_mode := false
 var _safe_bottom := 0.0
+var _safe_top := 0.0
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
 	global_header = source.get_node("Cabecalho").duplicate() as Control
 	global_header.name = "GlobalHeader"
 	add_child(global_header)
+	global_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	global_header.clip_contents = false
 	var rewards := get_node("/root/RewardManager")
 	rewards.currency_changed.connect(_refresh_currency)
 	_refresh_currency(rewards.get_currency_balance())
@@ -47,6 +51,7 @@ func _ready() -> void:
 	_apply_modern_shell()
 	_capture_emerald_shell()
 	_setup_global_emerald_navigation()
+	_apply_emerald_shell(true)
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
 	var feedback := preload("res://scripts/ui/press_feedback.gd").new()
@@ -73,12 +78,13 @@ func navigate(route: StringName) -> void:
 		$ScreenContainer.remove_child(screen)
 		screen.queue_free()
 	screen = next
-	if route != &"map":
-		var local_header := screen.get_node_or_null("Cabecalho") as Control
-		if local_header != null:
-			screen.remove_child(local_header)
-			local_header.free()
-	global_header.visible = route != &"map"
+	var local_header := screen.get_node_or_null("Cabecalho") as Control
+	if local_header != null:
+		screen.remove_child(local_header)
+		local_header.free()
+	global_header.show()
+	if route != &"adventure":
+		screen.set_meta("emerald_shared_header", true)
 	var local_nav := screen.get_node_or_null("Navegacao") as Control
 	if local_nav != null:
 		screen.remove_child(local_nav)
@@ -89,7 +95,7 @@ func navigate(route: StringName) -> void:
 		local_controller.free()
 	$ScreenContainer.add_child(screen)
 	active_tab = route
-	_apply_emerald_shell(route == &"adventure")
+	_update_embedded_missions_layout()
 	_update_selected()
 
 func _update_selected() -> void:
@@ -131,13 +137,20 @@ func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)
 	if is_instance_valid(tab_bar):
 		tab_bar.position.y = NAV_TOP - _safe_bottom
+	_update_embedded_missions_layout()
 
 func _refresh_currency(balance: int) -> void:
 	(global_header.get_node("GoldAmount") as Label).text = get_node("/root/RewardManager").format_currency(balance)
 
 func apply_header_safe_inset(top_inset: float) -> void:
+	_safe_top = maxf(0.0, top_inset)
 	if is_instance_valid(global_header):
-		global_header.position.y = maxf(0.0, top_inset)
+		global_header.position.y = _safe_top
+	_update_embedded_missions_layout()
+
+func _update_embedded_missions_layout() -> void:
+	if is_instance_valid(screen) and screen.is_node_ready() and screen.has_method("apply_shared_header_layout"):
+		screen.call("apply_shared_header_layout", _safe_top, _safe_bottom)
 
 
 func _shell_surface(parent: Control, rect: Rect2, color: Color, radius: int = 0) -> Panel:

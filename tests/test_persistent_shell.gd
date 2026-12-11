@@ -16,6 +16,8 @@ func _run() -> void:
 	current_scene = shell
 	await process_frame
 	var bar := shell.get("tab_bar") as Control
+	var shared_header := shell.get_node("GlobalHeader") as Control
+	var first_gold := (shared_header.get_node("GoldAmount") as Label).get_rect()
 	var first_icon := (bar.get_node("NavTab1/Icon") as TextureRect).texture
 	var first_rect := (bar.get_node("NavTab1") as Control).get_rect()
 	var manager := root.get_node("GameManager")
@@ -27,12 +29,19 @@ func _run() -> void:
 		await process_frame
 		_check(shell.get("active_tab") == route)
 		_check(shell.get("tab_bar") == bar)
-		_check(bool(shell.get("_emerald_mode")) == (route == &"adventure"))
+		_check(bool(shell.get("_emerald_mode")))
+		_check(shell.get_node("GlobalHeader") == shared_header and shared_header.visible)
+		_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold)
+		_check(shell.get("screen").get_node_or_null("Cabecalho") == null)
 		_check(is_equal_approx(bar.size.y, 155.0))
 		_check((bar.get_node("NavTab1/Icon") as TextureRect).texture == first_icon)
 		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect)
 		_check((shell.get("_emerald_selected") as Panel).visible)
-		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == (route == &"adventure"))
+		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible)
+		var content := shell.get("screen").get_node_or_null("Conteudo") as Control
+		if route != &"adventure" and content != null:
+			_check(content.get_global_rect().position.y >= shared_header.position.y + 390.0 - 0.1)
+			_check(content.get_global_rect().end.y <= bar.position.y + 0.1)
 		_check(manager.call("is_paused"))
 		_check(manager.call("is_repeat_enabled"))
 		_check(manager.call("get_current_wave") == wave)
@@ -83,5 +92,5 @@ func _run() -> void:
 		_check(shell.get("screen").get_node_or_null("Navegacao") == null)
 		_check(is_equal_approx(bar.position.y, 1723.0))
 	print("CHECK: touch, safe inset, no local navigation")
-	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and adventure-only L header")
+	print("PASS: persistent shell, repeated routes, pause, repeat and current wave; global emerald navigation and persistent L header")
 	quit(1 if failures > 0 else 0)

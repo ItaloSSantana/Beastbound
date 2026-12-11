@@ -9,6 +9,7 @@ var _scroll: ScrollContainer
 var _stack: VBoxContainer
 var _tabs: Array[Button] = []
 var _summary: Label
+var _page_title: Label
 var _reset: Label
 var _feedback: Label
 var _rows: Dictionary = {}
@@ -21,7 +22,7 @@ func _ready() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_label(self, "Missões", Rect2(38, 192, 1004, 72), 54, Design.TEXT)
+	_page_title = _label(self, "Missões", Rect2(38, 192, 1004, 72), 54, Design.TEXT)
 	_summary = _label(self, "", Rect2(38, 274, 1004, 48), 30, Design.MODAL_GOLD)
 	_reset = _label(self, "", Rect2(38, 326, 1004, 44), 28, Design.MUTED)
 	for index in range(3):
@@ -44,6 +45,22 @@ func _ready() -> void:
 	_rewards.connect("energy_changed", _on_energy)
 	_rewards.call("refresh_mission_journey")
 	select_category("daily")
+	if has_meta("emerald_shared_header"):
+		apply_shared_header_layout(0.0, 0.0)
+
+func apply_shared_header_layout(top: float, bottom: float) -> void:
+	if not is_instance_valid(_scroll):
+		return
+	var start := 400.0 + maxf(0.0, top)
+	var end := 1765.0 - maxf(0.0, bottom)
+	_page_title.position.y = start
+	_summary.position.y = start + 76.0
+	_reset.position.y = start + 128.0
+	for tab in _tabs:
+		tab.position.y = start + 181.0
+	_scroll.position.y = start + 274.0
+	_feedback.position.y = end - 100.0
+	_scroll.size.y = maxf(1.0, _feedback.position.y - _scroll.position.y - 12.0)
 
 func _process(delta: float) -> void:
 	_elapsed += delta
