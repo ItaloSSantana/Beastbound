@@ -2,7 +2,6 @@ extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
-const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const ItemDetailSkin = preload("res://scripts/ui/item_detail_skin.gd")
@@ -1511,8 +1510,6 @@ func _apply_modern_layout() -> void:
 	content.add_child(page)
 	content.move_child(page, 0)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if _emerald_enabled:
-		ScreenBackdrop.mount(page, ScreenBackdrop.STORAGE, 0.52)
 	var title := content.get_node("PageTitle") as Label
 	title.text = "Inventário"
 	title.position.x = 59.4
@@ -1903,7 +1900,7 @@ func _apply_emerald_inventory_layout() -> void:
 	content.move_child(_emerald_header_panel, 1)
 	Emerald.rect(_emerald_header_panel, Rect2(37.8, -150, 1004.4, 138))
 	var forest := TextureRect.new()
-	forest.texture = ScreenBackdrop.STORAGE
+	forest.texture = preload("res://scenario/emerald_forest/forest.webp")
 	forest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	forest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	forest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

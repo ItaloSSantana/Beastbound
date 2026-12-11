@@ -1,6 +1,5 @@
 extends RefCounted
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
-const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
 const SELECTED = preload("res://ui/emerald/hero_selected.svg")
@@ -101,7 +100,6 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	for child in content.get_children():
 		if child is ColorRect:
 			child.color = Emerald.DARK
-			ScreenBackdrop.mount(child, ScreenBackdrop.SANCTUARY, 0.45)
 	var heading := content.get_node("Titulo") as Control
 	Emerald.rect(heading, Rect2(37.8, 0, 1004.4, 75))
 	var title := heading.get_node("Herois") as Label
@@ -156,7 +154,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	Emerald.rect(sanctuary, Rect2(18, 91, 968.4, 639))
 	sanctuary.clip_contents = true
 	var art := sanctuary.get_node("heroes_sanctuary") as TextureRect
-	art.texture = ScreenBackdrop.SANCTUARY
+	art.texture = preload("res://scenario/emerald_forest/forest.webp")
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.modulate = Color(0.65, 0.78, 0.64, 1)
 	Emerald.rect(art, Rect2(Vector2.ZERO, sanctuary.size))

@@ -1,20 +1,10 @@
-# Visão geral do projeto
-
-Beastbound é um protótipo mobile em Godot 4.7.2 de combate automático. A sessão apresenta heróis em uma jornada visual, encontros em ondas, recompensas e uma campanha de quatro capítulos.
-
-## Implementado no código atual
-
-- Combate automático mantido por um único autoload `GameManager`, com ondas, inimigos, estados de batalha, pausa, repetição e recompensas.
-- Catálogo de campanha com quatro capítulos de dez fases, progresso linear e persistência local de campanha/dificuldade.
-- Elenco de cinco perfis de herói, formação de até dois participantes e XP por conclusão de onda.
-- Inventário em memória com recebimento de itens, quantidades, bloqueio, seleção e descarte.
-- Cenas de Aventura, Mapa, Heróis, Equipamentos e Inventário expandido, com navegação entre as rotas implementadas.
-
-## Parcial ou ainda sem lógica conectada
-
-- Difícil/Extremo têm modificadores de balanceamento no código, mas iniciam bloqueadas e não foi encontrado fluxo ativo de desbloqueio.
-- Equipamentos e crafting são apresentados visualmente, sem equipar itens, receitas ou efeitos de jogo.
-- Slots de habilidade e abas Missões/Loja não executam as ações que sugerem visualmente.
-- O progresso de campanha é salvo; combate em andamento, equipe, perfis, XP, moedas e inventário não são restaurados entre execuções.
-
-Consulte [Arquitetura](ARCHITECTURE.md), [Design](GAME_DESIGN.md) e [Roadmap](ROADMAP.md) para distinguir o comportamento real das ideias ainda pendentes.
+# Visão geral atual — checkpoint dezembro de 2026
+Beastbound é um RPG mobile 2D de combate automático em Godot, com cinco heróis, equipes de até dois, quatro capítulos de dez fases e quatro chefes. O ciclo central combina combate, recompensas, equipamentos, talentos, habilidades e vínculos. Main.tscn mantém cabeçalho e TabBar globais; as telas seguem o Design System Esmeralda.
+## Sistemas existentes
+- Combate global, pausa, repetição, habilidades automáticas/manuais, passivas, efeitos, crescimento de atributos.
+- Maeron, Nyrelle, Bramor, Serenna e Dastan; seis ativas por herói, dois slots e 40 nós por árvore; dez vínculos persistentes.
+- Campanha linear, baús, moedas, energia com regeneração, materiais, inventário de 40 espaços, equipamentos gerados, aprimoramento e reforja.
+- 17 missões (4 diárias, 6 semanais, 7 de Jornada), resgate e renovação.
+- Persistência local de campanha, economia, equipe, XP, talentos, loadouts e vínculos; saves separados, sem garantia de transação global ou retomada exata de batalha.
+## Pendências
+Balanceamento integrado, maior diversidade de inimigos, desbloqueios de heróis e dificuldades, economia inicial, progressão offline, loja e validação Android. Os valores e desbloqueios temporários são provisórios. Veja ROADMAP.md e SYSTEMS/BALANCE_LAB.md. O checkpoint visual 986c3cc foi aprovado pelo usuário sem falhas na suíte de regressão; isso não implica aprovação de balanceamento.

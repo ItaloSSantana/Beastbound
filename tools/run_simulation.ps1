@@ -15,6 +15,7 @@ $folder = Join-Path $root $Export
 New-Item -ItemType Directory -Force $folder | Out-Null
 $profiles = @("Casual","Regular","Dedicated","Hardcore","Collector","Strategic")
 $results = @()
+$details = @()
 $pending = @()
 $next = 0
 while ($next -lt $Players -or $pending.Count -gt 0) {
@@ -47,6 +48,8 @@ while ($next -lt $Players -or $pending.Count -gt 0) {
  $done = Wait-Job -Job $pending -Any
  try {
   $row = Receive-Job $done -ErrorAction Stop | ConvertFrom-Json
+  $details += $row
+  $row = $row | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions
   $row.team = $row.team -join "+"
   $row.levels = $row.levels -join "+"
   $results += $row
@@ -57,9 +60,9 @@ while ($next -lt $Players -or $pending.Count -gt 0) {
   $pending = @($pending | Where-Object Id -ne $done.Id)
  }
 }
-$results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $folder "players.json") -Encoding UTF8
+$details | ConvertTo-Json -Depth 15 | Set-Content (Join-Path $folder "players.json") -Encoding UTF8
 $summary = $results | Group-Object profile | ForEach-Object {
- [pscustomobject]@{Profile=$_.Name;Players=$_.Count;MeanCompleted=[math]::Round(($_.Group | Measure-Object best_completed -Average).Average,2);MeanDefeats=[math]::Round(($_.Group | Measure-Object defeats -Average).Average,2);MeanPaidChests=[math]::Round(($_.Group | Measure-Object paid_chests -Average).Average,2)}
+ [pscustomobject]@{Profile=$_.Name;Players=$_.Count;MeanCompleted=[math]::Round(($_.Group | Measure-Object best_completed -Average).Average,2);MeanDefeats=[math]::Round(($_.Group | Measure-Object defeats -Average).Average,2);MeanPaidChests=[math]::Round(($_.Group | Measure-Object paid_chests -Average).Average,2);MeanTalents=[math]::Round(($_.Group | Measure-Object talents_spent -Average).Average,2);MeanEnhancements=[math]::Round(($_.Group | Measure-Object enhancements -Average).Average,2);MeanReforges=[math]::Round(($_.Group | Measure-Object reforges -Average).Average,2);MeanBondXP=[math]::Round(($_.Group | Measure-Object bond_xp -Average).Average,2)}
 }
 $summary | Format-Table
 $summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players players / $Days days / seed $Seed</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8

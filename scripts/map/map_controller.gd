@@ -2,7 +2,6 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
-const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 
@@ -38,7 +37,6 @@ var _pressed_by_pointer: Dictionary = {}
 var _confirmation: ConfirmationDialog
 var _current_phase_button: Control
 var _back_combat_button: Control
-var _region_backdrop: TextureRect
 const COMPLETED_COLOR := Design.COMPLETED
 const BOSS_COLOR := Design.BOSS
 
@@ -397,8 +395,6 @@ func _update_chapter_map() -> void:
 	if progress != null:
 		progress.value = completed
 	_terrain.texture = load(BIOME_ROOT + chapter.biome_asset)
-	if is_instance_valid(_region_backdrop):
-		_region_backdrop.texture = _terrain.texture
 	_forest_details.visible = _display_chapter_id == 1
 	var chapter_count_background := _trail.get_node_or_null("chip_combat_2") as Control
 	if chapter_count_background != null:
@@ -582,7 +578,6 @@ func _apply_modern_map() -> void:
 	var page := Design.backdrop(_content, Design.BACKGROUND, Design.BACKGROUND)
 	page.name = "ModernMapSurface"
 	page.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
-	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.47)
 	var root_bg := get_parent().get_node_or_null("Fundo_Base") as ColorRect
 	if root_bg != null:
 		root_bg.color = Emerald.DARK

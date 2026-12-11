@@ -3,7 +3,6 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
-const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const CombatAttributes = preload("res://scripts/combat/combat_attributes.gd")
@@ -87,7 +86,6 @@ func _build() -> void:
 	panel.self_modulate.a = 0.0
 	var panel_surface := Design.backdrop(panel)
 	panel_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
-	ScreenBackdrop.mount(panel_surface, ScreenBackdrop.SANCTUARY, 0.57)
 	panel_node = panel
 	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
 	_label(panel, "DETALHES DO HERÓI", Rect2(115, 55, 700, 55), 52, TEXT, EXO)
@@ -112,7 +110,7 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 12)
 	scroll.add_child(stack)
 	var profile := _block(stack, Vector2(925, 181))
-	var scenery := _texture(profile, ScreenBackdrop.SANCTUARY, Rect2(2, 2, 921, 177))
+	var scenery := _texture(profile, preload("res://scenario/emerald_forest/forest.webp"), Rect2(2, 2, 921, 177))
 	scenery.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	scenery.modulate = Color(0.38, 0.54, 0.45, 0.75)
 	var selected: HeroProfile

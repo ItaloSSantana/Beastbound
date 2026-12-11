@@ -1,6 +1,5 @@
 extends RefCounted
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
-const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
@@ -17,15 +16,13 @@ static func sheet_height(item: ItemDefinition, slots: Dictionary, viewport: Vect
 
 static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slots: Dictionary, rewards: Node, width: float, height: float) -> void:
 	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#12332f"), Emerald.GOLD))
-	panel.clip_contents = true
-	ScreenBackdrop.mount(panel, ScreenBackdrop.RUNIC, 0.59)
 	var data: Dictionary = Catalog.instances.get(item.id, {})
 	var rank := clampi(int(data.get("rarity", 0)), 0, 5)
 	var rarity: Color = COLORS[rank]
 	Premium.text(panel, "Detalhes do item", Rect2(30, 12, width - 130, 66), 42, Type.GOLD_INK, true)
 	var stage := Premium.plate(panel, Rect2(28, 86, width - 56, 372), "slot")
 	stage.clip_contents = true
-	ScreenBackdrop.mount(stage, ScreenBackdrop.RUNIC, 0.43)
+	Premium.art(stage, "res://scenario/emerald_forest/forest.webp", Rect2(0, 0, width - 56, 372), true, Color(0.50, 0.68, 0.55, 0.65))
 	Premium.art(stage, "res://ui/emerald/premium/item_altar.svg", Rect2(6, 12, 340, 330))
 	Premium.art(stage, item.icon_path, Rect2(66, 42, 220, 230))
 	var tag := Premium.plate(stage, Rect2(350, 20, 250, 46), "slot")
