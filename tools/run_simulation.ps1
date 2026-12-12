@@ -112,20 +112,22 @@ $jsonTemp = Join-Path $folder "players.json.tmp"
 $writer = $null
 $finished = $false
 $lock = $null
+$ownsOutput = $false
 $reused = 0
 . (Join-Path $PSScriptRoot "simulation_checkpoint.ps1")
+try {
 try {
  if ($checkpointEnabled) {
   $lock = [System.IO.File]::Open((Join-Path $folder "checkpoint.lock"),[System.IO.FileMode]::OpenOrCreate,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::None)
   $settings = [ordered]@{Players=$Players;Days=$Days;Profile=$Profile;Seed=$Seed;Team=$Team;Gear=$Gear;Talents=$Talents;Bond=$Bond;Matrix=$Matrix;Minutes=$Minutes;RunMode=$runMode;Farm=$Farm;Polling=$pollingMode;Attributes=$attributeMode;Ticks=$tickMode;Profiling=$profileMode}
   Initialize-LabCheckpoint -Folder $folder -ProjectRoot $root -GodotExe $exe -Settings $settings -Resume:$Resume
  }
+ $ownsOutput = $true
  $writer = New-Object System.IO.StreamWriter($jsonTemp, $false, (New-Object System.Text.UTF8Encoding($false)))
  $writer.WriteLine("[")
  while ($next -lt $totalRuns -or $pending.Count -gt 0) {
   Update-SimulationResources -State $resource -Running $pending.Count
   while ($next -lt $totalRuns -and $pending.Count -lt $resource.CurrentLimit) {
-   if (!(Test-SimulationLaunch -State $resource -Running $pending.Count)) { break }
    $runIndex = $runOrder[$next]
    $playerIndex = [int][math]::Floor($runIndex / $scenarioCount)
    $scenario = $scenarios[$runIndex % $scenarioCount]
@@ -148,6 +150,7 @@ try {
     Write-Host "$($results.Count)/$totalRuns - restored P$($record.player_id) $scenarioId"
     continue
    }
+   if (!(Test-SimulationLaunch -State $resource -Running $pending.Count)) { break }
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
@@ -227,9 +230,8 @@ try {
   }
  }
  if ($null -ne $writer) { $writer.Dispose() }
- if (!$finished -and (Test-Path -LiteralPath $jsonTemp)) { Remove-Item -LiteralPath $jsonTemp -Force }
- if ($null -ne $lock) { $lock.Dispose() }
- if ($resource.Samples.Count -gt 0) { $resource.Samples | Export-Csv (Join-Path $folder "resource_usage.csv") -NoTypeInformation -Encoding UTF8 }
+ if ($ownsOutput -and !$finished -and (Test-Path -LiteralPath $jsonTemp)) { Remove-Item -LiteralPath $jsonTemp -Force }
+ if ($ownsOutput -and $resource.Samples.Count -gt 0) { $resource.Samples | Export-Csv (Join-Path $folder "resource_usage.csv") -NoTypeInformation -Encoding UTF8 }
 }
 if ($ProfileEngine) {
  $results | Select-Object player_id,scenario,team,profile,lab_frames,profile_lab_usec,profile_frame_wait_usec,profile_maintenance_usec,profile_snapshot_usec,profile_combat_usec,profile_combat_frames,profile_journey_usec,profile_journey_frames | Export-Csv (Join-Path $folder "engine_profile.csv") -NoTypeInformation -Encoding UTF8
@@ -274,3 +276,7 @@ if ($Matrix -ne "None") {
 $wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
 Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
 $summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / ticks: $tickMode / profiling: $profileMode / checkpoint reused: $reused / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+
+} finally {
+ if ($null -ne $lock) { $lock.Dispose() }
+}
