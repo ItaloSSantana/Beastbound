@@ -70,6 +70,8 @@ var profile_snapshot_usec := 0
 var clock_mode := "Native"
 var fast_batched_ticks := 0
 var fast_batches := 0
+var fast_victory_ticks := 0
+var fast_journey_ticks := 0
 var clock_trace_enabled := false
 var clock_trace: Array[Dictionary] = []
 var virtual_clock: VirtualClock
@@ -235,10 +237,14 @@ func _run() -> void:
 				next_action += float(Policy.CADENCE[policy])
 			_sample_energy(0.0)
 			var was_farming := not farm.farm_phase.is_empty()
-			# Batch victory-only ticks before the next timer, economy poll, integer
-			# clock, maintenance or session boundary. Keep exact per-tick arithmetic.
-			# Tracing/profiling fall back to individual logical ticks.
-			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending and manager.call("lab_can_batch_victory"):
+			# Batch only callback-free victory, walking or encounter intervals.
+			# The original movement arithmetic is still run once per logical tick.
+			# Avoid a dynamic guard call on the hot combat path. Trace/profile
+			# continue to use single ticks for comparable instrumentation.
+			var quiet_kind := 0
+			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending and manager.get("_battle_status") != &"combat":
+				quiet_kind = int(manager.call("lab_quiet_batch_kind"))
+			if quiet_kind != 0:
 				var horizon := virtual_clock.quiet_horizon(30, virtual_delta)
 				var poll_elapsed := float(rewards.get("_energy_poll_elapsed"))
 				var candidate_elapsed := elapsed
@@ -254,6 +260,11 @@ func _run() -> void:
 					candidate_elapsed += virtual_delta
 					count += 1
 				if count >= 2:
+					if quiet_kind == 2:
+						manager.call("lab_advance_quiet_journey", count, virtual_delta)
+						fast_journey_ticks += count
+					else:
+						fast_victory_ticks += count
 					virtual_clock.advance_quiet(count, virtual_delta)
 					rewards.set("_energy_poll_elapsed", candidate_poll)
 					var low_energy := int(rewards.call("get_energy")) < int(rewards.FINAL_CHEST_COST)
@@ -335,6 +346,8 @@ func _run() -> void:
 	result.merge({"clock_mode": clock_mode, "profile_attack_usec": manager.get("lab_attack_usec"), "profile_attack_callbacks": manager.get("lab_attack_callbacks"), "virtual_dispatches": virtual_clock.dispatched if virtual_clock != null else 0}, true)
 	result["fast_batched_ticks"] = fast_batched_ticks
 	result["fast_batches"] = fast_batches
+	result["fast_victory_ticks"] = fast_victory_ticks
+	result["fast_journey_ticks"] = fast_journey_ticks
 	if clock_trace_enabled:
 		result["clock_trace"] = clock_trace
 	print("LAB_RESULT " + JSON.stringify(result))

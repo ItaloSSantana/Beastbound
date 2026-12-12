@@ -126,10 +126,25 @@ func enable_lab_virtual_clock(clock) -> bool:
 	set_process(false)
 	return true
 
-# Only the victory exit is currently proven idle: _process does no
-# combat/movement work and no wall-clock chest timeout can fire.
-func lab_can_batch_victory() -> bool:
-	return _lab_clock != null and _battle_active and not _is_paused and _battle_status == &"victory" and _victory_resolving and _final_chest_deadline_msec == 0 and _attack_timers.is_empty() and not _victory_exit_timer.is_stopped()
+# No combat or chest deadline may be crossed by a quiet batch.
+# Walking/encounter still use the real movement function for every tick;
+# only scheduler and lab overhead is grouped.
+func lab_quiet_batch_kind() -> int:
+	if _lab_clock == null or not _battle_active or _is_paused or _final_chest_deadline_msec != 0 or not _attack_timers.is_empty():
+		return 0
+	if _battle_status == &"victory" and _victory_resolving and not _victory_exit_timer.is_stopped():
+		return 1
+	if _battle_status == &"walking" and not _victory_resolving and _encounter_timer.is_stopped() and _wave_manager.call("is_transition_pending"):
+		return 2
+	if _battle_status == &"encounter" and not _victory_resolving and not _encounter_timer.is_stopped():
+		return 2
+	return 0
+
+# Called after the horizon is bounded by every active timer, economy
+# poll and maintenance boundary. Movement has no signals or RNG calls.
+func lab_advance_quiet_journey(count: int, delta: float) -> void:
+	for step in range(count):
+		_advance_journey_motion(delta)
 
 func get_party() -> Array[CombatantData]:
 	return _party.duplicate()
