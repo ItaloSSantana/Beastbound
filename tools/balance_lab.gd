@@ -138,12 +138,11 @@ func _run() -> void:
 			quit(2)
 			return
 	manager.call("set_paused", true)
-	var virtual_delta := root.get_process_delta_time()
+	# The virtual driver owns its time step, independently of SceneTree startup.
+	# process_frame can be emitted before the first regular idle delta is set.
+	# Native mode still reads the engine delta after each awaited frame.
+	const virtual_delta := 1.0 / 30.0
 	if clock_mode == "Virtual":
-		if not is_equal_approx(virtual_delta, 1.0 / 30.0):
-			push_error("Virtual clock requires --fixed-fps 30.")
-			quit(2)
-			return
 		virtual_clock = VirtualClock.new()
 		if not manager.call("enable_lab_virtual_clock", virtual_clock):
 			push_error("Cannot install virtual combat clock.")

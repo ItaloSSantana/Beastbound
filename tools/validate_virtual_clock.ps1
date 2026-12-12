@@ -1,7 +1,8 @@
 param(
  [string]$Godot = "godot",
  [ValidateRange(10,120)][int]$Minutes = 60,
- [ValidateRange(1,32)][int]$Workers = 6
+ [ValidateRange(1,32)][int]$Workers = 6,
+ [switch]$ContinueLatest
 )
 $ErrorActionPreference="Stop"
 $root=Split-Path -Parent $PSScriptRoot
@@ -10,7 +11,18 @@ $native="balance_lab_v35_${stamp}_native"
 $virtual="balance_lab_v35_${stamp}_virtual"
 $runner=Join-Path $PSScriptRoot "run_simulation.ps1"
 $common=@{Godot=$Godot;Players=10;Days=1;Profile="Strategic";Team="AllPairs";Minutes=$Minutes;Seed=1000;Farm="Adaptive";Workers=$Workers;InitialWorkers=6;ResourceMode="Balanced";CpuTarget=85;MinFreeRamMB=4096}
-& $runner @common -ClockMode Native -Export $native
+if ($ContinueLatest) {
+ $previous = Get-ChildItem -LiteralPath $root -Directory -Filter "balance_lab_v35_*_native" | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "players.json") -PathType Leaf } | Sort-Object Name -Descending | Select-Object -First 1
+ if ($null -eq $previous) { throw "No completed V3.5 native reference found." }
+ $native=$previous.Name
+ $records=Get-Content -LiteralPath (Join-Path $previous.FullName "players.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+ if (@($records).Count -ne 10 -or @($records | Where-Object { $_.clock_mode -ne "Native" -or $_.schema -ne 7 -or $_.minutes_per_day -ne $Minutes -or $_.profile -ne "Strategic" -or $_.seed -ne 1000 -or $_.days -ne 1 -or $_.farm_mode -ne "Adaptive" -or $_.attribute_mode -ne "Cached" -or $_.tick_mode -ne "Optimized" -or $_.gear_mode -ne "On" -or $_.talent_mode -ne "Auto" -or $_.bond_mode -ne "On" -or $_.run_mode -ne "FixedDuration" }).Count -gt 0) {
+  throw "Existing native reference has different validation settings. Run without -ContinueLatest."
+ }
+ Write-Host "Reusing native reference: $native"
+} else {
+ & $runner @common -ClockMode Native -Export $native
+}
 & $runner @common -ClockMode Virtual -Export $virtual
 & (Join-Path $PSScriptRoot "compare_attribute_runs.ps1") -Reference (Join-Path $root "$native\players.json") -Candidate (Join-Path $root "$virtual\players.json") -SameMode -CompareClocks
 Write-Host "Clock comparison complete: $native / $virtual"
