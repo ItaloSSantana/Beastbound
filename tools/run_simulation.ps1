@@ -34,7 +34,7 @@ $rootPrefix = [System.IO.Path]::GetFullPath($root).TrimEnd([char]'\', [char]'/')
 if (!$folder.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) { throw "Export must be a dedicated subdirectory of the project." }
 if (Test-Path -LiteralPath $folder) {
  $existing = @(Get-ChildItem -LiteralPath $folder -Force)
- $known = @(".gdignore","players.csv","players.json","report.html","scenario_summary.csv","paired_comparisons.csv","effect_summary.csv","resource_usage.csv")
+ $known = @(".gdignore","players.csv","players.json","report.html","scenario_summary.csv","paired_comparisons.csv","effect_summary.csv","resource_usage.csv","benchmark_summary.csv")
  if (@($existing | Where-Object { $_.PSIsContainer -or ($_.Name -notin $known -and $_.Name -notlike "*.translation" -and $_.Name -notlike "*.csv.import") }).Count -gt 0) {
   throw "Export directory contains unrelated files. Choose a new dedicated export folder."
  }

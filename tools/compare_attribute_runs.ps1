@@ -1,10 +1,11 @@
 param(
  [Parameter(Mandatory=$true)][string]$Reference,
- [Parameter(Mandatory=$true)][string]$Candidate
+ [Parameter(Mandatory=$true)][string]$Candidate,
+ [switch]$SameMode
 )
 $ErrorActionPreference = "Stop"
 # Same schema and inputs, differing only in attribute cache mode and runtime.
-$ignored = @("runtime_seconds","attribute_mode","attribute_cache_hits","attribute_cache_misses")
+$ignored = if ($SameMode) { @("runtime_seconds") } else { @("runtime_seconds","attribute_mode","attribute_cache_hits","attribute_cache_misses") }
 function Read-Runs([string]$Path) {
  # Windows PowerShell 5.1 emits the JSON array as one pipeline object.
  # Assign first, then enumerate the resulting array instead of wrapping the
@@ -37,7 +38,9 @@ foreach ($key in ($a.Keys | Sort-Object)) {
  if (!$b.ContainsKey($key)) { throw "Missing candidate run: $key" }
  $left = $a[$key]
  $right = $b[$key]
- if ($left.attribute_mode -ne "Reference" -or $right.attribute_mode -ne "Cached") { throw "Expected Reference then Cached attribute modes." }
+ if ($SameMode) {
+  if ($left.attribute_mode -ne $right.attribute_mode) { throw "Expected matching attribute modes." }
+ } elseif ($left.attribute_mode -ne "Reference" -or $right.attribute_mode -ne "Cached") { throw "Expected Reference then Cached attribute modes." }
  $referenceSeconds += [double]$left.runtime_seconds
  $candidateSeconds += [double]$right.runtime_seconds
  $hits += [double]$right.attribute_cache_hits
@@ -62,5 +65,5 @@ Write-Host ("Compared: {0}; mismatched: {1}" -f $a.Count,$mismatches)
 Write-Host ("Sum of process runtimes: reference {0:N2}s / candidate {1:N2}s" -f $referenceSeconds,$candidateSeconds)
 if ($candidateSeconds -gt 0) { Write-Host ("Process-runtime ratio: {0:N2}x (not batch wall time)" -f ($referenceSeconds/$candidateSeconds)) }
 if ($hits+$misses -gt 0) { Write-Host ("Cache hits: {0:N0}; misses: {1:N0}; hit rate: {2:N2}%" -f $hits,$misses,(100*$hits/($hits+$misses))) }
-if ($mismatches -gt 0) { throw "Cache equivalence failed. Keep using -ReferenceAttributes." }
+if ($mismatches -gt 0) { throw "Simulation equivalence failed. Inspect the differing fields before using the candidate configuration." }
 Write-Host "PASS: all gameplay and progression fields match."
