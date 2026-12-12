@@ -135,7 +135,7 @@ func _run() -> void:
 	manager.set("balance_lab_quiet", true)
 	manager.set("balance_lab_fast_ticks", fast_ticks)
 	manager.set("balance_lab_profile", profile_engine)
-	manager.set("balance_lab_trace", clock_trace_enabled)
+	manager.set("balance_lab_trace", clock_trace_enabled or clock_mode == "Virtual")
 	rewards = root.get_node("RewardManager")
 	roster = root.get_node("HeroRoster")
 	bonds = root.get_node("BondManager")
@@ -146,17 +146,12 @@ func _run() -> void:
 			quit(2)
 			return
 	manager.call("set_paused", true)
-	# The virtual driver owns its time step, independently of SceneTree startup.
-	# process_frame can be emitted before the first regular idle delta is set.
-	# Native mode still reads the engine delta after each awaited frame.
+	# Preserve native initialization ticks. Godot's fixed-FPS startup deltas
+	# can differ from 1/30 and the process_frame signal exposes the next delta.
+	# Switch only after both observed deltas agree for consecutive ticks,
+	# before the first wave begins. Transfer the running wave timer unchanged.
 	const virtual_delta := 1.0 / 30.0
-	if clock_mode == "Virtual":
-		virtual_clock = VirtualClock.new()
-		if not manager.call("enable_lab_virtual_clock", virtual_clock):
-			push_error("Cannot install virtual combat clock.")
-			quit(2)
-			return
-		rewards.set_process(false)
+	var stable_ticks := 0
 	_set_clock(EPOCH)
 	root.get_node("MapProgression").call("reset_session")
 	var profiles := {}
@@ -264,6 +259,26 @@ func _run() -> void:
 			_sample_energy(delta)
 			elapsed += delta
 			active_seconds += delta
+			if clock_mode == "Virtual" and virtual_clock == null:
+				if delta == virtual_delta and float(manager.get("lab_last_process_delta")) == virtual_delta:
+					stable_ticks += 1
+				else:
+					stable_ticks = 0
+				if stable_ticks >= 4:
+					manager.call("set_paused", true)
+					var scheduler := VirtualClock.new()
+					if not manager.call("enable_lab_virtual_clock", scheduler):
+						push_error("Virtual clock handoff requires initial walking state and a pending first wave.")
+						quit(2)
+						return
+					virtual_clock = scheduler
+					rewards.set_process(false)
+					manager.set("balance_lab_trace", clock_trace_enabled)
+					manager.call("set_paused", false)
+				elif lab_frames >= 30:
+					push_error("Native startup delta did not stabilize before virtual handoff.")
+					quit(2)
+					return
 		manager.call("set_paused", true)
 		_handle_chests()
 		_maintain()

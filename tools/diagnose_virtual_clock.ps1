@@ -42,3 +42,6 @@ for ($i=0; $i -lt $limit; $i++) {
 $zip=Join-Path $root "diagnostico_clock_v35_${stamp}.zip"
 Compress-Archive -Path @((Join-Path $root $native),(Join-Path $root $virtual)) -DestinationPath $zip
 Write-Host "Diagnostic archive: $zip"
+if ($ae.Count -ne $be.Count -or $timingFound -or $contentFound) { throw "Clock trace differs. Send the diagnostic archive above." }
+Write-Host "PASS: all traced event timings and payloads match."
+& (Join-Path $PSScriptRoot "compare_attribute_runs.ps1") -Reference (Join-Path $root "$native\players.json") -Candidate (Join-Path $root "$virtual\players.json") -SameMode -CompareClocks

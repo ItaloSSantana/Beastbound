@@ -103,20 +103,24 @@ func _create_timer(timer_name: String, timeout_callback: Callable) -> Timer:
 	timer.timeout.connect(timeout_callback)
 	return timer
 
-# The real game retains native timers. Install only in paused lab script
-# mode, immediately before resetting the battle. Wave clock registers first.
+# Handoff only at initial walking, before any attack or encounter clock
+# is active. Keep native startup state and preserve the wave countdown.
 func enable_lab_virtual_clock(clock) -> bool:
 	if not _is_paused or not (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")) or _lab_clock != null:
 		return false
-	_stop_all_attack_timers()
-	_encounter_timer.stop()
-	_victory_exit_timer.stop()
+	if not _battle_active or _battle_status != &"walking" or get_current_wave() != 0 or not _attack_timers.is_empty() or not _encounter_timer.is_stopped() or not _victory_exit_timer.is_stopped():
+		return false
+	var encounter_interval: float = _encounter_timer.wait_time
+	var victory_interval: float = _victory_exit_timer.wait_time
+	if not _wave_manager.call("enable_lab_virtual_clock", clock):
+		return false
 	_encounter_timer.free()
 	_victory_exit_timer.free()
 	_lab_clock = clock
-	_wave_manager.call("enable_lab_virtual_clock", clock)
 	_encounter_timer = clock.create_clock(_on_encounter_timer_timeout)
 	_victory_exit_timer = clock.create_clock(_on_victory_exit_timer_timeout)
+	_encounter_timer.wait_time = encounter_interval
+	_victory_exit_timer.wait_time = victory_interval
 	_encounter_timer.paused = true
 	_victory_exit_timer.paused = true
 	set_process(false)

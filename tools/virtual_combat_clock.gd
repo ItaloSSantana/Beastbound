@@ -22,6 +22,12 @@ class Clock extends RefCounted:
 		running = true
 		generation += 1
 
+	# Adopt an already-running native countdown without resetting its period.
+	func restore_remaining(value: float) -> void:
+		remaining = value
+		running = true
+		generation += 1
+
 	func stop() -> void:
 		running = false
 		remaining = 0.0

@@ -30,13 +30,22 @@ func _ready() -> void:
 	add_child(_next_wave_timer)
 	_next_wave_timer.timeout.connect(_start_next_wave)
 
-# Called only by the isolated lab after pausing, before a fresh run.
-func enable_lab_virtual_clock(clock) -> void:
+# Called only by the isolated lab during initial walking, while paused.
+# Preserve the original interval separately from the remaining countdown.
+func enable_lab_virtual_clock(clock) -> bool:
+	if not _paused or _stopped or current_wave != 0 or not _transition_pending or _next_wave_timer.is_stopped():
+		return false
+	var remaining: float = _next_wave_timer.time_left
+	var interval: float = _next_wave_timer.wait_time
+	if remaining <= 0.0:
+		return false
 	_next_wave_timer.stop()
 	_next_wave_timer.free()
 	_next_wave_timer = clock.create_clock(_start_next_wave)
-	_next_wave_timer.wait_time = NEXT_WAVE_DELAY
+	_next_wave_timer.wait_time = interval
+	_next_wave_timer.restore_remaining(remaining)
 	_next_wave_timer.paused = _paused
+	return true
 
 func configure(total_waves: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> void:
 	_chapter = chapter
