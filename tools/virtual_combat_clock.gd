@@ -58,27 +58,36 @@ func remove_clock(clock: Clock) -> void:
 # Repeat subtraction rather than multiplying delta, preserving Timer rounding.
 func quiet_horizon(limit: int, delta: float) -> int:
 	var safe := maxi(0, limit)
+	if safe == 0:
+		return 0
+	# IEEE subtraction by the same finite delta is monotonic: the clock
+	# with the smallest raw remaining time expires no later than any other.
+	# Find it first, then repeat subtraction only for that clock. Keep the
+	# strict negative boundary and the original rounding on every tick.
+	var earliest := INF
 	for clock in _clocks:
-		if not clock.running or clock.paused:
-			continue
-		var remaining := clock.remaining
-		var count := 0
-		while count < safe:
-			remaining -= delta
-			if remaining < 0.0:
-				break
-			count += 1
-		safe = count
-		if safe == 0:
+		if clock.running and not clock.paused:
+			earliest = minf(earliest, clock.remaining)
+	if earliest == INF:
+		return safe
+	var count := 0
+	while count < safe:
+		earliest -= delta
+		if earliest < 0.0:
 			break
-	return safe
+		count += 1
+	return count
 
 # Only valid immediately after quiet_horizon, with no intervening callbacks.
 func advance_quiet(count: int, delta: float) -> void:
 	for clock in _clocks:
 		if clock.running and not clock.paused:
+			# No callbacks or observers run during this batch. Perform the
+			# identical subtraction sequence in a local float, then store once.
+			var remaining := clock.remaining
 			for step in range(count):
-				clock.remaining -= delta
+				remaining -= delta
+			clock.remaining = remaining
 	ticks += count
 
 func begin_tick() -> void:

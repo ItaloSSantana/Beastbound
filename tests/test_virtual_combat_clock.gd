@@ -92,5 +92,55 @@ func _run() -> void:
 	_check(multi.quiet_horizon(5, 0.125) == 5, "Paused clock does not constrain horizon")
 	multi.advance_quiet(5, 0.125)
 	_check(late.time_left == 0.125, "Paused clock remains unchanged during batch")
+	_test_quiet_horizon_equivalence()
 	print("Virtual combat clock failures: ", failed)
 	quit(0 if failed == 0 else 1)
+
+# Compare against the original per-clock horizon algorithm, including
+# fractional 30 Hz boundaries, negative periodic overrun and inactive clocks.
+func _test_quiet_horizon_equivalence() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3515
+	var delta := 1.0 / 30.0
+	for trial in range(256):
+		var scheduler := Scheduler.new()
+		var limits := [0, 1, 4, 17, 30]
+		var limit: int = limits[trial % limits.size()]
+		var clocks: Array = []
+		for index in range(8):
+			var timer := scheduler.create_clock(func(): pass)
+			var remaining := float(rng.randi_range(0, 60)) * delta
+			if index % 3 == 0:
+				remaining += float(rng.randi_range(-1, 1)) * 0.0000000000000001
+			timer.restore_remaining(remaining)
+			timer.paused = rng.randi_range(0, 4) == 0
+			if rng.randi_range(0, 4) == 0:
+				timer.stop()
+			clocks.append(timer)
+		var expected := limit
+		for timer in clocks:
+			if not timer.running or timer.paused:
+				continue
+			var remaining: float = timer.remaining
+			var count := 0
+			while count < expected:
+				remaining -= delta
+				if remaining < 0.0:
+					break
+				count += 1
+			expected = count
+		var actual := scheduler.quiet_horizon(limit, delta)
+		_check(actual == expected, "Quiet horizon matches reference trial %d" % trial)
+		if actual != expected:
+			continue
+		var expected_remaining: Array[float] = []
+		for timer in clocks:
+			var remaining: float = timer.remaining
+			if timer.running and not timer.paused:
+				for step in range(expected):
+					remaining -= delta
+			expected_remaining.append(remaining)
+		scheduler.advance_quiet(actual, delta)
+		for index in range(clocks.size()):
+			_check(clocks[index].remaining == expected_remaining[index], "Exact batched countdown trial %d clock %d" % [trial, index])
+		_check(scheduler.ticks == expected and scheduler.dispatched == 0, "Quiet batch accounting trial %d" % trial)
