@@ -44,6 +44,9 @@ var reforge_failed := 0
 var skipped_energy := 0
 var skipped_other := 0
 var gear_received := 0
+var optimized_polling := true
+var _last_clock := -1
+var _has_pending_chests := true
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -51,7 +54,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3, 7, 8]:
+	if args.size() not in [3, 7, 8, 9]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
@@ -61,8 +64,13 @@ func _run() -> void:
 		gear_mode = args[4]
 		talent_mode = args[5]
 		minutes_override = int(args[6])
-	if args.size() == 8:
+	if args.size() >= 8:
 		bond_mode = args[7]
+	if args.size() == 9:
+		if args[8] not in ["Reference", "Optimized"]:
+			quit(2)
+			return
+		optimized_polling = args[8] == "Optimized"
 	if policy < 0 or days < 1 or bond_mode not in ["On", "Off"] or gear_mode not in ["On", "Off"] or talent_mode not in ["Auto", "None", "Offense", "Defense", "Utility"] or minutes_override < 0 or minutes_override > 1440:
 		quit(2)
 		return
@@ -127,6 +135,9 @@ func _run() -> void:
 	manager.healing_resolved.connect(_healing)
 	manager.battle_reset.connect(_clear_hits)
 	rewards.chest_claimed.connect(_chest_claimed)
+	if optimized_polling:
+		rewards.chests_changed.connect(_update_pending_chests)
+		_update_pending_chests()
 	_maintain()
 	manager.call("_start_new_battle", true)
 	var minutes := minutes_override if minutes_override > 0 else int(Policy.MINUTES[policy])
@@ -165,6 +176,11 @@ func _run() -> void:
 	quit(0)
 
 func _set_clock(now: int) -> void:
+	# The economy clock is integer seconds; the original loop assigned the same
+	# value roughly 30 times each second. Preserve every actual clock transition.
+	if optimized_polling and now == _last_clock:
+		return
+	_last_clock = now
 	rewards.set("simulation_unix_time", now)
 	rewards.set("mission_test_time", now)
 
@@ -268,7 +284,15 @@ func _chest_claimed(payload: Dictionary) -> void:
 			gear_received += int(entry["quantity"])
 	_sample_energy(0.0)
 
+func _update_pending_chests() -> void:
+	# Every mutation of RewardManager._chests emits chests_changed. Do not claim
+	# inside the signal: retain the original per-frame ordering and retry timing.
+	var current: Dictionary = rewards.call("get_chests")
+	_has_pending_chests = not current.is_empty()
+
 func _handle_chests() -> void:
+	if optimized_polling and not _has_pending_chests:
+		return
 	var chests: Dictionary = rewards.call("get_chests")
 	for id in chests:
 		if id != "final":

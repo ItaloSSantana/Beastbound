@@ -12,7 +12,8 @@ param(
  [ValidateSet("Auto","None","Offense","Defense","Utility")][string]$Talents = "Auto",
  [ValidateRange(0,1440)][int]$Minutes = 0,
  [ValidateSet("On","Off")][string]$Bond = "On",
- [ValidateSet("None","GearTalents","All")][string]$Matrix = "None"
+ [ValidateSet("None","GearTalents","All")][string]$Matrix = "None",
+ [switch]$ReferencePolling
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -36,7 +37,15 @@ $pairs = @()
 for ($i = 0; $i -lt $heroes.Count; $i++) {
  for ($j = $i + 1; $j -lt $heroes.Count; $j++) { $pairs += "$($heroes[$i])+$($heroes[$j])" }
 }
-if ($Team -eq "AllPairs" -and ($Profile -eq "Mixed" -or $Players % 10 -ne 0)) { throw "AllPairs requires one Profile and Players divisible by 10." }
+if ($Team -eq "AllPairs" -and ($Profile -eq "Mixed" -or $Players -lt 10)) { throw "AllPairs requires one Profile and at least ten base players." }
+# Preserve existing complete seed blocks. For an incomplete last block, select
+# a five-edge cycle first (each hero appears twice), then its complementary cycle.
+$partialOrder = @(0,4,7,9,3,1,2,5,6,8)
+$fullPairPlayers = $Players - ($Players % 10)
+if ($Team -eq "AllPairs" -and $Players % 10 -ne 0) {
+ Write-Host "AllPairs: $([math]::Floor($Players / 10)) complete seed blocks and $($Players % 10) pairs in the final seed. Pair samples are not equal; use equal-pair weighting for global comparisons."
+}
+$pollingMode = if ($ReferencePolling) { "Reference" } else { "Optimized" }
 if ($Team -notin @("Random","AllPairs")) {
  $ids = $Team -split "\+"
  if ($ids[0] -eq $ids[1]) { throw "Team must contain two distinct heroes." }
@@ -76,13 +85,17 @@ try {
    $playerIndex = [int][math]::Floor($next / $scenarioCount)
    $scenario = $scenarios[$next % $scenarioCount]
    $p = if ($Profile -eq "Mixed") { $profiles[$playerIndex % 6] } else { $Profile }
-   $pair = if ($Team -eq "AllPairs") { $pairs[$playerIndex % 10] } else { $Team }
+   $pair = if ($Team -eq "AllPairs") {
+    $pairIndex = $playerIndex % 10
+    if ($playerIndex -ge $fullPairPlayers) { $pairIndex = $partialOrder[$pairIndex] }
+    $pairs[$pairIndex]
+   } else { $Team }
    $n = if ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
    $scenarioId = "G{0}_T{1}_B{2}" -f [int]($scenario.Gear -eq "On"),[int]($scenario.Talents -ne "None"),[int]($scenario.Bond -eq "On")
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond)"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode"
    $info.UseShellExecute = $false
    $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
@@ -167,7 +180,7 @@ $summary | Export-Csv (Join-Path $folder "scenario_summary.csv") -NoTypeInformat
 $summary | Format-Table
 if ($Matrix -ne "None") {
  # Matched contrasts at each fixed level of the other factors.
- $comparisons = @()
+ $comparisons = New-Object 'System.Collections.Generic.List[object]'
  foreach ($group in ($results | Group-Object player_id)) {
   $byScenario = @{}
   foreach ($row in $group.Group) { $byScenario[$row.scenario] = $row }
@@ -180,11 +193,11 @@ if ($Matrix -ne "None") {
     if (!$byScenario.ContainsKey($other)) { continue }
     $off = $byScenario[$other]
     if ($row.team -ne $off.team -or $row.seed -ne $off.seed -or $row.profile -ne $off.profile) { throw "Unmatched matrix inputs." }
-    $comparisons += [pscustomobject]@{
+    $comparisons.Add([pscustomobject]@{
      Player=$row.player_id;Team=$row.team;Seed=$row.seed;Factor=$factor;OnScenario=$id;OffScenario=$other
      PhasesOn=$row.best_completed;PhasesOff=$off.best_completed;DeltaPhases=([int]$row.best_completed-[int]$off.best_completed)
      DeltaDefeats=([int]$row.defeats-[int]$off.defeats);DeltaWaves=([int]$row.waves_won-[int]$off.waves_won)
-    }
+    })
    }
   }
  }
@@ -193,5 +206,6 @@ if ($Matrix -ne "None") {
   [pscustomobject]@{Contrast=$_.Name;Pairs=$_.Count;MeanDeltaPhases=[math]::Round(($_.Group | Measure-Object DeltaPhases -Average).Average,2);MeanDeltaDefeats=[math]::Round(($_.Group | Measure-Object DeltaDefeats -Average).Average,2)}
  } | Export-Csv (Join-Path $folder "effect_summary.csv") -NoTypeInformation -Encoding UTF8
 }
-Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f ((Get-Date)-$started).TotalSeconds,$totalRuns,$Workers)
-$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+$wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
+Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
+$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
