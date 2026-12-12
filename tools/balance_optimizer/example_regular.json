@@ -1,0 +1,44 @@
+{
+  "days": 45,
+  "repeats": 1,
+  "workers": 6,
+  "seed": 3203334143,
+  "candidates": 4,
+  "max_seconds": 600,
+  "max_simulations": 60,
+  "patience": 5,
+  "exact_daily": true,
+  "difficulties": ["normal", "hard", "extreme"],
+  "target_profile": "regular",
+  "tolerance": 2,
+  "targets": [
+    {"day": 1, "stage": 10, "weight": 1},
+    {"day": 3, "stage": 20, "weight": 1},
+    {"day": 5, "stage": 30, "weight": 1},
+    {"day": 7, "stage": 40, "weight": 2},
+    {"day": 10, "stage": 50, "weight": 1},
+    {"day": 14, "stage": 60, "weight": 1},
+    {"day": 17, "stage": 70, "weight": 1},
+    {"day": 20, "stage": 80, "weight": 2},
+    {"day": 25, "stage": 90, "weight": 1},
+    {"day": 30, "stage": 100, "weight": 2},
+    {"day": 37, "stage": 110, "weight": 1},
+    {"day": 45, "stage": 120, "weight": 1}
+  ],
+  "weights": {
+    "progression": 4,
+    "pairing": 1,
+    "pace": 1,
+    "economy": 0.7,
+    "diversity": 0.5,
+    "stability": 0.8
+  },
+  "profiles": {
+    "regular": {"minutes": 60, "patience": 1, "defense": 1, "manual": null}
+  },
+  "groups": [],
+  "unlocked": ["curve.chapter", "curve.phase", "difficulty.hard", "difficulty.extreme"],
+  "locked": [],
+  "initial": {"curve.chapter": 0.20, "curve.phase": 0.05},
+  "holdout_limit": 0.15
+}

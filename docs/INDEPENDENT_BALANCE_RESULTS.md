@@ -1,5 +1,10 @@
 # Resultados da simulação independente
 
+> Lote histórico da implementação original. A auditoria invalidou seu uso
+> para decisões de balanceamento: o simulador descontava dano inimigo duas
+> vezes e não aplicava ao chefe o escalonamento de produção. Consulte
+> [a auditoria de fidelidade](INDEPENDENT_FIDELITY_AUDIT.md).
+
 ## Lote completo inicial
 
 - Branch: `feature/balance-lab-v2`

@@ -1,5 +1,10 @@
 # Simulação independente de balanceamento
 
+> A implementação revisada está em `tools/independent_balance_audit.py`.
+> O executável descrito abaixo foi preservado para rastreabilidade. Seus
+> resultados de gameplay foram invalidados pela
+> [auditoria de fidelidade](INDEPENDENT_FIDELITY_AUDIT.md).
+
 ## Escopo
 
 `tools/independent_balance_sim.py` é um simulador headless em Python, isolado do
