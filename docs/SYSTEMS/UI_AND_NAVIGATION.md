@@ -6,7 +6,8 @@
 - Mapa — `scenes/map/Map.tscn`.
 - Heróis — `Heroes.tscn`; cabeçalho, seletor e navegação são fixos, enquanto personagem/equipamentos visuais, atributos e equipe compartilham a área central rolável. A terceira aba exibe `Inventário` e continua usando o nó legado `Aba_Equipamentos` para acionar a rota existente de `Equipment.tscn`.
 - Inventário — `Equipment.tscn` (nome de cena legado).
-- `InventoryExpanded.tscn` — tela antiga mantida no projeto, sem rota pela navegação oficial.
+
+`InventoryExpanded.tscn` não é a tela oficial e não integra as rotas do shell. A Forja é um modal sobre o Inventário, com abas internas de Aprimorar, Reforjar, Fabricar e Desmontar; Reserva, expansão, regras de Loot e transferência de equipamento também abrem overlays dentro do fluxo atual.
 
 ## Rotas
 
@@ -16,7 +17,7 @@ As rotas do shell carregam cenas sob demanda, sem cache de instâncias: a tela a
 
 `ProgressionEventOverlay` é um CanvasLayer sob `Main.tscn`, acima das telas do shell. Enfileira recrutamentos, desbloqueios de dificuldade e conclusão da campanha. Seu modal bloqueia pointer/touch e a TabBar sem pausar GameManager. Os recrutamentos são confirmados pela fila do HeroRoster; dificuldades e campanha vêm da fila persistente do MapProgression. O recrutamento oferece visualizar o herói ou continuar; o desbloqueio oferece começar na dificuldade recém-liberada ou continuar/farmar a dificuldade atual; o fim do Extremo pode abrir o Mapa. Ações só mudam rota/dificuldade após validação.
 
-O modal de descarte do Inventário bloqueia a TabBar enquanto estiver aberto. A Safe Area desloca os componentes persistentes pelos insets informados pelas telas. Os dados de inventário, equipe, XP e progresso de mapa são mantidos em memória e não são persistidos após reiniciar o projeto; essa limitação antecede o shell. A validação automatizada integrada passou nos 12 scripts registrados no checkpoint. Aprovação visual e validação Android permanecem manuais.
+Modais de descarte, expansão, Loot e transferência bloqueiam interação com a tela subjacente enquanto estão abertos. A Safe Area desloca os componentes persistentes pelos insets informados pelas telas. Inventário, Reserva, capacidades, recursos e instâncias de itens são persistidos por RewardManager em `user://economy.cfg` schema v3; regras de Loot usam arquivo separado. Saves continuam separados por sistema e não há backup transacional global. Aprovação visual/Android depende da validação da etapa em que cada tela foi entregue.
 
 `scripts/ui/scene_navigation.gd` é o controlador compartilhado pelas abas inferiores. Está anexado à Aventura, Heróis, Mapa e Inventário. Aventura, Heróis e Inventário têm rotas configuradas; tocar na aba da cena atual não recarrega a tela. As abas de Missões e Loja continuam visuais sem destinos implementados, pois não há cenas correspondentes integradas.
 

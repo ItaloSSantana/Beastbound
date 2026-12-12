@@ -28,3 +28,7 @@ Este documento registra as regras reais do jogo para futura reprodução no simu
 ## Fora do contrato atual
 
 Não simular a tela/modal, salvo custos de escolha de menu quando já presentes no perfil do agente. Não há Loja, gacha, desbloqueio de heróis por moeda, endgame ou recompensas adicionais habilitadas. A disponibilidade de uma missão de campanha não pode ser convertida em prêmio novo sem consultar os dados de produção.
+
+## Etapa 2 — economia e equipamentos fora do modelo
+
+O Balance Optimizer/simulador não aplica atualmente Reserva, custos e níveis de expansão, regras de Loot automático, receitas, materiais/custos do Ferreiro, desmontagem, transferência entre heróis ou configuração de armazenamento. Os valores da expansão, fabricação e retorno da desmontagem no jogo estão marcados como provisórios. Não usar saídas do simulador como evidência sobre eficiência dessas funções, nem afirmar equivalência até implementar e validar um contrato específico com as regras reais do RewardManager.

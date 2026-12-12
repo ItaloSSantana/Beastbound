@@ -8,6 +8,7 @@ const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
+const ForgeRecipes = preload("res://scripts/ui/forge_catalog.gd")
 const RARITY_COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
 var selected: Array[StringName] = []
 var guaranteed := ""
@@ -22,6 +23,9 @@ var _last_affordable := false
 var mode := "reforge"
 var enhancement_id: StringName = &""
 var _expected_enhancement := -1
+var craft_recipe_id: StringName = &""
+var _disassembly_selection: Array[StringName] = []
+var _disassembly_rarity_filter := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -45,15 +49,17 @@ func _on_equipment(_id: StringName) -> void:
 
 func _on_currency(_value: int) -> void:
 	if mode == "enhancement":
-		if enhancement_id != &"":
+		if enhancement_id != &"" and _rewards.has_method("preview_enhancement"):
 			var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
 			if bool(preview.get("affordable", false)) != _last_affordable:
 				_queue_rebuild()
 		return
-	if selected.size() == 3:
+	if mode == "reforge" and selected.size() == 3 and _rewards.has_method("preview_reforge"):
 		var preview: Dictionary = _rewards.call("preview_reforge", selected)
 		if bool(preview.get("affordable", false)) != _last_affordable:
 			_queue_rebuild()
+	elif mode in ["craft", "disassembly"]:
+		_queue_rebuild()
 
 func _queue_rebuild() -> void:
 	if _pending:
@@ -167,12 +173,22 @@ func _rebuild() -> void:
 	Premium.rule(panel, Rect2(26, 154, 968, 2))
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
-	var reforge_tab := _button(panel, Rect2(26, 92, 474, 60), "Reforja", set_mode.bind("reforge"), mode == "reforge")
+	var refine_tab := _button(panel, Rect2(26, 92, 236, 60), "Aprimorar", set_mode.bind("enhancement"), mode == "enhancement")
+	refine_tab.name = "EnhancementTab"
+	var reforge_tab := _button(panel, Rect2(270, 92, 236, 60), "Reforjar", set_mode.bind("reforge"), mode == "reforge")
 	reforge_tab.name = "ReforgeTab"
-	var enhance_tab := _button(panel, Rect2(510, 92, 484, 60), "Aprimoramento", set_mode.bind("enhancement"), mode == "enhancement")
-	enhance_tab.name = "EnhancementTab"
+	var craft_tab := _button(panel, Rect2(514, 92, 236, 60), "Fabricar", set_mode.bind("craft"), mode == "craft")
+	craft_tab.name = "CraftingTab"
+	var disassembly_tab := _button(panel, Rect2(758, 92, 236, 60), "Desmontar", set_mode.bind("disassembly"), mode == "disassembly")
+	disassembly_tab.name = "DisassemblyTab"
 	if mode == "enhancement":
 		_build_enhancement(panel)
+		return
+	if mode == "craft":
+		_build_crafting(panel)
+		return
+	if mode == "disassembly":
+		_build_disassembly(panel)
 		return
 	for index in range(3):
 		var slot := _panel(panel, Rect2(26 + index * 326, 166, 316, 144), Design.ELEVATED, Design.GOLD if index < selected.size() else Design.BORDER)
@@ -201,6 +217,12 @@ func _rebuild() -> void:
 	stack.add_theme_constant_override("separation", 10)
 	scroll.add_child(stack)
 	var inventory: Dictionary = _rewards.call("get_inventory")
+	var reserve: Dictionary = _rewards.call("get_reserved_inventory") if _rewards.has_method("get_reserved_inventory") else {}
+	var reserved_ids: Dictionary = {}
+	for reserved_id in reserve:
+		if not inventory.has(reserved_id):
+			inventory[reserved_id] = reserve[reserved_id]
+			reserved_ids[StringName(reserved_id)] = true
 	var eligible_count := 0
 	for raw_id in inventory:
 		var id := StringName(raw_id)
@@ -288,7 +310,7 @@ func _rebuild() -> void:
 		)
 
 func set_mode(next: String) -> void:
-	if next not in ["reforge", "enhancement"] or next == mode:
+	if next not in ["reforge", "enhancement", "craft", "disassembly"] or next == mode:
 		return
 	mode = next
 	_confirming = false
@@ -297,6 +319,348 @@ func set_mode(next: String) -> void:
 	_result_id = &""
 	_queue_rebuild()
 	_scroll_position = 0
+
+func _get_crafting_recipes() -> Array[Dictionary]:
+	var recipes: Variant = ForgeRecipes.get_recipes()
+	if _rewards.has_method("get_crafting_recipes"):
+		recipes = _rewards.call("get_crafting_recipes")
+	if not recipes is Array:
+		return []
+	var result: Array[Dictionary] = []
+	for entry in recipes:
+		if entry is Dictionary and not StringName(entry.get("id", &"")).is_empty():
+			result.append(entry.duplicate(true))
+	return result
+
+func _select_recipe(recipe_id: StringName) -> void:
+	craft_recipe_id = recipe_id
+	_confirming = false
+	_message = ""
+	_result_id = &""
+	_queue_rebuild()
+
+func _build_crafting(panel: Control) -> void:
+	_label(panel, "Receitas de fabricação", Rect2(26, 160, 968, 50), 32, Design.TEXT)
+	var recipes := _get_crafting_recipes()
+	var scroll := ScrollContainer.new()
+	scroll.name = "CraftRecipes"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	scroll.position = Vector2(26, 218)
+	scroll.size = Vector2(968, 512)
+	_list_scroll = scroll
+	var stack := VBoxContainer.new()
+	stack.custom_minimum_size.x = 934
+	stack.add_theme_constant_override("separation", 10)
+	scroll.add_child(stack)
+	for recipe in recipes:
+		var recipe_id := StringName(recipe.get("id", &""))
+		var output_id := StringName(recipe.get("output", &""))
+		var output_item := Catalog.get_item(output_id)
+		var row := Button.new()
+		row.name = "CraftRecipe_" + String(recipe_id)
+		row.custom_minimum_size = Vector2(934, 142)
+		row.focus_mode = Control.FOCUS_NONE
+		Emerald.glass_button(row, recipe_id == craft_recipe_id)
+		stack.add_child(row)
+		if output_item != null and ResourceLoader.exists(output_item.icon_path):
+			Premium.art(row, output_item.icon_path, Rect2(12, 14, 104, 104))
+		var recipe_name := String(recipe.get("name", output_item.display_name if output_item != null else "Receita"))
+		Premium.text(row, recipe_name, Rect2(128, 6, 782, 46), 29, Type.GOLD_INK, true)
+		var recipe_details := _recipe_cost_summary(recipe)
+		_label(row, recipe_details, Rect2(128, 52, 782, 76), 23, Design.MUTED, true)
+		row.pressed.connect(_select_recipe.bind(recipe_id))
+	if recipes.is_empty():
+		stack.add_child(Design.make_label("Nenhuma receita disponível no catálogo.", Type.FONT_BODY, 30, Design.MUTED))
+	scroll.set_deferred("scroll_vertical", _scroll_position)
+	var selected_recipe := ForgeRecipes.recipe_for(craft_recipe_id)
+	for recipe in recipes:
+		if StringName(recipe.get("id", &"")) == craft_recipe_id:
+			selected_recipe = recipe
+			break
+	var api_available := _rewards.has_method("preview_craft") and _rewards.has_method("craft_item")
+	var preview: Dictionary = _rewards.call("preview_craft", craft_recipe_id) if api_available and craft_recipe_id != &"" else {}
+	var valid := api_available and bool(preview.get("ok", false))
+	_last_affordable = bool(preview.get("affordable", false))
+	var material_text := "Selecione uma receita para conferir os materiais e o resultado."
+	if not selected_recipe.is_empty():
+		var item := Catalog.get_item(StringName(selected_recipe.get("output", &"")))
+		material_text = "Resultado: %s\nAtributos possíveis: %s\n%s" % [item.display_name if item != null else String(selected_recipe.get("name", "Item")), _format_possible_attributes(selected_recipe), _recipe_cost_summary(selected_recipe)]
+	if valid:
+		var preview_recipe: Variant = preview.get("recipe", selected_recipe)
+		var cost_text := _recipe_cost_summary(preview_recipe) if preview_recipe is Dictionary else _recipe_cost_summary(selected_recipe)
+		var missing: Variant = preview.get("materials_missing", {})
+		if missing is Dictionary and not missing.is_empty():
+			cost_text += "\nFaltam: " + _format_materials(missing)
+		material_text = "CUSTO DA RECEITA\n%s\nAtributos possíveis: %s\nResultado: %s" % [cost_text, _format_possible_attributes(preview.get("recipe", selected_recipe) if preview.get("recipe", selected_recipe) is Dictionary else selected_recipe), _craft_result_name(preview, selected_recipe)]
+	var summary := Premium.plate(panel, Rect2(26, 748, 968, 300), "selected")
+	_label(summary, material_text, Rect2(16, 8, 936, 220), 28, Design.MODAL_GOLD, true)
+	var status := _message
+	if not api_available:
+		status = "Catálogo provisório para validação visual. As APIs de prévia e fabricação ainda não estão disponíveis; nenhum item será criado."
+	elif craft_recipe_id == &"":
+		status = "Escolha uma receita. Os valores exibidos estão marcados como provisórios."
+	elif not valid:
+		status = str(preview.get("error", "Não foi possível validar esta receita."))
+	elif not bool(preview.get("affordable", false)):
+		status = "Faltam moedas ou materiais para fabricar este item."
+	elif _confirming:
+		status = "Confirme o consumo dos materiais e moedas."
+	elif _result_id != &"":
+		status = "Fabricação concluída: %s" % _craft_result_name({"item_id": _result_id}, selected_recipe)
+	else:
+		status = "Receita e custos sujeitos a aprovação de balanceamento."
+	_label(panel, status, Rect2(26, 1062, 968, 230), 28, Design.TEXT, true)
+	var can_confirm := valid and bool(preview.get("affordable", false))
+	var confirm := _button(panel, Rect2(26, 1391, 650 if _confirming else 968, 88), "CONFIRMAR FABRICAÇÃO" if _confirming else "FABRICAR", _confirm_craft, true)
+	confirm.name = "ConfirmCraft"
+	confirm.disabled = not can_confirm
+	if _confirming:
+		_button(panel, Rect2(692, 1391, 302, 88), "Cancelar", func() -> void:
+			_confirming = false
+			_queue_rebuild()
+		)
+
+func _confirm_craft() -> void:
+	if not _rewards.has_method("preview_craft") or not _rewards.has_method("craft_item"):
+		_message = "A fabricação ainda não está disponível. Nenhum item foi criado."
+		_confirming = false
+		_queue_rebuild()
+		return
+	var preview: Dictionary = _rewards.call("preview_craft", craft_recipe_id)
+	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
+		_message = str(preview.get("error", "A receita não está disponível."))
+		_confirming = false
+		_queue_rebuild()
+		return
+	if not _confirming:
+		_confirming = true
+		_queue_rebuild()
+		return
+	var result: Dictionary = _rewards.call("craft_item", craft_recipe_id)
+	_confirming = false
+	if bool(result.get("ok", false)):
+		_result_id = StringName(result.get("item_id", &""))
+		_message = "Fabricação concluída: %s ×%d" % [ _craft_result_name(result, ForgeRecipes.recipe_for(craft_recipe_id)), int(result.get("quantity", 1)) ]
+		craft_recipe_id = &""
+		_scroll_position = 0
+	else:
+		_message = str(result.get("error", "Falha ao fabricar item."))
+	_queue_rebuild()
+
+func _recipe_cost_summary(recipe: Dictionary) -> String:
+	var costs := PackedStringArray()
+	var materials: Variant = recipe.get("materials", {})
+	if materials is Dictionary:
+		for material_id in materials:
+			var item := Catalog.get_item(StringName(material_id))
+			costs.append("%s ×%d" % [item.display_name if item != null else String(material_id), int(materials[material_id])])
+	var currency_cost := int(recipe.get("currency_cost", 0))
+	if currency_cost > 0:
+		costs.append("%d moedas" % currency_cost)
+	if bool(recipe.get("provisional", false)):
+		costs.append("Valores provisórios")
+	return " · ".join(costs)
+
+func _format_materials(materials: Variant) -> String:
+	if not materials is Dictionary or materials.is_empty():
+		return "Sem materiais retornados"
+	var entries := PackedStringArray()
+	for material_id in materials:
+		var item := Catalog.get_item(StringName(material_id))
+		entries.append("%s ×%d" % [item.display_name if item != null else String(material_id), int(materials[material_id])])
+	return " · ".join(entries)
+
+func _format_possible_attributes(recipe: Dictionary) -> String:
+	var attributes: Variant = recipe.get("possible_attributes", [])
+	if not attributes is Array or attributes.is_empty():
+		return "Ver resultado da geração"
+	var names := PackedStringArray()
+	for attribute in attributes:
+		names.append(str(attribute))
+	return " · ".join(names)
+
+func _craft_result_name(result: Dictionary, recipe: Dictionary) -> String:
+	var item_id := StringName(result.get("item_id", recipe.get("output", &"")))
+	var item := Catalog.get_item(item_id)
+	return item.display_name if item != null else String(recipe.get("name", item_id))
+
+func _build_disassembly(panel: Control) -> void:
+	_label(panel, "Equipamentos disponíveis para desmontar", Rect2(26, 160, 968, 50), 30, Design.TEXT)
+	var inventory: Dictionary = _rewards.call("get_inventory")
+	var reserve: Dictionary = _rewards.call("get_reserved_inventory") if _rewards.has_method("get_reserved_inventory") else {}
+	var reserved_ids: Dictionary = {}
+	for reserved_id in reserve:
+		if not inventory.has(reserved_id):
+			inventory[reserved_id] = reserve[reserved_id]
+			reserved_ids[StringName(reserved_id)] = true
+	for selected_id in _disassembly_selection.duplicate():
+		if not inventory.has(selected_id) or _disassembly_protection_reason(selected_id) != "":
+			_disassembly_selection.erase(selected_id)
+			_confirming = false
+	var filter := OptionButton.new()
+	filter.name = "DisassemblyRarityFilter"
+	filter.add_theme_font_override("font", Type.FONT_BODY)
+	filter.add_theme_font_size_override("font_size", 26)
+	filter.add_theme_stylebox_override("normal", Emerald.glass_style("button"))
+	filter.get_popup().add_theme_font_override("font", Type.FONT_BODY)
+	filter.get_popup().add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
+	filter.get_popup().add_theme_font_size_override("font_size", 27)
+	filter.add_item("Todas as raridades")
+	for rarity_name in Catalog.RARITIES:
+		filter.add_item(str(rarity_name))
+	filter.select(_disassembly_rarity_filter + 1)
+	panel.add_child(filter)
+	filter.position = Vector2(26, 216)
+	filter.size = Vector2(968, 64)
+	filter.item_selected.connect(_set_disassembly_rarity_filter)
+	var scroll := ScrollContainer.new()
+	scroll.name = "DisassemblyItems"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	scroll.position = Vector2(26, 292)
+	scroll.size = Vector2(968, 590)
+	_list_scroll = scroll
+	var stack := VBoxContainer.new()
+	stack.custom_minimum_size.x = 934
+	stack.add_theme_constant_override("separation", 9)
+	scroll.add_child(stack)
+	var eligible_count := 0
+	var ids: Array[StringName] = []
+	for raw_id in inventory:
+		var id := StringName(raw_id)
+		var item := Catalog.get_item(id)
+		if item != null and item.category == "equipment":
+			ids.append(id)
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
+		var item_a := Catalog.get_item(a)
+		var item_b := Catalog.get_item(b)
+		return item_a.display_name.naturalcasecmp_to(item_b.display_name) < 0 if item_a != null and item_b != null else String(a) < String(b)
+	)
+	for id in ids:
+		var item := Catalog.get_item(id)
+		var data: Dictionary = Catalog.instances.get(id, {})
+		var rarity := clampi(int(data.get("rarity", 0)), 0, Catalog.RARITIES.size() - 1)
+		if _disassembly_rarity_filter >= 0 and rarity != _disassembly_rarity_filter:
+			continue
+		var protection := _disassembly_protection_reason(id)
+		var can_select := protection.is_empty()
+		var active := id in _disassembly_selection
+		var row := Button.new()
+		row.name = "DisassemblyItem_" + String(id)
+		row.custom_minimum_size = Vector2(934, 120)
+		row.focus_mode = Control.FOCUS_NONE
+		Emerald.glass_button(row, active)
+		row.disabled = _confirming or not can_select
+		stack.add_child(row)
+		if ResourceLoader.exists(item.icon_path):
+			Premium.art(row, item.icon_path, Rect2(14, 10, 94, 94))
+		var color: Color = RARITY_COLORS[rarity]
+		Premium.text(row, ("✓ " if active else "") + item.display_name, Rect2(124, 4, 790, 42), 27, color, true)
+		var tags := "%s · ×%d" % [Catalog.RARITIES[rarity], int(inventory[id])]
+		if reserved_ids.has(id):
+			tags += " · Reserva"
+		if not protection.is_empty():
+			tags += " · " + protection
+		elif not can_select:
+			tags += " · Serviço de desmontagem indisponível"
+		_label(row, tags, Rect2(124, 48, 790, 60), 22, Design.MUTED, true)
+		row.pressed.connect(_toggle_disassembly_item.bind(id))
+		if can_select:
+			eligible_count += 1
+	if ids.is_empty():
+		stack.add_child(Design.make_label("Nenhum equipamento disponível para desmontar.", Type.FONT_BODY, 28, Design.MUTED))
+	elif eligible_count == 0:
+		stack.add_child(Design.make_label("Os itens equipados ou bloqueados ficam protegidos.", Type.FONT_BODY, 26, Design.MUTED))
+	scroll.set_deferred("scroll_vertical", _scroll_position)
+	var preview: Dictionary = {}
+	var api_available := _rewards.has_method("preview_disassembly") and _rewards.has_method("disassemble_items")
+	if api_available and not _disassembly_selection.is_empty():
+		preview = _rewards.call("preview_disassembly", _disassembly_selection.duplicate())
+	var preview_ok := api_available and bool(preview.get("ok", false)) and not _disassembly_selection.is_empty()
+	var protected_text := ""
+	var protected_ids: Variant = preview.get("protected_ids", [])
+	if protected_ids is Array and not protected_ids.is_empty():
+		protected_text = "\nItens protegidos: %d" % protected_ids.size()
+	var summary_text := "Selecione equipamentos elegíveis. Itens equipados e bloqueados são protegidos."
+	if preview_ok:
+		summary_text = "Retorno previsto: %s%s" % [_format_materials(preview.get("returns", {})), protected_text]
+	elif not api_available:
+		summary_text = "A prévia real de desmontagem ainda não está disponível. Nenhum item será removido."
+	elif not _disassembly_selection.is_empty():
+		summary_text = str(preview.get("error", "Seleção indisponível.")) + protected_text
+	var summary := Premium.plate(panel, Rect2(26, 902, 968, 222), "selected")
+	_label(summary, "SELEÇÃO · %d equipamento(s)" % _disassembly_selection.size(), Rect2(16, 8, 936, 40), 26, Type.GOLD_INK)
+	_label(summary, summary_text, Rect2(16, 52, 936, 152), 26, Design.MODAL_GOLD, true)
+	var status := _message
+	if _confirming:
+		status = "Confirme a remoção permanente e o retorno provisório de materiais."
+	elif status.is_empty() and preview_ok:
+		status = "A prévia não remove itens. Bloqueios e equipagens são revalidados ao desmontar."
+	elif status.is_empty() and not api_available:
+		status = "Desmontagem indisponível até a integração do serviço de itens."
+	_label(panel, status, Rect2(26, 1138, 968, 190), 28, Design.TEXT, true)
+	var confirm := _button(panel, Rect2(26, 1391, 650 if _confirming else 968, 88), "CONFIRMAR DESMONTAGEM" if _confirming else "DESMONTAR SELECIONADOS", _confirm_disassembly, true)
+	confirm.name = "ConfirmDisassembly"
+	confirm.disabled = not preview_ok
+	if _confirming:
+		_button(panel, Rect2(692, 1391, 302, 88), "Cancelar", func() -> void:
+			_confirming = false
+			_queue_rebuild()
+		)
+
+func _set_disassembly_rarity_filter(index: int) -> void:
+	_disassembly_rarity_filter = index - 1
+	_scroll_position = 0
+	_confirming = false
+	_queue_rebuild()
+
+func _toggle_disassembly_item(id: StringName) -> void:
+	if _confirming or not _disassembly_protection_reason(id).is_empty():
+		return
+	if id in _disassembly_selection:
+		_disassembly_selection.erase(id)
+	else:
+		_disassembly_selection.append(id)
+	_message = ""
+	_queue_rebuild()
+
+func _disassembly_protection_reason(id: StringName) -> String:
+	if not _rewards.has_method("is_item_locked") or not _rewards.has_method("equipped_count"):
+		return "Proteção indisponível"
+	if bool(_rewards.call("is_item_locked", id)):
+		return "Bloqueado"
+	if int(_rewards.call("equipped_count", id)) > 0:
+		return "Equipado"
+	return ""
+
+func _confirm_disassembly() -> void:
+	if not _rewards.has_method("preview_disassembly") or not _rewards.has_method("disassemble_items"):
+		_message = "A desmontagem ainda não está disponível. Nenhum item foi removido."
+		_confirming = false
+		_queue_rebuild()
+		return
+	var preview: Dictionary = _rewards.call("preview_disassembly", _disassembly_selection.duplicate())
+	if not bool(preview.get("ok", false)):
+		_message = str(preview.get("error", "A seleção não pode ser desmontada."))
+		_confirming = false
+		_queue_rebuild()
+		return
+	if not _confirming:
+		_confirming = true
+		_queue_rebuild()
+		return
+	var result: Dictionary = _rewards.call("disassemble_items", _disassembly_selection.duplicate())
+	_confirming = false
+	if bool(result.get("ok", false)):
+		var removed_value: Variant = result.get("removed", _disassembly_selection.size())
+		var removed_count: int = removed_value.size() if removed_value is Array else int(removed_value)
+		_message = "Desmontagem concluída: %d equipamento(s). Retorno: %s" % [removed_count, _format_materials(result.get("returns", {}))]
+		_disassembly_selection.clear()
+		_scroll_position = 0
+	else:
+		_message = str(result.get("error", "Falha ao desmontar equipamentos."))
+	_queue_rebuild()
 
 func select_enhancement(id: StringName) -> void:
 	if not bool(_rewards.call("enhancement_eligible", id)):

@@ -17,6 +17,12 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
 | `test_hero_recruitment.gd` | Requisitos Normal 1-3/1-5/1-7, bloqueios, fila de recrutamento e migração incluindo investimento em vínculo. |
 | `test_campaign_reward_integration.gd` | Catálogo desligado por padrão, chaves idempotentes, validação e persistência isolada dos recibos. |
 | `test_campaign_ui_integration.gd` | Herói bloqueado em modo somente leitura, modal, bloqueio real da TabBar, recrutamento, escolha de farm e troca de dificuldade/campanha. |
+| `test_inventory_storage.gd` | Capacidade, Reserva, transferências atômicas, expansão, recompensa sem perda, save de instância e descarte da Reserva. |
+| `test_auto_loot_rules.gd` / `test_auto_loot_config_ui.gd` | Validação, prioridade, gates destrutivos, persistência e uso da configuração pela UI. |
+| `test_equipment_comparison_projection.gd` | Projeção dos atributos efetivos sem mutar heróis/equipamentos. |
+| `test_forge_modes.gd` | Quatro áreas do Ferreiro, seleção, filtro, prévia e desmontagem em lote. |
+| `test_inventory_forge_transactions.gd` | Craft, desmontagem, transferência, roteamento/retry, inventário cheio, expansão e migração de economia v2. |
+| `test_equipment_transfer_modal.gd` | Seleção de destino, comparação, confirmação e conservação do equipamento substituído. |
 
 ## Comandos
 
@@ -30,6 +36,10 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
     godot --headless --path . --script res://tests/test_combat_control_bar_feedback.gd
 
 Para a integração de Inventário, os testes mais relevantes são `test_inventory_integration.gd`, `test_rewards.gd` e `test_global_combat.gd`. A lista de comandos não implica que todos os testes tenham sido executados.
+
+## Etapa 2 — Inventário e Ferreiro (2026-12-12)
+
+Godot 4.7.2: regressão completa dos 68 scripts `tests/test_*.gd`, com 1.961 verificações e zero falhas. Inclui Reserva/expansão, Forge, regras e UI de Loot, comparação, transações, modal de transferência, integração do Inventário, combate e navegação. A importação headless do editor e a inicialização do projeto também terminaram com código 0 e sem erros de script. A mensagem do Windows sobre leitura do repositório de certificados permanece ambiental; não houve simulação de balanceamento, execução do Balance Lab ou exportação Android.
 
 ## Validação da integração de Inventário — 2026-12-04
 

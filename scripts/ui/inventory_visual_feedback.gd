@@ -7,6 +7,8 @@ const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const ItemDetailSkin = preload("res://scripts/ui/item_detail_skin.gd")
 const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
+const AutoLootConfigModalScript = preload("res://scripts/ui/auto_loot_config_modal.gd")
+const EquipmentTransferModalScript = preload("res://scripts/ui/equipment_transfer_modal.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
@@ -65,8 +67,11 @@ var _active_filter := "all"
 const EquipmentPresentation = preload("res://scripts/ui/equipment_presentation.gd")
 var _sort_by_rarity := false
 var _multi_select := false
+var _is_reserve_view := false
 var _refresh_queued := false
 var _reforge_view: Control
+var _auto_loot_modal: Control
+var _equipment_transfer_modal: Control
 var _confirmation_overlay: Control
 var _confirmation_panel: Control
 var _confirmation_items: Array[Dictionary] = []
@@ -347,14 +352,27 @@ func _connect_reward_signals() -> void:
 		_reward_manager.item_lock_changed.connect(_on_item_lock_changed)
 	if not _reward_manager.equipment_changed.is_connected(_on_inventory_equipment_changed):
 		_reward_manager.equipment_changed.connect(_on_inventory_equipment_changed)
+	if _reward_manager.has_signal("reserve_changed") and not _reward_manager.reserve_changed.is_connected(_on_storage_changed):
+		_reward_manager.reserve_changed.connect(_on_storage_changed)
+	if _reward_manager.has_signal("storage_changed") and not _reward_manager.storage_changed.is_connected(_on_storage_state_changed):
+		_reward_manager.storage_changed.connect(_on_storage_state_changed)
+	if _reward_manager.has_signal("storage_operation_failed") and not _reward_manager.storage_operation_failed.is_connected(_on_storage_operation_failed):
+		_reward_manager.storage_operation_failed.connect(_on_storage_operation_failed)
 
 func _on_inventory_equipment_changed(_hero_id: StringName) -> void:
 	_queue_refresh()
 
 
 func _register_base_targets() -> void:
-	for action_name in ["A2_Expandir_inventário", "A2_Reserva", "A2_Loot_automático", "A2_Filtros", "A2_Ordenação"]:
-		_register_named_group("Conteudo/" + action_name, ["Conteudo/" + action_name], "sort" if action_name == "A2_Ordenação" else "visual_only")
+	var utility_targets := {
+		"A2_Expandir_inventário": "expand",
+		"A2_Reserva": "reserve",
+		"A2_Loot_automático": "loot",
+		"A2_Filtros": "visual_only",
+		"A2_Ordenação": "sort",
+	}
+	for action_name in utility_targets:
+		_register_named_group("Conteudo/" + action_name, ["Conteudo/" + action_name], String(utility_targets[action_name]))
 	_register_named_group(
 		"Conteudo/SelectionButton",
 		["Conteudo/SelectionButton", "Conteudo/SelectionCheckbox", "Conteudo/SelectionLabel"],
@@ -367,6 +385,7 @@ func _register_base_targets() -> void:
 	_register_named_group("Conteudo/BulkPanel/Cancel", ["Conteudo/BulkPanel/Cancel"], "bulk_cancel")
 	_register_named_group("Conteudo/BulkPanel/Discard", ["Conteudo/BulkPanel/Discard"], "bulk_discard")
 	_register_named_group("Conteudo/ActionDiscard", ["Conteudo/ActionDiscard"], "discard")
+	_register_named_group("Conteudo/ActionEquip", ["Conteudo/ActionEquip"], "storage_primary")
 	_register_named_group("Conteudo/ActionLock", ["Conteudo/ActionLock"], "lock")
 	_register_named_group("Conteudo/ActionDetails", ["Conteudo/ActionDetails"], "details")
 	_register_named_group(
@@ -397,6 +416,8 @@ func _register_target(hit: Control, visuals: Array[Control], kind: String, data:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_auto_loot_modal) or is_instance_valid(_equipment_transfer_modal):
+		return
 	if is_instance_valid(_reforge_view):
 		if event.is_action_pressed("ui_cancel"):
 			_reforge_view.call("close")
@@ -505,6 +526,11 @@ func _target_at(point: Vector2) -> Dictionary:
 			continue
 		if kind in ["discard", "lock", "details"] and _selected_item_id == &"":
 			continue
+		if kind == "storage_primary":
+			if preview_mode != 0 or not _is_reserve_view:
+				continue
+			if not _can_withdraw_selected_items():
+				continue
 		if kind == "discard" and _is_selected_item_locked():
 			continue
 		if preview_mode != 0 and kind in ["discard", "lock", "bulk_discard"]:
@@ -530,6 +556,49 @@ func _activate_target(target: Dictionary) -> void:
 	if preview_mode != 0 and String(target.get("kind", "")) in ["discard", "bulk_discard", "lock", "modal_confirm"]:
 		return
 	match String(target.get("kind", "")):
+		"expand":
+			if preview_mode == 0:
+				_open_expansion_confirmation()
+		"reserve":
+			if preview_mode == 0:
+				set_reserve_view(not _is_reserve_view)
+		"storage_primary":
+			if preview_mode == 0 and _is_reserve_view:
+				var moved := false
+				if _multi_select and not _selected_item_ids.is_empty():
+					moved = bool(_reward_manager.call("withdraw_reserved_items", get_selected_item_ids()))
+				elif not _multi_select and _selected_item_id != &"":
+					moved = bool(_reward_manager.call("withdraw_reserved_item", _selected_item_id))
+				if moved:
+					_selected_item_ids.clear()
+					_selected_item_id = &""
+					_multi_select = false
+					_update_mode_visuals()
+					_queue_refresh()
+		"reserve_withdraw":
+			if preview_mode == 0:
+				set_reserve_view(true)
+		"modal_expand_inventory":
+			if preview_mode == 0:
+				_close_confirmation_overlay()
+				_open_expansion_confirmation()
+		"confirm_expand_inventory":
+			if preview_mode == 0:
+				var expanded := bool(_reward_manager.call("expand_inventory_capacity"))
+				_close_confirmation_overlay()
+				if expanded:
+					_queue_refresh()
+		"loot":
+			if preview_mode == 0:
+				_open_auto_loot_config()
+		"modal_loot_config":
+			_close_confirmation_overlay()
+			if preview_mode == 0:
+				_open_auto_loot_config()
+		"modal_open_reserve":
+			if preview_mode == 0:
+				_close_confirmation_overlay()
+				set_reserve_view(true)
 		"item":
 			if select_item(StringName(target.get("item_id", &""))) and not _multi_select:
 				_refresh_selected_details()
@@ -546,7 +615,15 @@ func _activate_target(target: Dictionary) -> void:
 		"inline_discard":
 			_remove_inline_panel()
 			request_discard_selected()
+		"inline_withdraw":
+			var moved := bool(_reward_manager.call("withdraw_reserved_item", _selected_item_id))
+			if moved:
+				_selected_item_id = &""
+				_remove_inline_panel()
+				_queue_refresh()
 		"inline_equip":
+			if _is_reserve_view:
+				return
 			var roster := get_node("/root/HeroRoster")
 			var hero_id := StringName(roster.call("get_selected_hero_id"))
 			var definition := ItemCatalogScript.get_item(_selected_item_id)
@@ -558,6 +635,9 @@ func _activate_target(target: Dictionary) -> void:
 					_reward_manager.call("equip_item", hero_id, _selected_item_id)
 				_apply_card_states()
 				_open_item_sheet()
+		"inline_transfer":
+			if preview_mode == 0:
+				_open_equipment_transfer()
 		"management":
 			_open_management_sheet()
 		"modal_manage_selection":
@@ -587,6 +667,14 @@ func _activate_target(target: Dictionary) -> void:
 				toggle_multi_select()
 		"bulk_discard":
 			request_discard_selected()
+		"bulk_withdraw":
+			if preview_mode == 0 and _multi_select:
+				var ids := get_selected_item_ids()
+				if bool(_reward_manager.call("withdraw_reserved_items", ids)):
+					_selected_item_ids.clear()
+					_multi_select = false
+					_update_mode_visuals()
+					_queue_refresh()
 		"discard":
 			request_discard_selected()
 		"lock":
@@ -600,7 +688,8 @@ func _activate_target(target: Dictionary) -> void:
 			_open_reforge()
 		"modal_item_equip":
 			_close_confirmation_overlay()
-			_activate_target({"kind": "inline_equip"})
+			if not _is_reserve_view:
+				_activate_target({"kind": "inline_equip"})
 		"modal_item_forge":
 			var id := _selected_item_id
 			_close_confirmation_overlay()
@@ -619,6 +708,62 @@ func _activate_target(target: Dictionary) -> void:
 
 func _on_inventory_changed(_item_id: StringName, _quantity: int) -> void:
 	_queue_refresh()
+
+func _on_storage_changed(_item_id: StringName, _quantity: int) -> void:
+	_queue_refresh()
+
+func _on_storage_state_changed(_state: Dictionary) -> void:
+	_queue_refresh()
+
+func _on_storage_operation_failed(reason: StringName) -> void:
+	var messages := {
+		&"storage_full": "Inventário e reserva estão cheios.",
+		&"inventory_full": "Não há espaço no inventário.",
+		&"reserve_full": "Não há espaço na reserva.",
+		&"insufficient_currency": "Moedas insuficientes para expandir.",
+		&"capacity_maximum": "Inventário já está na capacidade máxima.",
+		&"save_failed": "Não foi possível salvar a alteração. Nada foi movido.",
+	}
+	_capacity_text.text = str(messages.get(reason, "Operação de armazenamento não concluída."))
+	_capacity_text.add_theme_color_override("font_color", ModernDesign.DESTRUCTIVE_TEXT)
+
+func set_reserve_view(enabled: bool) -> void:
+	if preview_mode != 0 or _confirmation_overlay != null:
+		return
+	if _is_reserve_view == enabled:
+		return
+	_is_reserve_view = enabled
+	_selected_item_id = &""
+	_selected_item_ids.clear()
+	_multi_select = false
+	_update_mode_visuals()
+	_item_viewport.scroll_vertical = 0
+	_refresh_inventory()
+
+func is_reserve_view_active() -> bool:
+	return _is_reserve_view
+
+func _current_storage_inventory() -> Dictionary:
+	return _reward_manager.call("get_reserved_inventory") if _is_reserve_view else _reward_manager.call("get_inventory")
+
+func _current_storage_quantity(item_id: StringName) -> int:
+	return int(_reward_manager.call("get_reserved_item_quantity", item_id)) if _is_reserve_view else int(_reward_manager.call("get_item_quantity", item_id))
+
+func _can_withdraw_selected_items() -> bool:
+	var ids: Array[StringName] = []
+	if _multi_select:
+		ids = get_selected_item_ids()
+	if not _multi_select and _selected_item_id != &"":
+		ids.append(_selected_item_id)
+	if ids.is_empty():
+		return false
+	var inventory: Dictionary = _reward_manager.call("get_inventory")
+	var slots_needed := 0
+	for item_id in ids:
+		if not inventory.has(item_id):
+			slots_needed += 1
+	var available := int(_reward_manager.call("get_inventory_capacity")) - int(_reward_manager.call("get_inventory_used_slots"))
+	return slots_needed <= available
 
 
 func _on_item_lock_changed(_item_id: StringName, _is_locked: bool) -> void:
@@ -641,7 +786,7 @@ func _run_queued_refresh() -> void:
 func _refresh_inventory() -> void:
 	var previous_scroll := _item_viewport.scroll_vertical
 	_inventory_items.clear()
-	var inventory: Dictionary = _reward_manager.call("get_inventory")
+	var inventory: Dictionary = _current_storage_inventory()
 	for item_variant in inventory.keys():
 		var item_id := StringName(item_variant)
 		var quantity := int(inventory[item_variant])
@@ -684,10 +829,17 @@ func _refresh_inventory() -> void:
 	if not available_ids.has(_selected_item_id):
 		_selected_item_id = &""
 
-	_capacity_count.text = "%d / %d" % [int(_reward_manager.call("get_inventory_used_slots")), int(_reward_manager.call("get_inventory_capacity"))] if preview_mode == 0 else ("100 / 100" if preview_mode == 3 else "%d / 100" % _inventory_items.size())
-	_capacity_text.text = "espaços ocupados"
-	var capacity := int(_reward_manager.call("get_inventory_capacity"))
-	var used := int(_reward_manager.call("get_inventory_used_slots"))
+	var used := int(_reward_manager.call("get_reserve_used_slots")) if _is_reserve_view else int(_reward_manager.call("get_inventory_used_slots"))
+	var capacity := int(_reward_manager.call("get_reserve_capacity")) if _is_reserve_view else int(_reward_manager.call("get_inventory_capacity"))
+	_capacity_count.text = "%d / %d" % [used, capacity] if preview_mode == 0 else ("100 / 100" if preview_mode == 3 else "%d / 100" % _inventory_items.size())
+	_capacity_text.text = "espaços na reserva" if _is_reserve_view else "espaços ocupados"
+	_capacity_text.remove_theme_color_override("font_color")
+	if preview_mode == 0:
+		var storage_state: Dictionary = _reward_manager.call("get_storage_state")
+		if _is_reserve_view and bool(storage_state.get("reserve_full", false)):
+			_capacity_text.text = "Reserva cheia · confira o inventário"
+		elif not _is_reserve_view and bool(storage_state.get("inventory_full", false)):
+			_capacity_text.text = "Cheio · recompensas seguem para a reserva" if not bool(storage_state.get("reserve_full", false)) else "Inventário e reserva cheios"
 	if preview_mode != 0:
 		capacity = 100
 		used = 100 if preview_mode == 3 else _inventory_items.size()
@@ -1009,13 +1161,13 @@ func _open_discard_confirmation(item_ids: Array[StringName]) -> bool:
 		return false
 	_confirmation_items.clear()
 	for item_id in item_ids:
-		var quantity := int(_reward_manager.call("get_item_quantity", item_id))
+		var quantity := _current_storage_quantity(item_id)
 		if quantity <= 0 or bool(_reward_manager.call("is_item_locked", item_id)):
 			continue
 		var definition := ItemCatalogScript.get_item(item_id) as ItemDefinition
 		if definition == null:
 			continue
-		_confirmation_items.append({"id": item_id, "name": definition.display_name, "quantity": quantity})
+		_confirmation_items.append({"id": item_id, "name": definition.display_name, "quantity": quantity, "reserve": _is_reserve_view})
 	if _confirmation_items.is_empty():
 		return false
 	_create_confirmation_overlay()
@@ -1163,7 +1315,7 @@ func confirm_pending_discard() -> bool:
 		return false
 	for entry in _confirmation_items:
 		var id := StringName(entry["id"])
-		var current_quantity := int(_reward_manager.call("get_item_quantity", id))
+		var current_quantity := int(_reward_manager.call("get_reserved_item_quantity", id)) if bool(entry.get("reserve", false)) else int(_reward_manager.call("get_item_quantity", id))
 		var confirmed_quantity := int(entry["quantity"])
 		if bool(_reward_manager.call("is_item_locked", id)) or current_quantity < confirmed_quantity or (_multi_select and current_quantity != confirmed_quantity):
 			return false
@@ -1172,10 +1324,10 @@ func confirm_pending_discard() -> bool:
 		var ids: Array[StringName] = []
 		for item in _confirmation_items:
 			ids.append(StringName(item["id"]))
-		success = bool(_reward_manager.call("discard_items", ids))
+		success = bool(_reward_manager.call("discard_reserved_items" if _is_reserve_view else "discard_items", ids))
 	else:
 		var item: Dictionary = _confirmation_items[0]
-		success = bool(_reward_manager.call("discard_item", StringName(item["id"]), int(item["quantity"])))
+		success = bool(_reward_manager.call("discard_reserved_item" if _is_reserve_view else "discard_item", StringName(item["id"]), int(item["quantity"])))
 	if not success:
 		return false
 	_close_confirmation_overlay()
@@ -1183,6 +1335,9 @@ func confirm_pending_discard() -> bool:
 		_selected_item_ids.clear()
 		_multi_select = false
 		_update_mode_visuals()
+	if _is_reserve_view:
+		var current := _screen.get_node("Conteudo/PageTitle") as Label
+		current.text = "Reserva"
 	_refresh_inventory()
 	return true
 
@@ -1217,10 +1372,10 @@ func _update_mode_visuals() -> void:
 	_selection_checkbox.texture = _modern_selection_texture()
 	_panel_title.text = ""
 	var page_title := _screen.get_node("Conteudo/PageTitle") as Label
-	page_title.text = "Seleção múltipla" if _multi_select else "Inventário"
+	page_title.text = "Seleção múltipla" if _multi_select else ("Reserva" if _is_reserve_view else "Inventário")
 	_selection_label.text = ""
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
-		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select
+		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select or (_is_reserve_view and node_name == "ActionEquip")
 	(_screen.get_node("Conteudo/SelectedPanel") as Control).hide()
 	_selected_caption.hide()
 	_bulk_panel.visible = _multi_select
@@ -1245,10 +1400,11 @@ func _update_mode_visuals() -> void:
 		(equip_background as TextureRect).texture = MODAL_BUTTON_TEXTURE
 		equip_background.modulate.a = 1.0
 		equip_icon.modulate.a = 1.0
-		equip_action.modulate.a = 0.54
+		var can_withdraw := _is_reserve_view and _can_withdraw_selected_items()
+		equip_action.modulate.a = 1.0 if can_withdraw else 0.54
 		equip_icon.show()
 		equip_tint.hide()
-		equip_caption.text = "EQUIPAR"
+		equip_caption.text = "RETIRAR" if _is_reserve_view else "EQUIPAR"
 		equip_caption.add_theme_font_size_override("font_size", 25)
 		lock_icon.show()
 		lock_caption.text = "DESBLOQUEAR" if _is_selected_item_locked() else "BLOQUEAR"
@@ -1256,6 +1412,10 @@ func _update_mode_visuals() -> void:
 		crafting_button.show()
 		crafting_icon.show()
 		crafting_label.show()
+		var reserve_button := _screen.get_node("Conteudo/A2_Reserva") as Control
+		for child in reserve_button.get_children():
+			if child is Label:
+				child.text = "Inventário" if _is_reserve_view else "Reserva"
 	_update_filter_visuals()
 	_apply_card_states()
 
@@ -1373,6 +1533,13 @@ func _refresh_selected_details() -> void:
 				break
 		_bulk_checkbox.texture = CHECKBOX_MARKED_TEXTURE if all_selected else CHECKBOX_EMPTY_TEXTURE
 		_bulk_discard.modulate.a = 1.0 if selected_count > 0 else 0.54
+		var storage_action := _screen.get_node("Conteudo/ActionEquip") as Control
+		storage_action.visible = _is_reserve_view
+		storage_action.modulate.a = 1.0 if _is_reserve_view and selected_count > 0 else 0.54
+		(storage_action.get_node("Caption") as Label).text = "RETIRAR SELECIONADOS"
+		var bulk_label := _bulk_discard.get_node_or_null("Caption") as Label
+		if bulk_label != null:
+			bulk_label.text = "DESCARTAR SELECIONADOS"
 		return
 	for action_name in ["ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails"]:
 		(_screen.get_node("Conteudo/" + action_name) as Control).hide()
@@ -1407,7 +1574,7 @@ func _refresh_selected_details() -> void:
 				_selected_quantity.text = "Prévia"
 				return
 	var definition := ItemCatalogScript.get_item(_selected_item_id) as ItemDefinition
-	var quantity := int(_reward_manager.call("get_item_quantity", _selected_item_id))
+	var quantity := _current_storage_quantity(_selected_item_id)
 	if definition == null or quantity <= 0:
 		_selected_item_id = &""
 		_selected_item_name.text = "Selecione um item"
@@ -1688,18 +1855,85 @@ func _open_management_sheet() -> void:
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
 	_confirmation_panel.add_child(close)
 	_register_target(close, [close], "modal_cancel")
-	var entries := [["Reserva", "Recompensas aguardando espaço · Em breve"], ["Loot automático", "Configure o destino dos itens · Em breve"], ["Expandir inventário", "Aumente sua capacidade · Em breve"], ["Seleção múltipla", "Gerencie vários itens de uma vez"]]
+	var state: Dictionary = _reward_manager.call("get_storage_state") if preview_mode == 0 else {}
+	var reserve_used := int(state.get("reserve_used", 0))
+	var reserve_capacity := int(state.get("reserve_capacity", 40))
+	var expansion: Dictionary = _reward_manager.call("get_next_inventory_expansion") if preview_mode == 0 else {}
+	var pending_rewards := int(_reward_manager.call("get_pending_storage_reward_count")) if preview_mode == 0 else 0
+	var expand_description := "Capacidade máxima alcançada"
+	if not expansion.is_empty():
+		expand_description = "Próxima capacidade: %d · %d moedas" % [int(expansion["capacity"]), int(expansion["cost"])]
+	var entries := [
+		["Reserva", "%d / %d espaços · Ver ou retirar itens" % [reserve_used, reserve_capacity], "modal_open_reserve"],
+		["Loot automático", "%d recompensas aguardam espaço · Configurar regras" % pending_rewards, "modal_loot_config"],
+		["Expandir inventário", expand_description, "modal_expand_inventory"],
+		["Seleção múltipla", "Gerencie vários itens de uma vez", "modal_manage_selection"],
+	]
 	for index in range(entries.size()):
 		var row := Control.new()
 		row.position = Vector2(32, 112 + index * 132)
 		row.size = Vector2(width - 64, 116)
+		row.name = "Management_%s" % String(entries[index][2])
 		_confirmation_panel.add_child(row)
 		_modern_backdrop(row, ModernDesign.ELEVATED if index == 3 else ModernDesign.SURFACE, ModernDesign.GOLD if index == 3 else ModernDesign.BORDER)
 		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, ModernDesign.TEXT if index == 3 else ModernDesign.MUTED, true)
 		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, ModernDesign.MUTED, false)
-		if index == 3:
-			_register_target(row, [row], "modal_manage_selection")
+		var target_kind := String(entries[index][2])
+		if target_kind != "visual_only":
+			_register_target(row, [row], target_kind)
 	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
+
+func _open_auto_loot_config() -> void:
+	if is_instance_valid(_auto_loot_modal):
+		return
+	if _confirmation_overlay != null:
+		_close_confirmation_overlay()
+	_auto_loot_modal = AutoLootConfigModalScript.new()
+	_auto_loot_modal.name = "AutoLootConfiguration"
+	_auto_loot_modal.set("rules_model", _reward_manager.call("get_auto_loot_rules"))
+	_auto_loot_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_auto_loot_modal)
+	_auto_loot_modal.tree_exited.connect(func() -> void: _auto_loot_modal = null, CONNECT_ONE_SHOT)
+
+func _open_expansion_confirmation() -> void:
+	if _confirmation_overlay != null:
+		return
+	var expansion: Dictionary = _reward_manager.call("get_next_inventory_expansion")
+	if expansion.is_empty():
+		_queue_refresh()
+		return
+	var viewport_size := _screen.get_viewport_rect().size
+	var width := minf(viewport_size.x - 48.0, 920.0)
+	var height := 370.0
+	_confirmation_overlay = _mount_modal_overlay("InventoryExpansionConfirmation", 0.78)
+	_confirmation_panel = Panel.new()
+	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel"))
+	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
+	_add_bulk_label(_confirmation_panel, "EXPANDIR INVENTÁRIO", Vector2(26, 28), Vector2(width - 52, 58), 36, ModernDesign.TEXT, true)
+	_add_bulk_label(_confirmation_panel, "Nova capacidade: %d espaços\nCusto provisório: %d moedas" % [int(expansion["capacity"]), int(expansion["cost"])], Vector2(26, 100), Vector2(width - 52, 118), 28, ModernDesign.MUTED, true)
+	_add_bulk_label(_confirmation_panel, "Valor provisório, configurável e sujeito ao balanceamento.", Vector2(26, 218), Vector2(width - 52, 48), 22, ModernDesign.MUTED, false)
+	var cancel := _make_bulk_button("CancelExpansion", "Cancelar", Vector2(24, height - 92), Vector2((width - 72) * 0.46, 68))
+	var confirm := _make_bulk_button("ConfirmExpansion", "Confirmar expansão", Vector2(48 + (width - 72) * 0.46, height - 92), Vector2((width - 72) * 0.54, 68))
+	_confirmation_panel.add_child(cancel)
+	_confirmation_panel.add_child(confirm)
+	_register_target(cancel, [cancel], "modal_cancel")
+	_register_target(confirm, [confirm], "confirm_expand_inventory")
+	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
+
+func _open_equipment_transfer() -> void:
+	if is_instance_valid(_equipment_transfer_modal) or _selected_item_id == &"":
+		return
+	var source_hero := StringName(_reward_manager.call("get_equipment_owner", _selected_item_id))
+	if source_hero.is_empty():
+		return
+	_remove_inline_panel()
+	_equipment_transfer_modal = EquipmentTransferModalScript.new()
+	_equipment_transfer_modal.name = "EquipmentTransfer"
+	_equipment_transfer_modal.set("item_id", _selected_item_id)
+	_equipment_transfer_modal.set("source_hero_id", source_hero)
+	_equipment_transfer_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.add_child(_equipment_transfer_modal)
+	_equipment_transfer_modal.tree_exited.connect(func() -> void: _equipment_transfer_modal = null, CONNECT_ONE_SHOT)
 
 
 func _modern_selection_texture() -> Texture2D:
@@ -1791,7 +2025,12 @@ func _open_item_sheet() -> void:
 	if int(item.get("enhancement", 0)) > 0:
 		item_name += " +%d" % int(item.get("enhancement", 0))
 	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(680, 54), 35, ModernDesign.TEXT, true)
-	_add_bulk_label(panel, "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"]), Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
+	var detail_line := "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"])
+	var owner_id := StringName(_reward_manager.call("get_equipment_owner", _selected_item_id)) if _reward_manager.has_method("get_equipment_owner") else &""
+	if not owner_id.is_empty():
+		var owner_profile := get_node("/root/HeroRoster").call("get_profile", owner_id) as HeroProfile
+		detail_line += " · Equipado por %s" % (owner_profile.display_name if owner_profile != null else String(owner_id))
+	_add_bulk_label(panel, detail_line, Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
 	close.position = Vector2(850, 12)
 	close.size = Vector2(92, 92)
@@ -1802,7 +2041,9 @@ func _open_item_sheet() -> void:
 	_register_target(close, [close], "inline_close")
 	var equip_reason := ""
 	var actions := [["Detalhes", "inline_details"], ["Desbloquear" if _is_selected_item_locked() else "Bloquear", "inline_lock"], ["Descartar", "inline_discard"]]
-	if preview_mode == 0 and definition.category == "equipment" and definition.equipment_slot != &"":
+	if preview_mode == 0 and _is_reserve_view:
+		actions.push_front(["Retirar", "inline_withdraw"])
+	if preview_mode == 0 and not _is_reserve_view and definition.category == "equipment" and definition.equipment_slot != &"":
 		var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
 		var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
 		var profile := get_node("/root/HeroRoster").call("get_profile", hero_id) as HeroProfile
@@ -1812,13 +2053,16 @@ func _open_item_sheet() -> void:
 			var reason_label := _add_bulk_label(panel, equip_reason, Vector2(150, 144), Vector2(680, 25), 22, ModernDesign.OFFENSE, false)
 			reason_label.clip_text = true
 			Type.fit_width(reason_label, 676, 22, 16)
+		if not owner_id.is_empty():
+			actions.push_front(["Transferir", "inline_transfer"])
 	var action_width := 300.0 if actions.size() == 3 else (width - 20.0 * (actions.size() + 1)) / actions.size()
 	var action_step := 310.0 if actions.size() == 3 else action_width + 20.0
 	for index in range(actions.size()):
 		var button := _make_bulk_button("Action%d" % index, actions[index][0], Vector2(20 + index * action_step, 170), Vector2(action_width, 70))
 		panel.add_child(button)
 		var kind: String = actions[index][1]
-		var enabled := (kind == "inline_details") or (preview_mode == 0 and (kind == "inline_lock" or (kind == "inline_equip" and equip_reason.is_empty()) or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
+		var has_inventory_space := _can_withdraw_selected_items()
+		var enabled := (kind == "inline_details") or (preview_mode == 0 and (kind == "inline_transfer" and not owner_id.is_empty() and not _is_selected_item_locked() or kind == "inline_lock" or (kind == "inline_withdraw" and has_inventory_space) or (kind == "inline_equip" and equip_reason.is_empty()) or (kind == "inline_discard" and not _is_selected_item_locked() and int(_reward_manager.call("equipped_count", _selected_item_id)) == 0)))
 		if _emerald_enabled and kind == "inline_equip":
 			for child in button.get_children():
 				if child is Panel:
@@ -1863,7 +2107,7 @@ func _open_live_item_details() -> void:
 	var close_x := _make_bulk_button("CloseX", "×", Vector2(width - 94, 12), Vector2(64, 64))
 	_confirmation_panel.add_child(close_x)
 	_register_target(close_x, [close_x], "modal_cancel")
-	if item.category == "equipment":
+	if item.category == "equipment" and not _is_reserve_view:
 		var reason := EquipmentPresentation.equip_block_reason(item, profile, _reward_manager, slots)
 		var equipped: bool = StringName(slots.get(item.equipment_slot, &"")) == item.id
 		var action := _make_bulk_button("EquipFromDetails", "Desequipar" if equipped else "Equipar", Vector2(28, height - 96), Vector2((width - 76) * 0.55, 72))

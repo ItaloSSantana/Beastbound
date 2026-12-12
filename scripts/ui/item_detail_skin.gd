@@ -6,6 +6,7 @@ const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
+const EquipmentComparison = preload("res://scripts/rewards/equipment_comparison.gd")
 const COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
 
 static func sheet_height(item: ItemDefinition, slots: Dictionary, viewport: Vector2) -> float:
@@ -32,7 +33,12 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	var tag_text := Premium.text(tag, Catalog.RARITIES[rank] if item.category == "equipment" else "Material", Rect2(10, 0, 230, 46), 29, rarity, true)
 	tag_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Premium.text(stage, Presentation.title(item), Rect2(350, 74, width - 424, 66), 36, Type.INK, true)
-	var meta := "Nível %d · +%d" % [int(data.get("level", 1)), Catalog.enhancement(item.id)] if item.category == "equipment" else "Quantidade: %d" % int(rewards.call("get_item_quantity", item.id))
+	var stored_quantity := int(rewards.call("get_item_quantity", item.id))
+	var stored_location := "Inventário"
+	if stored_quantity <= 0 and rewards.has_method("get_reserved_item_quantity"):
+		stored_quantity = int(rewards.call("get_reserved_item_quantity", item.id))
+		stored_location = "Reserva"
+	var meta := "Nível %d · +%d" % [int(data.get("level", 1)), Catalog.enhancement(item.id)] if item.category == "equipment" else "%s · Quantidade: %d" % [stored_location, stored_quantity]
 	Premium.text(stage, meta, Rect2(350, 146, width - 424, 42), 27, Type.GOLD_INK)
 	var description := RichTextLabel.new()
 	description.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,7 +60,8 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	stack.add_theme_constant_override("separation", 10)
 	scroll.add_child(stack)
 	if item.category != "equipment":
-		var quantity := Design.make_label("Na mochila: %d" % int(rewards.call("get_item_quantity", item.id)), Type.FONT_TITLE, 34, Type.GOLD_INK)
+		var location := "Inventário" if int(rewards.call("get_item_quantity", item.id)) > 0 else "Reserva"
+		var quantity := Design.make_label("%s: %d" % [location, stored_quantity], Type.FONT_TITLE, 34, Type.GOLD_INK)
 		stack.add_child(quantity)
 		return
 	var context := Premium.plate(stack, Rect2(0, 0, width - 86, 142), "panel")
@@ -87,6 +94,32 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 		var values := [str(Catalog.STAT_LABELS.get(key, key)), Presentation.stat_value(str(key), old_value), Presentation.stat_value(str(key), new_value), Presentation.stat_value(str(key), delta, true)]
 		for index in range(4):
 			Premium.text(row, values[index], Rect2(10 + index * col_width, 0, col_width - 16, 72), 29, (Design.SUCCESS_TEXT if delta > 0.0 else Design.OFFENSE if delta < 0.0 else Type.SECONDARY) if index == 3 else Type.INK)
+	var final_projection: Dictionary = EquipmentComparison.preview(profile, item.id, slots)
+	if bool(final_projection.get("ok", false)):
+		var final_heading := Design.make_label("Impacto nos atributos finais · %s" % profile.display_name, Type.FONT_TITLE, 30, Type.GOLD_INK)
+		final_heading.custom_minimum_size.y = 52
+		stack.add_child(final_heading)
+		var final_after: Dictionary = final_projection.get("after", {})
+		var final_deltas: Dictionary = final_projection.get("delta", {})
+		var important_keys := ["hp", "physical", "magic", "armor", "magic_defense", "crit", "dodge", "block", "speed"]
+		var visible_count := 0
+		for key_variant in important_keys:
+			var key := str(key_variant)
+			if not final_deltas.has(key):
+				continue
+			visible_count += 1
+			var change := float(final_deltas[key])
+			var final_row := Premium.plate(stack, Rect2(0, 0, width - 86, 62), "slot")
+			final_row.custom_minimum_size = Vector2(width - 86, 62)
+			var stat_name := str(Catalog.STAT_LABELS.get(key, key))
+			var stat_delta := Presentation.stat_value(key, change, true)
+			var total_value := Presentation.stat_value(key, float(final_after.get(key, 0.0)))
+			Premium.text(final_row, stat_name, Rect2(12, 0, col_width * 1.7, 62), 27, Type.INK)
+			Premium.text(final_row, total_value, Rect2(width - 86 - 240, 0, 116, 62), 27, Type.SECONDARY)
+			Premium.text(final_row, stat_delta, Rect2(width - 86 - 124, 0, 112, 62), 27, Design.SUCCESS_TEXT if change > 0.0 else Design.OFFENSE if change < 0.0 else Type.SECONDARY, true)
+		if visible_count == 0:
+			var unchanged := Design.make_label("Nenhuma alteração nos atributos finais.", Type.FONT_BODY, 25, Type.SECONDARY)
+			stack.add_child(unchanged)
 	var reason := Presentation.equip_block_reason(item, profile, rewards, slots)
 	if Catalog.is_two_handed(item.id):
 		var note := Design.make_label("Ocupa as duas mãos; comparação inclui o secundário.", Type.FONT_BODY, 25, Type.SECONDARY)

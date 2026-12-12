@@ -131,3 +131,13 @@ A4 aprovada manualmente pelo usuário. Permanecem as pendências anteriores de t
 ## Consolidação do repositório — 2026-12-07
 
 As referências runtime que apontavam para `Beastbound_UI_Export/` foram migradas para `inventory_ui`, `equipment_ui_assets` e `skill_tree_ui/figma`. A exportação antiga e a pasta de referência Figma não são dependências de execução e ficam fora do pacote versionado; a varredura final encontrou apenas `res://work`, saída temporária de teste, e nenhum asset runtime ausente.
+
+## Etapa 2 — Inventário e Ferreiro (branch feature/balance-lab-v2)
+
+Concluídos: Reserva persistente com movimentos atômicos; expansão 40–100 por catálogo provisório; loot determinístico configurável aplicado uma vez por recompensa e com gates destrutivos seguros; comparação de atributos finais; transferência entre heróis; fabricação e desmontagem; quatro áreas do Ferreiro, preservando Aprimorar/Reforjar. Economia usa schema v3 e migra v1/v2 preservando os dados válidos. O modal de transferência valida, mostra projeção e confirma a operação.
+
+Correções desta etapa: lista de materiais convertida corretamente para o sinal de atualização após craft; modal passou a manter referência direta à lista de destinos em vez de buscar um caminho incorreto; teste legado de Equipar agora confirma botão desativado/inócuo para materiais. Testes focados: Reserva 29, Inventário 46 verificações PASS nessa execução, Forja 38, regras de Loot 17, configuração de Loot 5, comparação 14, transações/migração 42 e modal de transferência 7.
+
+Validação final Godot 4.7.2: 68 scripts test_*.gd, 1.961 verificações PASS, 0 falhas; importação do editor headless e inicialização do projeto sem erros de script. Os scripts Python de simulação e otimização não foram executados. O Windows reporta falha ao ler o root certificate store nas execuções headless; é uma mensagem ambiental conhecida.
+
+Limitações: receitas, custos, retornos e expansões são provisórios; sem Loja, monetização ou novas mecânicas de combate. Balance Optimizer não incorpora essas regras, conforme contrato atualizado. Validação visual manual e em Android físico permanecem para checklist posterior. A main está intocada.

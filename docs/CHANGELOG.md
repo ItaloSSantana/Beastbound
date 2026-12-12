@@ -87,3 +87,8 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 ### Serenna — caminhada
 - Substitui o visual de Luma por Serenna (Druida), preservando ID legado e atributos. Atlas de caminhada de 16 quadros em 4×4, 12 FPS, resolução nativa e âncora fixa; retrato do primeiro quadro.
 - Mantém combate à distância e não adiciona atlas de ataque nem habilidades novas. Assets binários fornecidos separadamente. Teste focal de caminhada na Aventura; execução Godot pendente.
+## Etapa 2 — Inventário e Ferreiro (2026-12-12)
+
+- Reserva, expansão provisória, loot automático configurável, comparação/transferência de equipamentos, fabricação e desmontagem integrados ao RewardManager.
+- Economia schema v3 com migração de versões anteriores, recibos e transações revertidas se o save falhar.
+- 68 scripts Godot headless / 1.961 verificações aprovados; importação e inicialização headless concluídas. Sem Balance Lab/simulações de balanceamento ou Android.

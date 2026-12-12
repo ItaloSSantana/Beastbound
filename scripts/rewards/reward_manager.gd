@@ -24,24 +24,41 @@ var _final_offered := false
 var _gear_serial := 0
 signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
+signal reserve_changed(item_id: StringName, quantity: int)
+signal storage_changed(state: Dictionary)
+signal storage_operation_failed(reason: StringName)
+signal inventory_full_changed(is_full: bool)
+signal auto_loot_rules_changed
 signal equipment_changed(hero_id: StringName)
 signal campaign_progress_changed(event: Dictionary)
 
 const STARTING_CURRENCY := 300
-const INVENTORY_CAPACITY := 40
+const InventoryExpansionCatalogScript = preload("res://scripts/rewards/inventory_expansion_catalog.gd")
+const INVENTORY_CAPACITY := InventoryExpansionCatalogScript.CAPACITY
+const RESERVE_CAPACITY := 40
+@export_range(1, 100000, 1) var configured_reserve_capacity := RESERVE_CAPACITY
 const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 const CampaignRewardCatalogScript = preload("res://scripts/rewards/campaign_reward_catalog.gd")
+const ForgeCatalogScript = preload("res://scripts/ui/forge_catalog.gd")
+const AutoLootRulesScript = preload("res://scripts/rewards/auto_loot_rules.gd")
+const AutoLootRouterScript = preload("res://scripts/rewards/auto_loot_router.gd")
+const EquipmentComparisonScript = preload("res://scripts/rewards/equipment_comparison.gd")
 
 @onready var _hero_roster: Node = get_node("/root/HeroRoster")
 
 var _rng := RandomNumberGenerator.new()
 var _currency_balance := STARTING_CURRENCY
 var _inventory: Dictionary = {}
+var _reserved_inventory: Dictionary = {}
+var _inventory_capacity := INVENTORY_CAPACITY
+var _reserve_capacity := RESERVE_CAPACITY
+var _last_inventory_full := false
 var _locked_items: Dictionary = {}
 var _equipped: Dictionary = {}
 var _loading_equipment := false
 var _processed_enemy_rewards: Dictionary = {}
+var _pending_enemy_rewards: Dictionary = {}
 var _finalized_waves: Dictionary = {}
 var _run_id := 0
 var _active_wave := 0
@@ -52,12 +69,18 @@ var _wave_items: Dictionary = {}
 var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
 var _campaign_reward_receipts: Dictionary = {}
+var _auto_loot_rules: RefCounted = AutoLootRulesScript.new()
+var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
+var _unlocked_recipes: Dictionary = {}
+var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
 
 func _ready() -> void:
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()
+	_reserve_capacity = maxi(1, configured_reserve_capacity)
 	_load_economy()
+	_sync_recipe_unlocks()
 	_missions.refresh(_mission_now())
 	call_deferred("refresh_mission_journey")
 	call_deferred("_connect_campaign_progression")
@@ -168,14 +191,17 @@ func claim_chest(id: String) -> bool:
 	if _energy < cost:
 		return false
 	var items: Dictionary = chest["items"]
-	var new_slots := 0
-	for key in items:
-		if not ItemCatalogScript.has_item(StringName(key)):
-			return false
-		if get_item_quantity(StringName(key)) == 0:
-			new_slots += 1
-	if get_inventory_used_slots() + new_slots > INVENTORY_CAPACITY:
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
+	var plan := _plan_storage_additions(items)
+	if not bool(plan.get("success", false)):
+		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
 		return false
+	var old_inventory := _inventory.duplicate(true)
+	var old_reserve := _reserved_inventory.duplicate(true)
+	var old_energy := _energy
+	var old_coins := _currency_balance
+	var old_next_energy := _next_energy_at
+	var old_missions: Dictionary = _missions.data.duplicate(true)
 	_chests.erase(id)
 	if cost > 0 and _energy == MAX_ENERGY:
 		_next_energy_at = _energy_now() + ENERGY_REGEN_SECONDS
@@ -185,11 +211,21 @@ func claim_chest(id: String) -> bool:
 	for key in items:
 		var item_id := StringName(key)
 		var quantity := int(items[key])
-		_inventory[item_id] = get_item_quantity(item_id) + quantity
 		var item := ItemCatalogScript.get_item(item_id)
-		awarded.append({"item_id": item_id, "display_name": item.display_name, "quantity": quantity})
+		awarded.append({"item_id": item_id, "display_name": item.display_name, "quantity": quantity, "destination": plan["destinations"][item_id]})
+	_inventory = plan["inventory"]
+	_reserved_inventory = plan["reserve"]
 	var mission_changed: bool = _missions.record("chests", 1, _mission_now())
-	_save_economy()
+	if not _save_economy():
+		_inventory = old_inventory
+		_reserved_inventory = old_reserve
+		_energy = old_energy
+		_currency_balance = old_coins
+		_next_energy_at = old_next_energy
+		_missions.restore(old_missions)
+		_chests[id] = chest
+		return false
+	_publish_storage_changes(_string_name_keys(items), was_inventory_full)
 	if mission_changed:
 		missions_changed.emit()
 	for key in items:
@@ -237,33 +273,116 @@ func register_enemy_defeat(
 		var previous: Dictionary = _processed_enemy_rewards[reward_key].duplicate(true)
 		previous["duplicate"] = true
 		return previous
-	if not _active_wave_open or _active_wave != wave_number:
+	var pending: Dictionary = _pending_enemy_rewards.get(reward_key, {})
+	if not pending.is_empty():
+		enemy_id = StringName(pending.get("enemy_id", enemy_id))
+		wave_number = int(pending.get("wave", wave_number))
+		participant_ids = pending.get("participants", participant_ids)
+		visual_enemy_id = StringName(pending.get("visual_enemy_id", visual_enemy_id))
+	elif not _active_wave_open or _active_wave != wave_number:
 		begin_wave(wave_number, participant_ids)
-	var rewards := roll_enemy_rewards(enemy_id, wave_number, random_source)
+	var rewards: Dictionary = pending.get("rewards", {}).duplicate(true) if not pending.is_empty() else roll_enemy_rewards(enemy_id, wave_number, random_source)
 	if rewards.is_empty():
 		return {"duplicate": false, "enemy_id": enemy_id, "coins": 0, "experience": 0, "items": []}
-	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
-	_wave_coin_total += int(rewards.get("coins", 0))
-	_currency_balance += int(rewards.get("coins", 0))
-	currency_changed.emit(_currency_balance)
-
+	var additions: Dictionary = {}
+	var preferred_destinations: Dictionary = {}
+	var routed_reward_items: Array[Dictionary] = []
 	for item_variant in rewards.get("items", []):
 		var item_reward: Dictionary = item_variant
 		var item_id := StringName(item_reward.get("item_id", &""))
 		var quantity := int(item_reward.get("quantity", 0))
-		if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
+		if quantity <= 0:
 			continue
-		_inventory[item_id] = int(_inventory.get(item_id, 0)) + quantity
-		inventory_changed.emit(item_id, int(_inventory[item_id]))
+		if not ItemCatalogScript.has_item(item_id):
+			storage_operation_failed.emit(&"invalid_reward_item")
+			return {"duplicate": false, "accepted": false, "reason": "invalid_reward_item", "enemy_id": enemy_id, "coins": 0, "experience": 0, "items": []}
+		var decision: Dictionary = {}
+		var destination := StringName(item_reward.get("loot_destination", &"default"))
+		if not bool(item_reward.get("loot_route_processed", false)):
+			decision = _evaluate_auto_loot(item_id)
+			destination = StringName(decision.get("route", &"reject"))
+			item_reward["loot_route_processed"] = true
+			item_reward["loot_destination"] = destination if destination in [&"inventory", &"reserve", &"disassembly"] else &"default"
+			item_reward["auto_loot_rule_id"] = str(decision.get("rule_id", ""))
+		else:
+			decision = {"rule_id": item_reward.get("auto_loot_rule_id", "")}
+		if destination == &"default":
+			destination = &"reject"
+		if destination == &"disassembly":
+			var source_item := ItemCatalogScript.get_item(item_id)
+			var definition_data: Dictionary = ItemCatalogScript.ITEM_DEFINITIONS.get(item_id, {})
+			var protected_item := bool(definition_data.get("special", false)) or bool(definition_data.get("protected_from_auto_loot", false))
+			if source_item == null or source_item.category != "equipment" or ItemCatalogScript.instances.has(item_id) or protected_item or is_item_locked(item_id) or equipped_count(item_id) > 0:
+				# Destructive routing of non-equipment or unique generated gear is
+				# unsupported; preserve the reward through the normal storage path.
+				destination = &"reject"
+				item_reward["loot_destination"] = &"default"
+			else:
+				var returned: Dictionary = item_reward.get("disassembly_returns", ForgeCatalogScript.provisional_disassembly_returns(0, quantity))
+				for returned_id in returned:
+					additions[returned_id] = int(additions.get(returned_id, 0)) + int(returned[returned_id])
+				item_reward["destination"] = &"disassembly"
+				item_reward["disassembly_returns"] = returned.duplicate(true)
+				routed_reward_items.append(item_reward)
+				continue
+		if destination in [&"inventory", &"reserve"]:
+			preferred_destinations[item_id] = destination
+		routed_reward_items.append(item_reward)
+		additions[item_id] = int(additions.get(item_id, 0)) + quantity
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
+	var plan := _plan_storage_additions(additions, preferred_destinations)
+	if not bool(plan.get("success", false)):
+		if StringName(plan.get("reason", &"")) in [&"storage_full", &"inventory_full", &"reserve_full"]:
+			if pending.is_empty():
+				pending = {
+					"enemy_id": enemy_id,
+					"wave": wave_number,
+					"participants": participant_ids.duplicate(),
+					"visual_enemy_id": visual_enemy_id,
+					"rewards": rewards.duplicate(true),
+				}
+			_pending_enemy_rewards[reward_key] = pending
+			_save_economy()
+		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
+		return {"duplicate": false, "accepted": false, "blocked": true, "storage_full": bool(plan.get("storage_full", false)), "reason": plan.get("reason", &"storage_full"), "enemy_id": enemy_id, "coins": 0, "experience": 0, "items": rewards.get("items", []).duplicate(true)}
+	var on_same_open_wave := _active_wave_open and _active_wave == wave_number
+	var old_inventory := _inventory
+	var old_reserved := _reserved_inventory
+	var old_currency := _currency_balance
+	var old_wave_coins := _wave_coin_total
+	var old_wave_items := _wave_items.duplicate(true)
+	var old_wave_xp := _wave_experience_by_hero.duplicate(true)
+	var old_wave_participants := _wave_participants.duplicate()
+	var old_pending := _pending_enemy_rewards.duplicate(true)
+	var old_processed := _processed_enemy_rewards.duplicate(true)
+	var old_missions: Dictionary = _missions.data.duplicate(true)
+	_inventory = plan["inventory"]
+	_reserved_inventory = plan["reserve"]
+	var coin_amount := int(rewards.get("coins", 0))
+	_currency_balance += coin_amount
+	if on_same_open_wave:
+		_wave_coin_total += coin_amount
+	var committed_items: Array[Dictionary] = []
+	for item_variant in routed_reward_items:
+		var item_reward: Dictionary = item_variant
+		var item_id := StringName(item_reward.get("item_id", &""))
+		var quantity := int(item_reward.get("quantity", 0))
+		if quantity <= 0:
+			continue
 		var wave_item: Dictionary = _wave_items.get(item_id, {
 			"display_name": str(item_reward.get("display_name", item_id)),
 			"quantity": 0,
 			"critical_count": 0,
 		})
-		wave_item["quantity"] = int(wave_item.get("quantity", 0)) + quantity
-		if bool(item_reward.get("critical", false)):
-			wave_item["critical_count"] = int(wave_item.get("critical_count", 0)) + 1
-		_wave_items[item_id] = wave_item
+		if on_same_open_wave:
+			wave_item["quantity"] = int(wave_item.get("quantity", 0)) + quantity
+			if bool(item_reward.get("critical", false)):
+				wave_item["critical_count"] = int(wave_item.get("critical_count", 0)) + 1
+			wave_item["destination"] = item_reward.get("destination", plan["destinations"].get(item_id, &"inventory"))
+			_wave_items[item_id] = wave_item
+		var delivered_item: Dictionary = item_reward.duplicate(true)
+		delivered_item["destination"] = item_reward.get("destination", plan["destinations"].get(item_id, &"inventory"))
+		committed_items.append(delivered_item)
 
 	var experience_amount := int(rewards.get("experience", 0))
 	var experience_awards: Array[Dictionary] = []
@@ -273,24 +392,394 @@ func register_enemy_defeat(
 		if unique_participants.has(hero_id) or _hero_roster.call("get_profile", hero_id) == null:
 			continue
 		unique_participants.append(hero_id)
-		if not _wave_participants.has(hero_id):
+		if on_same_open_wave and not _wave_participants.has(hero_id):
 			_wave_participants.append(hero_id)
 		if experience_amount <= 0:
 			continue
-		_wave_experience_by_hero[hero_id] = int(_wave_experience_by_hero.get(hero_id, 0)) + experience_amount
-		experience_awards.append({
+		if on_same_open_wave:
+			_wave_experience_by_hero[hero_id] = int(_wave_experience_by_hero.get(hero_id, 0)) + experience_amount
+		var award := {
 			"hero_id": hero_id,
 			"display_name": str((_hero_roster.call("get_profile", hero_id) as HeroProfile).display_name),
 			"experience": experience_amount,
-		})
+		}
+		if not on_same_open_wave:
+			award["late_delivery"] = true
+		experience_awards.append(award)
 	rewards["experience_by_hero"] = experience_awards
+	rewards["items"] = committed_items
+	rewards["accepted"] = true
+	rewards["late_delivery"] = not on_same_open_wave
+	_pending_enemy_rewards.erase(reward_key)
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	var mission_changed: bool = _missions.record("kills", 1, _mission_now())
-	_save_economy()
+	if not _save_economy():
+		_inventory = old_inventory
+		_reserved_inventory = old_reserved
+		_currency_balance = old_currency
+		_wave_coin_total = old_wave_coins
+		_wave_items = old_wave_items
+		_wave_experience_by_hero = old_wave_xp
+		_wave_participants = old_wave_participants
+		_pending_enemy_rewards = old_pending
+		_processed_enemy_rewards = old_processed
+		_missions.restore(old_missions)
+		storage_operation_failed.emit(&"save_failed")
+		return {"duplicate": false, "accepted": false, "reason": "save_failed", "enemy_id": enemy_id, "coins": 0, "experience": 0, "items": []}
+	_publish_storage_changes(_string_name_keys(additions), was_inventory_full)
+	currency_changed.emit(_currency_balance)
 	if mission_changed:
 		missions_changed.emit()
+	# Persist the reward idempotency marker before applying direct XP for a late
+	# delivery, so a failed economy save cannot make that XP repeat on retry.
+	if not on_same_open_wave and experience_amount > 0:
+		for award in experience_awards:
+			var direct_result: Dictionary = _hero_roster.call("award_experience", StringName(award["hero_id"]), experience_amount)
+			award["levels_gained"] = int(direct_result.get("levels_gained", 0))
+		rewards["experience_by_hero"] = experience_awards
+		_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
+
+func retry_pending_enemy_rewards() -> int:
+	var delivered := 0
+	for reward_key_variant in _pending_enemy_rewards.keys():
+		var reward_key := str(reward_key_variant)
+		var pending: Dictionary = _pending_enemy_rewards.get(reward_key, {})
+		if pending.is_empty():
+			continue
+		var result := register_enemy_defeat(
+			StringName(pending.get("enemy_id", &"")),
+			int(pending.get("wave", 0)),
+			reward_key,
+			pending.get("participants", []),
+			null,
+			StringName(pending.get("visual_enemy_id", &""))
+		)
+		if bool(result.get("accepted", false)):
+			delivered += 1
+	return delivered
+
+func get_pending_storage_reward_count() -> int:
+	return _pending_enemy_rewards.size()
+
+func get_crafting_recipes() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for recipe in ForgeCatalogScript.get_recipes():
+		var entry: Dictionary = recipe.duplicate(true)
+		var requirements: Variant = entry.get("requirements", [])
+		var recipe_id := StringName(entry.get("id", &""))
+		var unlocked := bool(_unlocked_recipes.get(recipe_id, false)) or _craft_requirements_met(requirements)
+		entry["unlocked"] = unlocked
+		result.append(entry)
+	return result
+
+func get_forge_statistics() -> Dictionary:
+	return _forge_statistics.duplicate(true)
+
+func _is_crafting_recipe_unlocked(recipe: Dictionary) -> bool:
+	var recipe_id := StringName(recipe.get("id", &""))
+	if bool(_unlocked_recipes.get(recipe_id, false)):
+		return true
+	return _craft_requirements_met(recipe.get("requirements", []))
+
+func _sync_recipe_unlocks() -> void:
+	var changed := false
+	for recipe in ForgeCatalogScript.get_recipes():
+		var recipe_id := StringName(recipe.get("id", &""))
+		if not _unlocked_recipes.has(recipe_id) and _craft_requirements_met(recipe.get("requirements", [])):
+			_unlocked_recipes[recipe_id] = true
+			changed = true
+	if changed:
+		_save_economy()
+
+func _craft_requirements_met(requirements: Variant) -> bool:
+	if not requirements is Array:
+		return false
+	for requirement_variant in requirements:
+		if not requirement_variant is Dictionary:
+			return false
+		var requirement: Dictionary = requirement_variant
+		var phase_id := StringName(requirement.get("phase_id", &""))
+		if not phase_id.is_empty():
+			var progression := get_node_or_null("/root/MapProgression")
+			if progression == null or StringName(progression.call("get_phase_state", phase_id)) != &"completed":
+				return false
+		var minimum_level := int(requirement.get("hero_level", 0))
+		if minimum_level > 0:
+			var maximum_level := 0
+			for profile in _hero_roster.call("get_roster"):
+				if profile.is_unlocked:
+					maximum_level = maxi(maximum_level, int(profile.level))
+			if maximum_level < minimum_level:
+				return false
+	return true
+
+func preview_craft(recipe_id: StringName) -> Dictionary:
+	var recipe := ForgeCatalogScript.recipe_for(recipe_id)
+	if recipe.is_empty():
+		return {"ok": false, "affordable": false, "error": "Receita inexistente."}
+	if not _is_crafting_recipe_unlocked(recipe):
+		return {"ok": false, "affordable": false, "recipe": recipe, "error": "Requisitos da receita ainda não foram cumpridos."}
+	var missing := {}
+	var materials: Variant = recipe.get("materials", {})
+	if not materials is Dictionary:
+		return {"ok": false, "affordable": false, "recipe": recipe, "error": "Receita inválida."}
+	for raw_id in materials:
+		var material_id := StringName(raw_id)
+		var required := int(materials[raw_id])
+		if required <= 0 or not ItemCatalogScript.has_item(material_id):
+			return {"ok": false, "affordable": false, "recipe": recipe, "error": "Receitas com materiais inválidos estão bloqueadas."}
+		if is_item_locked(material_id):
+			missing[material_id] = required
+			continue
+		var owned := get_item_quantity(material_id) + get_reserved_item_quantity(material_id)
+		if owned < required:
+			missing[material_id] = required - owned
+	var available_currency := _currency_balance >= int(recipe.get("currency_cost", 0))
+	var output_index := int(recipe.get("template_index", -1))
+	if output_index < 0 or output_index >= ItemCatalogScript.TEMPLATES.size():
+		return {"ok": false, "affordable": false, "recipe": recipe, "error": "Modelo de equipamento indisponível."}
+	var current_phase := &""
+	var progression := get_node_or_null("/root/MapProgression")
+	if progression != null and progression.has_method("get_current_phase_id"):
+		current_phase = StringName(progression.call("get_current_phase_id"))
+	var level := _equipment_level_from_phase(current_phase)
+	var storage_after_costs := _storage_after_costs(materials)
+	var can_store_output := bool(storage_after_costs.get("valid", false)) and _has_slot_for_unique_output(storage_after_costs.get("inventory", {}), storage_after_costs.get("reserve", {}))
+	return {
+		"ok": true,
+		"affordable": missing.is_empty() and available_currency and can_store_output,
+		"recipe": recipe,
+		"materials_missing": missing,
+		"currency_cost": int(recipe.get("currency_cost", 0)),
+		"level": level,
+		"output_name": str(recipe.get("name", "Equipamento")),
+		"error": "Sem espaço para guardar o resultado." if not can_store_output else ("Moedas insuficientes." if not available_currency else ""),
+	}
+
+func _equipment_level_from_phase(phase_id: StringName) -> int:
+	var parts := String(phase_id).split("-")
+	if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+		return ItemCatalogScript.equipment_level((int(parts[0]) - 1) * 10 + int(parts[1]))
+	var highest := 1
+	for profile in _hero_roster.call("get_roster"):
+		if profile.is_unlocked:
+			highest = maxi(highest, int(profile.level))
+	return ItemCatalogScript.equipment_level(highest)
+
+func _storage_after_costs(costs: Dictionary) -> Dictionary:
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	for raw_id in costs:
+		var item_id := StringName(raw_id)
+		var required := int(costs[raw_id])
+		if required <= 0 or is_item_locked(item_id) or get_item_quantity(item_id) + get_reserved_item_quantity(item_id) < required:
+			return {"valid": false}
+		var from_inventory := mini(required, int(inventory.get(item_id, 0)))
+		_set_quantity(inventory, item_id, int(inventory.get(item_id, 0)) - from_inventory)
+		var from_reserve := required - from_inventory
+		_set_quantity(reserved, item_id, int(reserved.get(item_id, 0)) - from_reserve)
+	return {"valid": true, "inventory": inventory, "reserve": reserved}
+
+func _has_slot_for_unique_output(inventory: Dictionary, reserved: Dictionary) -> bool:
+	return _used_slots(inventory) < _inventory_capacity or _used_slots(reserved) < _reserve_capacity
+
+func craft_item(recipe_id: StringName) -> Dictionary:
+	var preview := preview_craft(recipe_id)
+	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
+		return {"ok": false, "error": str(preview.get("error", "Receita não pode ser fabricada."))}
+	var recipe: Dictionary = preview["recipe"]
+	var storage: Dictionary = _storage_after_costs(recipe.get("materials", {}))
+	if not bool(storage.get("valid", false)):
+		return {"ok": false, "error": "Os materiais mudaram; confira a receita novamente."}
+	var old_inventory := _inventory.duplicate(true)
+	var old_reserve := _reserved_inventory.duplicate(true)
+	var old_coins := _currency_balance
+	var old_serial := _gear_serial
+	var old_missions: Dictionary = _missions.data.duplicate(true)
+	var old_forge_statistics := _forge_statistics.duplicate(true)
+	var old_unlocked_recipes := _unlocked_recipes.duplicate(true)
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
+	_gear_serial += 1
+	while ItemCatalogScript.has_item(StringName("gear_%d" % _gear_serial)):
+		_gear_serial += 1
+	var template: Array = ItemCatalogScript.TEMPLATES[int(recipe["template_index"])]
+	var result_id := ItemCatalogScript.generate_reforged(_rng, int(preview["level"]), _gear_serial, template, int(recipe.get("rarity_rank", 0)))
+	if result_id == &"":
+		_gear_serial = old_serial
+		return {"ok": false, "error": "Não foi possível gerar o resultado."}
+	ItemCatalogScript.instances[result_id]["name"] = str(recipe.get("name", ItemCatalogScript.instances[result_id]["name"]))
+	var inventory: Dictionary = storage["inventory"].duplicate(true)
+	var reserved: Dictionary = storage["reserve"].duplicate(true)
+	if _used_slots(inventory) < _inventory_capacity:
+		inventory[result_id] = 1
+	else:
+		reserved[result_id] = 1
+	_inventory = inventory
+	_reserved_inventory = reserved
+	_currency_balance -= int(recipe.get("currency_cost", 0))
+	_forge_statistics["crafted"] = int(_forge_statistics.get("crafted", 0)) + 1
+	_unlocked_recipes[recipe_id] = true
+	var mission_changed := _missions.record("crafts", 1, _mission_now())
+	if not _save_economy():
+		_inventory = old_inventory
+		_reserved_inventory = old_reserve
+		_currency_balance = old_coins
+		_gear_serial = old_serial
+		_forge_statistics = old_forge_statistics
+		_unlocked_recipes = old_unlocked_recipes
+		_missions.restore(old_missions)
+		ItemCatalogScript.instances.erase(result_id)
+		return {"ok": false, "error": "Falha ao salvar a fabricação."}
+	var changed_ids := _string_name_keys(recipe.get("materials", {}))
+	changed_ids.append(result_id)
+	_publish_storage_changes(changed_ids, was_inventory_full)
+	currency_changed.emit(_currency_balance)
+	if mission_changed:
+		missions_changed.emit()
+	return {"ok": true, "item_id": result_id, "quantity": 1, "destination": &"inventory" if inventory.has(result_id) else &"reserve"}
+
+func preview_disassembly(item_ids: Array) -> Dictionary:
+	if item_ids.is_empty():
+		return {"ok": false, "error": "Selecione pelo menos um equipamento."}
+	var seen := {}
+	var returns := {}
+	var eligible: Array[StringName] = []
+	var protected: Array[StringName] = []
+	var next_inventory := _inventory.duplicate(true)
+	var next_reserve := _reserved_inventory.duplicate(true)
+	for raw_id in item_ids:
+		var item_id := StringName(raw_id)
+		if seen.has(item_id):
+			return {"ok": false, "error": "A seleção contém itens repetidos."}
+		seen[item_id] = true
+		var item := ItemCatalogScript.get_item(item_id)
+		var quantity := get_item_quantity(item_id) + get_reserved_item_quantity(item_id)
+		if item == null or item.category != "equipment" or quantity <= 0:
+			return {"ok": false, "error": "Um item selecionado não está armazenado."}
+		if is_item_locked(item_id) or equipped_count(item_id) > 0:
+			protected.append(item_id)
+			return {"ok": false, "eligible_ids": eligible, "protected_ids": protected, "returns": returns, "error": "Itens bloqueados ou equipados não podem ser desmontados."}
+		eligible.append(item_id)
+		var rarity := clampi(int(ItemCatalogScript.instances.get(item_id, {}).get("rarity", 0)), 0, ItemCatalogScript.RARITIES.size() - 1)
+		var item_returns: Dictionary = ForgeCatalogScript.provisional_disassembly_returns(rarity, quantity)
+		for material_id in item_returns:
+			returns[material_id] = int(returns.get(material_id, 0)) + int(item_returns[material_id])
+		next_inventory.erase(item_id)
+		next_reserve.erase(item_id)
+	for material_id_variant in returns:
+		var material_id := StringName(material_id_variant)
+		var quantity := int(returns[material_id_variant])
+		if next_inventory.has(material_id):
+			next_inventory[material_id] = int(next_inventory[material_id]) + quantity
+		elif next_reserve.has(material_id):
+			next_reserve[material_id] = int(next_reserve[material_id]) + quantity
+		elif _used_slots(next_inventory) < _inventory_capacity:
+			next_inventory[material_id] = quantity
+		elif _used_slots(next_reserve) < _reserve_capacity:
+			next_reserve[material_id] = quantity
+		else:
+			return {"ok": false, "eligible_ids": eligible, "protected_ids": protected, "returns": returns, "error": "Não há espaço para guardar os materiais retornados."}
+	return {"ok": not eligible.is_empty(), "eligible_ids": eligible, "protected_ids": protected, "returns": returns, "inventory_after": next_inventory, "reserve_after": next_reserve, "removed": eligible.size(), "error": "Seleção vazia." if eligible.is_empty() else ""}
+
+func disassemble_items(item_ids: Array) -> Dictionary:
+	var preview := preview_disassembly(item_ids)
+	if not bool(preview.get("ok", false)):
+		return {"ok": false, "error": str(preview.get("error", "Seleção inválida."))}
+	var old_inventory := _inventory.duplicate(true)
+	var old_reserve := _reserved_inventory.duplicate(true)
+	var old_locks := _locked_items.duplicate(true)
+	var old_gear: Dictionary = {}
+	for id in preview["eligible_ids"]:
+		if ItemCatalogScript.instances.has(id):
+			old_gear[id] = ItemCatalogScript.instances[id].duplicate(true)
+	var old_missions: Dictionary = _missions.data.duplicate(true)
+	var old_forge_statistics := _forge_statistics.duplicate(true)
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
+	_inventory = preview["inventory_after"].duplicate(true)
+	_reserved_inventory = preview["reserve_after"].duplicate(true)
+	for id in preview["eligible_ids"]:
+		_locked_items.erase(id)
+		ItemCatalogScript.instances.erase(id)
+	_forge_statistics["disassembled"] = int(_forge_statistics.get("disassembled", 0)) + int(preview["removed"])
+	var mission_changed := _missions.record("disassemblies", int(preview["removed"]), _mission_now())
+	if not _save_economy():
+		_inventory = old_inventory
+		_reserved_inventory = old_reserve
+		_locked_items = old_locks
+		_missions.restore(old_missions)
+		_forge_statistics = old_forge_statistics
+		for id in old_gear:
+			ItemCatalogScript.instances[id] = old_gear[id]
+		return {"ok": false, "error": "Falha ao salvar a desmontagem."}
+	var changed_ids: Array[StringName] = []
+	for id in preview["eligible_ids"]:
+		changed_ids.append(id)
+	changed_ids.append_array(_string_name_keys(preview["returns"]))
+	_publish_storage_changes(changed_ids, was_inventory_full)
+	if mission_changed:
+		missions_changed.emit()
+	return {"ok": true, "removed": preview["eligible_ids"].duplicate(), "returns": preview["returns"].duplicate(true)}
+
+func get_equipment_owner(item_id: StringName) -> StringName:
+	for hero_variant in _equipped:
+		for equipped_id in (_equipped[hero_variant] as Dictionary).values():
+			if StringName(equipped_id) == item_id:
+				return StringName(hero_variant)
+	return &""
+
+func preview_equipment_transfer(source_hero_id: StringName, destination_hero_id: StringName, item_id: StringName) -> Dictionary:
+	if source_hero_id == destination_hero_id:
+		return {"ok": false, "error": "Escolha outro herói para receber o equipamento."}
+	var source := _hero_roster.call("get_profile", source_hero_id) as HeroProfile
+	var destination := _hero_roster.call("get_profile", destination_hero_id) as HeroProfile
+	var source_slots: Dictionary = _equipped.get(source_hero_id, {})
+	var destination_slots: Dictionary = _equipped.get(destination_hero_id, {})
+	var projection: Dictionary = EquipmentComparisonScript.preview_transfer(source, destination, item_id, source_slots, destination_slots)
+	if not bool(projection.get("ok", false)):
+		return {"ok": false, "error": str(projection.get("reason", "Transferência indisponível."))}
+	if get_item_quantity(item_id) <= 0 or is_item_locked(item_id):
+		return {"ok": false, "error": "O equipamento está ausente ou bloqueado."}
+	return projection
+
+func transfer_equipment(source_hero_id: StringName, destination_hero_id: StringName, item_id: StringName) -> Dictionary:
+	var preview := preview_equipment_transfer(source_hero_id, destination_hero_id, item_id)
+	if not bool(preview.get("ok", false)):
+		return preview
+	var old_equipped := _equipped.duplicate(true)
+	var old_missions: Dictionary = _missions.data.duplicate(true)
+	var old_forge_statistics := _forge_statistics.duplicate(true)
+	var item := ItemCatalogScript.get_item(item_id)
+	var source_slots: Dictionary = _equipped[source_hero_id].duplicate(true)
+	var destination_slots: Dictionary = _equipped.get(destination_hero_id, {}).duplicate(true)
+	source_slots.erase(item.equipment_slot)
+	if item.equipment_slot == &"weapon" and ItemCatalogScript.is_two_handed(item_id):
+		source_slots.erase(&"offhand")
+	var replaced := StringName(destination_slots.get(item.equipment_slot, &""))
+	if replaced != &"":
+		destination_slots.erase(item.equipment_slot)
+	if item.equipment_slot == &"weapon" and ItemCatalogScript.is_two_handed(item_id):
+		destination_slots.erase(&"offhand")
+	destination_slots[item.equipment_slot] = item_id
+	_equipped[source_hero_id] = source_slots
+	_equipped[destination_hero_id] = destination_slots
+	_forge_statistics["transferred"] = int(_forge_statistics.get("transferred", 0)) + 1
+	var mission_changed := _missions.record("transfers", 1, _mission_now())
+	if not _save_economy():
+		_equipped = old_equipped
+		_missions.restore(old_missions)
+		_forge_statistics = old_forge_statistics
+		_refresh_equipment(source_hero_id)
+		_refresh_equipment(destination_hero_id)
+		return {"ok": false, "error": "Falha ao salvar a transferência."}
+	_refresh_equipment(source_hero_id)
+	_refresh_equipment(destination_hero_id)
+	equipment_changed.emit(source_hero_id)
+	equipment_changed.emit(destination_hero_id)
+	if mission_changed:
+		missions_changed.emit()
+	return {"ok": true, "displaced_item_id": replaced}
 
 func complete_wave(wave_number: int) -> Dictionary:
 	var wave_key := "%d:%d" % [_run_id, wave_number]
@@ -356,20 +845,286 @@ func spend_currency(amount: int) -> bool:
 func get_inventory() -> Dictionary:
 	return _inventory.duplicate(true)
 
+func get_reserved_inventory() -> Dictionary:
+	return _reserved_inventory.duplicate(true)
+
 func get_item_quantity(item_id: StringName) -> int:
 	return int(_inventory.get(item_id, 0))
 
+func get_reserved_item_quantity(item_id: StringName) -> int:
+	return int(_reserved_inventory.get(item_id, 0))
+
 func grant_item(item_id: StringName, quantity: int) -> bool:
+	return bool(store_item(item_id, quantity).get("success", false))
+
+func store_item(item_id: StringName, quantity: int) -> Dictionary:
+	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
+		return _storage_failure(&"invalid_item")
+	var plan := _plan_storage_additions({item_id: quantity})
+	if not bool(plan.get("success", false)):
+		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
+		return plan
+	if not _apply_storage_plan(plan):
+		return _storage_failure(&"save_failed")
+	return {"success": true, "destination": StringName(plan["destinations"].get(item_id, &"inventory")), "quantity": quantity}
+
+func get_storage_state() -> Dictionary:
+	var inventory_used := get_inventory_used_slots()
+	var reserve_used := get_reserve_used_slots()
+	return {
+		"inventory_used": inventory_used,
+		"inventory_capacity": _inventory_capacity,
+		"inventory_full": inventory_used >= _inventory_capacity,
+		"reserve_used": reserve_used,
+		"reserve_capacity": _reserve_capacity,
+		"reserve_full": reserve_used >= _reserve_capacity,
+		"total_stored_slots": inventory_used + reserve_used,
+	}
+
+func get_inventory_expansion_catalog() -> Array[Dictionary]:
+	return InventoryExpansionCatalogScript.entries()
+
+func get_next_inventory_expansion() -> Dictionary:
+	var candidates: Array[Dictionary] = []
+	for entry in InventoryExpansionCatalogScript.entries():
+		if not entry is Dictionary:
+			continue
+		var target_capacity: Variant = entry.get("capacity", null)
+		var cost: Variant = entry.get("cost", null)
+		if not target_capacity is int or not cost is int or int(target_capacity) <= _inventory_capacity or int(target_capacity) > InventoryExpansionCatalogScript.MAX_CAPACITY or int(cost) < 0:
+			continue
+		candidates.append(entry)
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["capacity"]) < int(b["capacity"]))
+	return candidates[0].duplicate(true) if not candidates.is_empty() else {}
+
+func expand_inventory_capacity() -> bool:
+	var upgrade := get_next_inventory_expansion()
+	if upgrade.is_empty():
+		storage_operation_failed.emit(&"capacity_maximum")
+		return false
+	var cost := int(upgrade["cost"])
+	if cost > _currency_balance:
+		storage_operation_failed.emit(&"insufficient_currency")
+		return false
+	var was_full := get_inventory_used_slots() >= _inventory_capacity
+	var old_currency := _currency_balance
+	var old_capacity := _inventory_capacity
+	_currency_balance -= cost
+	_inventory_capacity = int(upgrade["capacity"])
+	if not _save_economy():
+		_currency_balance = old_currency
+		_inventory_capacity = old_capacity
+		storage_operation_failed.emit(&"save_failed")
+		return false
+	currency_changed.emit(_currency_balance)
+	if was_full:
+		inventory_full_changed.emit(false)
+	storage_changed.emit(get_storage_state())
+	return true
+
+func reserve_item(item_id: StringName, quantity: int = -1) -> bool:
+	var source_quantity := get_item_quantity(item_id)
+	var transfer_quantity := source_quantity if quantity < 0 else quantity
+	if source_quantity <= 0 or transfer_quantity <= 0 or transfer_quantity > source_quantity or equipped_count(item_id) > source_quantity - transfer_quantity:
+		return _emit_storage_failure(&"invalid_transfer")
+	if ItemCatalogScript.instances.has(item_id) and transfer_quantity != 1:
+		return _emit_storage_failure(&"unique_equipment_quantity")
+	if not _can_add_quantity_to(_reserved_inventory, _reserve_capacity, item_id, transfer_quantity):
+		return _emit_storage_failure(&"reserve_full")
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	_set_quantity(inventory, item_id, source_quantity - transfer_quantity)
+	_set_quantity(reserved, item_id, get_reserved_item_quantity(item_id) + transfer_quantity)
+	return _apply_storage_state(inventory, reserved, [item_id])
+
+func withdraw_reserved_item(item_id: StringName, quantity: int = -1) -> bool:
+	var source_quantity := get_reserved_item_quantity(item_id)
+	var transfer_quantity := source_quantity if quantity < 0 else quantity
+	if source_quantity <= 0 or transfer_quantity <= 0 or transfer_quantity > source_quantity:
+		return _emit_storage_failure(&"invalid_transfer")
+	if ItemCatalogScript.instances.has(item_id) and transfer_quantity != 1:
+		return _emit_storage_failure(&"unique_equipment_quantity")
+	if not _can_add_quantity_to(_inventory, _inventory_capacity, item_id, transfer_quantity):
+		return _emit_storage_failure(&"inventory_full")
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	_set_quantity(reserved, item_id, source_quantity - transfer_quantity)
+	_set_quantity(inventory, item_id, get_item_quantity(item_id) + transfer_quantity)
+	return _apply_storage_state(inventory, reserved, [item_id])
+
+func reserve_items(item_ids: Array) -> bool:
+	return _transfer_items_atomically(item_ids, true)
+
+func withdraw_reserved_items(item_ids: Array) -> bool:
+	return _transfer_items_atomically(item_ids, false)
+
+func _transfer_items_atomically(item_ids: Array, to_reserve: bool) -> bool:
+	if item_ids.is_empty():
+		return _emit_storage_failure(&"empty_selection")
+	var source := _inventory if to_reserve else _reserved_inventory
+	var destination := _reserved_inventory if to_reserve else _inventory
+	var destination_capacity := _reserve_capacity if to_reserve else _inventory_capacity
+	var source_copy := source.duplicate(true)
+	var destination_copy := destination.duplicate(true)
+	var changed: Array[StringName] = []
+	var seen: Dictionary = {}
+	for raw_id in item_ids:
+		var item_id := StringName(raw_id)
+		if seen.has(item_id) or not ItemCatalogScript.has_item(item_id):
+			return _emit_storage_failure(&"invalid_selection")
+		seen[item_id] = true
+		var quantity := int(source_copy.get(item_id, 0))
+		if quantity <= 0 or (to_reserve and equipped_count(item_id) > 0):
+			return _emit_storage_failure(&"invalid_transfer")
+		if ItemCatalogScript.instances.has(item_id) and quantity != 1:
+			return _emit_storage_failure(&"unique_equipment_quantity")
+		if not _can_add_quantity_to(destination_copy, destination_capacity, item_id, quantity):
+			return _emit_storage_failure(&"reserve_full" if to_reserve else &"inventory_full")
+		_set_quantity(source_copy, item_id, 0)
+		_set_quantity(destination_copy, item_id, int(destination_copy.get(item_id, 0)) + quantity)
+		changed.append(item_id)
+	if to_reserve:
+		return _apply_storage_state(source_copy, destination_copy, changed)
+	else:
+		return _apply_storage_state(destination_copy, source_copy, changed)
+
+func get_auto_loot_rules() -> RefCounted:
+	return _auto_loot_rules
+
+func save_auto_loot_configuration() -> bool:
+	var saved := bool(_auto_loot_rules.call("save_rules"))
+	if saved:
+		auto_loot_rules_changed.emit()
+	return saved
+
+func _evaluate_auto_loot(item_id: StringName) -> Dictionary:
+	var definition := ItemCatalogScript.get_item(item_id)
+	if definition == null:
+		return {"route": &"reject", "matched": false, "reason": "invalid_item"}
+	var instance: Dictionary = ItemCatalogScript.instances.get(item_id, {})
+	var item_type := "material" if definition.category == "materials" else ("weapon" if definition.equipment_slot == &"weapon" else "equipment")
+	var snapshot := {
+		"id": item_id,
+		"category": definition.category,
+		"item_type": item_type,
+		"slot": definition.equipment_slot,
+		"weapon_family": str(instance.get("hero", "")),
+		"material_family": str(instance.get("family", "")),
+		"rarity": int(instance.get("rarity", 0)),
+		"level": int(instance.get("level", 1)),
+	}
+	var context := {
+		"has_inventory_space": get_inventory_used_slots() < _inventory_capacity,
+		"has_reserve_space": get_reserve_used_slots() < _reserve_capacity,
+		"destruction_enabled": bool(_auto_loot_rules.get("destruction_enabled")),
+	}
+	return _auto_loot_router.call("evaluate", snapshot, context)
+
+func _plan_storage_additions(additions: Dictionary, preferred_destinations: Dictionary = {}) -> Dictionary:
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	var destinations := {}
+	for raw_id in additions:
+		var item_id := StringName(raw_id)
+		var quantity_variant: Variant = additions[raw_id]
+		if not ItemCatalogScript.has_item(item_id) or not quantity_variant is int or int(quantity_variant) <= 0:
+			return _storage_failure(&"invalid_item")
+		var quantity := int(quantity_variant)
+		if ItemCatalogScript.instances.has(item_id):
+			if quantity != 1 or inventory.has(item_id) or reserved.has(item_id):
+				return _storage_failure(&"duplicate_unique_item")
+		if inventory.has(item_id):
+			inventory[item_id] = int(inventory[item_id]) + quantity
+			destinations[item_id] = &"inventory"
+		elif reserved.has(item_id):
+			reserved[item_id] = int(reserved[item_id]) + quantity
+			destinations[item_id] = &"reserve"
+		elif StringName(preferred_destinations.get(item_id, &"")) == &"inventory" and _used_slots(inventory) < _inventory_capacity:
+			inventory[item_id] = quantity
+			destinations[item_id] = &"inventory"
+		elif StringName(preferred_destinations.get(item_id, &"")) == &"reserve" and _used_slots(reserved) < _reserve_capacity:
+			reserved[item_id] = quantity
+			destinations[item_id] = &"reserve"
+		elif _used_slots(inventory) < _inventory_capacity:
+			inventory[item_id] = quantity
+			destinations[item_id] = &"inventory"
+		elif _used_slots(reserved) < _reserve_capacity:
+			reserved[item_id] = quantity
+			destinations[item_id] = &"reserve"
+		else:
+			return _storage_failure(&"storage_full")
+	return {"success": true, "inventory": inventory, "reserve": reserved, "destinations": destinations}
+
+func _apply_storage_plan(plan: Dictionary) -> bool:
+	var changed: Array[StringName] = []
+	for raw_id in plan["destinations"]:
+		changed.append(StringName(raw_id))
+	return _apply_storage_state(plan["inventory"], plan["reserve"], changed)
+
+func _apply_storage_state(inventory: Dictionary, reserved: Dictionary, changed_ids: Array[StringName], clear_empty_locks: bool = false) -> bool:
+	var was_full := get_inventory_used_slots() >= _inventory_capacity
+	var old_inventory := _inventory
+	var old_reserved := _reserved_inventory
+	var old_locks := _locked_items.duplicate(true)
+	_inventory = inventory
+	_reserved_inventory = reserved
+	if clear_empty_locks:
+		for item_id in changed_ids:
+			if get_item_quantity(item_id) + get_reserved_item_quantity(item_id) <= 0:
+				_locked_items.erase(item_id)
+	if not _save_economy():
+		_inventory = old_inventory
+		_reserved_inventory = old_reserved
+		_locked_items = old_locks
+		storage_operation_failed.emit(&"save_failed")
+		return false
+	_publish_storage_changes(changed_ids, was_full)
+	if not _pending_enemy_rewards.is_empty():
+		call_deferred("retry_pending_enemy_rewards")
+	return true
+
+func _publish_storage_changes(changed_ids: Array[StringName], was_full: bool = false) -> void:
+	for item_id in changed_ids:
+		inventory_changed.emit(item_id, get_item_quantity(item_id))
+		reserve_changed.emit(item_id, get_reserved_item_quantity(item_id))
+	var is_full := get_inventory_used_slots() >= _inventory_capacity
+	if was_full != is_full:
+		inventory_full_changed.emit(is_full)
+	storage_changed.emit(get_storage_state())
+
+func _string_name_keys(dictionary: Dictionary) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for raw_id in dictionary:
+		result.append(StringName(raw_id))
+	return result
+
+func _used_slots(storage: Dictionary) -> int:
+	var used := 0
+	for quantity in storage.values():
+		if int(quantity) > 0:
+			used += 1
+	return used
+
+func _can_add_quantity_to(storage: Dictionary, capacity: int, item_id: StringName, quantity: int) -> bool:
 	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
 		return false
-	if ItemCatalogScript.instances.has(item_id) and (quantity != 1 or get_item_quantity(item_id) > 0):
+	if ItemCatalogScript.instances.has(item_id) and (quantity != 1 or storage.has(item_id)):
 		return false
-	if get_item_quantity(item_id) == 0 and get_inventory_used_slots() >= INVENTORY_CAPACITY:
-		return false
-	_inventory[item_id] = get_item_quantity(item_id) + quantity
-	_save_economy()
-	inventory_changed.emit(item_id, get_item_quantity(item_id))
-	return true
+	return storage.has(item_id) or _used_slots(storage) < capacity
+
+func _set_quantity(storage: Dictionary, item_id: StringName, quantity: int) -> void:
+	if quantity <= 0:
+		storage.erase(item_id)
+	else:
+		storage[item_id] = quantity
+
+func _storage_failure(reason: StringName) -> Dictionary:
+	return {"success": false, "reason": reason, "storage_full": reason == &"storage_full" or reason == &"inventory_full" or reason == &"reserve_full"}
+
+func _emit_storage_failure(reason: StringName) -> bool:
+	storage_operation_failed.emit(reason)
+	return false
 
 func equipped_count(item_id: StringName) -> int:
 	var count := 0
@@ -433,20 +1188,22 @@ func _refresh_equipment(hero_id: StringName) -> void:
 	_hero_roster.hero_progress_changed.emit(hero_id)
 
 func get_inventory_capacity() -> int:
-	return INVENTORY_CAPACITY
+	return _inventory_capacity
 
 func get_inventory_used_slots() -> int:
-	var used_slots := 0
-	for quantity_variant in _inventory.values():
-		if int(quantity_variant) > 0:
-			used_slots += 1
-	return used_slots
+	return _used_slots(_inventory)
+
+func get_reserve_capacity() -> int:
+	return _reserve_capacity
+
+func get_reserve_used_slots() -> int:
+	return _used_slots(_reserved_inventory)
 
 func is_item_locked(item_id: StringName) -> bool:
 	return bool(_locked_items.get(item_id, false))
 
 func set_item_locked(item_id: StringName, is_locked: bool) -> bool:
-	if get_item_quantity(item_id) <= 0 or not ItemCatalogScript.has_item(item_id):
+	if get_item_quantity(item_id) + get_reserved_item_quantity(item_id) <= 0 or not ItemCatalogScript.has_item(item_id):
 		return false
 	if is_item_locked(item_id) == is_locked:
 		return true
@@ -461,41 +1218,51 @@ func toggle_item_lock(item_id: StringName) -> bool:
 	return set_item_locked(item_id, not is_item_locked(item_id))
 
 func discard_item(item_id: StringName, quantity: int = 1) -> bool:
-	if quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
-		return false
-	var current_quantity := get_item_quantity(item_id)
-	if current_quantity - quantity < equipped_count(item_id):
-		return false
-	var remaining_quantity := current_quantity - quantity
-	if remaining_quantity == 0:
-		_inventory.erase(item_id)
-	else:
-		_inventory[item_id] = remaining_quantity
-	if remaining_quantity == 0:
-		_locked_items.erase(item_id)
-	_save_economy()
-	inventory_changed.emit(item_id, remaining_quantity)
-	return true
+	return _discard_from_storage(item_id, quantity, false)
+
+func discard_reserved_item(item_id: StringName, quantity: int = -1) -> bool:
+	var amount := get_reserved_item_quantity(item_id) if quantity < 0 else quantity
+	return _discard_from_storage(item_id, amount, true)
 
 func discard_items(item_ids: Array) -> bool:
+	return _discard_many_from_storage(item_ids, false)
+
+func discard_reserved_items(item_ids: Array) -> bool:
+	return _discard_many_from_storage(item_ids, true)
+
+func _discard_from_storage(item_id: StringName, quantity: int, from_reserve: bool) -> bool:
+	var source := _reserved_inventory if from_reserve else _inventory
+	var current := int(source.get(item_id, 0))
+	if quantity <= 0 or quantity > current or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
+		return false
+	if not from_reserve and current - quantity < equipped_count(item_id):
+		return false
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	_set_quantity(reserved if from_reserve else inventory, item_id, current - quantity)
+	return _apply_storage_state(inventory, reserved, [item_id], true)
+
+func _discard_many_from_storage(item_ids: Array, from_reserve: bool) -> bool:
 	if item_ids.is_empty():
 		return false
+	var source := _reserved_inventory if from_reserve else _inventory
 	var quantities_by_id: Dictionary = {}
 	for item_variant in item_ids:
 		var item_id := StringName(item_variant)
-		if quantities_by_id.has(item_id):
+		var quantity := int(source.get(item_id, 0))
+		if quantities_by_id.has(item_id) or quantity <= 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
 			return false
-		var quantity := get_item_quantity(item_id)
-		if quantity <= 0 or equipped_count(item_id) > 0 or is_item_locked(item_id) or not ItemCatalogScript.has_item(item_id):
+		if not from_reserve and equipped_count(item_id) > 0:
 			return false
 		quantities_by_id[item_id] = quantity
-	for item_id_variant in quantities_by_id.keys():
-		var item_id := StringName(item_id_variant)
-		_inventory.erase(item_id)
-		_locked_items.erase(item_id)
-		inventory_changed.emit(item_id, 0)
-	_save_economy()
-	return true
+	var inventory := _inventory.duplicate(true)
+	var reserved := _reserved_inventory.duplicate(true)
+	var changed: Array[StringName] = []
+	for raw_id in quantities_by_id:
+		var item_id := StringName(raw_id)
+		_set_quantity(reserved if from_reserve else inventory, item_id, 0)
+		changed.append(item_id)
+	return _apply_storage_state(inventory, reserved, changed, true)
 
 # Only called by explicit debug flags; never replaces or deletes existing gear.
 func _seed_reforge_test_items() -> void:
@@ -748,38 +1515,38 @@ func _claim_campaign_reward(
 	var items: Variant = reward.get("items", {})
 	if coins < 0 or energy < 0 or not items is Dictionary or _energy + energy > MAX_ENERGY:
 		return {"claimed": false, "error": "invalid_reward"}
-	var additional_slots := 0
 	for raw_id in items:
 		var id := StringName(raw_id)
 		var quantity: Variant = items[raw_id]
 		if not ItemCatalogScript.has_item(id) or not quantity is int or quantity <= 0:
 			return {"claimed": false, "error": "invalid_reward_item"}
-		if get_item_quantity(id) == 0:
-			additional_slots += 1
-	if get_inventory_used_slots() + additional_slots > INVENTORY_CAPACITY:
-		return {"claimed": false, "error": "inventory_full"}
+	var storage_plan := _plan_storage_additions(items)
+	if not bool(storage_plan.get("success", false)):
+		storage_operation_failed.emit(StringName(storage_plan.get("reason", &"storage_full")))
+		return {"claimed": false, "error": "storage_full" if bool(storage_plan.get("storage_full", false)) else "invalid_reward_item", "storage_full": bool(storage_plan.get("storage_full", false))}
 	var coins_before := _currency_balance
 	var energy_before := _energy
 	var inventory_before := _inventory.duplicate(true)
+	var reserve_before := _reserved_inventory.duplicate(true)
 	var next_energy_before := _next_energy_at
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
 	_currency_balance += coins
 	_energy += energy
-	for raw_id in items:
-		var id := StringName(raw_id)
-		_inventory[id] = get_item_quantity(id) + int(items[raw_id])
+	_inventory = storage_plan["inventory"]
+	_reserved_inventory = storage_plan["reserve"]
 	_campaign_reward_receipts[receipt_id] = true
 	if not _save_economy():
 		_currency_balance = coins_before
 		_energy = energy_before
 		_inventory = inventory_before
+		_reserved_inventory = reserve_before
 		_next_energy_at = next_energy_before
 		_campaign_reward_receipts.erase(receipt_id)
 		return {"claimed": false, "error": "save_failed"}
 	var map := get_node_or_null("/root/MapProgression")
 	if map != null and kind == &"first_clear" and map.has_method("mark_first_clear_reward_claimed"):
 		map.call("mark_first_clear_reward_claimed", difficulty_id, phase_id)
-	for raw_id in items:
-		inventory_changed.emit(StringName(raw_id), get_item_quantity(StringName(raw_id)))
+	_publish_storage_changes(_string_name_keys(items), was_inventory_full)
 	if coins > 0:
 		currency_changed.emit(_currency_balance)
 	if energy > 0:
@@ -852,12 +1619,9 @@ func mission_claim_error(id: String) -> String:
 		return "Missão incompleta ou já resgatada."
 	if _energy + int(entry["energy"]) > MAX_ENERGY:
 		return "Libere espaço na energia para resgatar."
-	var slots := 0
-	for key in entry["items"]:
-		if get_item_quantity(StringName(key)) == 0:
-			slots += 1
-	if slots > 0 and get_inventory_used_slots() + slots > INVENTORY_CAPACITY:
-		return "Inventário cheio. Libere espaço."
+	var storage_plan := _plan_storage_additions(entry["items"])
+	if not bool(storage_plan.get("success", false)):
+		return "Inventário e reserva cheios. Libere espaço para resgatar."
 	return ""
 
 func claim_mission(id: String) -> Dictionary:
@@ -866,10 +1630,16 @@ func claim_mission(id: String) -> Dictionary:
 		return {"ok": false, "error": error}
 	var entry: Dictionary = _missions.claimable(id)
 	var previous: Dictionary = _missions.data.duplicate(true)
+	var storage_plan := _plan_storage_additions(entry["items"])
+	if not bool(storage_plan.get("success", false)):
+		storage_operation_failed.emit(StringName(storage_plan.get("reason", &"storage_full")))
+		return {"ok": false, "error": "Inventário e reserva cheios. Libere espaço para resgatar."}
 	var inventory_before := _inventory.duplicate(true)
+	var reserve_before := _reserved_inventory.duplicate(true)
 	var coins_before := _currency_balance
 	var energy_before := _energy
 	var timer_before := _next_energy_at
+	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
 	_missions.mark_claimed(entry)
 	_currency_balance += int(entry["coins"])
 	_energy += int(entry["energy"])
@@ -877,18 +1647,17 @@ func claim_mission(id: String) -> Dictionary:
 		_next_energy_at = 0
 	elif _next_energy_at <= 0:
 		_next_energy_at = _energy_now() + ENERGY_REGEN_SECONDS
-	for key in entry["items"]:
-		var material := StringName(key)
-		_inventory[material] = get_item_quantity(material) + int(entry["items"][key])
+	_inventory = storage_plan["inventory"]
+	_reserved_inventory = storage_plan["reserve"]
 	if not _save_economy():
 		_missions.restore(previous)
 		_inventory = inventory_before
+		_reserved_inventory = reserve_before
 		_currency_balance = coins_before
 		_energy = energy_before
 		_next_energy_at = timer_before
 		return {"ok": false, "error": "Não foi possível salvar o resgate."}
-	for key in entry["items"]:
-		inventory_changed.emit(StringName(key), get_item_quantity(StringName(key)))
+	_publish_storage_changes(_string_name_keys(entry["items"]), was_inventory_full)
 	currency_changed.emit(_currency_balance)
 	energy_changed.emit(_energy)
 	missions_changed.emit()
@@ -940,10 +1709,23 @@ func _save_economy() -> bool:
 	if not _economy_persistence_enabled():
 		return true
 	var cfg := ConfigFile.new()
-	cfg.set_value("economy", "version", 1)
+	cfg.set_value("economy", "version", 3)
 	cfg.set_value("economy", "gear_serial", _gear_serial)
 	var owned_gear := {}
+	var owned_ids: Dictionary = {}
 	for id in _inventory:
+		owned_ids[id] = true
+	for id in _reserved_inventory:
+		owned_ids[id] = true
+	for pending_value in _pending_enemy_rewards.values():
+		var pending_entry: Dictionary = pending_value
+		var pending_reward: Dictionary = pending_entry.get("rewards", {})
+		for pending_item_variant in pending_reward.get("items", []):
+			var pending_item: Dictionary = pending_item_variant
+			var pending_item_id := StringName(pending_item.get("item_id", &""))
+			if ItemCatalogScript.instances.has(pending_item_id):
+				owned_ids[pending_item_id] = true
+	for id in owned_ids:
 		if ItemCatalogScript.instances.has(id):
 			owned_gear[id] = ItemCatalogScript.instances[id]
 	cfg.set_value("economy", "gear_instances", owned_gear)
@@ -951,9 +1733,15 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "energy", _energy)
 	cfg.set_value("economy", "next_energy_at", _next_energy_at)
 	cfg.set_value("economy", "inventory", _inventory)
+	cfg.set_value("economy", "reserve", _reserved_inventory)
+	cfg.set_value("economy", "inventory_capacity", _inventory_capacity)
+	cfg.set_value("economy", "reserve_capacity", _reserve_capacity)
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
 	cfg.set_value("economy", "campaign_reward_receipts", _campaign_reward_receipts)
+	cfg.set_value("economy", "pending_enemy_rewards", _pending_enemy_rewards)
+	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
+	cfg.set_value("economy", "forge_statistics", _forge_statistics)
 	cfg.set_value("missions", "state", _missions.data)
 	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
@@ -964,12 +1752,18 @@ func _load_economy() -> void:
 	if not _economy_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK or cfg.get_value("economy", "version", 0) != 1:
+	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+		return
+	var save_version: Variant = cfg.get_value("economy", "version", 0)
+	if save_version not in [1, 2, 3]:
 		return
 	var coins: Variant = cfg.get_value("economy", "coins", STARTING_CURRENCY)
 	var items: Variant = cfg.get_value("economy", "inventory", {})
 	var locks: Variant = cfg.get_value("economy", "locked", {})
-	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary:
+	var saved_reserve: Variant = cfg.get_value("economy", "reserve", {}) if save_version >= 2 else {}
+	var saved_inventory_capacity: Variant = cfg.get_value("economy", "inventory_capacity", INVENTORY_CAPACITY) if save_version >= 2 else INVENTORY_CAPACITY
+	var saved_reserve_capacity: Variant = cfg.get_value("economy", "reserve_capacity", RESERVE_CAPACITY) if save_version >= 2 else RESERVE_CAPACITY
+	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary or not saved_reserve is Dictionary or not saved_inventory_capacity is int or not saved_reserve_capacity is int:
 		return
 	var receipts: Variant = cfg.get_value("economy", "campaign_reward_receipts", {})
 	if receipts is Dictionary:
@@ -985,13 +1779,49 @@ func _load_economy() -> void:
 			if str(id).begins_with("gear_") and saved_gear[id] is Dictionary and saved_gear[id].has("name") and saved_gear[id].get("modifiers") is Dictionary:
 				ItemCatalogScript.instances[StringName(id)] = saved_gear[id]
 				_gear_serial = maxi(_gear_serial, int(str(id).trim_prefix("gear_")))
+	var saved_recipes: Variant = cfg.get_value("economy", "unlocked_recipes", {}) if save_version >= 3 else {}
+	if saved_recipes is Dictionary:
+		for recipe in ForgeCatalogScript.get_recipes():
+			var recipe_id := StringName(recipe.get("id", &""))
+			if saved_recipes.get(recipe_id, false) == true:
+				_unlocked_recipes[recipe_id] = true
+	var saved_forge_statistics: Variant = cfg.get_value("economy", "forge_statistics", {}) if save_version >= 3 else {}
+	if saved_forge_statistics is Dictionary:
+		for statistic in _forge_statistics:
+			_forge_statistics[statistic] = maxi(0, int(saved_forge_statistics.get(statistic, 0)))
+	var pending_rewards: Variant = cfg.get_value("economy", "pending_enemy_rewards", {}) if save_version >= 2 else {}
+	if pending_rewards is Dictionary:
+		for reward_key_variant in pending_rewards:
+			var reward_key := str(reward_key_variant)
+			var pending_entry: Variant = pending_rewards[reward_key_variant]
+			if not pending_entry is Dictionary:
+				continue
+			var reward_data: Variant = pending_entry.get("rewards", {})
+			if not reward_data is Dictionary:
+				continue
+			var pending_items: Variant = reward_data.get("items", [])
+			if not pending_items is Array:
+				continue
+			var valid_pending := true
+			for pending_item_variant in pending_items:
+				if not pending_item_variant is Dictionary:
+					valid_pending = false
+					break
+				var pending_item_id := StringName(pending_item_variant.get("item_id", &""))
+				var pending_quantity := int(pending_item_variant.get("quantity", 0))
+				if not ItemCatalogScript.has_item(pending_item_id) or pending_quantity <= 0:
+					valid_pending = false
+					break
+			if valid_pending:
+				_pending_enemy_rewards[reward_key] = pending_entry.duplicate(true)
 	var valid := {}
+	var valid_reserve := {}
 	var valid_locks := {}
 	for id in items:
 		if not (id is String or id is StringName):
 			continue
 		var item_id := StringName(id)
-		if ItemCatalogScript.has_item(item_id) and items[id] is int and items[id] > 0:
+		if ItemCatalogScript.has_item(item_id) and items[id] is int and items[id] > 0 and (not ItemCatalogScript.instances.has(item_id) or int(items[id]) == 1):
 			valid[item_id] = items[id]
 			if locks.get(id, false) == true:
 				valid_locks[item_id] = true
@@ -1019,7 +1849,27 @@ func _load_economy() -> void:
 		migrated[old_id] = ids
 		valid.erase(old_id)
 		valid_locks.erase(old_id)
+	for id in saved_reserve:
+		if not (id is String or id is StringName):
+			continue
+		var item_id := StringName(id)
+		var quantity: Variant = saved_reserve[id]
+		if ItemCatalogScript.has_item(item_id) and quantity is int and quantity > 0 and (not ItemCatalogScript.instances.has(item_id) or int(quantity) == 1):
+			valid_reserve[item_id] = quantity
+			if locks.get(id, false) == true:
+				valid_locks[item_id] = true
+	# Unique generated equipment cannot be duplicated across the two stores.
+	for raw_id in valid_reserve.keys():
+		var reserved_id := StringName(raw_id)
+		if ItemCatalogScript.instances.has(reserved_id) and valid.has(reserved_id):
+			valid_reserve.erase(reserved_id)
 	_inventory = valid
+	_reserved_inventory = valid_reserve
+	_inventory_capacity = maxi(INVENTORY_CAPACITY, mini(100000, int(saved_inventory_capacity)))
+	_reserve_capacity = maxi(RESERVE_CAPACITY, mini(100000, int(saved_reserve_capacity)))
+	# Earlier versions did not cap received drops. Preserve every existing pile rather than lose data.
+	_inventory_capacity = maxi(_inventory_capacity, get_inventory_used_slots())
+	_reserve_capacity = maxi(_reserve_capacity, get_reserve_used_slots())
 	_locked_items = valid_locks
 	_equipped.clear()
 	var saved_equipment: Variant = cfg.get_value("economy", "equipped", {})
@@ -1042,8 +1892,10 @@ func _load_economy() -> void:
 					if item != null and item.equipment_slot == ItemCatalogScript.canonical_slot(StringName(raw_slot)):
 						equip_item(hero_id, item.id)
 	_loading_equipment = false
-	if not migrated.is_empty():
+	if save_version < 3 or not migrated.is_empty():
 		_save_economy()
+	_last_inventory_full = get_inventory_used_slots() >= _inventory_capacity
+	storage_changed.emit(get_storage_state())
 
 # Optional clock override for isolated headless simulations.
 var simulation_unix_time: int = -1

@@ -12,6 +12,6 @@ O progresso investido no personagem (nível, XP, talentos, habilidades/loadouts)
 
 ## Economy (`user://economy.cfg`)
 
-Mantém o formato atual e opcionalmente grava recibos `campaign_reward_receipts`, keyed por tipo de marco/dificuldade/fase ou capítulo. Saves anteriores sem essa chave são aceitos como mapa vazio. Uma recompensa adicional só é debitada/creditada após validar conteúdo e limites, salvar economia e guardar recibo. Falha de gravação reverte os valores em memória. A chave é persistida no mesmo arquivo que inventário/recursos, evitando pagamento duplicado após crash/reinicialização.
+O schema v3 grava inventário, Reserva, capacidades, instâncias de equipamento, recibos de campanha, recompensas pendentes/processadas, receitas desbloqueadas e estatísticas do Ferreiro. Saves v1/v2 são lidos com Reserva vazia e capacidade inicial de 40, preservando conteúdo existente; migrações não geram itens nem atribuem prêmios. A configuração de regras de Loot permanece em `user://auto_loot_rules.cfg` v1, com fallback seguro sem regras e destruição desativada. Falha de save de uma transação de Forge/armazenamento reverte o estado em memória.
 
 As migrações preservam arquivos de teste isolados via `persistence_test_path`. Os arquivos de campaign, roster, economia e vínculos ainda são saves independentes; não há transaction log comum nem backup automático/corrupção recuperável nesta etapa.

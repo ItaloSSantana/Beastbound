@@ -132,3 +132,11 @@ A4 aprovada manualmente pelo usuário. Os modais utilizam dimensões externas pa
 ### Consolidação de recursos
 
 As cenas e controladores não dependem mais de `res://Beastbound_UI_Export/`. Ícones, fontes, molduras e texturas usados pelo Inventário/Heróis foram remapeados para os diretórios oficiais `inventory_ui`, `equipment_ui_assets` e `skill_tree_ui/figma`. A pasta de exportação permanece somente como referência visual local.
+
+## Etapa 2 — Reserva, Ferreiro e roteamento de recompensas
+
+A tela de Inventário foi integrada aos serviços reais de RewardManager: Reserva individual/lote, expansão por catálogo, configuração persistente de Loot automático, comparação de atributos efetivos, fabricação, desmontagem e transferência de equipamento entre heróis recrutados. A Forja mantém as abas Aprimorar e Reforjar existentes e adiciona Fabricar/Desmontar. Itens gerados preservam IDs e atributos; transações validam recursos/capacidade e revertem em caso de falha de save. Economia migra de schema v1/v2 para v3 preservando conteúdo anterior.
+
+Receitas, custos, retornos de desmontagem e expansão são centralizados e provisórios. Loot inicia sem regras e com ações destrutivas desligadas; itens especiais, únicos, bloqueados e equipados são protegidos. Se Inventário e Reserva lotarem, recompensas ficam pendentes. O contrato do simulador independente registra que essas regras ainda não são modeladas.
+
+Testes focados incluem armazenamento/Reserva, Inventário, modos do Ferreiro, roteador/UI de Loot, projeção de atributos, transações de fabricação/desmontagem/transferência, migração e modal de transferência. Validação física Android e aprovação manual das novas superfícies permanecem para checklist posterior. A Loja, balanceamento e Etapa 3 estão fora do escopo.

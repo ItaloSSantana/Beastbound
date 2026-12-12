@@ -2,11 +2,11 @@
 
 ## Estado atual
 
-Integração em andamento: espada física, foco mágico e armadura de treino têm modificadores e slots definidos. O inventário controla posse, equipagem, proteção contra descarte, persistência e modificadores do perfil; a tela de Heróis apresenta o item equipado. Slimes e Cogumelos possuem drops provisórios de 5%. Os testes focados cobrem obtenção da espada, equipar, desequipar e carregar após reiniciar. Catálogo completo e balanceamento permanecem pendentes.
+O sistema mantém espada física, foco mágico e armadura de treino, slots e modificadores. Equipamento pode ser protegido, salvo e refletido nos atributos efetivos do perfil; itens equipados não são desmontados nem descartados pelo fluxo protegido. A transferência entre heróis recrutados é confirmada e mantém o ID, atributos, raridade e aprimoramento da instância. Compatibilidade e armas de duas mãos são validadas antes de alterar a formação.
 
-`Equipment.tscn` é a tela oficial do Inventário, apesar do nome legado do arquivo. Os slots e botões de prévia continuam demonstrativos; o item real de equipamento pode ser equipado pelo painel de seleção do inventário quando estiver presente no estoque.
+`Equipment.tscn` é a tela oficial do Inventário, apesar do nome legado do arquivo. Ela lista equipamentos reais, apresenta comparação com atributos efetivos e encaminha gerenciamento ao Ferreiro.
 
-Crafting e Detalhes também não possuem regras de gameplay conectadas e não foram implementados nesta integração. O filtro Equipamentos fica vazio até que existam definições dessa categoria no catálogo. Veja [Inventário](INVENTORY.md) para o fluxo de armazenamento e descarte.
+Fabricação e desmontagem funcionam pelo Ferreiro, com custos, receitas e retornos provisórios. Comparação mostra impacto nos atributos finais sem mutar dados persistentes. Expansão e Reserva estão descritas em [Inventário](INVENTORY.md). O catálogo completo e o balanceamento definitivo permanecem pendentes.
 
 ## Implementação antiga
 

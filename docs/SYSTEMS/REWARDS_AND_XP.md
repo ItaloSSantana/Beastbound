@@ -16,7 +16,7 @@ O catálogo novo está intencionalmente desabilitado e sem valores econômicos a
 
 `ExperienceProgression.required_xp_for_level(level)` retorna 80 + 20 × max(0, level − 1) XP. O nível recalcula atributos conforme as regras já existentes. Moedas, itens, energia, equipamentos, missões e recibos de campanha persistem em `user://economy.cfg`; perfis, equipe, níveis, talentos, loadouts, recrutamentos e fila de recrutamento ficam em `user://hero_roster.cfg`; progresso de campanha, dificuldade e modais de campanha pendentes ficam em `user://map_progression.cfg`. São arquivos locais separados; não há transação global nem retomada exata do combate.
 
-A capacidade visual de 40 pilhas e os limites preexistentes de loot não foram alterados nesta etapa. Reforja e aprimoramento seguem os seus sistemas próprios.
+O armazenamento agora tem capacidade inicial de 40 para Inventário e Reserva, catálogo de expansão provisório até 100, regras configuráveis de roteamento e fila sem perda quando ambos os espaços lotam. Equipamentos podem ser transferidos, fabricados ou desmontados através do Ferreiro; custos/retornos são provisórios e estão documentados em [Ferreiro](FORGE.md). O Balance Optimizer ainda não reproduz esses parâmetros econômicos.
 
 ## Arquivos principais
 

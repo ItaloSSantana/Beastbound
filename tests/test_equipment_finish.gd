@@ -41,12 +41,9 @@ func run_checks() -> void:
 	check(feedback.call("select_item", &"slime_jelly"), "seleção individual")
 	check(feedback.call("get_selected_item_id") == &"slime_jelly", "seleção usa ID real")
 	var equip := screen.get_node("Conteudo/ActionEquip") as Control
-	var targets: Array = feedback.get("_targets")
-	var equip_active := false
-	for target in targets:
-		if target.get("hit") == equip or target.get("kind") == "equip":
-			equip_active = true
-	check(not equip_active, "Equipar permanece desativado")
+	var inventory_before_equip := rewards.call("get_inventory") as Dictionary
+	feedback.call("_activate_target", {"kind": "storage_primary"})
+	check(equip.modulate.a < 1.0 and rewards.call("get_inventory") == inventory_before_equip, "Equipar permanece visualmente e funcionalmente desativado para materiais")
 	feedback.call("toggle_multi_select")
 	feedback.call("select_all_visible")
 	check(feedback.call("is_multi_select_enabled"), "seleção múltipla ativa")
