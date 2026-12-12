@@ -16,6 +16,15 @@ func run_checks() -> void:
 	await process_frame
 	var roster := root.get_node("HeroRoster")
 	var manager := root.get_node("GameManager")
+	var progression := root.get_node("MapProgression")
+	progression.call("reset_session")
+	for profile_variant in roster.call("get_roster"):
+		var roster_profile := profile_variant as HeroProfile
+		roster_profile.is_unlocked = roster_profile.id in [&"tigran", &"fyra"]
+	roster.set("_team_ids", [&"tigran", &"fyra"] as Array[StringName])
+	roster.set("_pending_recruits", [] as Array[StringName])
+	for phase_id in [&"1-1", &"1-2", &"1-3"]:
+		progression.call("complete_phase", phase_id, &"normal")
 	var profile := CharacterCatalog.create_profile(&"luma")
 	check(profile.display_name == "Serenna" and profile.hero_class == "Druida", "identidade da Serenna")
 	check(profile.max_hp == 720 and profile.attack == 126 and profile.defense == 31 and is_equal_approx(profile.attack_speed, 1.05), "atributos preservados")

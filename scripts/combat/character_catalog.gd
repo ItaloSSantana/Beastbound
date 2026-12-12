@@ -1,7 +1,6 @@
 class_name CharacterCatalog
 extends RefCounted
 
-const TEMPORARY_UNLOCK_ALL := true
 const STARTING_LEVEL := 1
 const STARTING_EXPERIENCE := 0
 
@@ -83,7 +82,7 @@ static func create_profile(hero_id: StringName) -> HeroProfile:
 		hero_id,
 		str(values["name"]),
 		str(values["class"]),
-		bool(values["unlocked"]) or TEMPORARY_UNLOCK_ALL,
+		bool(values["unlocked"]),
 		int(values["hp"]),
 		int(values["current_hp"]),
 		int(values["attack"]),

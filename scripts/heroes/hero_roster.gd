@@ -3,6 +3,8 @@ extends Node
 signal selected_hero_changed(hero_id: StringName)
 signal team_changed
 signal hero_progress_changed(hero_id: StringName)
+signal recruitment_unlocked(hero_id: StringName)
+signal pending_recruits_changed
 
 const MAX_TEAM_SIZE := 2
 const ACTION_IN_TEAM: StringName = &"in_team"
@@ -12,11 +14,16 @@ const ACTION_LOCKED: StringName = &"locked"
 const CharacterCatalogScript = preload("res://scripts/combat/character_catalog.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
+const RecruitmentCatalog = preload("res://scripts/heroes/recruitment_catalog.gd")
+const BondCatalog = preload("res://scripts/heroes/bond_catalog.gd")
 const TALENT_RESET_COST := 500
+const MAP_PROGRESSION_PATH := "/root/MapProgression"
 
 var _profiles: Dictionary = {}
 var _selected_hero_id: StringName = &"tigran"
 var _team_ids: Array[StringName] = [&"tigran", &"fyra"]
+var _pending_recruits: Array[StringName] = []
+var _loaded_legacy_roster := false
 
 func _ready() -> void:
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
@@ -25,7 +32,54 @@ func _ready() -> void:
 	_profiles.clear()
 	for profile in CharacterCatalogScript.create_roster():
 		_profiles[profile.id] = profile
+	_connect_campaign_progression()
 	_load_roster()
+	# Campaign's autoload may still be restoring its ConfigFile in _ready.
+	call_deferred("_bootstrap_campaign_recruits")
+
+func _connect_campaign_progression() -> void:
+	var progression := get_node_or_null(MAP_PROGRESSION_PATH)
+	if progression == null or not progression.has_signal("phase_completed"):
+		return
+	var callback := Callable(self, "_on_phase_completed")
+	if not progression.is_connected("phase_completed", callback):
+		progression.connect("phase_completed", callback)
+
+func _bootstrap_campaign_recruits() -> void:
+	# Reconcile earned unlocks from a loaded campaign save without replaying
+	# presentation events from earlier sessions.
+	_preserve_legacy_equipped_heroes()
+	_preserve_legacy_bond_heroes()
+	_reconcile_campaign_recruits(false)
+	_save_roster()
+
+func _preserve_legacy_equipped_heroes() -> void:
+	var rewards := get_node_or_null("/root/RewardManager")
+	if rewards == null or not rewards.has_method("get_equipment"):
+		return
+	for hero_id in RecruitmentCatalog.get_hero_ids():
+		if is_unlocked(hero_id):
+			continue
+		var equipped: Variant = rewards.call("get_equipment", hero_id)
+		if equipped is Dictionary and not equipped.is_empty():
+			var profile := get_profile(hero_id)
+			if profile != null:
+				profile.is_unlocked = true
+
+func _preserve_legacy_bond_heroes() -> void:
+	if not _loaded_legacy_roster:
+		return
+	var bonds := get_node_or_null("/root/BondManager")
+	if bonds == null or not bonds.has_method("get_xp"):
+		return
+	for key in BondCatalog.DEFINITIONS:
+		if int(bonds.call("get_xp", key)) <= 0:
+			continue
+		for raw_id in String(key).split("|"):
+			var hero_id := StringName(raw_id)
+			var profile := get_profile(hero_id)
+			if profile != null:
+				profile.is_unlocked = true
 
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
@@ -40,7 +94,7 @@ func invest_talent(hero_id: StringName, talent_id: String) -> bool:
 
 func reset_talents(hero_id: StringName) -> bool:
 	var profile := get_profile(hero_id)
-	if profile == null or profile.talent_ranks.is_empty():
+	if profile == null or not profile.is_unlocked or profile.talent_ranks.is_empty():
 		return false
 	var economy := get_node_or_null("/root/RewardManager")
 	if economy == null or not economy.call("spend_currency", TALENT_RESET_COST):
@@ -54,7 +108,7 @@ func reset_talents(hero_id: StringName) -> bool:
 
 func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 	var profile := get_profile(hero_id)
-	if profile == null or slots.size() > 2:
+	if profile == null or not profile.is_unlocked or slots.size() > 2:
 		return false
 	var valid: Array[StringName] = []
 	for raw in slots:
@@ -73,7 +127,7 @@ func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 
 func set_skill_mode(hero_id: StringName, skill_id: StringName, automatic: bool) -> bool:
 	var profile := get_profile(hero_id)
-	if profile == null or skill_id not in profile.equipped_skills:
+	if profile == null or not profile.is_unlocked or skill_id not in profile.equipped_skills:
 		return false
 	profile.skill_modes[skill_id] = automatic
 	_save_roster()
@@ -82,7 +136,7 @@ func set_skill_mode(hero_id: StringName, skill_id: StringName, automatic: bool) 
 
 func award_experience(hero_id: StringName, amount: int) -> Dictionary:
 	var profile := get_profile(hero_id)
-	if profile == null or amount <= 0:
+	if profile == null or not profile.is_unlocked or amount <= 0:
 		return {}
 	var result := profile.award_experience(amount)
 	result["hero_id"] = hero_id
@@ -116,6 +170,98 @@ func get_max_team_size() -> int:
 func is_unlocked(hero_id: StringName) -> bool:
 	var profile := get_profile(hero_id)
 	return profile != null and profile.is_unlocked
+
+func get_recruitment_requirement(hero_id: StringName) -> Dictionary:
+	return RecruitmentCatalog.get_requirement(hero_id)
+
+func get_recruitment_status(hero_id: StringName) -> Dictionary:
+	var requirement := get_recruitment_requirement(hero_id)
+	var unlocked := is_unlocked(hero_id)
+	var available := _requirement_is_met(requirement)
+	return {
+		"hero_id": hero_id,
+		"unlocked": unlocked,
+		"available": available and not unlocked,
+		"requirement": requirement,
+		"description": String(requirement.get("description", "Requisito indisponível")),
+	}
+
+func get_recruitment_details(hero_id: StringName) -> Dictionary:
+	var requirement := get_recruitment_requirement(hero_id)
+	return {
+		"requirement_text": String(requirement.get("requirement_text", "Requisito indisponível")),
+		"description": String(requirement.get("description", "")),
+		"specialization": String(requirement.get("specialization", "")),
+		"unlocked": is_unlocked(hero_id),
+		"met": _requirement_is_met(requirement),
+	}
+
+func get_recruitment_catalog() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for hero_id in RecruitmentCatalog.get_hero_ids():
+		entries.append(get_recruitment_status(hero_id))
+	return entries
+
+func get_pending_recruits() -> Array[StringName]:
+	return _pending_recruits.duplicate()
+
+func consume_pending_recruit(hero_id: StringName) -> bool:
+	var index := _pending_recruits.find(hero_id)
+	if index < 0:
+		return false
+	_pending_recruits.remove_at(index)
+	_save_roster()
+	pending_recruits_changed.emit()
+	return true
+
+func _on_phase_completed(difficulty_id: StringName, phase_id: StringName, first_clear: bool, _chapter_complete: bool, _difficulty_complete: bool) -> void:
+	if not first_clear or difficulty_id != &"normal":
+		return
+	for hero_id in RecruitmentCatalog.get_hero_ids():
+		var requirement := get_recruitment_requirement(hero_id)
+		if StringName(requirement.get("type", &"")) != &"phase_completed":
+			continue
+		if StringName(requirement.get("difficulty", &"")) != difficulty_id or StringName(requirement.get("phase_id", &"")) != phase_id:
+			continue
+		_recruit_hero(hero_id, true)
+
+func _reconcile_campaign_recruits(queue_presentations: bool) -> void:
+	for hero_id in RecruitmentCatalog.get_hero_ids():
+		if is_unlocked(hero_id):
+			continue
+		if _requirement_is_met(get_recruitment_requirement(hero_id)):
+			_recruit_hero(hero_id, queue_presentations)
+
+func _requirement_is_met(requirement: Dictionary) -> bool:
+	var requirement_type := StringName(requirement.get("type", &""))
+	if requirement_type == &"starting":
+		return true
+	if requirement_type != &"phase_completed":
+		# Future requirement types can be added here without changing catalog
+		# shape. Unsupported types remain safely unavailable.
+		return false
+	var progression := get_node_or_null(MAP_PROGRESSION_PATH)
+	if progression == null or not progression.has_method("is_phase_completed"):
+		return false
+	return bool(progression.call(
+		"is_phase_completed",
+		StringName(requirement.get("difficulty", &"")),
+		StringName(requirement.get("phase_id", &""))
+	))
+
+func _recruit_hero(hero_id: StringName, queue_presentation: bool) -> bool:
+	var profile := get_profile(hero_id)
+	if profile == null or profile.is_unlocked:
+		return false
+	profile.is_unlocked = true
+	if queue_presentation and not _pending_recruits.has(hero_id):
+		_pending_recruits.append(hero_id)
+	_save_roster()
+	hero_progress_changed.emit(hero_id)
+	if queue_presentation:
+		recruitment_unlocked.emit(hero_id)
+		pending_recruits_changed.emit()
+	return true
 
 func is_in_team(hero_id: StringName) -> bool:
 	return _team_ids.has(hero_id)
@@ -163,7 +309,7 @@ func get_combat_party() -> Array[CombatantData]:
 	var party: Array[CombatantData] = []
 	for hero_id in _team_ids:
 		var profile := get_profile(hero_id)
-		if profile != null:
+		if profile != null and profile.is_unlocked:
 			party.append(profile.create_combatant())
 	return party
 
@@ -177,9 +323,15 @@ func _save_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	cfg.set_value("roster", "version", 3)
+	cfg.set_value("roster", "version", 4)
 	cfg.set_value("roster", "team", _team_ids)
 	cfg.set_value("roster", "selected", String(_selected_hero_id))
+	var unlocked: Array[StringName] = []
+	for profile in get_roster():
+		if profile.is_unlocked:
+			unlocked.append(profile.id)
+	cfg.set_value("roster", "unlocked", unlocked)
+	cfg.set_value("roster", "pending_recruits", _pending_recruits)
 	for profile in get_roster():
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
@@ -189,6 +341,7 @@ func _save_roster() -> void:
 		push_warning("Roster save failed: %s" % err)
 
 func _load_roster() -> void:
+	_loaded_legacy_roster = false
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
@@ -197,25 +350,34 @@ func _load_roster() -> void:
 			_load_legacy_skill_loadouts()
 			_save_roster()
 		return
-	var saved: Variant = cfg.get_value("roster", "team", [])
-	if not saved is Array or saved.size() > MAX_TEAM_SIZE:
+	var version := int(cfg.get_value("roster", "version", 0))
+	if version not in [2, 3, 4]:
 		return
-	var valid: Array[StringName] = []
-	for id in saved:
+	_loaded_legacy_roster = version < 4
+	for profile in get_roster():
+		profile.is_unlocked = RecruitmentCatalog.is_starting_hero(profile.id)
+	var saved_team: Variant = cfg.get_value("roster", "team", [])
+	var selected: Variant = cfg.get_value("roster", "selected", "tigran")
+	var saved_unlocked: Variant = cfg.get_value("roster", "unlocked", [])
+	var saved_pending: Variant = cfg.get_value("roster", "pending_recruits", [])
+	if not saved_team is Array or saved_team.size() > MAX_TEAM_SIZE:
+		return
+	if version == 4 and (not saved_unlocked is Array or not saved_pending is Array):
+		return
+	for id in saved_team:
 		if not (id is String or id is StringName):
 			return
-		var hero_id := StringName(id)
-		if not is_unlocked(hero_id) or valid.has(hero_id):
+		if get_profile(StringName(id)) == null:
 			return
-		valid.append(hero_id)
-	_team_ids = valid
-	var selected: Variant = cfg.get_value("roster", "selected", "tigran")
-	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
-		_selected_hero_id = StringName(selected)
-
-	if cfg.get_value("roster", "version", 0) not in [2, 3]:
-		_save_roster()
+	if (selected is String or selected is StringName) and get_profile(StringName(selected)) == null:
 		return
+	for id in saved_unlocked if version == 4 else []:
+		if not (id is String or id is StringName) or get_profile(StringName(id)) == null:
+			return
+	for id in saved_pending if version == 4 else []:
+		if not (id is String or id is StringName) or get_profile(StringName(id)) == null:
+			return
+
 	var legacy_skill_cfg := ConfigFile.new()
 	var legacy_loadouts: Variant = {}
 	if persistence_test_path.is_empty() and legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
@@ -244,6 +406,62 @@ func _load_roster() -> void:
 					var mode: Variant = saved_modes.get(id, true)
 					if mode is bool:
 						profile.skill_modes[id] = mode
+
+	# v2/v3 saves came from the temporary all-unlocked catalog. Retain access
+	# only for heroes with evidence of player investment or actual use.
+	if version < 4:
+		var legacy_team_ids: Array[StringName] = []
+		for raw_id in saved_team:
+			var hero_id := StringName(raw_id)
+			if not legacy_team_ids.has(hero_id):
+				legacy_team_ids.append(hero_id)
+		var legacy_selected := StringName(selected) if selected is String or selected is StringName else &""
+		for profile in get_roster():
+			if RecruitmentCatalog.is_starting_hero(profile.id):
+				profile.is_unlocked = true
+			elif legacy_team_ids.has(profile.id) or legacy_selected == profile.id or _has_legacy_hero_investment(profile):
+				profile.is_unlocked = true
+	else:
+		var unlocked_ids: Array[StringName] = []
+		for raw_id in saved_unlocked:
+			var hero_id := StringName(raw_id)
+			if not unlocked_ids.has(hero_id):
+				unlocked_ids.append(hero_id)
+		for profile in get_roster():
+			profile.is_unlocked = RecruitmentCatalog.is_starting_hero(profile.id) or unlocked_ids.has(profile.id)
+
+	_team_ids.clear()
+	for raw_id in saved_team:
+		var hero_id := StringName(raw_id)
+		if is_unlocked(hero_id) and not _team_ids.has(hero_id):
+			_team_ids.append(hero_id)
+	_selected_hero_id = &"tigran"
+	if (selected is String or selected is StringName) and is_unlocked(StringName(selected)):
+		_selected_hero_id = StringName(selected)
+	_pending_recruits.clear()
+	if version == 4:
+		for raw_id in saved_pending:
+			var hero_id := StringName(raw_id)
+			if is_unlocked(hero_id) and not _pending_recruits.has(hero_id):
+				_pending_recruits.append(hero_id)
+	_save_roster()
+
+func _has_legacy_hero_investment(profile: HeroProfile) -> bool:
+	if profile.level > 1 or profile.experience > 0:
+		return true
+	if not profile.talent_ranks.is_empty() or not profile.equipped_skills.is_empty():
+		return true
+	var rewards := get_node_or_null("/root/RewardManager")
+	if rewards != null and rewards.has_method("get_equipment"):
+		var equipped: Variant = rewards.call("get_equipment", profile.id)
+		if equipped is Dictionary and not equipped.is_empty():
+			return true
+	var bonds := get_node_or_null("/root/BondManager")
+	if bonds != null and bonds.has_method("get_xp"):
+		for key in BondCatalog.DEFINITIONS:
+			if String(key).split("|").has(String(profile.id)) and int(bonds.call("get_xp", key)) > 0:
+				return true
+	return false
 
 func _load_legacy_skill_loadouts() -> void:
 	var cfg := ConfigFile.new()

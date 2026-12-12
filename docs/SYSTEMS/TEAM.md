@@ -1,7 +1,7 @@
 # Equipe
 
-HeroRoster mantém os IDs da equipe em memória, com limite atual de dois heróis. add_to_team e remove_from_team alteram essa seleção, respeitando o limite; get_combat_party cria a lista de combatentes entregue à simulação.
+HeroRoster guarda a seleção e limita a equipe a dois heróis. `add_to_team`, `remove_from_team`, `select_hero` e `get_combat_party` validam desbloqueios; apenas heróis recrutados podem participar do combate. O presenter aplica a composição atual ao combate. Trocar dificuldade não reinicia nem substitui a equipe.
 
-O presenter aplica a equipe ao carregar a apresentação de combate. Alterações não são persistidas entre sessões. O projeto não implementa efeitos de formação ou bônus de sinergia: a responsabilidade observada da equipe é selecionar os participantes do combate.
+A composição e a seleção persistem em `user://hero_roster.cfg`. Saves legados preservam membros da equipe e personagens selecionados mesmo que tenham sido liberados pela regra temporária antiga. Os integrantes nunca são trocados automaticamente ao recrutar um herói.
 
-Consulte [Heróis](HEROES.md) para perfis, seleção e XP, e [Combate](COMBAT.md) para a simulação.
+Não há efeitos de formação ou bônus de sinergia. Vínculos são um sistema separado. Consulte [Heróis](HEROES.md), [Recrutamento](RECRUITMENT.md) e [Combate](COMBAT.md).

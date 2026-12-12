@@ -49,18 +49,24 @@ const SESSION_LOADOUT_META := "skill_tree_session_loadouts"
 var equipped_slots: Array[String] = ["", ""]
 var loadout_owner: Node
 var loadout_hero := "tigran"
+var read_only_preview := false
 var replacement_candidate := ""
 var mode_button: Button
 
 func _ready() -> void:
 	preview = get_parent() as Control
+	read_only_preview = bool(preview.get("read_only_preview"))
 	loadout_owner = get_tree().current_scene
 	if loadout_owner == null:
 		loadout_owner = preview
 	var roster := get_node_or_null("/root/HeroRoster")
 	if roster != null:
-		loadout_hero = str(roster.call("get_selected_hero_id"))
-		_sync_loadout_from_roster()
+		var requested_hero := StringName(preview.get("preview_hero_id"))
+		loadout_hero = str(requested_hero if not requested_hero.is_empty() else roster.call("get_selected_hero_id"))
+		if read_only_preview:
+			equipped_slots = ["", ""]
+		else:
+			_sync_loadout_from_roster()
 	else:
 		var stored: Dictionary = loadout_owner.get_meta(SESSION_LOADOUT_META, {})
 		var existing: Array = stored.get(loadout_hero, ["", ""])
@@ -128,7 +134,8 @@ func bind_layout() -> void:
 	_add_named_button("Centralizar", center_map)
 	_add_named_button("Informações", func() -> void: _open_info(false))
 	_add_named_button("Legenda de tipos", func() -> void: _open_info(true))
-	_add_named_button("atlas-reset", func() -> void: _open_export_popup(9))
+	if not read_only_preview:
+		_add_named_button("atlas-reset", func() -> void: _open_export_popup(9))
 	_add_named_button("atlas-chevron", toggle_sheet)
 	_add_named_button("Slot 1 · Golpe brutal", func() -> void: _select_slot(0))
 	_add_named_button("Slot 2 · Impacto sísmico", func() -> void: _select_slot(1))
@@ -248,6 +255,8 @@ func _add_hit(pos: Vector2, dimensions: Vector2, action: Callable, visual: Contr
 	controls.append(button)
 
 func _add_sheet_buttons() -> void:
+	if read_only_preview:
+		return
 	for element: Control in preview.get("elements").values():
 		var name := str(element.get_meta("figma_name", ""))
 		if name.contains("atlas-sheet-actions"):
@@ -262,6 +271,8 @@ func _add_sheet_buttons() -> void:
 			return
 
 func _invest_selected_talent() -> void:
+	if read_only_preview:
+		return
 	var roster := get_node_or_null("/root/HeroRoster")
 	if roster == null or not TalentCatalog.DEFINITIONS.has(selected_id):
 		return
@@ -288,7 +299,7 @@ func _add_mode_button() -> void:
 func _update_mode_button() -> void:
 	if not is_instance_valid(mode_button):
 		return
-	mode_button.visible = sheet_open and (selected_id in equipped_slots or TalentCatalog.DEFINITIONS.has(selected_id))
+	mode_button.visible = not read_only_preview and sheet_open and (selected_id in equipped_slots or TalentCatalog.DEFINITIONS.has(selected_id))
 	var roster := get_node_or_null("/root/HeroRoster")
 	var profile := roster.call("get_profile", StringName(loadout_hero)) as HeroProfile if roster != null else null
 	mode_button.disabled = false
@@ -316,6 +327,8 @@ func _toggle_skill_mode() -> void:
 	_update_mode_button()
 
 func _add_popup_buttons() -> void:
+	if read_only_preview:
+		return
 	var replacement_index := 0
 	for element: Control in preview.get("elements").values():
 		var name := str(element.get_meta("figma_name", ""))
@@ -357,6 +370,8 @@ func _select_slot(index: int) -> void:
 		select_node(equipped_slots[index])
 
 func toggle_active_skill() -> void:
+	if read_only_preview:
+		return
 	var skill := _skill(selected_id)
 	if skill.is_empty() or skill.get("kind") != "active" or skill.get("state") == "locked":
 		return
@@ -394,6 +409,8 @@ func _sync_loadout_from_roster() -> void:
 		equipped_slots[i] = str(profile.equipped_skills[i])
 
 func _store_loadout() -> void:
+	if read_only_preview:
+		return
 	var roster := get_node_or_null("/root/HeroRoster")
 	if roster != null:
 		if not bool(roster.call("set_equipped_skills", StringName(loadout_hero), equipped_slots)):

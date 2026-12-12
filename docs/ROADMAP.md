@@ -1,9 +1,11 @@
 # Roadmap — ciclo de balanceamento e progressão
+
 1. Consolidação visual: checkpoint 986c3cc integrado à dev após usuário reportar regressão sem falhas. Main preservada. Design System Esmeralda mantido.
-2. Balance Lab V2: políticas por perfil e métricas integradas; validar primeiro com uma amostra mínima e depois seis perfis; ampliar estratégias, seleção de equipe, energia e testes de repetibilidade.
-3. Balanceamento: medir pares, XP, equipamentos, custos, energia, talentos e vínculos; primeiro capítulo deve permitir evolução predominantemente por nível até perto de 1-9, sem assumir números finais.
-4. Conteúdo: inimigos específicos por região e variedade de ondas; chefes com mecânicas legíveis.
-5. Progressão: recrutamento, tutorial, dificuldades com progresso próprio, objetivos de longo prazo. Domador é ideia pendente de decisão.
-6. Robustez: saves recuperáveis e progressão offline; loja e demais sistemas só após estabilizar ciclo principal.
+2. Balance Lab V2: arquitetura experimental em `feature/balance-lab-v2`; o usuário pausou o balanceamento para concluir primeiro a progressão real. Nenhuma busca ou alteração de parâmetros ocorreu durante a Etapa 1.
+3. **Etapa 1 concluída nesta branch:** campanha independente Normal/Difícil/Extremo, recrutamento de heróis, apresentações persistentes, integração de recompensas e migração de saves; ver [Progressão](SYSTEMS/PROGRESSION.md).
+4. Próximo: retomar validação/calibração do Balance Lab somente por solicitação; o simulador independente deve seguir [seu contrato de progressão](TECHNICAL/PROGRESSION_SIMULATOR_CONTRACT.md).
+5. Conteúdo: inimigos por região, variedade de ondas, onboarding e novos requisitos somente após aprovação de escopo.
+6. Robustez: saves recuperáveis, progressão offline, loja e demais sistemas depois de estabilizar ciclo principal.
 7. Alpha Android: exportação, safe area, desempenho, memória, bateria e testes manuais.
-PvP, guildas, monetização e expansão ampla de elenco não são prioridades. Documentos históricos de sistemas podem conter checkpoints antigos; conferir o código e os documentos atuais antes de classificar algo como pendente.
+
+PvP, guildas, monetização e expansão ampla de elenco não são prioridades atuais. Balanceamento segue pausado e nenhum commit desta etapa deve ser integrado à `main` sem instrução do usuário.

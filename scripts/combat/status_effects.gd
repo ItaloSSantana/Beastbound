@@ -44,7 +44,7 @@ func lab_quiet_horizon(limit: int, delta: float) -> int:
 		var effect: Dictionary = effects[kind]
 		var remaining := float(effect["remaining"])
 		var elapsed := float(effect.get("elapsed", 0.0))
-		var periodic := kind in [&"bleed", &"burn"]
+		var periodic: bool = kind in [&"bleed", &"burn"]
 		var count := 0
 		while count < safe:
 			if periodic:

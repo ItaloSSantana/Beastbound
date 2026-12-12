@@ -18,6 +18,16 @@ func _run() -> void:
 	var economy := root.get_node("RewardManager")
 	var manager := root.get_node("GameManager")
 	manager.call("set_paused", true)
+	var progression := root.get_node("MapProgression")
+	progression.call("reset_session")
+	for hero_variant in roster.call("get_roster"):
+		var hero := hero_variant as HeroProfile
+		hero.is_unlocked = hero.id in [&"tigran", &"fyra"]
+	roster.set("_team_ids", [&"tigran", &"fyra"] as Array[StringName])
+	roster.set("_pending_recruits", [] as Array[StringName])
+	for phase_id in [&"1-1", &"1-2", &"1-3"]:
+		if not progression.call("is_phase_completed", &"normal", phase_id):
+			progression.call("complete_phase", phase_id, &"normal")
 	check(Talents.DEFINITIONS.size() == 40, "40 atlas definitions")
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
 		var all_ranks := {}
@@ -32,6 +42,7 @@ func _run() -> void:
 			names[skill["name"]] = true
 		check(names.size() == 6, "Six distinct skills: %s" % hero_id)
 	var profile := roster.call("get_profile", &"luma") as HeroProfile
+	check(profile.is_unlocked, "Serenna becomes recruitable through Normal 1-3")
 	profile.level = 50
 	profile.refresh_level_stats()
 	check(not roster.call("set_equipped_skills", profile.id, ["blood"]), "Fourth active locked")

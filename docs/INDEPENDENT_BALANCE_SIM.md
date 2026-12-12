@@ -25,6 +25,8 @@ Clock ou Balance Lab.
 
 ## Hipóteses explícitas
 
+Para regras de campanha adicionadas depois do simulador, consulte o [contrato de progressão](TECHNICAL/PROGRESSION_SIMULATOR_CONTRACT.md). Esse contrato ainda não foi incorporado ao executável: ele deve reproduzir campanhas independentes por dificuldade, primeira conclusão identificada por `(dificuldade, fase)`, recrutamentos por Normal 1-3/1-5/1-7 e ausência dos novos prêmios econômicos enquanto o catálogo permanecer desabilitado.
+
 A implementação atual não fornece uma API independente para simular economia,
 missões, energia, abertura de baús, reforja ou todas as passivas. O simulador
 usa agentes comportamentais leves e documenta esses pontos como aproximações:

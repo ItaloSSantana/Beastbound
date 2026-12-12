@@ -16,11 +16,20 @@ func _run() -> void:
 	roster.set("persistence_test_path", prefix + "roster.cfg")
 	economy.set("persistence_test_path", prefix + "economy.cfg")
 	map.call("reset_session")
+	for hero_variant in roster.call("get_roster"):
+		var hero := hero_variant as HeroProfile
+		hero.is_unlocked = hero.id in [&"tigran", &"fyra"]
+	roster.set("_team_ids", [&"tigran", &"fyra"] as Array[StringName])
+	roster.set("_selected_hero_id", &"tigran")
+	roster.set("_pending_recruits", [] as Array[StringName])
 	check(map.call("complete_phase", &"1-1"), "Complete first phase")
 	map.call("reset_session")
 	map.call("_load_progress")
 	check(map.call("get_current_phase_id") == &"1-2", "Restore next phase")
 	check(map.call("get_phase_state", &"1-1") == &"completed", "Restore completed phase")
+	for phase_id in [&"1-2", &"1-3", &"1-4", &"1-5"]:
+		check(map.call("complete_phase", phase_id, &"normal"), "Progress fixture reaches recruitment %s" % String(phase_id))
+	check(roster.call("is_unlocked", &"brutus"), "Brutus is recruited by Normal 1-5 before roster persistence")
 	roster.call("remove_from_team", &"fyra")
 	roster.call("add_to_team", &"brutus")
 	roster.call("select_hero", &"brutus")

@@ -128,13 +128,27 @@ func _run() -> void:
 	_check(popup_rect.position.y < panel_rect.end.y and popup_rect.end.y > panel_rect.end.y, "menu ultrapassa os limites do painel sem recorte")
 	difficulty.call("close_menu")
 	difficulty.position = original_difficulty_position
-	progression.call("unlock_difficulty", &"hard")
+	# The selector only exposes a real unlock: complete Normal through its final
+	# phase instead of directly toggling the difficulty flag in a UI fixture.
+	for chapter_id in progression.call("get_chapter_ids"):
+		var chapter: Variant = progression.call("get_chapter", int(chapter_id))
+		for phase in chapter.phases:
+			if not progression.call("is_phase_completed", &"normal", phase.phase_id):
+				progression.call("complete_phase", phase.phase_id, &"normal")
+	_check(progression.call("is_difficulty_unlocked", &"hard"), "concluir campanha Normal libera Difícil")
 	difficulty.call("toggle_menu")
 	hard_rect = difficulty.call("get_option_rect", 1)
 	controller.call("_handle_pointer", "available_hard_test", hard_rect.get_center(), true)
 	controller.call("_handle_pointer", "available_hard_test", hard_rect.get_center(), false)
 	_check(difficulty.call("get_selected_difficulty") == &"hard", "selecionar DIFÍCIL disponível atualiza o botão")
 	_check(not difficulty.call("is_menu_open"), "selecionar DIFÍCIL fecha o menu")
+	_check(progression.call("get_current_phase_id_for", &"hard") == &"1-1", "Difícil libera campanha independente em 1-1")
+	# Continue the remaining map/combat regression from a deterministic Normal
+	# cursor so this test does not need to alter its subsequent phase assertions.
+	progression.call("reset_session")
+	progression.call("complete_phase", &"1-1", &"normal")
+	progression.call("complete_phase", &"1-2", &"normal")
+	difficulty.call("set_phase_id", &"1-3")
 
 	var old_content_y := (map_scene.get_node("Conteudo") as Control).position.y
 	map_scene.call("apply_safe_area_insets", 24.0, 20.0)

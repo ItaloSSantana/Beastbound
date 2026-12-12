@@ -59,6 +59,7 @@ const NUNITO_EXTRA_BOLD = ModernDesign.FONT_EMPHASIS
 const EXO_VARIABLE = ModernDesign.FONT_DISPLAY
 
 var _roster: Node
+var _viewed_hero_id: StringName = &""
 var _portrait_nodes: Dictionary = {}
 var _pressed_targets: Dictionary = {}
 var _action_button: Control
@@ -92,6 +93,7 @@ const BondScreen = preload("res://scripts/ui/beastbond_view.gd")
 
 func _ready() -> void:
 	_roster = get_node("/root/HeroRoster")
+	_viewed_hero_id = StringName(_roster.call("get_selected_hero_id"))
 	_emerald_enabled = get_parent().has_meta("emerald_shared_header")
 	_build_scroll_layout()
 	_press_feedback = preload("res://scripts/ui/press_feedback.gd").new()
@@ -542,7 +544,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 	var rarity_names := ["Comum", "Raro", "Incomum", "Épico", "Lendário", "Mítico", "Raro", "Épico"]
 	var rarity_colors := [Color("c6bfcb"), Color("9dcbf3"), Color("a8d7a2"), Color("d4a4f2"), Color("f2d3a0"), Color("f39b9d"), Color("9dcbf3"), Color("d4a4f2")]
 	var slot_ids := [&"helmet", &"weapon", &"armor", &"offhand", &"pants", &"ring", &"boots", &"amulet"]
-	var actual_equipment: Dictionary = get_node("/root/RewardManager").call("get_equipment", _roster.call("get_selected_hero_id")) if equipment_preview == 0 else {}
+	var viewed_unlocked := bool(_roster.call("is_unlocked", _viewed_hero_id))
+	var actual_equipment: Dictionary = get_node("/root/RewardManager").call("get_equipment", _viewed_hero_id) if equipment_preview == 0 and viewed_unlocked else {}
 	for index in slots.size():
 		var slot_variant: Variant = slots[index]
 		var slot: Dictionary = slot_variant
@@ -854,9 +857,13 @@ func _transition_label(label: Label, color: Color, immediate: bool) -> void:
 	tween.finished.connect(func() -> void: _selection_tweens.erase(id))
 
 func _select_hero_if_needed(hero_id: StringName) -> void:
-	if hero_id == _roster.call("get_selected_hero_id"):
-		return
-	_roster.call("select_hero", hero_id)
+	_viewed_hero_id = hero_id
+	if bool(_roster.call("is_unlocked", hero_id)):
+		_roster.call("select_hero", hero_id)
+	else:
+		_refresh_selection()
+		_refresh_equipment_slots()
+		_refresh_action_state()
 
 func _select_team_slot(target: Dictionary) -> void:
 	var slot_index := int(target.get("slot_index", -1))
@@ -885,23 +892,24 @@ func _target_at(point: Vector2) -> Dictionary:
 	for direction in [-1, 1]:
 		var arrow := get_node_or_null("../Conteudo/Escolha_Seu_Heroi/ModernArrow%d" % direction) as Control
 		if is_instance_valid(arrow) and arrow.get_global_rect().has_point(point):
-			var current := HERO_IDS.find(_roster.call("get_selected_hero_id"))
+			var current := HERO_IDS.find(_viewed_hero_id)
 			for step in range(1, HERO_IDS.size()):
 				var candidate = HERO_IDS[posmod(current + direction * step, HERO_IDS.size())]
-				if bool(_roster.call("is_unlocked", candidate)):
-					return {"kind": &"hero", "id": candidate, "node": arrow}
+				return {"kind": &"hero", "id": candidate, "node": arrow}
 	if is_instance_valid(_bond_screen):
 		for hero_id in HERO_IDS:
 			var portrait := _portrait_nodes[hero_id] as Control
-			if portrait.get_global_rect().has_point(point) and bool(_roster.call("is_unlocked", hero_id)):
+			if portrait.get_global_rect().has_point(point):
 				return {"kind": &"hero", "id": hero_id, "node": portrait}
 		return {}
 	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
-	if _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
+	if bool(_roster.call("is_unlocked", _viewed_hero_id)) and _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
 		return {"kind": &"open_inventory" if equipment_preview == 0 else &"visual_only", "node": equipment}
 	var sanctuary := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
 	for child in sanctuary.get_children():
 		if child is Control and String(child.name).begins_with("Slot_") and child.get_global_rect().has_point(point) and _scroll_container.get_global_rect().has_point(point):
+			if not bool(_roster.call("is_unlocked", _viewed_hero_id)):
+				return {}
 			if equipment_preview == 4 and child.name == "Slot_Mão_secundária":
 				return {}
 			if equipment_preview >= 2:
@@ -923,7 +931,7 @@ func _target_at(point: Vector2) -> Dictionary:
 		return {"kind": &"bonds", "node": bonds}
 	for hero_id in HERO_IDS:
 		var portrait := _portrait_nodes[hero_id] as Control
-		if portrait.get_global_rect().has_point(point) and bool(_roster.call("is_unlocked", hero_id)):
+		if portrait.get_global_rect().has_point(point):
 			return {"kind": &"hero", "id": hero_id, "node": portrait}
 
 	var team_ids: Array = _roster.call("get_team_ids")
@@ -1017,6 +1025,8 @@ func _open_skills() -> void:
 	var preview := (load("res://skill_tree_ui/skill_tree_preview.tscn") as PackedScene).instantiate() as Control
 	preview.name = "SkillTreePreview"
 	preview.z_index = 100
+	preview.set("preview_hero_id", _viewed_hero_id)
+	preview.set("read_only_preview", not bool(_roster.call("is_unlocked", _viewed_hero_id)))
 	set_process_input(false)
 	preview.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(preview)
@@ -1070,6 +1080,7 @@ func _apply_action() -> void:
 			_roster.call("add_to_team", hero_id)
 
 func _on_selected_hero_changed(_hero_id: StringName) -> void:
+	_viewed_hero_id = _hero_id
 	_refresh_all()
 	_refresh_equipment_slots()
 
@@ -1099,28 +1110,39 @@ func _refresh_all() -> void:
 	_refresh_emerald_summary()
 
 func _refresh_selection() -> void:
-	var hero_id: StringName = _roster.call("get_selected_hero_id")
+	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_roster.call("get_selected_hero_id"))
 	var profile := _roster.call("get_profile", hero_id) as HeroProfile
 	if profile == null:
 		return
-	_update_modern_roster_indicator(hero_id)
+	if bool(_roster.call("is_unlocked", hero_id)):
+		_update_modern_roster_indicator(hero_id)
 
 	var focus := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque")
-	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name
+	var viewed_unlocked := bool(_roster.call("is_unlocked", hero_id))
+	var recruitment: Dictionary = _roster.call("get_recruitment_details", hero_id)
+	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name if viewed_unlocked else "RECRUTAMENTO · %s" % String(recruitment.get("requirement_text", "Herói bloqueado"))
+	(focus.get_node("EquipmentAction") as Control).visible = viewed_unlocked
+	(focus.get_node("Identidade/BondsAction") as Control).visible = viewed_unlocked
 	var focus_portrait := focus.get_node("Santuario/placeholder_tigran") as TextureRect
 	focus_portrait.texture = _portrait_texture(hero_id)
 	focus_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	(focus.get_node("Identidade/Tigran") as Label).text = profile.display_name
-	(focus.get_node("Identidade/ClassRow/Guerreiro") as Label).text = profile.hero_class.to_upper()
-	(focus.get_node("Identidade/ClassRow/Nivel_1") as Label).text = "NÍVEL %d" % profile.level
+	(focus.get_node("Identidade/ClassRow/Guerreiro") as Label).text = profile.hero_class.to_upper() if viewed_unlocked else "BLOQUEADO"
+	(focus.get_node("Identidade/ClassRow/Nivel_1") as Label).text = "NÍVEL %d" % profile.level if viewed_unlocked else String(recruitment.get("requirement_text", "Recrute este herói na campanha"))
 
 	var attributes := get_node("../Conteudo/HeroScroll/ScrollContent/Atributos")
 	var xp_required := maxi(1, profile.experience_needed_for_next_level())
 	var xp_label := attributes.get_node("ExperienceLabel") as Label
-	xp_label.text = "Experiência"
+	xp_label.text = "Experiência" if viewed_unlocked else "%s · %s" % [String(recruitment.get("description", "Herói recrutável")), String(recruitment.get("specialization", profile.hero_class))]
+	xp_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if not viewed_unlocked else TextServer.AUTOWRAP_OFF
+	xp_label.position.y = 112 if not viewed_unlocked else 120
+	xp_label.size.y = 48 if not viewed_unlocked else 32
 	var xp_counter := attributes.get_node("ExperienceCounter") as Label
-	xp_counter.text = "%d / %d" % [profile.experience, xp_required]
+	xp_counter.text = "%d / %d" % [profile.experience, xp_required] if viewed_unlocked else "REQUISITO · %s" % String(recruitment.get("requirement_text", "Recrutamento indisponível"))
+	xp_counter.position.y = 160
+	xp_counter.add_theme_font_size_override("font_size", 25 if not viewed_unlocked else 30)
 	var xp_track := attributes.get_node("ExperienceTrackA31") as TextureRect
+	xp_track.visible = viewed_unlocked
 	var xp_fill := xp_track.get_node("ExperienceFillA31") as TextureRect
 	xp_fill.size.x = (xp_track.size.x - 10.0 if _emerald_enabled else xp_track.size.x) * clampf(float(profile.experience) / float(xp_required), 0.0, 1.0)
 	var stats := profile.effective_attributes()
@@ -1241,8 +1263,17 @@ func _refresh_team() -> void:
 			status.visible = false
 
 func _refresh_action_state() -> void:
-	var hero_id: StringName = _roster.call("get_selected_hero_id")
+	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_roster.call("get_selected_hero_id"))
 	var state: StringName = _roster.call("get_action_state", hero_id)
+	var unlocked := bool(_roster.call("is_unlocked", hero_id))
+	_action_button.visible = unlocked
+	if not unlocked:
+		_action_background.texture = ACTION_ADD
+		_action_background.modulate = FULL_COLOR
+		_action_icon.visible = false
+		_action_label.text = "BLOQUEADO"
+		_action_label.add_theme_color_override("font_color", FULL_COLOR)
+		return
 	_action_background.modulate = Color.WHITE
 	_action_icon.modulate = Color.WHITE
 	match state:

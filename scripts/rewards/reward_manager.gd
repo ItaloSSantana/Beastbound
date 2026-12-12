@@ -25,11 +25,13 @@ var _gear_serial := 0
 signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
 signal equipment_changed(hero_id: StringName)
+signal campaign_progress_changed(event: Dictionary)
 
 const STARTING_CURRENCY := 300
 const INVENTORY_CAPACITY := 40
 const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
+const CampaignRewardCatalogScript = preload("res://scripts/rewards/campaign_reward_catalog.gd")
 
 @onready var _hero_roster: Node = get_node("/root/HeroRoster")
 
@@ -49,6 +51,7 @@ var _wave_experience_by_hero: Dictionary = {}
 var _wave_items: Dictionary = {}
 var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
+var _campaign_reward_receipts: Dictionary = {}
 
 func _ready() -> void:
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
@@ -57,6 +60,7 @@ func _ready() -> void:
 	_load_economy()
 	_missions.refresh(_mission_now())
 	call_deferred("refresh_mission_journey")
+	call_deferred("_connect_campaign_progression")
 	_hero_roster.connect("hero_progress_changed", _on_mission_hero_changed)
 	refresh_energy()
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled() and OS.get_cmdline_user_args().has("--reforge-test"):
@@ -403,6 +407,9 @@ func equip_item(hero_id: StringName, item_id: StringName) -> bool:
 	return true
 
 func unequip_item(hero_id: StringName, slot: StringName) -> bool:
+	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile
+	if profile == null or not profile.is_unlocked:
+		return false
 	var slots: Dictionary = _equipped.get(hero_id, {})
 	if not slots.has(slot):
 		return false
@@ -677,6 +684,108 @@ func record_mission_event(metric: String, amount: int = 1) -> void:
 		return
 	missions_changed.emit()
 
+func _connect_campaign_progression() -> void:
+	var map := get_node_or_null("/root/MapProgression")
+	if map == null or not map.has_signal("phase_completed"):
+		return
+	var callback := Callable(self, "_on_campaign_phase_completed")
+	if not map.is_connected("phase_completed", callback):
+		map.connect("phase_completed", callback)
+
+func _on_campaign_phase_completed(
+	difficulty_id: StringName,
+	phase_id: StringName,
+	first_clear: bool,
+	chapter_complete: bool,
+	difficulty_complete: bool
+) -> void:
+	var parts := String(phase_id).split("-")
+	var chapter_id := int(parts[0]) if parts.size() == 2 and parts[0].is_valid_int() else 0
+	var phase_reward := {}
+	var chapter_reward := {}
+	var difficulty_reward := {}
+	if first_clear:
+		phase_reward = _claim_campaign_reward(
+			CampaignRewardCatalogScript.first_clear_key(difficulty_id, phase_id),
+			&"first_clear", difficulty_id, phase_id, chapter_id
+		)
+	if chapter_complete:
+		chapter_reward = _claim_campaign_reward(
+			CampaignRewardCatalogScript.chapter_clear_key(difficulty_id, chapter_id),
+			&"chapter_clear", difficulty_id, phase_id, chapter_id
+		)
+	if difficulty_complete:
+		difficulty_reward = _claim_campaign_reward(
+			CampaignRewardCatalogScript.difficulty_clear_key(difficulty_id),
+			&"difficulty_clear", difficulty_id, phase_id, chapter_id
+		)
+	refresh_mission_journey()
+	campaign_progress_changed.emit({
+		"difficulty_id": difficulty_id,
+		"phase_id": phase_id,
+		"first_clear": first_clear,
+		"chapter_complete": chapter_complete,
+		"difficulty_complete": difficulty_complete,
+		"phase_reward": phase_reward,
+		"chapter_reward": chapter_reward,
+		"difficulty_reward": difficulty_reward,
+	})
+
+func _claim_campaign_reward(
+	receipt_id: String,
+	kind: StringName,
+	difficulty_id: StringName,
+	phase_id: StringName,
+	chapter_id: int
+) -> Dictionary:
+	if _campaign_reward_receipts.has(receipt_id):
+		return {"claimed": true, "duplicate": true, "items": {}}
+	var reward := CampaignRewardCatalogScript.get_reward(kind, difficulty_id, phase_id, chapter_id)
+	if reward.is_empty():
+		return {"claimed": false, "disabled": true, "items": {}}
+	var coins := int(reward.get("coins", 0))
+	var energy := int(reward.get("energy", 0))
+	var items: Variant = reward.get("items", {})
+	if coins < 0 or energy < 0 or not items is Dictionary or _energy + energy > MAX_ENERGY:
+		return {"claimed": false, "error": "invalid_reward"}
+	var additional_slots := 0
+	for raw_id in items:
+		var id := StringName(raw_id)
+		var quantity: Variant = items[raw_id]
+		if not ItemCatalogScript.has_item(id) or not quantity is int or quantity <= 0:
+			return {"claimed": false, "error": "invalid_reward_item"}
+		if get_item_quantity(id) == 0:
+			additional_slots += 1
+	if get_inventory_used_slots() + additional_slots > INVENTORY_CAPACITY:
+		return {"claimed": false, "error": "inventory_full"}
+	var coins_before := _currency_balance
+	var energy_before := _energy
+	var inventory_before := _inventory.duplicate(true)
+	var next_energy_before := _next_energy_at
+	_currency_balance += coins
+	_energy += energy
+	for raw_id in items:
+		var id := StringName(raw_id)
+		_inventory[id] = get_item_quantity(id) + int(items[raw_id])
+	_campaign_reward_receipts[receipt_id] = true
+	if not _save_economy():
+		_currency_balance = coins_before
+		_energy = energy_before
+		_inventory = inventory_before
+		_next_energy_at = next_energy_before
+		_campaign_reward_receipts.erase(receipt_id)
+		return {"claimed": false, "error": "save_failed"}
+	var map := get_node_or_null("/root/MapProgression")
+	if map != null and kind == &"first_clear" and map.has_method("mark_first_clear_reward_claimed"):
+		map.call("mark_first_clear_reward_claimed", difficulty_id, phase_id)
+	for raw_id in items:
+		inventory_changed.emit(StringName(raw_id), get_item_quantity(StringName(raw_id)))
+	if coins > 0:
+		currency_changed.emit(_currency_balance)
+	if energy > 0:
+		energy_changed.emit(_energy)
+	return {"claimed": true, "coins": coins, "energy": energy, "items": items.duplicate(true)}
+
 func _on_mission_hero_changed(_hero_id: StringName) -> void:
 	if not _loading_equipment:
 		refresh_mission_journey()
@@ -688,10 +797,17 @@ func refresh_mission_journey() -> void:
 	if map != null:
 		var phases := 0
 		var chapters := 0
+		var difficulties: Array = map.call("get_difficulty_ids") if map.has_method("get_difficulty_ids") else [&"normal"]
 		for chapter in map.call("get_chapter_ids"):
-			phases += int(map.call("get_completed_phase_count", chapter))
-			if map.call("get_chapter_state", chapter) == &"completed":
-				chapters += 1
+			for difficulty_variant in difficulties:
+				var difficulty := StringName(difficulty_variant)
+				if map.has_method("get_completed_phase_count"):
+					phases += int(map.call("get_completed_phase_count", chapter, difficulty))
+				else:
+					phases += int(map.call("get_completed_phase_count", chapter))
+				var state: StringName = StringName(map.call("get_chapter_state", chapter, difficulty)) if map.has_method("get_chapter_state") else StringName(map.call("get_chapter_state", chapter))
+				if state == &"completed":
+					chapters += 1
 		changed = _missions.record_peak("unique_phases", phases, now) or changed
 		changed = _missions.record_peak("chapters", chapters, now) or changed
 	var highest_level := 0
@@ -837,6 +953,7 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "inventory", _inventory)
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
+	cfg.set_value("economy", "campaign_reward_receipts", _campaign_reward_receipts)
 	cfg.set_value("missions", "state", _missions.data)
 	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
 	if err != OK:
@@ -854,6 +971,11 @@ func _load_economy() -> void:
 	var locks: Variant = cfg.get_value("economy", "locked", {})
 	if not coins is int or coins < 0 or not items is Dictionary or not locks is Dictionary:
 		return
+	var receipts: Variant = cfg.get_value("economy", "campaign_reward_receipts", {})
+	if receipts is Dictionary:
+		for receipt in receipts:
+			if (receipt is String or receipt is StringName) and receipts[receipt] == true:
+				_campaign_reward_receipts[str(receipt)] = true
 	_missions.restore(cfg.get_value("missions", "state", {}))
 	_missions.refresh(_mission_now())
 	_gear_serial = maxi(0, int(cfg.get_value("economy", "gear_serial", 0)))

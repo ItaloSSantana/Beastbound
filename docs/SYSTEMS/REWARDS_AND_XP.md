@@ -1,25 +1,27 @@
 # Recompensas e XP
 
-## Recompensas por inimigo
+## Combate e progressão
 
-`EnemyRewardCatalog` define moedas, XP e itens por tipo de inimigo. `RewardManager.register_enemy_defeat` evita repetir recompensas para a mesma instância, credita moedas e itens na sessão e acumula o XP dos participantes para a onda. Ao concluir a onda, `RewardManager.complete_wave` distribui o XP pelo `HeroRoster` e fecha o resumo.
+`EnemyRewardCatalog` define moedas, XP e itens por tipo de inimigo. `RewardManager.register_enemy_defeat` evita creditar duas vezes a mesma instância, concede moedas/itens e acumula XP para os participantes da onda; `complete_wave` distribui XP pelo HeroRoster. Heróis bloqueados não podem receber XP. Os materiais `slime_jelly` e `mushroom_spore`, probabilidades e quantidades seguem seus catálogos existentes.
 
-Os itens recebidos são registrados diretamente no armazenamento usado pela tela oficial do Inventário (`Equipment.tscn`). Quantidades acumulam por ID. `inventory_changed` e `item_lock_changed` atualizam a interface. A tela não cria um segundo registro. Para descarte em lote, `RewardManager.discard_items` valida todas as pilhas antes de remover qualquer uma, rejeitando itens bloqueados, ausentes, duplicados ou inválidos.
+Ao vencer uma fase, as métricas diárias/semanais contam vitórias como antes; marcos de Jornada acompanham fases inéditas e capítulos concluídos por dificuldade. `unique_phases` representa primeira conclusão de cada fase em cada campanha de dificuldade, e `chapters` cada conclusão de capítulo em uma dificuldade. Repetições não aumentam as métricas inéditas. Consultar [Missões](MISSIONS.md).
 
-O catálogo tem `slime_jelly` (Gelatina de Slime) e `mushroom_spore` (Esporo de Cogumelo), ambos materiais. Valores e probabilidades continuam centralizados em `scripts/rewards/enemy_reward_catalog.gd`; `scripts/rewards/item_catalog.gd` associa nomes, categorias e ícones. Esta integração não muda as chances de drop.
+## Recompensas de campanha
 
-## Progressão de nível
+`CampaignRewardCatalog` separa primeira conclusão, conclusão de capítulo e conclusão de dificuldade das recompensas de inimigos, ondas e baús. Chaves de recibo contêm dificuldade e identificador do marco e são salvas junto à economia em `user://economy.cfg`. O recebimento valida moedas/energia/itens/capacidade, aplica a recompensa e grava o recibo; uma falha ao salvar reverte a alteração. O recibo torna a operação idempotente após reinicialização.
 
-`ExperienceProgression.required_xp_for_level(level)` retorna 80 + 20 × max(0, level − 1) XP para o próximo nível. O perfil recebe XP e atualiza seu nível. Não foi observado escalonamento de atributos de combate como consequência do nível.
+O catálogo novo está intencionalmente desabilitado e sem valores econômicos até aprovação do balanceamento. As recompensas de inimigos, ondas e baús atuais permanecem ativas e inalteradas. A conclusão de campanha ainda atualiza missões e emite os dados do marco sem criar valores de prêmio fictícios.
 
-## Limites
+## XP e persistência
 
-Moedas e itens são creditados por inimigo; o XP acumulado é concedido quando a onda termina. Moedas, XP e inventário permanecem em memória e não são persistidos entre sessões. A capacidade de 40 pilhas é apresentada pela tela, mas o recebimento de loot ainda não a impõe. Regras de chefe e composição das ondas estão em [Combate](COMBAT.md); campanha e totais de ondas estão em [Mapa](MAP.md).
+`ExperienceProgression.required_xp_for_level(level)` retorna 80 + 20 × max(0, level − 1) XP. O nível recalcula atributos conforme as regras já existentes. Moedas, itens, energia, equipamentos, missões e recibos de campanha persistem em `user://economy.cfg`; perfis, equipe, níveis, talentos, loadouts, recrutamentos e fila de recrutamento ficam em `user://hero_roster.cfg`; progresso de campanha, dificuldade e modais de campanha pendentes ficam em `user://map_progression.cfg`. São arquivos locais separados; não há transação global nem retomada exata do combate.
+
+A capacidade visual de 40 pilhas e os limites preexistentes de loot não foram alterados nesta etapa. Reforja e aprimoramento seguem os seus sistemas próprios.
 
 ## Arquivos principais
 
-- `scripts/rewards/reward_manager.gd` — acúmulo, crédito e descarte de resultados.
-- `scripts/rewards/enemy_reward_catalog.gd` — valores e drops por inimigo.
-- `scripts/rewards/item_catalog.gd` e `scripts/rewards/item_definition.gd` — itens, categorias e ícones aceitos.
-- `scripts/rewards/experience_progression.gd` — XP por nível.
-- `scripts/heroes/hero_roster.gd` e `scripts/heroes/hero_profile.gd` — destinatários e dados de XP.
+- `scripts/rewards/reward_manager.gd` — combate, economia, itens e recibos.
+- `scripts/rewards/campaign_reward_catalog.gd` — marcos configuráveis, sem valores habilitados.
+- `scripts/rewards/enemy_reward_catalog.gd`, `scripts/rewards/item_catalog.gd` — recompensas atuais e itens.
+- `scripts/rewards/experience_progression.gd` e `scripts/heroes/hero_roster.gd` — XP.
+- `tests/test_campaign_reward_integration.gd`, `tests/test_rewards.gd`, `tests/test_rewards_integration.gd`.

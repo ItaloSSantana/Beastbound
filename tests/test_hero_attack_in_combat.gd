@@ -27,8 +27,25 @@ func run_checks() -> void:
 	await process_frame
 	var roster := root.get_node("HeroRoster")
 	var manager := root.get_node("GameManager")
+	var progression := root.get_node("MapProgression")
 	manager.call("set_paused", false)
 	manager.call("set_repeat_enabled", false)
+	progression.call("reset_session")
+	for profile in roster.call("get_roster"):
+		profile.is_unlocked = StringName(profile.id) in [&"tigran", &"fyra"]
+	roster.set("_team_ids", [&"tigran", &"fyra"] as Array[StringName])
+	roster.set("_pending_recruits", [] as Array[StringName])
+	# Combat regression fixtures must satisfy the same recruitment catalog as
+	# player accounts instead of relying on the removed temporary unlock-all.
+	var requirement: Dictionary = roster.call("get_recruitment_requirement", secondary_hero_id())
+	var required_phase := StringName(requirement.get("phase_id", &""))
+	if not required_phase.is_empty():
+		var parts := String(required_phase).split("-")
+		var last_phase := int(parts[1]) if parts.size() == 2 else 1
+		for phase_number in range(1, last_phase + 1):
+			var phase_id := StringName("%s-%d" % [parts[0], phase_number])
+			if not progression.call("is_phase_completed", &"normal", phase_id):
+				progression.call("complete_phase", phase_id, &"normal")
 	roster.call("remove_from_team", &"fyra")
 	var secondary := secondary_hero_id()
 	hero_ids = [&"tigran", secondary]

@@ -1284,20 +1284,23 @@ func _refresh_active_phase() -> void:
 func show_defeat_notice() -> void:
 	_show_combat_notice("◆ EQUIPE DERROTADA\nReiniciando a fase", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Color("#ffb7be"))
 
-func show_phase_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
-	var message := "✓ FASE CONCLUÍDA\nRepetindo a fase %s" % completed_id
+func show_phase_notice(completed_id: StringName, next_id: StringName, reason: StringName, first_clear: bool = true) -> void:
+	var completion_heading := "✓ PRIMEIRA VITÓRIA" if first_clear else "✓ FASE CONCLUÍDA"
+	var message := "%s\nRepetindo a fase %s" % [completion_heading, completed_id]
 	var fill := Design.SUCCESS_SURFACE
 	var outline := Design.SUCCESS_OUTLINE
 	var ink := Design.SUCCESS_TEXT
 	if reason in [&"advance", &"chapter"]:
-		message = "✓ FASE CONCLUÍDA\n%s → %s" % [completed_id, next_id]
+		message = "%s\n%s → %s" % [completion_heading, completed_id, next_id]
 		if reason == &"chapter":
 			message = "◆ CAPÍTULO CONCLUÍDO\n%s → %s" % [completed_id, next_id]
 		fill = Design.SURFACE
 		outline = Design.GOLD
 		ink = Design.MODAL_GOLD
+	elif reason == &"difficulty_end":
+		message = "◆ DIFICULDADE CONCLUÍDA\nEscolha avançar ou repetir fases"
 	elif reason == &"campaign_end":
-		message = "◆ CAMPANHA CONCLUÍDA\nRepetindo a última fase"
+		message = "◆ CAMPANHA CONCLUÍDA\nA jornada atual foi concluída"
 	_show_combat_notice(message, fill, outline, ink)
 
 func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Color) -> void:

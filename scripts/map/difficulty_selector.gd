@@ -56,6 +56,9 @@ var _popup_controls: Array[Control] = []
 @onready var _normal_check: TextureRect = get_node("heroes_check") as TextureRect
 @onready var _hard_lock: TextureRect = get_node("heroes_lock") as TextureRect
 @onready var _extreme_lock: TextureRect = get_node("heroes_lock_2") as TextureRect
+@onready var _normal_description: Label = get_node("Disponivel_desde_o_inicio") as Label
+@onready var _hard_description: Label = get_node("Desbloqueia_com_a_progressao") as Label
+@onready var _extreme_description: Label = get_node("Continue_avancando_para_desbloquear") as Label
 
 func _ready() -> void:
 	_progression = get_node(MapProgressionPath)
@@ -75,9 +78,9 @@ func get_phase_id() -> StringName:
 	return _phase_id
 
 func get_selected_difficulty() -> StringName:
-	if _progression == null or _phase_id.is_empty():
+	if _progression == null:
 		return &"normal"
-	return StringName(_progression.call("get_selected_difficulty", _phase_id))
+	return StringName(_progression.call("get_active_difficulty"))
 
 func is_menu_open() -> bool:
 	return _menu_open
@@ -132,7 +135,7 @@ func get_safe_area_rect() -> Rect2:
 	)
 
 func toggle_menu() -> bool:
-	if _phase_id.is_empty() or not bool(_progression.call("can_start_phase", _phase_id)):
+	if _phase_id.is_empty():
 		return false
 	_set_menu_open(not _menu_open)
 	return true
@@ -141,9 +144,9 @@ func close_menu() -> void:
 	_set_menu_open(false)
 
 func choose_difficulty(difficulty_id: StringName) -> bool:
-	if _phase_id.is_empty():
+	if not bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
 		return false
-	if not bool(_progression.call("select_difficulty", _phase_id, difficulty_id)):
+	if not bool(_progression.call("set_active_difficulty", difficulty_id)):
 		return false
 	_update_visuals()
 	_set_menu_open(false)
@@ -161,7 +164,7 @@ func _set_menu_open(open: bool) -> void:
 	_update_visuals()
 
 func _update_visuals() -> void:
-	if _progression == null or _phase_id.is_empty():
+	if _progression == null:
 		return
 	var selected := get_selected_difficulty()
 	match selected:
@@ -177,14 +180,39 @@ func _update_visuals() -> void:
 		selected_index = 0
 	_selected_row.position = OPTION_ROW_RECTS[selected_index].position
 	_selected_row.size = OPTION_ROW_RECTS[selected_index].size
-	_selected_row.visible = _menu_open and bool(_progression.call("is_difficulty_unlocked", selected))
+	_selected_row.visible = _menu_open
 	_normal_row.visible = _menu_open
-	_hard_row.visible = _menu_open and not bool(_progression.call("is_difficulty_unlocked", &"hard"))
-	_extreme_row.visible = _menu_open and not bool(_progression.call("is_difficulty_unlocked", &"extreme"))
-	_normal_check.visible = _menu_open and selected == &"normal"
+	_hard_row.visible = _menu_open and selected != &"hard"
+	_extreme_row.visible = _menu_open and selected != &"extreme"
+	_normal_check.position = Vector2(570.0, 22.0 + 65.0 * selected_index)
+	_normal_check.visible = _menu_open and bool(_progression.call("is_difficulty_unlocked", selected))
 	_hard_lock.visible = _menu_open and not bool(_progression.call("is_difficulty_unlocked", &"hard"))
 	_extreme_lock.visible = _menu_open and not bool(_progression.call("is_difficulty_unlocked", &"extreme"))
+	var normal_summary: Dictionary = _progression.call("get_difficulty_summary", &"normal")
+	var hard_summary: Dictionary = _progression.call("get_difficulty_summary", &"hard")
+	var extreme_summary: Dictionary = _progression.call("get_difficulty_summary", &"extreme")
+	_normal_description.text = "Disponível · %d/%d fases" % [normal_summary.get("completed_phases", 0), normal_summary.get("total_phases", 0)]
+	_hard_description.text = _progress_text(&"hard", hard_summary)
+	_extreme_description.text = _progress_text(&"extreme", extreme_summary)
+	_hard_icon.modulate = Color.WHITE if bool(hard_summary.get("unlocked", false)) else Color(1, 1, 1, 0.7)
+	_extreme_icon.modulate = Color.WHITE if bool(extreme_summary.get("unlocked", false)) else Color(1, 1, 1, 0.7)
 	_trigger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _progress_text(difficulty_id: StringName, summary: Dictionary) -> String:
+	var completed := int(summary.get("completed_phases", 0))
+	var total := int(summary.get("total_phases", 0))
+	if bool(summary.get("unlocked", false)):
+		return "%d/%d fases concluídas" % [completed, total]
+	var previous := &"normal" if difficulty_id == &"hard" else &"hard"
+	var previous_summary: Dictionary = _progression.call("get_difficulty_summary", previous)
+	var chapters: Array = _progression.call("get_chapter_ids")
+	var requirement_phase := "4-10"
+	if not chapters.is_empty():
+		var final_chapter: Variant = _progression.call("get_chapter", int(chapters.back()))
+		if final_chapter != null and not final_chapter.phases.is_empty():
+			requirement_phase = String(final_chapter.phases.back().phase_id)
+	var previous_name := "NORMAL" if previous == &"normal" else "DIFÍCIL"
+	return "Conclua %s %s · %d/%d" % [previous_name, requirement_phase, int(previous_summary.get("completed_phases", 0)), int(previous_summary.get("total_phases", 0))]
 
 func _create_popup_overlay() -> void:
 	var map_root := _get_map_root()

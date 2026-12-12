@@ -65,7 +65,9 @@ func _ready() -> void:
 	_progression = get_node("/root/MapProgression")
 	_manager = get_node("/root/GameManager")
 	_press_feedback = get_parent().get_node_or_null("PressFeedback")
-	_selected_phase_id = StringName(_progression.call("get_current_phase_id"))
+	_selected_phase_id = StringName(_progression.call("get_current_phase_id_for", _active_difficulty()))
+	if _selected_phase_id.is_empty():
+		_selected_phase_id = _last_available_phase(_active_difficulty())
 	var current_parts := String(_selected_phase_id).split("-")
 	if current_parts.size() == 2:
 		_selected_chapter_id = int(current_parts[0])
@@ -281,8 +283,13 @@ func _release_feedback(target: Control, pointer_id: String) -> void:
 
 func _focus_active_phase() -> void:
 	var phase_id := StringName(_manager.call("get_active_phase_id"))
-	if not bool(_progression.call("can_start_phase", phase_id)):
-		phase_id = StringName(_progression.call("get_current_phase_id"))
+	var difficulty_id := StringName(_manager.call("get_active_difficulty_id"))
+	if bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
+		_progression.call("set_active_difficulty", difficulty_id)
+	if not bool(_progression.call("can_start_phase", phase_id, difficulty_id)):
+		phase_id = StringName(_progression.call("get_current_phase_id_for", difficulty_id))
+	if phase_id.is_empty():
+		phase_id = _last_available_phase(difficulty_id)
 	var parts := String(phase_id).split("-")
 	if parts.size() != 2:
 		return
@@ -294,10 +301,10 @@ func _focus_active_phase() -> void:
 	_update_screen()
 
 func _select_chapter(chapter_id: int) -> void:
-	if chapter_id < 1 or chapter_id > CHAPTER_CARD_NAMES.size():
+	if _progression.call("get_chapter", chapter_id) == null:
 		return
 	_selected_chapter_id = chapter_id
-	_locked_chapter_view = not bool(_progression.call("is_chapter_unlocked", chapter_id))
+	_locked_chapter_view = not bool(_progression.call("is_chapter_unlocked", chapter_id, _active_difficulty()))
 	if _locked_chapter_view:
 		_update_screen()
 		return
@@ -311,7 +318,7 @@ func _phase_to_display(chapter_id: int) -> StringName:
 		return StringName("%d-1" % chapter_id)
 	var phase_to_show := StringName("%d-1" % chapter_id)
 	for phase in chapter.phases:
-		var phase_state: StringName = _progression.call("get_phase_state", phase.phase_id)
+		var phase_state: StringName = _progression.call("get_phase_state", phase.phase_id, _active_difficulty())
 		if phase_state == &"current":
 			return phase.phase_id
 		if phase_state == &"completed":
@@ -319,7 +326,8 @@ func _phase_to_display(chapter_id: int) -> StringName:
 	return phase_to_show
 
 func _select_phase(phase_number: int) -> void:
-	if _locked_chapter_view or phase_number < 1 or phase_number > 10:
+	var chapter: Variant = _progression.call("get_chapter", _display_chapter_id)
+	if _locked_chapter_view or chapter == null or phase_number < 1 or phase_number > chapter.phases.size():
 		return
 	_selected_phase_id = StringName("%d-%d" % [_display_chapter_id, phase_number])
 	_update_phase_panel()
@@ -338,7 +346,7 @@ func _update_chapter_cards() -> void:
 	for index in range(_chapter_cards.size()):
 		var chapter_id := index + 1
 		var card := _chapter_cards[index]
-		var locked := not bool(_progression.call("is_chapter_unlocked", chapter_id))
+		var locked := not bool(_progression.call("is_chapter_unlocked", chapter_id, _active_difficulty()))
 		var selected := chapter_id == _selected_chapter_id
 		var chapter: Variant = _progression.call("get_chapter", chapter_id)
 		var background := card.get_node_or_null("heroes_portrait_selected") as TextureRect
@@ -380,7 +388,7 @@ func _update_chapter_cards() -> void:
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.add_child(badge)
 		if badge != null:
-			var complete := StringName(_progression.call("get_chapter_state", chapter_id)) == &"completed"
+			var complete := StringName(_progression.call("get_chapter_state", chapter_id, _active_difficulty())) == &"completed"
 			badge.texture = load("res://map_assets/icons/heroes_check.svg") if complete else load("res://map_assets/icons/heroes_diamond.svg")
 			badge.visible = not locked and (selected or complete)
 
@@ -391,8 +399,8 @@ func _update_chapter_map() -> void:
 	_chapter_number.text = "CAPÍTULO %02d" % _display_chapter_id
 	_chapter_title.text = chapter.display_name
 	Type.fit_width(_chapter_title, 364.0, 32, 22)
-	var completed := int(_progression.call("get_completed_phase_count", _display_chapter_id))
-	_chapter_completion.text = "%d / 10 concluídas" % completed
+	var completed := int(_progression.call("get_completed_phase_count", _display_chapter_id, _active_difficulty()))
+	_chapter_completion.text = "%d / %d concluídas" % [completed, chapter.phases.size()]
 	var progress := _trail.get_node_or_null("ModernChapterProgress") as ProgressBar
 	if progress != null:
 		progress.value = completed
@@ -409,7 +417,7 @@ func _update_markers() -> void:
 		var phase_number := index + 1
 		var marker := _phase_markers[index]
 		var phase_id := StringName("%d-%d" % [_display_chapter_id, phase_number])
-		var state: StringName = _progression.call("get_phase_state", phase_id)
+		var state: StringName = _progression.call("get_phase_state", phase_id, _active_difficulty())
 		for child in marker.get_children():
 			if child is Label:
 				child.text = String(phase_id)
@@ -470,7 +478,7 @@ func _update_phase_panel() -> void:
 	var phase: Variant = _progression.call("get_phase", _selected_phase_id)
 	if phase == null:
 		return
-	var phase_state: StringName = _progression.call("get_phase_state", _selected_phase_id)
+	var phase_state: StringName = _progression.call("get_phase_state", _selected_phase_id, _active_difficulty())
 	_panel_type.text = "FASE"
 	_panel_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_panel_id.text = String(_selected_phase_id)
@@ -532,7 +540,7 @@ func _request_start_phase() -> void:
 	if _locked_chapter_view or not _phase_button_enabled:
 		return
 	var difficulty_id: StringName = _difficulty.call("get_selected_difficulty")
-	if not bool(_progression.call("can_start_phase", _selected_phase_id)):
+	if not bool(_progression.call("can_start_phase", _selected_phase_id, difficulty_id)):
 		return
 	if not bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
 		return
@@ -567,8 +575,37 @@ func _return_to_combat() -> void:
 	else:
 		get_tree().change_scene_to_file(ADVENTURE_SCENE_PATH)
 
-func _on_difficulty_selected(_difficulty_id: StringName) -> void:
+
+func _active_difficulty() -> StringName:
+	return StringName(_progression.call("get_active_difficulty"))
+
+func _last_available_phase(difficulty_id: StringName) -> StringName:
+	var latest := &""
+	for chapter_id in _progression.call("get_chapter_ids"):
+		if not bool(_progression.call("is_chapter_unlocked", int(chapter_id), difficulty_id)):
+			continue
+		var chapter: Variant = _progression.call("get_chapter", int(chapter_id))
+		for phase in chapter.phases:
+			if StringName(_progression.call("get_phase_state", phase.phase_id, difficulty_id)) == &"completed":
+				latest = phase.phase_id
+	return latest
+
+func _on_difficulty_selected(difficulty_id: StringName) -> void:
+	if not bool(_progression.call("set_active_difficulty", difficulty_id)):
+		return
+	var current := StringName(_progression.call("get_current_phase_id_for", difficulty_id))
+	if current.is_empty():
+		current = _last_available_phase(difficulty_id)
+	if current.is_empty():
+		return
+	var parts := String(current).split("-")
+	if parts.size() == 2:
+		_selected_chapter_id = int(parts[0])
+		_display_chapter_id = _selected_chapter_id
+		_selected_phase_id = current
+		_locked_chapter_view = false
 	_update_phase_panel()
+	_update_screen()
 
 func _on_progression_changed() -> void:
 	_update_screen()

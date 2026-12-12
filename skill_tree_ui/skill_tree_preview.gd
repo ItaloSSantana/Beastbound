@@ -12,6 +12,9 @@ const Type = preload("res://scripts/ui/emerald_typography.gd")
 		if is_node_ready():
 			call_deferred("_build_layout")
 
+var preview_hero_id: StringName = &""
+var read_only_preview := false
+
 const EXO := Design.FONT_DISPLAY_FIXED
 const NUNITO := Design.FONT_EMPHASIS
 const STATES := ["Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada"]

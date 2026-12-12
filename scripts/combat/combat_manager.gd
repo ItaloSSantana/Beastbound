@@ -15,7 +15,7 @@ signal pause_changed(is_paused: bool)
 signal repeat_changed(is_enabled: bool)
 signal team_formation_pending_changed(is_pending: bool)
 signal automatic_restart_started(reason: StringName)
-signal phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName)
+signal phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName, first_clear: bool)
 
 const ENCOUNTER_DURATION := 1.45
 const VICTORY_EXIT_DURATION := 0.72
@@ -78,8 +78,8 @@ func _ready() -> void:
 	_hero_roster = get_node("/root/HeroRoster")
 	_reward_manager = get_node("/root/RewardManager")
 	_map_progression = get_node("/root/MapProgression")
-	_active_phase_id = StringName(_map_progression.call("get_current_phase_id"))
-	_active_difficulty_id = StringName(_map_progression.call("get_selected_difficulty", _active_phase_id))
+	_active_difficulty_id = StringName(_map_progression.call("get_active_difficulty"))
+	_active_phase_id = StringName(_map_progression.call("get_current_phase_id_for", _active_difficulty_id))
 	_wave_manager = Node.new()
 	_wave_manager.name = "WaveManager"
 	_wave_manager.set_script(WaveManagerScript)
@@ -91,8 +91,13 @@ func _ready() -> void:
 	_hero_roster.connect("team_changed", Callable(self, "_on_hero_team_changed"))
 	_hero_roster.connect("hero_progress_changed", Callable(self, "_on_hero_progress_changed"))
 	if _active_phase_id.is_empty():
-		_active_phase_id = &"4-10"
-		_active_difficulty_id = StringName(_map_progression.call("get_selected_difficulty", _active_phase_id))
+		_active_phase_id = StringName(_map_progression.call("get_last_completed_phase_id", _active_difficulty_id))
+	if _active_phase_id.is_empty():
+		var chapter_ids: Array = _map_progression.call("get_chapter_ids")
+		if not chapter_ids.is_empty():
+			var first_chapter: Variant = _map_progression.call("get_chapter", int(chapter_ids[0]))
+			if first_chapter != null and not first_chapter.phases.is_empty():
+				_active_phase_id = StringName(first_chapter.phases[0].phase_id)
 	_start_new_battle(true)
 
 func _create_timer(timer_name: String, timeout_callback: Callable) -> Timer:
@@ -389,7 +394,7 @@ func restart_battle() -> void:
 	_start_new_battle(true)
 
 func start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> bool:
-	if not bool(_map_progression.call("can_start_phase", phase_id)):
+	if not bool(_map_progression.call("can_start_phase", phase_id, difficulty_id)):
 		return false
 	if not bool(_map_progression.call("is_difficulty_unlocked", difficulty_id)):
 		return false
@@ -1140,29 +1145,31 @@ func resolve_final_chest(claim: bool) -> bool:
 	return true
 
 func _advance_after_chest() -> void:
-	if StringName(_map_progression.call("get_phase_state", _active_phase_id)) != &"completed":
-		_map_progression.call("complete_phase", _active_phase_id)
+	var first_clear := StringName(_map_progression.call("get_phase_state", _active_phase_id, _active_difficulty_id)) != &"completed"
+	if first_clear:
+		_map_progression.call("complete_phase", _active_phase_id, _active_difficulty_id)
 		_reward_manager.call("refresh_mission_journey")
 	var completed_id := _active_phase_id
 	if not balance_lab_quiet:
-		print("Battle result: victory, phase=%s, next_unlocked=%s, repeat=%s" % [completed_id, _map_progression.call("get_current_phase_id"), _repeat_enabled])
+		print("Battle result: victory, phase=%s, difficulty=%s, next_unlocked=%s, repeat=%s" % [completed_id, _active_difficulty_id, _map_progression.call("get_current_phase_id_for", _active_difficulty_id), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)
-	var next_id := &""
-	if phase != null:
-		if int(phase.phase_number) < 10:
-			next_id = StringName("%d-%d" % [int(phase.chapter_id), int(phase.phase_number) + 1])
-		else:
-			next_id = StringName("%d-1" % (int(phase.chapter_id) + 1))
+	var next_id := StringName(_map_progression.call("get_current_phase_id_for", _active_difficulty_id))
+	var has_next_phase := not next_id.is_empty() and bool(_map_progression.call("can_start_phase", next_id, _active_difficulty_id))
 	var reason := &"campaign"
-	if not _repeat_enabled:
-		if not next_id.is_empty() and bool(_map_progression.call("can_start_phase", next_id)) and bool(_map_progression.call("select_difficulty", next_id, _active_difficulty_id)):
+	if not _repeat_enabled and has_next_phase:
+		if bool(_map_progression.call("select_difficulty", next_id, _active_difficulty_id)):
 			_active_phase_id = next_id
-			reason = &"chapter" if int(phase.phase_number) == 10 else &"advance"
+			var chapter: Variant = _map_progression.call("get_chapter", int(phase.chapter_id)) if phase != null else null
+			var chapter_phase_count: int = chapter.phases.size() if chapter != null else 0
+			reason = &"chapter" if phase != null and int(phase.phase_number) >= chapter_phase_count else &"advance"
 		else:
-			reason = &"campaign_end"
-	phase_completed_notice.emit(completed_id, _active_phase_id, reason)
-	automatic_restart_started.emit(reason)
-	_start_new_battle(true)
+			has_next_phase = false
+	elif not _repeat_enabled:
+		reason = &"campaign_end" if _active_difficulty_id == &"extreme" else &"difficulty_end"
+	phase_completed_notice.emit(completed_id, _active_phase_id, reason, first_clear)
+	if _repeat_enabled or has_next_phase:
+		automatic_restart_started.emit(reason)
+		_start_new_battle(true)
 
 func _on_hero_progress_changed(hero_id: StringName) -> void:
 	var profile := _hero_roster.call("get_profile", hero_id) as HeroProfile

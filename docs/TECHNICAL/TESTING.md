@@ -13,6 +13,10 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
 | `test_inventory_integration.gd` | Drops, armazenamento, apresentação, ações e rotas da tela oficial de Inventário. |
 | `test_equipment_finish.gd` | Inventário oficial, itens reais, seleção, navegação e microanimações; confirma que Equipar permanece desativado. A antiga grade compacta e seus dados demonstrativos deixaram de integrar a tela oficial. |
 | `test_combat_control_bar_feedback.gd` | Estados e feedback de PAUSE/REPETIR/MAPA. |
+| `test_difficulty_progression.gd` | Três campanhas isoladas, marcos, migração, conclusão, fila persistente de eventos e resgates inéditos. |
+| `test_hero_recruitment.gd` | Requisitos Normal 1-3/1-5/1-7, bloqueios, fila de recrutamento e migração incluindo investimento em vínculo. |
+| `test_campaign_reward_integration.gd` | Catálogo desligado por padrão, chaves idempotentes, validação e persistência isolada dos recibos. |
+| `test_campaign_ui_integration.gd` | Herói bloqueado em modo somente leitura, modal, bloqueio real da TabBar, recrutamento, escolha de farm e troca de dificuldade/campanha. |
 
 ## Comandos
 
@@ -39,6 +43,12 @@ Não foi feita validação física em Android/touchscreen nem uma revisão visua
 
 ## Checkpoint de limpeza — 2026-12-08
 A Etapa 1 recebeu aprovação manual do usuário (8/8). Após a centralização visual e a remoção dos arquivos legados, executar importação headless e todos os scripts `tests/test_*.gd` com Godot 4.7.2, além de F5 e validação Android. A auditoria de referências foi estática; a suíte não foi executada pelo conector GitHub.
+
+## Etapa 1 — Progressão e desbloqueios
+
+Godot 4.7.2: os 61 scripts `tests/test_*.gd` foram executados em processos headless isolados, com `APPDATA` apontado a uma pasta temporária. A importação limpa do editor também concluiu. Os testes específicos cobriram campanhas independentes, desbloqueios, recrutamento, leitura de herói bloqueado, modal e bloqueio da navegação, escolha de farm, resgates idempotentes, migração de campanha/roster/economia e preservação da equipe e personagem com vínculo investido. Todos passaram na execução consolidada. O Windows emitiu `ERROR: Failed to read the root certificate store.` em cada inicialização headless; essa mensagem ambiental foi excluída da classificação de falhas. Não foram executados Balance Lab, simulação massiva ou exportação Android.
+
+Os testes de combate já existentes que usam heróis avançados agora preparam seus perfis cumprindo a regra de recrutamento, em vez de depender do antigo `TEMPORARY_UNLOCK_ALL`. A cobertura de atlas de ataque para Maeron, Dastan e Bramor e a animação de Serenna passou com os assets instalados localmente.
 
 ## Validação manual final — 2026-12-08
 Etapa 2: 8/8 verificações aprovadas pelo usuário (inicialização, combate, heróis/equipe, habilidades, inventário/drops/descarte, mapa/progressão, shell e aparência). Total das etapas 1 e 2: 16/16. Testes headless e Android ainda não executados. Branch experimental à frente da main, sem divergência da base no momento da comparação. Não promover sem regressão automatizada.

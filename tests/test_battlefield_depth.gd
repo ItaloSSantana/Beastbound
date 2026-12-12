@@ -16,8 +16,15 @@ func run_checks() -> void:
 	await process_frame
 	var manager := root.get_node("GameManager")
 	var roster := root.get_node("HeroRoster")
-	root.get_node("MapProgression").call("complete_phase", &"1-1")
-	root.get_node("MapProgression").call("complete_phase", &"1-2")
+	var progression := root.get_node("MapProgression")
+	progression.call("reset_session")
+	for profile in roster.call("get_roster"):
+		profile.is_unlocked = StringName(profile.id) in [&"tigran", &"fyra"]
+	roster.set("_team_ids", [&"tigran", &"fyra"] as Array[StringName])
+	roster.set("_pending_recruits", [] as Array[StringName])
+	for phase_id in [&"1-1", &"1-2", &"1-3", &"1-4", &"1-5"]:
+		if not progression.call("is_phase_completed", &"normal", phase_id):
+			progression.call("complete_phase", phase_id, &"normal")
 	manager.call("start_phase", &"1-3", &"normal", true)
 	manager.call("set_paused", false)
 	roster.call("remove_from_team", &"fyra")

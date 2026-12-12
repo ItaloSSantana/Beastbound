@@ -183,6 +183,8 @@ local na branch experimental para inspeção e testes de gameplay.
 
 ## Fidelidade
 
+Regras reais de progressão para futuras versões do simulador estão registradas em [contrato de progressão](TECHNICAL/PROGRESSION_SIMULATOR_CONTRACT.md): campanhas Normal/Difícil/Extremo independentes, desbloqueio sequencial, primeira conclusão por dificuldade, recrutamento de heróis e recibos de recompensas. A Etapa 1 não executou busca nem alterou parâmetros do Balance Optimizer. A integração dessas regras no simulador deverá ser uma tarefa separada e validada, antes de usar seus resultados para decisões de balanceamento.
+
 Base de combate: `independent_balance_audit.py`, com fórmulas, estado
 entre ondas, recompensas por morte, farm real e três dificuldades.
 O rodízio de alvos atravessa ondas dentro da fase. A ativa escolhida como

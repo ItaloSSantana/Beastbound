@@ -153,5 +153,5 @@ func _on_automatic_restart_started(reason: StringName) -> void:
 	if reason == &"defeat":
 		_combat_ui.call("show_defeat_notice")
 
-func _on_phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName) -> void:
-	_combat_ui.call("show_phase_notice", completed_id, next_id, reason)
+func _on_phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName, first_clear: bool) -> void:
+	_combat_ui.call("show_phase_notice", completed_id, next_id, reason, first_clear)
