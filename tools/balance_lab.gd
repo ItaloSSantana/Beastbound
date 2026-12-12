@@ -59,6 +59,7 @@ var farm_seconds := 0.0
 var farm_transitions: Array[Dictionary] = []
 var reference_attributes := false
 var lab_frames := 0
+var _farm_decision_pending := false
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -215,6 +216,11 @@ func _run() -> void:
 func _update_farm() -> void:
 	if not farm.enabled:
 		return
+	# Decisions depend only on wins/defeats, not intermediate frames.
+	# Reference polling still checks every frame for equivalence testing.
+	if optimized_polling and not _farm_decision_pending:
+		return
+	_farm_decision_pending = false
 	var current := str(manager.call("get_active_phase_id"))
 	var transition := farm.decision(current, phase_stats, policy)
 	if transition.is_empty():
@@ -279,6 +285,7 @@ func _restart(reason: StringName) -> void:
 	if reason == &"defeat":
 		defeats += 1
 		farm.on_defeat(str(manager.call("get_active_phase_id")))
+		_farm_decision_pending = true
 		var stats := _phase(str(manager.call("get_active_phase_id")))
 		stats["defeats"] += 1
 		var phase_id := str(manager.call("get_active_phase_id"))
@@ -299,6 +306,7 @@ func _restart(reason: StringName) -> void:
 func _completed(completed: StringName, next_phase: StringName, _reason: StringName) -> void:
 	wins += 1
 	farm.on_win(str(completed))
+	_farm_decision_pending = true
 	var stats := _phase(str(completed))
 	stats["wins"] += 1
 	if not stats.has("first_completed_seconds"):
