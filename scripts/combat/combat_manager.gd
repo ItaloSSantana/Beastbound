@@ -44,6 +44,7 @@ var _hero_positions: Dictionary = {}
 var _combat_origin_positions: Dictionary = {}
 var balance_lab_quiet := false
 var balance_lab_fast_ticks := false
+var _lab_quiet_has_effects := false
 var balance_lab_profile := false
 var lab_combat_usec := 0
 var lab_combat_frames := 0
@@ -132,7 +133,9 @@ func lab_quiet_batch_kind() -> int:
 	if _lab_clock == null or not _battle_active or _is_paused or _final_chest_deadline_msec != 0:
 		return 0
 	if _battle_status == &"combat":
-		return 3 if _lab_can_batch_combat() else 0
+		if not _lab_can_batch_combat():
+			return 0
+		return 4 if _lab_quiet_has_effects else 3
 	if not _attack_timers.is_empty():
 		return 0
 	if _battle_status == &"victory" and _victory_resolving and not _victory_exit_timer.is_stopped():
@@ -163,12 +166,6 @@ func lab_quiet_block_reason() -> StringName:
 			alive += 1
 	if alive == 0:
 		return &"no_living_hero"
-	for unit in _party:
-		if not unit.status_effects.effects.is_empty():
-			return &"status_effect"
-	for unit in _enemies:
-		if not unit.status_effects.effects.is_empty():
-			return &"status_effect"
 	var target: CombatantData = null
 	for hero in _party:
 		if hero.living_ally != (hero.is_alive() and alive > 1):
@@ -195,10 +192,11 @@ func lab_advance_quiet_journey(count: int, delta: float) -> void:
 	for step in range(count):
 		_advance_journey_motion(delta)
 
-# No status ticks, expiry, movement, rate change or ally-state transition
-# may be suppressed. The lab bounds the batch by every active clock and
-# economy/maintenance boundary, and disables it when tracing/profiling.
+# No damage ticks, expiry, movement, rate change or ally-state transition
+# may be suppressed. Kind 4 additionally requires a status-event horizon.
+# The lab bounds the batch by every active clock and economy boundary.
 func _lab_can_batch_combat() -> bool:
+	_lab_quiet_has_effects = false
 	if not balance_lab_fast_ticks or _victory_resolving or not _encounter_timer.is_stopped() or not _victory_exit_timer.is_stopped() or _attack_timers.is_empty():
 		return false
 	var alive := 0
@@ -226,16 +224,32 @@ func _lab_can_batch_combat() -> bool:
 func _lab_unit_quiet(unit: CombatantData) -> bool:
 	# An alive unit must already have an active attack timer. A dead unit
 	# must not have one. No attribute resolution or RNG calls in this guard.
-	if not unit.status_effects.effects.is_empty():
-		return false
 	var timer = _attack_timers.get(unit.id)
 	if not unit.is_alive():
 		return timer == null
+	if not unit.status_effects.effects.is_empty():
+		_lab_quiet_has_effects = true
 	return timer != null and not timer.is_stopped() and not timer.paused and unit.attack_rate_revision == unit.status_effects.revision
 
+# Only alive units advance effects in the ordinary combat frame.
+# Called for kind 4, before any quiet advancement.
+func lab_quiet_status_horizon(limit: int, delta: float) -> int:
+	var safe := limit
+	for unit in _party:
+		if unit.is_alive() and not unit.status_effects.effects.is_empty():
+			safe = unit.status_effects.lab_quiet_horizon(safe, delta)
+			if safe == 0:
+				return 0
+	for unit in _enemies:
+		if unit.is_alive() and not unit.status_effects.effects.is_empty():
+			safe = unit.status_effects.lab_quiet_horizon(safe, delta)
+			if safe == 0:
+				return 0
+	return safe
+
 # Keep each cooldown subtraction and each regeneration event in original
-# tick/party/enemy order. No attack callback is due in this interval.
-# Ally state, status effects, positions and timer rates cannot change.
+# tick/party/enemy order. No attack callback or status expiry/damage is due.
+# Ally state, effect revisions, positions and timer rates cannot change.
 # In the isolated lab the healing observer counts amounts, not wall time.
 func lab_advance_quiet_combat(count: int, delta: float) -> void:
 	var timed: Dictionary = _bond_manager.get("_timed")
@@ -243,12 +257,16 @@ func lab_advance_quiet_combat(count: int, delta: float) -> void:
 		if not timed.is_empty():
 			_bond_manager.call("advance", delta)
 		for unit in _party:
+			if _lab_quiet_has_effects:
+				_advance_unit_effects(unit, delta)
 			unit.advance_skill_cooldowns(delta)
 			var regenerated := unit.advance_regeneration(delta)
 			if regenerated > 0:
 				healing_resolved.emit(unit.id, unit.id, regenerated, &"regeneration")
 				unit_updated.emit(unit)
 		for unit in _enemies:
+			if _lab_quiet_has_effects:
+				_advance_unit_effects(unit, delta)
 			unit.advance_skill_cooldowns(delta)
 			if unit.advance_regeneration(delta) > 0:
 				unit_updated.emit(unit)

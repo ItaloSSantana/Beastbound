@@ -46,6 +46,9 @@ if ($CandidateClock -eq "Fast") {
  if ($journey -le 0 -or $victory -le 0 -or $combat -le 0 -or ($journey+$victory+$combat) -ne $batched) { throw "Fast mode batch coverage/accounting failed." }
  Write-Host ("Batched logical ticks: {0:N0}/{1:N0} ({2:N2}%)" -f $batched,$total,(100.0*$batched/$total))
  Write-Host ("Journey/encounter: {0:N0}; victory: {1:N0}; combat: {2:N0}" -f $journey,$victory,$combat)
+ $statusCombat=($records | Measure-Object fast_status_combat_ticks -Sum).Sum
+ if ($statusCombat -lt 0 -or $statusCombat -gt $combat) { throw "Status combat batch accounting failed." }
+ Write-Host ("Combat ticks grouped with active status: {0:N0}" -f $statusCombat)
  if ($FastDiagnostics) {
   $reasons = @{}
   foreach ($record in $records) {

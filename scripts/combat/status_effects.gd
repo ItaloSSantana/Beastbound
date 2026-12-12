@@ -33,6 +33,33 @@ func advance(delta: float) -> Array[Dictionary]:
 			revision += 1
 	return ticks
 
+# Balance Lab only. Return the exact number of ticks before the first
+# expiry or periodic damage. Match advance's arithmetic and comparisons.
+# Never mutate effects or revision while calculating the horizon.
+func lab_quiet_horizon(limit: int, delta: float) -> int:
+	var safe := maxi(0, limit)
+	if delta <= 0.0:
+		return safe
+	for kind in effects:
+		var effect: Dictionary = effects[kind]
+		var remaining := float(effect["remaining"])
+		var elapsed := float(effect.get("elapsed", 0.0))
+		var periodic := kind in [&"bleed", &"burn"]
+		var count := 0
+		while count < safe:
+			if periodic:
+				elapsed += minf(delta, remaining)
+				if floori(elapsed) > 0:
+					break
+			remaining -= delta
+			if remaining <= 0.0:
+				break
+			count += 1
+		safe = count
+		if safe == 0:
+			break
+	return safe
+
 func has(kind: StringName) -> bool:
 	return effects.has(kind)
 

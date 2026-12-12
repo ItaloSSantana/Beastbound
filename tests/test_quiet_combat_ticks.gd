@@ -61,7 +61,7 @@ func _snapshot(fixture: Dictionary) -> Dictionary:
 	var manager = fixture["manager"]
 	var units: Array = []
 	for unit: CombatantData in manager._party + manager._enemies:
-		units.append([unit.current_hp, unit.regeneration_remainder, unit.guard_remaining, unit.skill_cooldowns.duplicate(), unit.attack_rate_revision, unit.living_ally])
+		units.append([unit.current_hp, unit.regeneration_remainder, unit.guard_remaining, unit.skill_cooldowns.duplicate(), unit.attack_rate_revision, unit.living_ally, unit.status_effects.effects.duplicate(true), unit.status_effects.revision])
 	var timers := {}
 	for id in manager._attack_timers:
 		timers[id] = manager._attack_timers[id].remaining
@@ -86,8 +86,8 @@ func _run() -> void:
 	_check(_snapshot(a) == _snapshot(b), "Exact combat state and healing event equivalence")
 	var hero: CombatantData = candidate._party[0]
 	hero.status_effects.apply(&"burn", 2.0, 1.0, &"slime", 0.0, 0.5)
-	_check(candidate.lab_quiet_batch_kind() == 0, "Active status requires original ticks")
-	_check(candidate.lab_quiet_block_reason() == &"status_effect", "Diagnostic identifies status")
+	_check(candidate.lab_quiet_batch_kind() == 0, "Dirty status revision requires original ticks")
+	_check(candidate.lab_quiet_block_reason() == &"attack_rate", "Diagnostic identifies dirty status revision")
 	hero.status_effects.clear()
 	hero.attack_rate_revision = -1
 	_check(candidate.lab_quiet_batch_kind() == 0, "Dirty attack rate requires original ticks")
@@ -103,6 +103,63 @@ func _run() -> void:
 	for fixture in [a, b]:
 		fixture["manager"].free()
 		fixture["bond"].free()
+	_test_status_batch()
+	_test_status_horizon()
 	CombatantData.lab_fast_ticks = false
 	print("Quiet combat tick failures: ", failed)
 	quit(0 if failed == 0 else 1)
+
+# Stable effects may batch, but their first damage or expiry tick may not.
+func _test_status_batch() -> void:
+	var a := _fixture()
+	var b := _fixture()
+	for fixture in [a, b]:
+		var manager = fixture["manager"]
+		var hero: CombatantData = manager._party[0]
+		var enemy: CombatantData = manager._enemies[0]
+		hero.status_effects.apply(&"slow", 2.0, 0.2, &"slime", 0.0, 0.5)
+		enemy.status_effects.apply(&"burn", 2.0, 3.0, &"tigran", 0.0, 0.5)
+		enemy.status_effects.apply(&"bleed", 2.0, 2.0, &"tigran", 0.0, 0.5)
+		enemy.status_effects.effects[&"burn"]["elapsed"] = 0.4
+		for unit in [hero, enemy]:
+			unit.attack_rate_revision = unit.status_effects.revision
+	var reference = a["manager"]
+	var candidate = b["manager"]
+	var reference_clock = a["clock"]
+	var candidate_clock = b["clock"]
+	_check(candidate.lab_quiet_batch_kind() == 4, "Stable effects use bounded combat batches")
+	var count: int = candidate.lab_quiet_status_horizon(30, DELTA)
+	_check(count >= 4 and count < 30, "Periodic damage bounds horizon")
+	for step in range(count):
+		reference_clock.begin_tick()
+		reference._advance_combat_frame(DELTA)
+		reference_clock.dispatch(DELTA)
+	candidate.lab_advance_quiet_combat(count, DELTA)
+	candidate_clock.advance_quiet(count, DELTA)
+	_check(_snapshot(a) == _snapshot(b), "Status combat state and events match exactly")
+	_check(candidate.lab_quiet_status_horizon(30, DELTA) == 0, "Next damage tick remains unbatched")
+	for fixture in [a, b]:
+		fixture["manager"].free()
+		fixture["bond"].free()
+
+func _test_status_horizon() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 356
+	for trial in range(128):
+		var status := StatusEffects.new()
+		for kind in [&"slow", &"burn", &"bleed", &"root"]:
+			if rng.randi_range(0, 3) == 0:
+				continue
+			status.apply(kind, float(rng.randi_range(1, 60)) * DELTA, 1.0, &"source", 0.0, 0.5)
+			status.effects[kind]["elapsed"] = float(rng.randi_range(0, 29)) * DELTA
+		var before := status.effects.duplicate(true)
+		var revision := status.revision
+		var predicted := status.lab_quiet_horizon(30, DELTA)
+		_check(status.effects == before and status.revision == revision, "Status horizon is non-mutating")
+		var expected := 0
+		for step in range(30):
+			var ticks := status.advance(DELTA)
+			if not ticks.is_empty() or status.revision != revision:
+				break
+			expected += 1
+		_check(predicted == expected, "Status horizon equals ordinary advances trial %d" % trial)

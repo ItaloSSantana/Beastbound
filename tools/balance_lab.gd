@@ -75,6 +75,7 @@ var fast_batches := 0
 var fast_victory_ticks := 0
 var fast_journey_ticks := 0
 var fast_combat_ticks := 0
+var fast_status_combat_ticks := 0
 var clock_trace_enabled := false
 var clock_trace: Array[Dictionary] = []
 var virtual_clock: VirtualClock
@@ -257,11 +258,16 @@ func _run() -> void:
 					block_reason = StringName(manager.call("lab_quiet_block_reason"))
 			if quiet_kind != 0:
 				var horizon := virtual_clock.quiet_horizon(30, virtual_delta)
+				block_reason = &"timer_horizon"
+				if quiet_kind == 4 and horizon >= 4:
+					var status_horizon := int(manager.call("lab_quiet_status_horizon", horizon, virtual_delta))
+					if status_horizon < horizon:
+						block_reason = &"status_horizon"
+						horizon = status_horizon
 				var poll_elapsed := float(rewards.get("_energy_poll_elapsed"))
 				var candidate_elapsed := elapsed
 				var candidate_poll := poll_elapsed
 				var count := 0
-				block_reason = &"timer_horizon"
 				while count < horizon:
 					if candidate_elapsed >= seconds or candidate_elapsed >= next_action or int(candidate_elapsed) != int(elapsed):
 						block_reason = &"session_or_economy_boundary"
@@ -274,10 +280,12 @@ func _run() -> void:
 					candidate_elapsed += virtual_delta
 					count += 1
 				# Combat guard costs more, so require at least four ticks.
-				if count >= (4 if quiet_kind == 3 else 2):
-					if quiet_kind == 3:
+				if count >= (4 if quiet_kind >= 3 else 2):
+					if quiet_kind >= 3:
 						manager.call("lab_advance_quiet_combat", count, virtual_delta)
 						fast_combat_ticks += count
+						if quiet_kind == 4:
+							fast_status_combat_ticks += count
 					elif quiet_kind == 2:
 						manager.call("lab_advance_quiet_journey", count, virtual_delta)
 						fast_journey_ticks += count
@@ -369,6 +377,7 @@ func _run() -> void:
 	result["fast_victory_ticks"] = fast_victory_ticks
 	result["fast_journey_ticks"] = fast_journey_ticks
 	result["fast_combat_ticks"] = fast_combat_ticks
+	result["fast_status_combat_ticks"] = fast_status_combat_ticks
 	if fast_diagnostics:
 		result["fast_unbatched_reasons"] = fast_unbatched_reasons
 	if clock_trace_enabled:
