@@ -143,6 +143,52 @@ func lab_quiet_batch_kind() -> int:
 		return 2
 	return 0
 
+# Diagnostic only: invoked after the real batch guard rejects a tick.
+# Report one blocking condition, prioritizing effects and moving melee
+# over the missing attack timer that those conditions may cause.
+func lab_quiet_block_reason() -> StringName:
+	if _lab_clock == null:
+		return &"startup"
+	if not _battle_active or _is_paused:
+		return &"inactive_or_paused"
+	if _final_chest_deadline_msec != 0:
+		return &"chest_deadline"
+	if _battle_status != &"combat":
+		return &"transition_guard"
+	if not balance_lab_fast_ticks or _victory_resolving or not _encounter_timer.is_stopped() or not _victory_exit_timer.is_stopped():
+		return &"combat_transition"
+	var alive := 0
+	for hero in _party:
+		if hero.is_alive():
+			alive += 1
+	if alive == 0:
+		return &"no_living_hero"
+	for unit in _party:
+		if not unit.status_effects.effects.is_empty():
+			return &"status_effect"
+	for unit in _enemies:
+		if not unit.status_effects.effects.is_empty():
+			return &"status_effect"
+	var target: CombatantData = null
+	for hero in _party:
+		if hero.living_ally != (hero.is_alive() and alive > 1):
+			return &"ally_state"
+		if hero.is_alive() and Battlefield.is_melee(hero.id):
+			if target == null:
+				target = _melee_target()
+			if not _melee_ready(hero.id, target):
+				return &"melee_position"
+	for unit in _party + _enemies:
+		var timer = _attack_timers.get(unit.id)
+		if unit.is_alive():
+			if timer == null or timer.is_stopped() or timer.paused:
+				return &"attack_timer"
+			if unit.attack_rate_revision != unit.status_effects.revision:
+				return &"attack_rate"
+		elif timer != null:
+			return &"attack_timer"
+	return &"other_guard"
+
 # Called after the horizon is bounded by every active timer, economy
 # poll and maintenance boundary. Movement has no signals or RNG calls.
 func lab_advance_quiet_journey(count: int, delta: float) -> void:

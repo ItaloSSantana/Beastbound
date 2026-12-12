@@ -15,7 +15,7 @@ if (!$SameMode) { $ignored += @("attribute_mode","attribute_cache_hits","attribu
 $ignored += @("profile_enabled","profile_lab_usec","profile_frame_wait_usec","profile_maintenance_usec","profile_snapshot_usec","profile_combat_usec","profile_combat_frames","profile_journey_usec","profile_journey_frames")
 if ($CompareTicks) { $ignored += "tick_mode" }
 $ignored += @("profile_attack_usec","profile_attack_callbacks","clock_trace")
-if ($CompareClocks) { $ignored += @("clock_mode","virtual_dispatches","fast_batched_ticks","fast_batches","fast_victory_ticks","fast_journey_ticks","fast_combat_ticks") }
+if ($CompareClocks) { $ignored += @("clock_mode","virtual_dispatches","fast_batched_ticks","fast_batches","fast_victory_ticks","fast_journey_ticks","fast_combat_ticks","fast_unbatched_reasons") }
 function Read-Runs([string]$Path) {
  # Windows PowerShell 5.1 emits the JSON array as one pipeline object.
  # Assign first, then enumerate the resulting array instead of wrapping the

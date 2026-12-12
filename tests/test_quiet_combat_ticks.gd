@@ -87,15 +87,19 @@ func _run() -> void:
 	var hero: CombatantData = candidate._party[0]
 	hero.status_effects.apply(&"burn", 2.0, 1.0, &"slime", 0.0, 0.5)
 	_check(candidate.lab_quiet_batch_kind() == 0, "Active status requires original ticks")
+	_check(candidate.lab_quiet_block_reason() == &"status_effect", "Diagnostic identifies status")
 	hero.status_effects.clear()
 	hero.attack_rate_revision = -1
 	_check(candidate.lab_quiet_batch_kind() == 0, "Dirty attack rate requires original ticks")
+	_check(candidate.lab_quiet_block_reason() == &"attack_rate", "Diagnostic identifies dirty rate")
 	hero.attack_rate_revision = hero.status_effects.revision
 	candidate._hero_positions[hero.id] = Layout.formation(0)
 	_check(candidate.lab_quiet_batch_kind() == 0, "Moving melee hero requires original ticks")
+	_check(candidate.lab_quiet_block_reason() == &"melee_position", "Diagnostic identifies moving melee")
 	candidate._hero_positions[hero.id] = Layout.melee_goal(hero.id, 0, &"slime")
 	hero.living_ally = false
 	_check(candidate.lab_quiet_batch_kind() == 0, "Ally state refresh requires original ticks")
+	_check(candidate.lab_quiet_block_reason() == &"ally_state", "Diagnostic identifies ally refresh")
 	for fixture in [a, b]:
 		fixture["manager"].free()
 		fixture["bond"].free()

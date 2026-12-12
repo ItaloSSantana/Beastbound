@@ -68,6 +68,8 @@ var profile_frame_wait_usec := 0
 var profile_maintenance_usec := 0
 var profile_snapshot_usec := 0
 var clock_mode := "Native"
+var fast_diagnostics := false
+var fast_unbatched_reasons: Dictionary = {}
 var fast_batched_ticks := 0
 var fast_batches := 0
 var fast_victory_ticks := 0
@@ -129,6 +131,7 @@ func _run() -> void:
 			quit(2)
 			return
 		clock_trace_enabled = args[15] == "Trace"
+	fast_diagnostics = clock_mode == "Fast" and OS.get_environment("BEASTBOUND_FAST_DIAGNOSTICS") == "1"
 	CombatantData.lab_fast_ticks = fast_ticks
 	CombatantData.lab_cache_enabled = not reference_attributes
 	CombatantData.lab_cache_hits = 0
@@ -242,19 +245,30 @@ func _run() -> void:
 			# guard than journey/victory and keeps all cooldown/healing ticks.
 			# Trace/profile stay on the original logical-tick path.
 			var quiet_kind := 0
+			var block_reason: StringName = &"disabled"
+			if fast_diagnostics:
+				if virtual_clock == null:
+					block_reason = &"startup"
+				elif _has_pending_chests or _farm_decision_pending:
+					block_reason = &"pending_decision"
 			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending:
 				quiet_kind = int(manager.call("lab_quiet_batch_kind"))
+				if fast_diagnostics and quiet_kind == 0:
+					block_reason = StringName(manager.call("lab_quiet_block_reason"))
 			if quiet_kind != 0:
 				var horizon := virtual_clock.quiet_horizon(30, virtual_delta)
 				var poll_elapsed := float(rewards.get("_energy_poll_elapsed"))
 				var candidate_elapsed := elapsed
 				var candidate_poll := poll_elapsed
 				var count := 0
+				block_reason = &"timer_horizon"
 				while count < horizon:
 					if candidate_elapsed >= seconds or candidate_elapsed >= next_action or int(candidate_elapsed) != int(elapsed):
+						block_reason = &"session_or_economy_boundary"
 						break
 					var next_poll := candidate_poll + virtual_delta
 					if next_poll >= 1.0:
+						block_reason = &"energy_poll"
 						break
 					candidate_poll = next_poll
 					candidate_elapsed += virtual_delta
@@ -284,6 +298,8 @@ func _run() -> void:
 					fast_batched_ticks += count
 					fast_batches += 1
 					continue
+			if fast_diagnostics:
+				fast_unbatched_reasons[block_reason] = int(fast_unbatched_reasons.get(block_reason, 0)) + 1
 			var frame_started := Time.get_ticks_usec() if profile_engine else 0
 			if profile_engine:
 				profile_lab_usec += frame_started - lab_started
@@ -353,6 +369,8 @@ func _run() -> void:
 	result["fast_victory_ticks"] = fast_victory_ticks
 	result["fast_journey_ticks"] = fast_journey_ticks
 	result["fast_combat_ticks"] = fast_combat_ticks
+	if fast_diagnostics:
+		result["fast_unbatched_reasons"] = fast_unbatched_reasons
 	if clock_trace_enabled:
 		result["clock_trace"] = clock_trace
 	print("LAB_RESULT " + JSON.stringify(result))
