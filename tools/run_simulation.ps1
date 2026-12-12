@@ -19,6 +19,7 @@ param(
  [switch]$ReferenceAttributes,
  [switch]$LongestFirst,
  [ValidateSet("Balanced","Manual")][string]$ResourceMode = "Balanced",
+ [ValidateRange(0,32)][int]$InitialWorkers = 0,
  [ValidateRange(40,99)][int]$CpuTarget = 85,
  [ValidateRange(512,32768)][int]$MinFreeRamMB = 4096
 )
@@ -26,7 +27,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application).Source
 . (Join-Path $PSScriptRoot "simulation_resources.ps1")
-$resource = New-SimulationResourceState -Mode $ResourceMode -RequestedWorkers $Workers -CpuTarget $CpuTarget -MinFreeRamMB $MinFreeRamMB
+$resource = New-SimulationResourceState -Mode $ResourceMode -RequestedWorkers $Workers -InitialWorkers $InitialWorkers -CpuTarget $CpuTarget -MinFreeRamMB $MinFreeRamMB
 $Workers = $resource.MaxWorkers
 # Reports are data, not Godot assets. Keep the importer out of the export directory.
 $folder = [System.IO.Path]::GetFullPath((Join-Path $root $Export))
@@ -81,7 +82,7 @@ if ($Matrix -eq "All" -and $Bond -ne "On") { throw "All matrix controls Bond; om
 $scenarioCount = $scenarios.Count
 $totalRuns = $Players * $scenarioCount
 Write-Host "$Players base players x $scenarioCount scenarios = $totalRuns runs; max $Workers Godot processes."
-Write-Host "Resource mode: $ResourceMode; physical cores: $($resource.PhysicalCores); logical CPUs: $($resource.LogicalCores); CPU soft target: $CpuTarget%; free RAM reserve: $MinFreeRamMB MB"
+Write-Host "Resource mode: $ResourceMode; physical cores: $($resource.PhysicalCores); logical CPUs: $($resource.LogicalCores); initial limit: $($resource.CurrentLimit); CPU soft target: $CpuTarget%; free RAM reserve: $MinFreeRamMB MB"
 $started = Get-Date
 # Direct process scheduler: no extra PowerShell job per simulation.
 # Godot stays isolated per run, with exactly the same arguments and tick rate.
@@ -244,4 +245,4 @@ if ($Matrix -ne "None") {
 }
 $wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
 Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
-$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8

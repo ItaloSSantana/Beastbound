@@ -1,6 +1,6 @@
 # Windows resource-aware launch scheduling. Never kills or changes simulation ticks.
 function New-SimulationResourceState {
- param([string]$Mode,[int]$RequestedWorkers,[int]$CpuTarget,[int]$MinFreeRamMB)
+ param([string]$Mode,[int]$RequestedWorkers,[int]$InitialWorkers=0,[int]$CpuTarget,[int]$MinFreeRamMB)
  $logical = [math]::Max(1,[Environment]::ProcessorCount)
  $physical = [math]::Max(1,[int][math]::Floor($logical / 2))
  if ($Mode -eq "Balanced") {
@@ -13,9 +13,10 @@ function New-SimulationResourceState {
  $automatic = [math]::Max(1,[math]::Min($physical - 1,$logical - 2))
  $maxWorkers = if ($RequestedWorkers -gt 0) { $RequestedWorkers } elseif ($Mode -eq "Balanced") { $automatic } else { 1 }
  $maxWorkers = [math]::Min(32,$maxWorkers)
+ $initial = if ($InitialWorkers -gt 0) { [math]::Min($InitialWorkers,$maxWorkers) } else { [math]::Min(3,$maxWorkers) }
  [pscustomobject]@{
   Mode=$Mode; PhysicalCores=$physical; LogicalCores=$logical; MaxWorkers=$maxWorkers
-  CurrentLimit= $(if ($Mode -eq "Balanced") { [math]::Min(3,$maxWorkers) } else { $maxWorkers })
+  CurrentLimit= $(if ($Mode -eq "Balanced") { $initial } else { $maxWorkers })
   CpuTarget=$CpuTarget; MinFreeRamMB=$MinFreeRamMB; LastSample=[datetime]::MinValue
   CpuPercent=-1; FreeRamMB=-1; MonitorAvailable=$false; SampleFailures=0; LowLoadSamples=0
   PeakWorkers=0; LastNotice=[datetime]::MinValue; Samples=(New-Object 'System.Collections.Generic.List[object]')

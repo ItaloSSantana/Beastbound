@@ -41,6 +41,7 @@ var _units_by_id: Dictionary = {}
 var _attack_timers: Dictionary = {}
 var _hero_positions: Dictionary = {}
 var _combat_origin_positions: Dictionary = {}
+var balance_lab_quiet := false
 var _combat_camera_offset := 0.0
 var _journey_walk_progress := 0.0
 var _journey_camera_travel := 0.0
@@ -842,7 +843,8 @@ func _handle_party_defeat() -> void:
 	var active_wave := int(_reward_manager.call("get_active_wave"))
 	if active_wave > 0:
 		_reward_manager.call("complete_wave", active_wave)
-	print("Battle result: defeat, phase=%s, wave=%d/%d" % [_active_phase_id, get_current_wave(), get_total_waves()])
+	if not balance_lab_quiet:
+		print("Battle result: defeat, phase=%s, wave=%d/%d" % [_active_phase_id, get_current_wave(), get_total_waves()])
 	automatic_restart_started.emit(&"defeat")
 	_start_new_battle(true)
 
@@ -902,7 +904,8 @@ func _advance_after_chest() -> void:
 		_map_progression.call("complete_phase", _active_phase_id)
 		_reward_manager.call("refresh_mission_journey")
 	var completed_id := _active_phase_id
-	print("Battle result: victory, phase=%s, next_unlocked=%s, repeat=%s" % [completed_id, _map_progression.call("get_current_phase_id"), _repeat_enabled])
+	if not balance_lab_quiet:
+		print("Battle result: victory, phase=%s, next_unlocked=%s, repeat=%s" % [completed_id, _map_progression.call("get_current_phase_id"), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)
 	var next_id := &""
 	if phase != null:

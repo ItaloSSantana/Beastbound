@@ -104,6 +104,7 @@ func _run() -> void:
 		quit(2)
 		return
 	manager = root.get_node("GameManager")
+	manager.set("balance_lab_quiet", true)
 	rewards = root.get_node("RewardManager")
 	roster = root.get_node("HeroRoster")
 	bonds = root.get_node("BondManager")
