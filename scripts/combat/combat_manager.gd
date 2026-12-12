@@ -126,11 +126,14 @@ func enable_lab_virtual_clock(clock) -> bool:
 	set_process(false)
 	return true
 
-# No combat or chest deadline may be crossed by a quiet batch.
-# Walking/encounter still use the real movement function for every tick;
-# only scheduler and lab overhead is grouped.
+# Quiet batches are exclusive to the isolated lab. No chest deadline or
+# callback may be crossed. Active combat needs its own stricter guard.
 func lab_quiet_batch_kind() -> int:
-	if _lab_clock == null or not _battle_active or _is_paused or _final_chest_deadline_msec != 0 or not _attack_timers.is_empty():
+	if _lab_clock == null or not _battle_active or _is_paused or _final_chest_deadline_msec != 0:
+		return 0
+	if _battle_status == &"combat":
+		return 3 if _lab_can_batch_combat() else 0
+	if not _attack_timers.is_empty():
 		return 0
 	if _battle_status == &"victory" and _victory_resolving and not _victory_exit_timer.is_stopped():
 		return 1
@@ -145,6 +148,76 @@ func lab_quiet_batch_kind() -> int:
 func lab_advance_quiet_journey(count: int, delta: float) -> void:
 	for step in range(count):
 		_advance_journey_motion(delta)
+
+# No status ticks, expiry, movement, rate change or ally-state transition
+# may be suppressed. The lab bounds the batch by every active clock and
+# economy/maintenance boundary, and disables it when tracing/profiling.
+func _lab_can_batch_combat() -> bool:
+	if not balance_lab_fast_ticks or _victory_resolving or not _encounter_timer.is_stopped() or not _victory_exit_timer.is_stopped() or _attack_timers.is_empty():
+		return false
+	var alive := 0
+	for hero in _party:
+		if hero.is_alive():
+			alive += 1
+	if alive == 0:
+		return false
+	var target: CombatantData = null
+	for hero in _party:
+		if hero.living_ally != (hero.is_alive() and alive > 1):
+			return false
+		if not _lab_unit_quiet(hero):
+			return false
+		if hero.is_alive() and Battlefield.is_melee(hero.id):
+			if target == null:
+				target = _melee_target()
+			if not _melee_ready(hero.id, target):
+				return false
+	for enemy in _enemies:
+		if not _lab_unit_quiet(enemy):
+			return false
+	return true
+
+func _lab_unit_quiet(unit: CombatantData) -> bool:
+	# An alive unit must already have an active attack timer. A dead unit
+	# must not have one. No attribute resolution or RNG calls in this guard.
+	if not unit.status_effects.effects.is_empty():
+		return false
+	var timer = _attack_timers.get(unit.id)
+	if not unit.is_alive():
+		return timer == null
+	return timer != null and not timer.is_stopped() and not timer.paused and unit.attack_rate_revision == unit.status_effects.revision
+
+# Keep each cooldown subtraction and each regeneration event in original
+# tick/party/enemy order. No attack callback is due in this interval.
+# Ally state, status effects, positions and timer rates cannot change.
+# In the isolated lab the healing observer counts amounts, not wall time.
+func lab_advance_quiet_combat(count: int, delta: float) -> void:
+	var timed: Dictionary = _bond_manager.get("_timed")
+	for step in range(count):
+		if not timed.is_empty():
+			_bond_manager.call("advance", delta)
+		for unit in _party:
+			unit.advance_skill_cooldowns(delta)
+			var regenerated := unit.advance_regeneration(delta)
+			if regenerated > 0:
+				healing_resolved.emit(unit.id, unit.id, regenerated, &"regeneration")
+				unit_updated.emit(unit)
+		for unit in _enemies:
+			unit.advance_skill_cooldowns(delta)
+			if unit.advance_regeneration(delta) > 0:
+				unit_updated.emit(unit)
+	# Stationary melee heroes still recover, even while ready to attack.
+	# Repeat subtraction exactly; do not multiply delta by count.
+	for hero in _party:
+		if not hero.is_alive() or not Battlefield.is_melee(hero.id):
+			continue
+		var recovery := float(_melee_recovery.get(hero.id, 0.0))
+		for step in range(count):
+			recovery = maxf(0.0, recovery - delta)
+		_melee_recovery[hero.id] = recovery
+	# Positions do not change in the batch, so the max camera update is
+	# idempotent and can be performed once.
+	_update_combat_camera()
 
 func get_party() -> Array[CombatantData]:
 	return _party.duplicate()

@@ -34,7 +34,8 @@ if ($CandidateClock -eq "Fast") {
  if ($batched -le 0 -or $total -le 0) { throw "Fast mode did not exercise quiet tick batching." }
  $journey=($records | Measure-Object fast_journey_ticks -Sum).Sum
  $victory=($records | Measure-Object fast_victory_ticks -Sum).Sum
- if ($journey -le 0 -or $victory -le 0 -or ($journey+$victory) -ne $batched) { throw "Fast mode batch coverage/accounting failed." }
+ $combat=($records | Measure-Object fast_combat_ticks -Sum).Sum
+ if ($journey -le 0 -or $victory -le 0 -or $combat -le 0 -or ($journey+$victory+$combat) -ne $batched) { throw "Fast mode batch coverage/accounting failed." }
  Write-Host ("Batched logical ticks: {0:N0}/{1:N0} ({2:N2}%)" -f $batched,$total,(100.0*$batched/$total))
- Write-Host ("Journey/encounter: {0:N0}; victory: {1:N0}" -f $journey,$victory)
+ Write-Host ("Journey/encounter: {0:N0}; victory: {1:N0}; combat: {2:N0}" -f $journey,$victory,$combat)
 }

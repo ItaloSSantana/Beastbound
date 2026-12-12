@@ -72,6 +72,7 @@ var fast_batched_ticks := 0
 var fast_batches := 0
 var fast_victory_ticks := 0
 var fast_journey_ticks := 0
+var fast_combat_ticks := 0
 var clock_trace_enabled := false
 var clock_trace: Array[Dictionary] = []
 var virtual_clock: VirtualClock
@@ -237,12 +238,11 @@ func _run() -> void:
 				next_action += float(Policy.CADENCE[policy])
 			_sample_energy(0.0)
 			var was_farming := not farm.farm_phase.is_empty()
-			# Batch only callback-free victory, walking or encounter intervals.
-			# The original movement arithmetic is still run once per logical tick.
-			# Avoid a dynamic guard call on the hot combat path. Trace/profile
-			# continue to use single ticks for comparable instrumentation.
+			# The horizon excludes every timer callback. Combat has a stricter
+			# guard than journey/victory and keeps all cooldown/healing ticks.
+			# Trace/profile stay on the original logical-tick path.
 			var quiet_kind := 0
-			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending and manager.get("_battle_status") != &"combat":
+			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending:
 				quiet_kind = int(manager.call("lab_quiet_batch_kind"))
 			if quiet_kind != 0:
 				var horizon := virtual_clock.quiet_horizon(30, virtual_delta)
@@ -259,8 +259,12 @@ func _run() -> void:
 					candidate_poll = next_poll
 					candidate_elapsed += virtual_delta
 					count += 1
-				if count >= 2:
-					if quiet_kind == 2:
+				# Combat guard costs more, so require at least four ticks.
+				if count >= (4 if quiet_kind == 3 else 2):
+					if quiet_kind == 3:
+						manager.call("lab_advance_quiet_combat", count, virtual_delta)
+						fast_combat_ticks += count
+					elif quiet_kind == 2:
 						manager.call("lab_advance_quiet_journey", count, virtual_delta)
 						fast_journey_ticks += count
 					else:
@@ -348,6 +352,7 @@ func _run() -> void:
 	result["fast_batches"] = fast_batches
 	result["fast_victory_ticks"] = fast_victory_ticks
 	result["fast_journey_ticks"] = fast_journey_ticks
+	result["fast_combat_ticks"] = fast_combat_ticks
 	if clock_trace_enabled:
 		result["clock_trace"] = clock_trace
 	print("LAB_RESULT " + JSON.stringify(result))
