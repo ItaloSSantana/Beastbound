@@ -6,7 +6,10 @@ param(
 )
 $ErrorActionPreference = "Stop"
 # Same schema and inputs, differing only in attribute cache mode and runtime.
-$ignored = if ($SameMode) { @("runtime_seconds") } else { @("runtime_seconds","attribute_mode","attribute_cache_hits","attribute_cache_misses") }
+# Keep the exclusion list an array even when there is only one element.
+# PowerShell unwraps single-item arrays emitted by an if statement.
+[string[]]$ignored = @("runtime_seconds")
+if (!$SameMode) { $ignored += @("attribute_mode","attribute_cache_hits","attribute_cache_misses") }
 # Timing instrumentation is diagnostic rather than deterministic gameplay state.
 $ignored += @("profile_enabled","profile_lab_usec","profile_frame_wait_usec","profile_maintenance_usec","profile_snapshot_usec","profile_combat_usec","profile_combat_frames","profile_journey_usec","profile_journey_frames")
 if ($CompareTicks) { $ignored += "tick_mode" }
