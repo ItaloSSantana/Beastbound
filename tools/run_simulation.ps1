@@ -21,9 +21,14 @@ param(
  [ValidateSet("Balanced","Manual")][string]$ResourceMode = "Balanced",
  [ValidateRange(0,32)][int]$InitialWorkers = 0,
  [ValidateRange(40,99)][int]$CpuTarget = 85,
- [ValidateRange(512,32768)][int]$MinFreeRamMB = 4096
+ [ValidateRange(512,32768)][int]$MinFreeRamMB = 4096,
+ [switch]$Checkpoint,
+ [switch]$Resume,
+ [switch]$ReferenceTicks,
+ [switch]$ProfileEngine
 )
 $ErrorActionPreference = "Stop"
+$checkpointEnabled = $Checkpoint -or $Resume
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application).Source
 . (Join-Path $PSScriptRoot "simulation_resources.ps1")
@@ -36,7 +41,8 @@ if (!$folder.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCas
 if (Test-Path -LiteralPath $folder) {
  $existing = @(Get-ChildItem -LiteralPath $folder -Force)
  $known = @(".gdignore","players.csv","players.json","report.html","scenario_summary.csv","paired_comparisons.csv","effect_summary.csv","resource_usage.csv","benchmark_summary.csv")
- if (@($existing | Where-Object { $_.PSIsContainer -or ($_.Name -notin $known -and $_.Name -notlike "*.translation" -and $_.Name -notlike "*.csv.import") }).Count -gt 0) {
+ if ($checkpointEnabled) { $known += @("checkpoint_manifest.json","checkpoint_manifest.json.tmp","checkpoint.lock","players.json.tmp","engine_profile.csv") } else { $known += "engine_profile.csv" }
+ if (@($existing | Where-Object { $_.PSIsContainer -or ($_.Name -notin $known -and $_.Name -notlike "*.translation" -and $_.Name -notlike "*.csv.import" -and !($checkpointEnabled -and $_.Name -match "^run_[0-9]{6}\.json(\.tmp)?$")) }).Count -gt 0) {
   throw "Export directory contains unrelated files. Choose a new dedicated export folder."
  }
 }
@@ -53,6 +59,8 @@ $allProfilesAndPairs = $Team -eq "AllPairs" -and $Profile -eq "Mixed"
 if ($allProfilesAndPairs -and $Players % 60 -ne 0) { throw "Mixed AllPairs requires Players divisible by 60 (six profiles x ten pairs per seed)." }
 $runMode = if ($CampaignClear) { "CampaignClear" } else { "FixedDuration" }
 $attributeMode = if ($ReferenceAttributes) { "Reference" } else { "Cached" }
+$tickMode = if ($ReferenceTicks) { "Reference" } else { "Optimized" }
+$profileMode = if ($ProfileEngine) { "Profile" } else { "Off" }
 # Preserve existing complete seed blocks. For an incomplete last block, select
 # a five-edge cycle first (each hero appears twice), then its complementary cycle.
 $partialOrder = @(0,4,7,9,3,1,2,5,6,8)
@@ -103,7 +111,15 @@ $jsonPath = Join-Path $folder "players.json"
 $jsonTemp = Join-Path $folder "players.json.tmp"
 $writer = $null
 $finished = $false
+$lock = $null
+$reused = 0
+. (Join-Path $PSScriptRoot "simulation_checkpoint.ps1")
 try {
+ if ($checkpointEnabled) {
+  $lock = [System.IO.File]::Open((Join-Path $folder "checkpoint.lock"),[System.IO.FileMode]::OpenOrCreate,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::None)
+  $settings = [ordered]@{Players=$Players;Days=$Days;Profile=$Profile;Seed=$Seed;Team=$Team;Gear=$Gear;Talents=$Talents;Bond=$Bond;Matrix=$Matrix;Minutes=$Minutes;RunMode=$runMode;Farm=$Farm;Polling=$pollingMode;Attributes=$attributeMode;Ticks=$tickMode;Profiling=$profileMode}
+  Initialize-LabCheckpoint -Folder $folder -ProjectRoot $root -GodotExe $exe -Settings $settings -Resume:$Resume
+ }
  $writer = New-Object System.IO.StreamWriter($jsonTemp, $false, (New-Object System.Text.UTF8Encoding($false)))
  $writer.WriteLine("[")
  while ($next -lt $totalRuns -or $pending.Count -gt 0) {
@@ -121,10 +137,21 @@ try {
    } else { $Team }
    $n = if ($allProfilesAndPairs) { $Seed + [int][math]::Floor($playerIndex / 60) } elseif ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
    $scenarioId = "G{0}_T{1}_B{2}" -f [int]($scenario.Gear -eq "On"),[int]($scenario.Talents -ne "None"),[int]($scenario.Bond -eq "On")
+   $checkpointPath = Join-Path $folder ("run_{0:D6}.json" -f $runIndex)
+   if ($Resume -and (Test-Path -LiteralPath $checkpointPath)) {
+    $saved = Get-Content -LiteralPath $checkpointPath -Raw -Encoding UTF8
+    $record = $saved | ConvertFrom-Json
+    if ($record.schema -ne 7 -or $record.player_id -ne ($playerIndex+1) -or $record.scenario -ne $scenarioId -or $record.seed -ne $n -or $record.profile -ne $p -or ($pair -ne "Random" -and ($record.team -join "+") -ne $pair) -or $record.days -ne $Days -or $record.run_mode -ne $runMode -or $record.farm_mode -ne $Farm -or $record.attribute_mode -ne $attributeMode -or $record.tick_mode -ne $tickMode) { throw "Checkpoint identity mismatch: $checkpointPath" }
+    Add-LabResult -Record $record -Raw $saved -Writer $writer -Results $results -Folder $folder
+    $reused++
+    $next++
+    Write-Host "$($results.Count)/$totalRuns - restored P$($record.player_id) $scenarioId"
+    continue
+   }
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode $tickMode $profileMode"
    $info.UseShellExecute = $false
    $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
@@ -134,7 +161,7 @@ try {
    $timer = [System.Diagnostics.Stopwatch]::StartNew()
    $proc = [System.Diagnostics.Process]::Start($info)
    # Register immediately so the finally block can stop any process if setup fails.
-   $job = [pscustomobject]@{Process=$proc;Out=$null;Err=$null;Timer=$timer;Seed=$n;Pair=$pair;PlayerId=($playerIndex+1);Scenario=$scenarioId}
+   $job = [pscustomobject]@{Process=$proc;Out=$null;Err=$null;Timer=$timer;Seed=$n;Pair=$pair;PlayerId=($playerIndex+1);Scenario=$scenarioId;CheckpointPath=$checkpointPath}
    $pending.Add($job)
    if ($ResourceMode -eq "Balanced") {
     try { if (!$proc.HasExited) { $proc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } } catch { Write-Warning "Could not lower worker priority: $_" }
@@ -173,13 +200,10 @@ try {
    # Preserve the original nested Godot JSON; avoid repeatedly serializing the
    # large phase/build snapshots through PowerShell and holding them in memory.
    $metadata = [ordered]@{player_id=$job.PlayerId;scenario=$job.Scenario;runtime_seconds=$runtime} | ConvertTo-Json -Compress
-   if ($results.Count -gt 0) { $writer.WriteLine(",") }
-   $writer.Write($raw.Substring(0,$raw.Length-1) + "," + $metadata.Substring(1))
-   $row = $record | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions,defeat_details,farm_transitions
-   $row.team = $row.team -join "+"
-   $row.levels = $row.levels -join "+"
-   $results.Add($row)
-   $row | Export-Csv (Join-Path $folder "players.csv") -NoTypeInformation -Encoding UTF8 -Append:($results.Count -gt 1)
+   $completeRaw = $raw.Substring(0,$raw.Length-1) + "," + $metadata.Substring(1)
+   if ($checkpointEnabled) { Write-LabCheckpointFile -Path $job.CheckpointPath -Content $completeRaw }
+   Add-LabResult -Record $record -Raw $completeRaw -Writer $writer -Results $results -Folder $folder
+   $row = $results[$results.Count-1]
    $job.Process.Dispose()
    [void]$pending.Remove($job)
    Write-Host "$($results.Count)/$totalRuns - P$($row.player_id) $($row.profile) $($row.scenario) - $($row.team) - fase $($row.phase) - dia $($row.days_played) - $($row.stop_reason)"
@@ -204,7 +228,11 @@ try {
  }
  if ($null -ne $writer) { $writer.Dispose() }
  if (!$finished -and (Test-Path -LiteralPath $jsonTemp)) { Remove-Item -LiteralPath $jsonTemp -Force }
+ if ($null -ne $lock) { $lock.Dispose() }
  if ($resource.Samples.Count -gt 0) { $resource.Samples | Export-Csv (Join-Path $folder "resource_usage.csv") -NoTypeInformation -Encoding UTF8 }
+}
+if ($ProfileEngine) {
+ $results | Select-Object player_id,scenario,team,profile,lab_frames,profile_lab_usec,profile_frame_wait_usec,profile_maintenance_usec,profile_snapshot_usec,profile_combat_usec,profile_combat_frames,profile_journey_usec,profile_journey_frames | Export-Csv (Join-Path $folder "engine_profile.csv") -NoTypeInformation -Encoding UTF8
 }
 $groupKey = if ($Matrix -ne "None") { "scenario" } elseif ($allProfilesAndPairs) { "profile" } elseif ($Team -eq "AllPairs") { "team" } else { "profile" }
 $summary = $results | Group-Object $groupKey | ForEach-Object {
@@ -245,4 +273,4 @@ if ($Matrix -ne "None") {
 }
 $wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
 Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
-$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / ticks: $tickMode / profiling: $profileMode / checkpoint reused: $reused / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8

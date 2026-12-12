@@ -42,6 +42,12 @@ var _attack_timers: Dictionary = {}
 var _hero_positions: Dictionary = {}
 var _combat_origin_positions: Dictionary = {}
 var balance_lab_quiet := false
+var balance_lab_fast_ticks := false
+var balance_lab_profile := false
+var lab_combat_usec := 0
+var lab_combat_frames := 0
+var lab_journey_usec := 0
+var lab_journey_frames := 0
 var _combat_camera_offset := 0.0
 var _journey_walk_progress := 0.0
 var _journey_camera_travel := 0.0
@@ -430,10 +436,21 @@ func _process(delta: float) -> void:
 	if not _battle_active or _is_paused:
 		return
 	if _battle_status == &"walking" or _battle_status == &"encounter":
+		var journey_started := Time.get_ticks_usec() if balance_lab_profile else 0
 		_advance_journey_motion(delta)
+		if balance_lab_profile:
+			lab_journey_usec += Time.get_ticks_usec() - journey_started
+			lab_journey_frames += 1
 		return
 	if _battle_status != &"combat":
 		return
+	var combat_started := Time.get_ticks_usec() if balance_lab_profile else 0
+	_advance_combat_frame(delta)
+	if balance_lab_profile:
+		lab_combat_usec += Time.get_ticks_usec() - combat_started
+		lab_combat_frames += 1
+
+func _advance_combat_frame(delta: float) -> void:
 	_refresh_living_allies()
 	_bond_manager.call("advance", delta)
 	for unit in _party:
@@ -463,6 +480,9 @@ func _process(delta: float) -> void:
 			continue
 		var recovery := maxf(0.0, float(_melee_recovery.get(hero.id, 0.0)) - delta)
 		_melee_recovery[hero.id] = recovery
+		if balance_lab_fast_ticks:
+			_advance_melee_cached_goal(hero, target, recovery, delta)
+			continue
 		if not _melee_ready(hero.id, target):
 			_stop_attack_timer(hero.id)
 			if recovery > 0.0 or hero.status_effects.has(&"root") or hero.status_effects.has(&"stun") or hero.status_effects.has(&"freeze"):
@@ -472,6 +492,20 @@ func _process(delta: float) -> void:
 		if _melee_ready(hero.id, target) and not _attack_timers.has(hero.id):
 			_start_attack_timer(hero)
 	_update_combat_camera()
+
+# Target and formation cannot change during this synchronous movement step.
+# Keep the same Vector2 operations, threshold and timer ordering.
+func _advance_melee_cached_goal(hero: CombatantData, target: CombatantData, recovery: float, delta: float) -> void:
+	var goal := _melee_goal(hero.id, target)
+	var feet: Vector2 = _hero_positions[hero.id]
+	if feet.distance_to(goal) > Battlefield.POSITION_EPSILON:
+		_stop_attack_timer(hero.id)
+		if recovery > 0.0 or hero.status_effects.has(&"root") or hero.status_effects.has(&"stun") or hero.status_effects.has(&"freeze"):
+			return
+		feet = feet.move_toward(goal, float(Battlefield.MELEE_SPEED[hero.id]) * maxf(0.0, float(hero.attributes()["movement"])) * delta)
+		_hero_positions[hero.id] = feet
+	if feet.distance_to(goal) <= Battlefield.POSITION_EPSILON and not _attack_timers.has(hero.id):
+		_start_attack_timer(hero)
 
 func _start_combat_timers() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":

@@ -20,6 +20,7 @@ var regeneration_rate := 0.0
 # Opt-in only for the isolated Balance Lab. Public callers still receive
 # independent dictionaries; mutable inputs are checked against deep snapshots.
 static var lab_cache_enabled := false
+static var lab_fast_ticks := false
 static var lab_cache_hits := 0
 static var lab_cache_misses := 0
 var _cache_key: Array = []
@@ -151,6 +152,13 @@ func apply_skill_guard(amount: float, duration: float) -> void:
 
 func advance_skill_cooldowns(delta: float) -> void:
 	guard_remaining = maxf(0.0, guard_remaining - delta)
+	if lab_fast_ticks and delta >= 0.0:
+		# Values may be updated while iterating; no keys are added or erased.
+		for id in skill_cooldowns:
+			var remaining := float(skill_cooldowns[id])
+			if remaining != 0.0 or not skill_cooldowns[id] is float:
+				skill_cooldowns[id] = maxf(0.0, remaining - delta)
+		return
 	for id in skill_cooldowns.keys():
 		skill_cooldowns[id] = maxf(0.0, float(skill_cooldowns[id]) - delta)
 

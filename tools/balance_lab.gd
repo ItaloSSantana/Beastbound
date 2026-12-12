@@ -60,6 +60,12 @@ var farm_transitions: Array[Dictionary] = []
 var reference_attributes := false
 var lab_frames := 0
 var _farm_decision_pending := false
+var fast_ticks := false
+var profile_engine := false
+var profile_lab_usec := 0
+var profile_frame_wait_usec := 0
+var profile_maintenance_usec := 0
+var profile_snapshot_usec := 0
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -67,7 +73,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3, 7, 8, 9, 10, 12]:
+	if args.size() not in [3, 7, 8, 9, 10, 12, 14]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
@@ -89,7 +95,7 @@ func _run() -> void:
 			quit(2)
 			return
 		stop_at_campaign_clear = args[9] == "CampaignClear"
-	if args.size() == 12:
+	if args.size() >= 12:
 		if args[10] not in ["Off", "Adaptive"] or args[11] not in ["Reference", "Cached"]:
 			quit(2)
 			return
@@ -97,6 +103,13 @@ func _run() -> void:
 		reference_attributes = args[11] == "Reference"
 	else:
 		reference_attributes = true
+	if args.size() == 14:
+		if args[12] not in ["Reference", "Optimized"] or args[13] not in ["Off", "Profile"]:
+			quit(2)
+			return
+		fast_ticks = args[12] == "Optimized"
+		profile_engine = args[13] == "Profile"
+	CombatantData.lab_fast_ticks = fast_ticks
 	CombatantData.lab_cache_enabled = not reference_attributes
 	CombatantData.lab_cache_hits = 0
 	CombatantData.lab_cache_misses = 0
@@ -105,6 +118,8 @@ func _run() -> void:
 		return
 	manager = root.get_node("GameManager")
 	manager.set("balance_lab_quiet", true)
+	manager.set("balance_lab_fast_ticks", fast_ticks)
+	manager.set("balance_lab_profile", profile_engine)
 	rewards = root.get_node("RewardManager")
 	roster = root.get_node("HeroRoster")
 	bonds = root.get_node("BondManager")
@@ -180,17 +195,26 @@ func _run() -> void:
 		session_low_seconds = 0.0
 		manager.call("set_paused", false)
 		while elapsed < seconds and not _should_stop():
+			var lab_started := Time.get_ticks_usec() if profile_engine else 0
 			_set_clock(EPOCH + day * 86400 + int(elapsed))
 			_handle_chests()
 			if _should_stop():
 				break
 			_update_farm()
 			if elapsed >= next_action:
+				var maintain_started := Time.get_ticks_usec() if profile_engine else 0
 				_maintain()
+				if profile_engine:
+					profile_maintenance_usec += Time.get_ticks_usec() - maintain_started
 				next_action += float(Policy.CADENCE[policy])
 			_sample_energy(0.0)
 			var was_farming := not farm.farm_phase.is_empty()
+			var frame_started := Time.get_ticks_usec() if profile_engine else 0
+			if profile_engine:
+				profile_lab_usec += frame_started - lab_started
 			await process_frame
+			if profile_engine:
+				profile_frame_wait_usec += Time.get_ticks_usec() - frame_started
 			var delta := root.get_process_delta_time()
 			lab_frames += 1
 			if was_farming:
@@ -202,7 +226,10 @@ func _run() -> void:
 		_handle_chests()
 		_maintain()
 		_sample_energy(0.0)
+		var snapshot_started := Time.get_ticks_usec() if profile_engine else 0
 		timeline.append(_snapshot(day + 1))
+		if profile_engine:
+			profile_snapshot_usec += Time.get_ticks_usec() - snapshot_started
 		if _should_stop():
 			break
 		if day + 1 < days:
@@ -211,6 +238,7 @@ func _run() -> void:
 	var result := _snapshot(session_day)
 	result.merge({"schema": 7, "farm_mode": "Adaptive" if farm.enabled else "Off", "attribute_mode": "Reference" if reference_attributes else "Cached", "farm_transitions": farm_transitions, "farm_seconds": snappedf(farm_seconds, 0.1), "farm_cycles": farm.cycles, "farm_wins": farm.total_farm_wins, "farm_defeats": farm.total_farm_losses, "farm_retries": farm.retries, "farm_retreats": farm.retreats, "lab_frames": lab_frames, "attribute_cache_hits": CombatantData.lab_cache_hits, "attribute_cache_misses": CombatantData.lab_cache_misses, "run_mode": "CampaignClear" if stop_at_campaign_clear else "FixedDuration", "campaign_cleared": campaign_clear_day > 0, "campaign_clear_day": campaign_clear_day, "campaign_clear_seconds": campaign_clear_seconds, "campaign_clear_calendar_seconds": campaign_clear_calendar_seconds, "stop_reason": "campaign_cleared" if _should_stop() else "time_limit", "days_played": session_day, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
+	result.merge({"tick_mode": "Optimized" if fast_ticks else "Reference", "profile_enabled": profile_engine, "profile_lab_usec": profile_lab_usec, "profile_frame_wait_usec": profile_frame_wait_usec, "profile_maintenance_usec": profile_maintenance_usec, "profile_snapshot_usec": profile_snapshot_usec, "profile_combat_usec": manager.get("lab_combat_usec"), "profile_combat_frames": manager.get("lab_combat_frames"), "profile_journey_usec": manager.get("lab_journey_usec"), "profile_journey_frames": manager.get("lab_journey_frames")}, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
 

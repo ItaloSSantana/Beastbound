@@ -78,6 +78,8 @@ func active(party: Array) -> Dictionary:
 	return describe(first.species_id, second.species_id)
 
 func advance(delta: float) -> void:
+	if _timed.is_empty():
+		return
 	for key in _timed.keys():
 		_timed[key] = float(_timed[key]) - maxf(0.0, delta)
 		if float(_timed[key]) <= 0.0:
