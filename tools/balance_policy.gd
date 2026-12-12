@@ -19,6 +19,10 @@ static func priority(hero: StringName, policy: int) -> Array:
 		return DEFENSE + OFFENSE + SUPPORT
 	if hero == &"luma":
 		return SUPPORT + DEFENSE + OFFENSE
+	# Strategic Auto invests in sustain early; explicit Offense/Defense modes
+	# still override this ordering, and other profiles retain their behavior.
+	if policy == 5:
+		return ["force", "edge", "vigor", "armor", "skin", "guard"] + OFFENSE + SUPPORT + DEFENSE
 	return OFFENSE + SUPPORT + DEFENSE
 
 static func next_talent(profile: HeroProfile, policy: int, mode: String = "Auto") -> String:

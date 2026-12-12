@@ -576,13 +576,6 @@ const HERO_VARIANTS := {
 				"speed": 0.07
 			}
 		},
-		"roots": {
-			"name": "Sede de combate",
-			"effect": "+5 p.p. de roubo de vida",
-			"flat": {
-				"lifesteal": 0.05
-			}
-		},
 		"wild": {
 			"name": "Crepúsculo carmesim",
 			"effect": "+15 p.p. de dano crítico",
@@ -600,6 +593,32 @@ const HERO_VARIANTS := {
 	}
 }
 
+# R3: sustain is earned through defensive investment, not free base stats.
+# Keep atlas IDs, maximum ranks and prerequisites so saved allocations remain valid.
+const SUSTAIN_VARIANTS := {
+	"tigran": {
+		"vigor": {"name": "Vigor do cavaleiro", "effect": "+3% de vida e +2 HP/s de regeneração", "percent": {"hp": 0.03}, "flat": {"regen": 2.0}},
+		"armor": {"name": "Armadura de campanha", "effect": "+4% de ambas as defesas", "percent": {"armor": 0.04, "magic_defense": 0.04}},
+		"skin": {"name": "Resistência de ferro", "effect": "+4 p.p. de redução de dano e +3 HP/s de regeneração", "flat": {"reduction": 0.04, "regen": 3.0}},
+		"guard": {"name": "Juramento de resistência", "effect": "+5 p.p. de eficiência de bloqueio e +5 p.p. de roubo de vida", "flat": {"block_efficiency": 0.05, "lifesteal": 0.05}},
+	},
+	"brutus": {
+		"vigor": {"name": "Casco ancestral", "effect": "+4% de vida e +3 HP/s de regeneração", "percent": {"hp": 0.04}, "flat": {"regen": 3.0}},
+		"armor": {"name": "Carapaça rúnica", "effect": "+4% de ambas as defesas", "percent": {"armor": 0.04, "magic_defense": 0.04}},
+		"skin": {"name": "Escamas de pedra", "effect": "+5 p.p. de redução de dano e +4 HP/s de regeneração", "flat": {"reduction": 0.05, "regen": 4.0}},
+	},
+	"fyra": {
+		"vigor": {"name": "Véu celeste", "effect": "+3% de vida e +2 HP/s de regeneração", "percent": {"hp": 0.03}, "flat": {"regen": 2.0}},
+		"armor": {"name": "Manto sideral", "effect": "+3% de defesa física e +4% de defesa mágica", "percent": {"armor": 0.03, "magic_defense": 0.04}},
+		"skin": {"name": "Escudo nebular", "effect": "+5 p.p. de redução de dano e +2 HP/s de regeneração", "flat": {"reduction": 0.05, "regen": 2.0}},
+	},
+	"niko": {
+		"vigor": {"name": "Instinto de sobrevivência", "effect": "+3% de vida e +1 HP/s de regeneração", "percent": {"hp": 0.03}, "flat": {"regen": 1.0}},
+		"armor": {"name": "Manto sombrio", "effect": "+1,5 p.p. de esquiva e +1 p.p. de roubo de vida", "flat": {"dodge": 0.015, "lifesteal": 0.01}},
+		"skin": {"name": "Sede de combate", "effect": "+3 p.p. de redução de dano e +5 p.p. de roubo de vida", "flat": {"reduction": 0.03, "lifesteal": 0.05}},
+	},
+}
+
 static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary:
 	var result: Dictionary = (DEFINITIONS.get(talent_id, {}) as Dictionary).duplicate(true)
 	if result.is_empty() or talent_id in ["bastion", "roots"]:
@@ -615,6 +634,11 @@ static func get_definition(hero_id: StringName, talent_id: String) -> Dictionary
 		result.erase("flat")
 		result.erase("percent")
 	result.merge(extra, true)
+	var sustain: Dictionary = SUSTAIN_VARIANTS.get(String(hero_id), {}).get(talent_id, {})
+	if not sustain.is_empty():
+		result.erase("flat")
+		result.erase("percent")
+		result.merge(sustain, true)
 	return result
 
 static func get_effect(hero_id: StringName, talent_id: String) -> String:

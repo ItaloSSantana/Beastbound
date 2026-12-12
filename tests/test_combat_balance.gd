@@ -10,6 +10,10 @@ func _init() -> void:
 
 func _run() -> void:
 	var bosses := [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]
+	var emerald := Enemies.create_enemy(&"emerald_guardian", 1, 1, 10)
+	var boss_scale := Balance.scales(1, 10, 1, &"normal")
+	check(emerald.max_hp == roundi(8000.0 * float(boss_scale["hp"])), "R3 Emerald HP")
+	check(emerald.attack == roundi(155.0 * float(boss_scale["attack"])), "Emerald attack unchanged")
 	for chapter in range(1, 5):
 		for phase in range(1, 11):
 			for wave in range(1, Balance.wave_count(phase) + 1):
