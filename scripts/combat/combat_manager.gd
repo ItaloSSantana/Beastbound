@@ -32,8 +32,9 @@ var _hero_roster: Node
 var _wave_manager: Node
 var _reward_manager: Node
 var _map_progression: Node
-var _encounter_timer: Timer
-var _victory_exit_timer: Timer
+var _encounter_timer
+var _victory_exit_timer
+var _lab_clock
 
 var _party: Array[CombatantData] = []
 var _enemies: Array[CombatantData] = []
@@ -48,6 +49,8 @@ var lab_combat_usec := 0
 var lab_combat_frames := 0
 var lab_journey_usec := 0
 var lab_journey_frames := 0
+var lab_attack_usec := 0
+var lab_attack_callbacks := 0
 var _combat_camera_offset := 0.0
 var _journey_walk_progress := 0.0
 var _journey_camera_travel := 0.0
@@ -97,6 +100,25 @@ func _create_timer(timer_name: String, timeout_callback: Callable) -> Timer:
 	add_child(timer)
 	timer.timeout.connect(timeout_callback)
 	return timer
+
+# The real game retains native timers. Install only in paused lab script
+# mode, immediately before resetting the battle. Wave clock registers first.
+func enable_lab_virtual_clock(clock) -> bool:
+	if not _is_paused or not (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")) or _lab_clock != null:
+		return false
+	_stop_all_attack_timers()
+	_encounter_timer.stop()
+	_victory_exit_timer.stop()
+	_encounter_timer.free()
+	_victory_exit_timer.free()
+	_lab_clock = clock
+	_wave_manager.call("enable_lab_virtual_clock", clock)
+	_encounter_timer = clock.create_clock(_on_encounter_timer_timeout)
+	_victory_exit_timer = clock.create_clock(_on_victory_exit_timer_timeout)
+	_encounter_timer.paused = true
+	_victory_exit_timer.paused = true
+	set_process(false)
+	return true
 
 func get_party() -> Array[CombatantData]:
 	return _party.duplicate()
@@ -166,7 +188,7 @@ func set_paused(paused: bool) -> void:
 	if is_instance_valid(_victory_exit_timer):
 		_victory_exit_timer.paused = paused
 	for timer_variant in _attack_timers.values():
-		var timer := timer_variant as Timer
+		var timer = timer_variant
 		if is_instance_valid(timer):
 			timer.paused = paused
 	if is_instance_valid(_wave_manager):
@@ -535,7 +557,7 @@ func _advance_unit_effects(unit: CombatantData, delta: float) -> void:
 			_handle_unit_defeat(unit)
 
 func _update_effective_attack_rate(unit: CombatantData) -> void:
-	var timer := _attack_timers.get(unit.id) as Timer
+	var timer = _attack_timers.get(unit.id)
 	if timer == null:
 		return
 	if unit.attack_rate_revision == unit.status_effects.revision:
@@ -551,6 +573,13 @@ func _start_attack_timer(unit: CombatantData) -> void:
 	if Battlefield.is_melee(unit.id) and not _melee_ready(unit.id, _melee_target()):
 		return
 	_stop_attack_timer(unit.id)
+	if _lab_clock != null:
+		var clock = _lab_clock.create_clock(_on_attack_timer_timeout.bind(unit.id), false)
+		clock.wait_time = 1.0 / maxf(0.1, float(unit.attributes()["speed"]))
+		unit.attack_rate_revision = unit.status_effects.revision
+		_attack_timers[unit.id] = clock
+		clock.start()
+		return
 	var timer := Timer.new()
 	timer.name = "AttackTimer_%s" % String(unit.id)
 	timer.one_shot = false
@@ -564,7 +593,7 @@ func _start_attack_timer(unit: CombatantData) -> void:
 
 # Read-only timing for visual anticipation; never changes the attack cadence.
 func get_attack_visual_timing(unit_id: StringName) -> Vector2:
-	var timer := _attack_timers.get(unit_id) as Timer
+	var timer = _attack_timers.get(unit_id)
 	if not is_instance_valid(timer) or timer.is_stopped():
 		# A resolved hit can be presented while its timer is being stopped.
 		# Preserve the real interval for recovery, but do not predict another hit.
@@ -577,11 +606,14 @@ func get_attack_visual_timing(unit_id: StringName) -> Vector2:
 func _stop_attack_timer(unit_id: StringName) -> void:
 	if not _attack_timers.has(unit_id):
 		return
-	var timer := _attack_timers[unit_id] as Timer
+	var timer = _attack_timers[unit_id]
 	_attack_timers.erase(unit_id)
 	if is_instance_valid(timer):
-		timer.stop()
-		timer.queue_free()
+		if _lab_clock != null:
+			_lab_clock.remove_clock(timer)
+		else:
+			timer.stop()
+			timer.queue_free()
 
 func _stop_all_attack_timers() -> void:
 	for unit_id in _attack_timers.keys():
@@ -604,6 +636,15 @@ func _resolve_bond_hit(attacker: CombatantData, target: CombatantData, multiplie
 	return _bond_manager.call("modify_hit", _party, attacker, target, result)
 
 func _on_attack_timer_timeout(unit_id: StringName) -> void:
+	if not balance_lab_profile:
+		_resolve_attack_timeout(unit_id)
+		return
+	var started := Time.get_ticks_usec()
+	_resolve_attack_timeout(unit_id)
+	lab_attack_usec += Time.get_ticks_usec() - started
+	lab_attack_callbacks += 1
+
+func _resolve_attack_timeout(unit_id: StringName) -> void:
 	if not _battle_active or _is_paused or _battle_status != &"combat":
 		return
 	var attacker := _units_by_id.get(unit_id) as CombatantData

@@ -2,7 +2,8 @@ param(
  [Parameter(Mandatory=$true)][string]$Reference,
  [Parameter(Mandatory=$true)][string]$Candidate,
  [switch]$SameMode,
- [switch]$CompareTicks
+ [switch]$CompareTicks,
+ [switch]$CompareClocks
 )
 $ErrorActionPreference = "Stop"
 # Same schema and inputs, differing only in attribute cache mode and runtime.
@@ -13,6 +14,8 @@ if (!$SameMode) { $ignored += @("attribute_mode","attribute_cache_hits","attribu
 # Timing instrumentation is diagnostic rather than deterministic gameplay state.
 $ignored += @("profile_enabled","profile_lab_usec","profile_frame_wait_usec","profile_maintenance_usec","profile_snapshot_usec","profile_combat_usec","profile_combat_frames","profile_journey_usec","profile_journey_frames")
 if ($CompareTicks) { $ignored += "tick_mode" }
+$ignored += @("profile_attack_usec","profile_attack_callbacks")
+if ($CompareClocks) { $ignored += @("clock_mode","virtual_dispatches") }
 function Read-Runs([string]$Path) {
  # Windows PowerShell 5.1 emits the JSON array as one pipeline object.
  # Assign first, then enumerate the resulting array instead of wrapping the
@@ -45,6 +48,7 @@ foreach ($key in ($a.Keys | Sort-Object)) {
  if (!$b.ContainsKey($key)) { throw "Missing candidate run: $key" }
  $left = $a[$key]
  $right = $b[$key]
+ if ($CompareClocks -and ($left.clock_mode -ne "Native" -or $right.clock_mode -ne "Virtual")) { throw "Expected Native then Virtual clocks." }
  if ($CompareTicks -and ($left.tick_mode -ne "Reference" -or $right.tick_mode -ne "Optimized")) { throw "Expected Reference then Optimized tick modes." }
  if ($SameMode) {
   if ($left.attribute_mode -ne $right.attribute_mode) { throw "Expected matching attribute modes." }

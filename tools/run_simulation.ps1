@@ -25,7 +25,8 @@ param(
  [switch]$Checkpoint,
  [switch]$Resume,
  [switch]$ReferenceTicks,
- [switch]$ProfileEngine
+ [switch]$ProfileEngine,
+ [ValidateSet("Native","Virtual")][string]$ClockMode = "Native"
 )
 $ErrorActionPreference = "Stop"
 $checkpointEnabled = $Checkpoint -or $Resume
@@ -119,7 +120,7 @@ try {
 try {
  if ($checkpointEnabled) {
   $lock = [System.IO.File]::Open((Join-Path $folder "checkpoint.lock"),[System.IO.FileMode]::OpenOrCreate,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::None)
-  $settings = [ordered]@{Players=$Players;Days=$Days;Profile=$Profile;Seed=$Seed;Team=$Team;Gear=$Gear;Talents=$Talents;Bond=$Bond;Matrix=$Matrix;Minutes=$Minutes;RunMode=$runMode;Farm=$Farm;Polling=$pollingMode;Attributes=$attributeMode;Ticks=$tickMode;Profiling=$profileMode}
+  $settings = [ordered]@{Players=$Players;Days=$Days;Profile=$Profile;Seed=$Seed;Team=$Team;Gear=$Gear;Talents=$Talents;Bond=$Bond;Matrix=$Matrix;Minutes=$Minutes;RunMode=$runMode;Farm=$Farm;Polling=$pollingMode;Attributes=$attributeMode;Ticks=$tickMode;Profiling=$profileMode;Clock=$ClockMode}
   Initialize-LabCheckpoint -Folder $folder -ProjectRoot $root -GodotExe $exe -Settings $settings -Resume:$Resume
  }
  $ownsOutput = $true
@@ -143,7 +144,7 @@ try {
    if ($Resume -and (Test-Path -LiteralPath $checkpointPath)) {
     $saved = Get-Content -LiteralPath $checkpointPath -Raw -Encoding UTF8
     $record = $saved | ConvertFrom-Json
-    if ($record.schema -ne 7 -or $record.player_id -ne ($playerIndex+1) -or $record.scenario -ne $scenarioId -or $record.seed -ne $n -or $record.profile -ne $p -or ($pair -ne "Random" -and ($record.team -join "+") -ne $pair) -or $record.days -ne $Days -or $record.run_mode -ne $runMode -or $record.farm_mode -ne $Farm -or $record.attribute_mode -ne $attributeMode -or $record.tick_mode -ne $tickMode) { throw "Checkpoint identity mismatch: $checkpointPath" }
+    if ($record.schema -ne 7 -or $record.player_id -ne ($playerIndex+1) -or $record.scenario -ne $scenarioId -or $record.seed -ne $n -or $record.profile -ne $p -or ($pair -ne "Random" -and ($record.team -join "+") -ne $pair) -or $record.days -ne $Days -or $record.run_mode -ne $runMode -or $record.farm_mode -ne $Farm -or $record.attribute_mode -ne $attributeMode -or $record.tick_mode -ne $tickMode -or $record.clock_mode -ne $ClockMode) { throw "Checkpoint identity mismatch: $checkpointPath" }
     Add-LabResult -Record $record -Raw $saved -Writer $writer -Results $results -Folder $folder
     $reused++
     $next++
@@ -154,7 +155,7 @@ try {
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode $tickMode $profileMode"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode $tickMode $profileMode $ClockMode"
    $info.UseShellExecute = $false
    $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
@@ -234,7 +235,7 @@ try {
  if ($ownsOutput -and $resource.Samples.Count -gt 0) { $resource.Samples | Export-Csv (Join-Path $folder "resource_usage.csv") -NoTypeInformation -Encoding UTF8 }
 }
 if ($ProfileEngine) {
- $results | Select-Object player_id,scenario,team,profile,lab_frames,profile_lab_usec,profile_frame_wait_usec,profile_maintenance_usec,profile_snapshot_usec,profile_combat_usec,profile_combat_frames,profile_journey_usec,profile_journey_frames | Export-Csv (Join-Path $folder "engine_profile.csv") -NoTypeInformation -Encoding UTF8
+ $results | Select-Object player_id,scenario,team,profile,lab_frames,profile_lab_usec,profile_frame_wait_usec,profile_maintenance_usec,profile_snapshot_usec,profile_combat_usec,profile_combat_frames,profile_journey_usec,profile_journey_frames,profile_attack_usec,profile_attack_callbacks,clock_mode,virtual_dispatches | Export-Csv (Join-Path $folder "engine_profile.csv") -NoTypeInformation -Encoding UTF8
 }
 $groupKey = if ($Matrix -ne "None") { "scenario" } elseif ($allProfilesAndPairs) { "profile" } elseif ($Team -eq "AllPairs") { "team" } else { "profile" }
 $summary = $results | Group-Object $groupKey | ForEach-Object {
@@ -275,7 +276,7 @@ if ($Matrix -ne "None") {
 }
 $wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
 Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
-$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / ticks: $tickMode / profiling: $profileMode / checkpoint reused: $reused / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / attributes: $attributeMode / farm: $Farm / longest first: $LongestFirst / resource mode: $ResourceMode / peak workers: $($resource.PeakWorkers) / requested initial workers: $InitialWorkers / ticks: $tickMode / clock: $ClockMode / profiling: $profileMode / checkpoint reused: $reused / CPU target: $CpuTarget / RAM reserve MB: $MinFreeRamMB / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
 
 } finally {
  if ($null -ne $lock) { $lock.Dispose() }

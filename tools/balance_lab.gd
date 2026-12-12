@@ -3,6 +3,7 @@ extends SceneTree
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const Policy = preload("res://tools/balance_policy.gd")
 const FarmPolicy = preload("res://tools/farm_policy.gd")
+const VirtualClock = preload("res://tools/virtual_combat_clock.gd")
 const HEROES: Array[StringName] = [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]
 const EPOCH := 1700438400 # Monday 00:00 UTC
 var manager: Node
@@ -66,6 +67,8 @@ var profile_lab_usec := 0
 var profile_frame_wait_usec := 0
 var profile_maintenance_usec := 0
 var profile_snapshot_usec := 0
+var clock_mode := "Native"
+var virtual_clock: VirtualClock
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -73,7 +76,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3, 7, 8, 9, 10, 12, 14]:
+	if args.size() not in [3, 7, 8, 9, 10, 12, 14, 15]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
@@ -103,12 +106,17 @@ func _run() -> void:
 		reference_attributes = args[11] == "Reference"
 	else:
 		reference_attributes = true
-	if args.size() == 14:
+	if args.size() >= 14:
 		if args[12] not in ["Reference", "Optimized"] or args[13] not in ["Off", "Profile"]:
 			quit(2)
 			return
 		fast_ticks = args[12] == "Optimized"
 		profile_engine = args[13] == "Profile"
+	if args.size() == 15:
+		clock_mode = args[14]
+		if clock_mode not in ["Native", "Virtual"]:
+			quit(2)
+			return
 	CombatantData.lab_fast_ticks = fast_ticks
 	CombatantData.lab_cache_enabled = not reference_attributes
 	CombatantData.lab_cache_hits = 0
@@ -130,6 +138,18 @@ func _run() -> void:
 			quit(2)
 			return
 	manager.call("set_paused", true)
+	var virtual_delta := root.get_process_delta_time()
+	if clock_mode == "Virtual":
+		if not is_equal_approx(virtual_delta, 1.0 / 30.0):
+			push_error("Virtual clock requires --fixed-fps 30.")
+			quit(2)
+			return
+		virtual_clock = VirtualClock.new()
+		if not manager.call("enable_lab_virtual_clock", virtual_clock):
+			push_error("Cannot install virtual combat clock.")
+			quit(2)
+			return
+		rewards.set_process(false)
 	_set_clock(EPOCH)
 	root.get_node("MapProgression").call("reset_session")
 	var profiles := {}
@@ -212,10 +232,19 @@ func _run() -> void:
 			var frame_started := Time.get_ticks_usec() if profile_engine else 0
 			if profile_engine:
 				profile_lab_usec += frame_started - lab_started
-			await process_frame
+			var delta: float
+			if virtual_clock == null:
+				await process_frame
+				delta = root.get_process_delta_time()
+			else:
+				delta = virtual_delta
+				# Mirror the autoload order and the native idle timer tick list.
+				virtual_clock.begin_tick()
+				rewards.call("_process", delta)
+				manager.call("_process", delta)
+				virtual_clock.dispatch(delta)
 			if profile_engine:
 				profile_frame_wait_usec += Time.get_ticks_usec() - frame_started
-			var delta := root.get_process_delta_time()
 			lab_frames += 1
 			if was_farming:
 				farm_seconds += delta
@@ -239,6 +268,7 @@ func _run() -> void:
 	result.merge({"schema": 7, "farm_mode": "Adaptive" if farm.enabled else "Off", "attribute_mode": "Reference" if reference_attributes else "Cached", "farm_transitions": farm_transitions, "farm_seconds": snappedf(farm_seconds, 0.1), "farm_cycles": farm.cycles, "farm_wins": farm.total_farm_wins, "farm_defeats": farm.total_farm_losses, "farm_retries": farm.retries, "farm_retreats": farm.retreats, "lab_frames": lab_frames, "attribute_cache_hits": CombatantData.lab_cache_hits, "attribute_cache_misses": CombatantData.lab_cache_misses, "run_mode": "CampaignClear" if stop_at_campaign_clear else "FixedDuration", "campaign_cleared": campaign_clear_day > 0, "campaign_clear_day": campaign_clear_day, "campaign_clear_seconds": campaign_clear_seconds, "campaign_clear_calendar_seconds": campaign_clear_calendar_seconds, "stop_reason": "campaign_cleared" if _should_stop() else "time_limit", "days_played": session_day, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
 	result.merge({"tick_mode": "Optimized" if fast_ticks else "Reference", "profile_enabled": profile_engine, "profile_lab_usec": profile_lab_usec, "profile_frame_wait_usec": profile_frame_wait_usec, "profile_maintenance_usec": profile_maintenance_usec, "profile_snapshot_usec": profile_snapshot_usec, "profile_combat_usec": manager.get("lab_combat_usec"), "profile_combat_frames": manager.get("lab_combat_frames"), "profile_journey_usec": manager.get("lab_journey_usec"), "profile_journey_frames": manager.get("lab_journey_frames")}, true)
+	result.merge({"clock_mode": clock_mode, "profile_attack_usec": manager.get("lab_attack_usec"), "profile_attack_callbacks": manager.get("lab_attack_callbacks"), "virtual_dispatches": virtual_clock.dispatched if virtual_clock != null else 0}, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
 

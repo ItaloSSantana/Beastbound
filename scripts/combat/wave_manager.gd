@@ -18,7 +18,7 @@ var _total_waves := DEFAULT_WAVES
 var _stopped := false
 var _paused := false
 var _transition_pending := false
-var _next_wave_timer: Timer
+var _next_wave_timer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -29,6 +29,14 @@ func _ready() -> void:
 	_next_wave_timer.wait_time = NEXT_WAVE_DELAY
 	add_child(_next_wave_timer)
 	_next_wave_timer.timeout.connect(_start_next_wave)
+
+# Called only by the isolated lab after pausing, before a fresh run.
+func enable_lab_virtual_clock(clock) -> void:
+	_next_wave_timer.stop()
+	_next_wave_timer.free()
+	_next_wave_timer = clock.create_clock(_start_next_wave)
+	_next_wave_timer.wait_time = NEXT_WAVE_DELAY
+	_next_wave_timer.paused = _paused
 
 func configure(total_waves: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> void:
 	_chapter = chapter
