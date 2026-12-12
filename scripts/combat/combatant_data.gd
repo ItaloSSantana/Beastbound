@@ -17,7 +17,32 @@ var skill_cooldowns: Dictionary = {}
 var regeneration_remainder := 0.0
 var regeneration_rate := 0.0
 
+# Opt-in only for the isolated Balance Lab. Public callers still receive
+# independent dictionaries; mutable inputs are checked against deep snapshots.
+static var lab_cache_enabled := false
+static var lab_cache_hits := 0
+static var lab_cache_misses := 0
+var _cache_key: Array = []
+var _cache_modifiers: Dictionary = {}
+var _cache_ranks: Dictionary = {}
+var _cache_value: Dictionary = {}
+
 func attributes() -> Dictionary:
+	if not lab_cache_enabled:
+		return _resolve_attributes()
+	var ratio := float(current_hp) / float(maxi(1, max_hp))
+	var key := [species_id, base_max_hp, attack, defense, attack_speed, living_ally, ratio <= 0.4, ratio <= 0.3, guard_remaining > 0.0, guard_reduction, status_effects.has(&"slow"), status_effects.potency(&"slow"), status_effects.has(&"blind"), status_effects.potency(&"blind"), status_effects.has(&"curse"), status_effects.potency(&"curse")]
+	if not _cache_value.is_empty() and key == _cache_key and attribute_modifiers == _cache_modifiers and talent_ranks == _cache_ranks:
+		lab_cache_hits += 1
+		return _cache_value.duplicate()
+	lab_cache_misses += 1
+	_cache_key = key
+	_cache_modifiers = attribute_modifiers.duplicate(true)
+	_cache_ranks = talent_ranks.duplicate(true)
+	_cache_value = _resolve_attributes()
+	return _cache_value.duplicate()
+
+func _resolve_attributes() -> Dictionary:
 	var sources := attribute_modifiers
 	if not talent_ranks.is_empty():
 		sources = attribute_modifiers.duplicate(true)
