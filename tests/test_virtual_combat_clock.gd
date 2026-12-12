@@ -30,20 +30,7 @@ func _run() -> void:
 	clock.dispatch(1.0)
 	_check(is_equal_approx(first.time_left, 0.125), "Pause preserves time")
 	clock.remove_clock(first)
-	var cancelled := clock.create_clock(func(): events.append("cancelled"))
 	var new_clock := clock.create_clock(func(): events.append("new"))
-	# Re-register canceller before the target to test invalidation.
-	clock.remove_clock(cancelled)
-	var cancel := clock.create_clock(func():
-		cancelled.stop()
-		new_clock.start(0.01)
-		events.append("cancel")
-	)
-	cancelled = clock.create_clock(func(): events.append("cancelled"))
-	# The lambda captures the original cancelled object by value; instead
-	# exercise cancellation of a later clock through a shared holder.
-	clock.remove_clock(cancel)
-	clock.remove_clock(cancelled)
 	var holder := {}
 	var controller := clock.create_clock(func():
 		holder["target"].stop()
@@ -59,5 +46,17 @@ func _run() -> void:
 	clock.begin_tick()
 	clock.dispatch(0.02)
 	_check(events[-1] == "new", "Newly started event fires on next tick")
+	var periodic := clock.create_clock(func(): events.append("periodic"), false)
+	periodic.start(0.25)
+	clock.begin_tick()
+	clock.dispatch(0.125)
+	periodic.wait_time = 0.5
+	_check(is_equal_approx(periodic.time_left, 0.125), "Changing wait time does not reset current period")
+	clock.begin_tick()
+	clock.dispatch(0.25)
+	_check(events[-1] == "periodic" and is_equal_approx(periodic.time_left, 0.375), "Next period uses updated wait time and retains overrun")
+	periodic.stop()
+	periodic.start()
+	_check(is_equal_approx(periodic.time_left, 0.5), "Restart uses current wait time")
 	print("Virtual combat clock failures: ", failed)
 	quit(0 if failed == 0 else 1)
