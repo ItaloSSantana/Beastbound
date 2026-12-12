@@ -14,6 +14,8 @@ def production_patch(values, registry, root=ROOT):
     for key,value in validate_candidate(values,registry).items():
         parameter = registry[key]
         if value != parameter.original:
+            if parameter.model_only:
+                raise ValueError(f"{key}: hipótese exclusiva do simulador, sem equivalência editável no GDScript")
             edits[parameter.file].append((parameter,value))
     lines = []
     for filename,changes in sorted(edits.items()):

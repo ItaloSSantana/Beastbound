@@ -1,0 +1,25 @@
+{
+  "days": 7,
+  "repeats": 1,
+  "holdout_repeats": 3,
+  "workers": 6,
+  "seed": 3203334143,
+  "candidates": 4,
+  "max_seconds": 450,
+  "max_simulations": 100,
+  "exact_daily": true,
+  "difficulties": ["normal", "hard", "extreme"],
+  "target_profile": "regular",
+  "tolerance": 2,
+  "targets": [
+    {"day": 1, "stage": 10, "weight": 1},
+    {"day": 3, "stage": 20, "weight": 1},
+    {"day": 5, "stage": 30, "weight": 1},
+    {"day": 7, "stage": 40, "weight": 2}
+  ],
+  "profiles": {
+    "regular": {"minutes": 60, "patience": 1, "defense": 1, "manual": null}
+  },
+  "unlocked": ["curve.phase", "gear.defensive_tier", "talent.sustain_variants.tigran.vigor.percent.hp"],
+  "initial": {"curve.phase": 0.032437}
+}

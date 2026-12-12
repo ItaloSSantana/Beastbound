@@ -1,4 +1,5 @@
 import json
+import random
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -10,12 +11,12 @@ from tools import independent_balance_audit as audit
 from tools.balance_optimizer import exporter, optimizer, reporter
 from tools.balance_optimizer.behavior import cohort
 from tools.balance_optimizer.registry import build_registry, validate_candidate
-from tools.balance_optimizer.validator import defaults, optimistic_score, validate
+from tools.balance_optimizer.validator import compare, defaults, optimistic_score, paired_progression_interval, validate
 
 
 def quick_configuration():
     config = defaults()
-    config.update(days=1,candidates=2,max_simulations=240,workers=2,max_seconds=90,exact_daily=True,
+    config.update(days=1,candidates=2,max_simulations=240,workers=2,max_seconds=90,exact_daily=True,holdout_repeats=1,
                   targets=[dict(day=1,stage=2,weight=1)], unlocked=["enemy.slime.hp"],
                   initial={"enemy.slime.hp":370},tolerance=0)
     for profile in config["profiles"].values():
@@ -123,6 +124,72 @@ class OptimizerTests(unittest.TestCase):
             self.assertEqual((cut["status"],cut["used"],cut["attempts"]),("interrupted",0,60))
             resumed = optimizer.optimize(config,path,progress=lambda _:None)
             self.assertEqual((resumed["status"],resumed["used"],resumed["attempts"]),("complete",240,300))
+
+    def test_expanded_registry_changes_stats_and_export_protects_model(self):
+        registry = build_registry()
+        r = audit.r
+        values = {"resist.tigran.fire":.5,"talent.sustain_variants.tigran.vigor.percent.hp":.045,
+                  "skill.variant.fyra.brutal.multiplier":1.75,"gear.template.0.3":17.}
+        r.TUNING = validate_candidate(values,registry)
+        try:
+            stats = r.attributes("tigran",960,130,48,.95,ranks={"vigor":2})
+            self.assertEqual(stats["resist_fire"],.5)
+            self.assertAlmostEqual(stats["hp"],1046.4)
+            self.assertEqual(r.skill("fyra","brutal",{})["multiplier"],1.75)
+            gear = audit.roll_item(random.Random(1),1,("tigran","fyra"),r.TEMPLATES[0],0)
+            self.assertEqual(gear["modifiers"]["physical"],17)
+        finally:
+            r.TUNING = {}
+        with self.assertRaises(ValueError):
+            exporter.production_patch({"resist.tigran.fire":.5},registry)
+        body,_ = exporter.production_patch({"talent.sustain_variants.tigran.vigor.percent.hp":.045},registry)
+        self.assertIn(b'"hp": 0.045',body)
+
+    def test_late_gain_does_not_hide_early_regression(self):
+        parts = dict(pairing=0, pace=0, economy=0, diversity=0)
+        base = dict(score=10,components=parts,milestones=[dict(day=1,deviation=0),dict(day=7,deviation=-15)])
+        candidate = dict(score=5,components=parts,milestones=[dict(day=1,deviation=7),dict(day=7,deviation=0)])
+        self.assertEqual(compare(base,candidate,.15)["marker_regressions"],[1])
+        self.assertFalse(compare(base,candidate,.15)["passed"])
+
+    def test_paired_interval_requires_replicates(self):
+        config = quick_configuration()
+        before = [dict(seed=i,duo="a+b",profile="regular",daily=[0]) for i in range(3)]
+        after = [row|{"daily":[2]} for row in before]
+        self.assertEqual(paired_progression_interval(before,after,config),[-2,-2])
+        self.assertIsNone(paired_progression_interval(before[:2],after[:2],config))
+
+    def test_melee_root_stops_approach_until_expiry(self):
+        hero = audit.Unit("tigran",audit.r.attributes("tigran",960,130,48,1.))
+        hero.effects["root"] = (1.,1.,1,float("inf"))
+        lineup = [("slime",2000,1,0,.1,690)]
+        _,_,_,first = audit.wave([hero],lineup,random.Random(1),budget=2.)
+        self.assertEqual(first["damage_dealt"],0)
+        self.assertGreater(hero.x,340)
+        hero.effects["root"] = (1.,1.,1,float("inf"))
+        _,_,_,second = audit.wave([hero],lineup,random.Random(1),budget=2.5)
+        self.assertGreater(second["damage_dealt"],0)
+
+    def test_periodic_damage_precedes_same_instant_regeneration(self):
+        stats = audit.r.attributes("fyra",100,10,0,.1)
+        hero = audit.Unit("fyra",stats | {"regen":1.})
+        hero.hp = 1
+        hero.effects["burn"] = (1.,1.,1,1.)
+        result,now,_,metrics = audit.wave([hero],[("slime",100,1,0,.1,690)],random.Random(1))
+        self.assertEqual((result,now,hero.hp,metrics["healing"]),("loss",1.,0,0))
+
+    def test_affix_probability_changes_distribution(self):
+        r = audit.r
+        def rolls():
+            rng = random.Random(17)
+            return sum("crit" in audit.roll_item(rng,1,("tigran","fyra"),r.TEMPLATES[0],1)["modifiers"]
+                       for _ in range(200))
+        base = rolls()
+        try:
+            r.TUNING = {"gear.weight.physical.crit":10.}
+            self.assertGreater(rolls(),base+60)
+        finally:
+            r.TUNING = {}
 
 
 if __name__ == "__main__":

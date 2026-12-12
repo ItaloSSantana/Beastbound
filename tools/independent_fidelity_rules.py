@@ -7,10 +7,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TUNING = {}
+POOL_STYLES = {"generic":0,"brutus":1,"physical":2,"fyra":3,"luma":4}
+POOL_LABELS = ("",'"brutus"','"tigran", "niko"','"fyra"','"luma"')
 
 
 def tune(key, default):
     return TUNING.get(key, default)
+
+
+def tuned_tree(prefix, value):
+    if isinstance(value,dict):
+        return {key:tuned_tree(f"{prefix}.{key}",item) for key,item in value.items()}
+    if type(value) in (int,float):
+        return tune(prefix,value)
+    return value
 
 
 def literal(path, name, constants=None):
@@ -55,6 +65,7 @@ VARIANTS = [literal("heroes/talent_catalog.gd", key)
 ITEMS = literal("rewards/item_catalog.gd", "ITEM_DEFINITIONS")
 TEMPLATES = literal("rewards/item_catalog.gd", "TEMPLATES")
 ELEMENTS = literal("combat/combat_attributes.gd", "ELEMENTS")
+EFFECTS = literal("combat/combat_attributes.gd", "EFFECTS")
 BONDS = literal("heroes/bond_catalog.gd", "DEFINITIONS")
 BOND_THRESHOLDS = literal("heroes/bond_catalog.gd", "THRESHOLDS")
 STARTER = ("brutal", "quake", "rush")
@@ -120,10 +131,11 @@ def advance_xp(level, xp, gain):
 
 
 def talent_definition(hero, name):
-    result = TALENTS[name].copy()
+    result = tuned_tree("talent.definitions."+name,TALENTS[name])
     if name not in ("bastion", "roots"):
         for index, group in enumerate(VARIANTS):
-            extra = group.get(hero, {}).get(name, {})
+            variant = ("hero_variants","extra_variants","sustain_variants")[index]
+            extra = tuned_tree(f"talent.{variant}.{hero}.{name}",group.get(hero, {}).get(name, {}))
             if extra and (index != 1 or "flat" in extra or "percent" in extra):
                 result.pop("flat", None)
                 result.pop("percent", None)
@@ -134,43 +146,44 @@ def talent_definition(hero, name):
 def eligible(ranks, name, level):
     rule = TALENTS[name]
     requirement = rule["requires"]
-    return (sum(ranks.values()) < level - 1 and ranks.get(name, 0) < rule["max"]
+    return (sum(ranks.values()) < level - 1 and ranks.get(name, 0) < tune(f"talent.definitions.{name}.max",rule["max"])
             and (not requirement or requirement in STARTER or ranks.get(requirement, 0)))
 
 
 def skill(hero, key, ranks):
-    variant = SKILL_VARIANTS.get(hero, {}).get(key, {})
-    s = ACTIVES[key] | variant
+    variant = tuned_tree(f"skill.variant.{hero}.{key}",SKILL_VARIANTS.get(hero, {}).get(key, {}))
+    s = tuned_tree("skill.base."+key,ACTIVES[key]) | variant
     for stat in ("multiplier","cooldown"):
         if stat not in variant:
             s[stat] = tune(f"skill.{key}.{stat}",s[stat])
-    factor = 1 + .08*max(0, ranks.get(key, 0) - (key not in STARTER))
+    factor = 1 + tune("talent.active.rank_factor",.08)*max(0, ranks.get(key, 0) - (key not in STARTER))
     power = "heal_factor" if "heal_factor" in s else "multiplier"
     s[power] *= factor
     if power == "heal_factor":
         s.pop("effect", None)
     if key == "brutal":
-        s[power] *= (1.15 if "brutal-force" in ranks else 1)*(1.25 if "double" in ranks else 1)
+        s[power] *= (tune("talent.active.brutal-force",1.15) if "brutal-force" in ranks else 1)*(tune("talent.active.double",1.25) if "double" in ranks else 1)
     if key == "quake":
-        s[power] *= 1.15 if "area" in ranks else 1
+        s[power] *= tune("talent.active.area",1.15) if "area" in ranks else 1
         if "stun" in ranks:
-            s.update(effect="stun", duration=1, potency=1, chance=min(1, s["chance"] + .35))
+            s.update(effect="stun", duration=tune("talent.active.stun_duration",1.), potency=1,
+                     chance=min(1,s["chance"]+tune("talent.active.stun_chance",.35)))
     if key == "rush":
-        s["cooldown"] *= .8 if "quick" in ranks else 1
-        s[power] *= 1.15 if "break" in ranks else 1
+        s["cooldown"] *= tune("talent.active.quick",.8) if "quick" in ranks else 1
+        s[power] *= tune("talent.active.break",1.15) if "break" in ranks else 1
     if key == "bastion":
-        s["guard_factor"] = s["guard_factor"]*factor + (.05 if "bastion-strength" in ranks else 0)
-        s["guard_duration"] += 2 if "bastion-duration" in ranks else 0
+        s["guard_factor"] = s["guard_factor"]*factor + (tune("talent.active.bastion-strength",.05) if "bastion-strength" in ranks else 0)
+        s["guard_duration"] += tune("talent.active.bastion-duration",2.) if "bastion-duration" in ranks else 0
     if key == "roots":
-        s[power] *= 1.2 if "roots-power" in ranks else 1
-        s["cooldown"] *= .8 if "roots-quick" in ranks else 1
+        s[power] *= tune("talent.active.roots-power",1.2) if "roots-power" in ranks else 1
+        s["cooldown"] *= tune("talent.active.roots-quick",.8) if "roots-quick" in ranks else 1
     if key == "blood":
-        s[power] *= 1.2 if "bleed" in ranks else 1
+        s[power] *= tune("talent.active.bleed",1.2) if "bleed" in ranks else 1
         if "long-bleed" in ranks:
             if power == "heal_factor":
-                s["cooldown"] *= .85
+                s["cooldown"] *= tune("talent.active.long_bleed_cooldown",.85)
             else:
-                s["duration"] += 2
+                s["duration"] += tune("talent.active.long_bleed_duration",2.)
     return s
 
 
@@ -183,6 +196,11 @@ def attributes(key, hp, attack, defense, speed, gear=(), ranks=None):
              healing_done=1., healing_received=1., element_multiplier=1.)
     if key in ("phoenix", "glacial_guardian"):
         a["resist_" + ("fire" if key == "phoenix" else "ice")] = .25
+    for effect in (*ELEMENTS,*EFFECTS):
+        stat = "resist_" + effect
+        value = tune(f"resist.{key}.{effect}",a.get(stat,0.))
+        if value:
+            a[stat] = value
     percent = {}
     for item in gear:
         for stat, value in item["modifiers"].items():
@@ -192,9 +210,6 @@ def attributes(key, hp, attack, defense, speed, gear=(), ranks=None):
         for stat, value in rule.get("flat", {}).items():
             a[stat] = a.get(stat, 0) + rank*value
         for stat, value in rule.get("percent", {}).items():
-            talent_key = f"talent.{name}.{stat}"
-            if all(stat not in group.get(key,{}).get(name,{}).get("percent",{}) for group in VARIANTS):
-                value = tune(talent_key,value)
             percent[stat] = percent.get(stat, 0) + rank*value
     for stat, value in percent.items():
         a[stat] = a.get(stat, 0)*(1 + value)

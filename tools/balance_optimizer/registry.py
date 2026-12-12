@@ -2,9 +2,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 import math
+import json
 import re
 
 from .. import independent_fidelity_rules as rules
+from .source_values import numeric_leaves
 
 ROOT = rules.ROOT
 NUMBER = r"(?P<value>\d+(?:\.\d+)?)"
@@ -23,8 +25,16 @@ class Parameter:
     description: str
     dependencies: tuple = ()
     offset: int = 0
+    literal_name: str = ""
+    literal_path: tuple = ()
+    model_only: bool = False
 
     def locate(self, source):
+        if self.model_only:
+            raise ValueError(f"{self.key}: parâmetro experimental, sem origem gravável")
+        if self.literal_name:
+            _,start,end = numeric_leaves(source,self.literal_name)[self.literal_path]
+            return start,end
         matches = list(re.finditer(self.pattern, source, re.M))
         if len(matches) != 1:
             raise ValueError(f"{self.key}: expected one source location in {self.file}")
@@ -125,9 +135,6 @@ def build_registry():
         ("serenna",r'float\(caster\["magic"\]\) \* ',.25,.8),
     ):
         add("passive."+key,"skills","combat/hero_passives.gd",prefix,lo,hi,"Coeficiente da passiva")
-    for key,stat in (("force","physical"),("force","magic"),("vigor","hp"),("armor","armor"),("armor","magic_defense")):
-        add(f"talent.{key}.{stat}","talents","heroes/talent_catalog.gd",
-            rf'^\s"{key}": \{{"max":[^\n]+?"{stat}": ',.005,.06,"Bônus percentual do nó base")
     for definition in rules.REWARDS.values():
         for drop in definition["drops"]:
             item = drop["item_id"]
@@ -135,6 +142,103 @@ def build_registry():
                 "rewards/enemy_reward_catalog.gd",
                 rf'"item_id": &"{item}",\s*"quantity_base": \d+,\s*"drop_chance_percent": ',
                 0,80,"Chance percentual de drop")
+    def tree(file, name, prefix, group, select=lambda path: True):
+        source = (ROOT/file).read_text(encoding="utf-8")
+        for path,(original,_,_) in numeric_leaves(source,name).items():
+            if not select(path):
+                continue
+            key = prefix+"."+".".join(map(str,path))
+            kind = "int" if path[-1]=="max" else "float"
+            minimum,maximum = (int(max(1,original-2)),int(original+3)) if kind=="int" else (original*.5,original*1.6)
+            if path[-1] == "chance":
+                minimum,maximum = 0.,1.
+            if name=="UPGRADE_CHANCES":
+                minimum,maximum = (0.,0.) if path==(5,) else (0.,.8)
+            if minimum==maximum:
+                continue
+            entries[key] = Parameter(key,group,file,"",kind,minimum,maximum,original,
+                                     f"{name}: {' / '.join(map(str,path))}",literal_name=name,literal_path=path)
+
+    talent_file = "scripts/heroes/talent_catalog.gd"
+    for name in ("DEFINITIONS","HERO_VARIANTS","EXTRA_VARIANTS","SUSTAIN_VARIANTS","CONDITIONAL_TUNING"):
+        def consumed(path):
+            if name=="CONDITIONAL_TUNING" or path[-1]=="max":
+                return True
+            variants = ("HERO_VARIANTS","EXTRA_VARIANTS","SUSTAIN_VARIANTS")
+            node,kind,stat = path[-3:]
+            if kind not in ("flat","percent"):
+                return False
+            heroes = rules.HEROES if name=="DEFINITIONS" else [path[0]]
+            for hero in heroes:
+                winner = "DEFINITIONS"
+                if node not in ("bastion","roots"):
+                    for index,(source,group) in enumerate(zip(variants,rules.VARIANTS)):
+                        rule = group.get(hero,{}).get(node,{})
+                        if rule and (index!=1 or "flat" in rule or "percent" in rule):
+                            winner = source
+                if winner==name:
+                    return True
+            return False
+        tree(talent_file,name,"talent."+name.lower(),"talents",consumed)
+    tree("scripts/combat/skill_catalog.gd","HERO_VARIANTS","skill.variant","skills")
+    tree("scripts/combat/skill_catalog.gd","DEFINITIONS","skill.base","skills",
+         lambda path:path[-1] not in ("multiplier","cooldown"))
+    for key,operator in (
+        ("brutal-force","*"),("double","*"),("area","*"),("quick","*"),("break","*"),
+        ("bastion-strength","+"),("bastion-duration","+"),("roots-quick","*")
+    ):
+        limit = (.4,1.) if key in ("quick","roots-quick") else (.005,.25) if key=="bastion-strength" else (.5,5.) if key=="bastion-duration" else (1.,1.6)
+        add("talent.active."+key,"talents","combat/skill_catalog.gd",
+            rf'if ranks\.has\("{key}"\):\s*[^\n]+ {re.escape(operator)} ',*limit,
+            "Modificador numérico da habilidade desbloqueado pelo talento")
+    for key,prefix,low,high in (
+        ("rank_factor",r"var rank_factor := 1\.0 \+ ",.01,.2),
+        ("stun_duration",r'"effect": &"stun", "duration": ',.25,2.5),
+        ("stun_chance",r'float\(result.get\("chance", 0\.0\)\) \+ ',0,.7),
+        ("bleed",r'result\[key\] = float\(result\[key\]\) \* ',1.,1.6),
+        ("roots-power",r'result\[potency_key\] = float\(result\[potency_key\]\) \* ',1.,1.6),
+        ("long_bleed_cooldown",r'if ranks.has\("long-bleed"\):\s*if result.has\("heal_factor"\):\s*[^\n]+ \* ',.4,1.),
+        ("long_bleed_duration",r'float\(result.get\("duration", 0\.0\)\) \+ ',.5,5.),
+    ):
+        add("talent.active."+key,"talents","combat/skill_catalog.gd",prefix,low,high,"Modificador de habilidade")
+    equipment = "scripts/rewards/item_catalog.gd"
+    tree(equipment,"TEMPLATES","gear.template","equipment")
+    tree(equipment,"UPGRADE_CHANCES","gear.reforge_chance","equipment")
+    for index in range(5):
+        prefix = r"for threshold in \[" + r"\d+(?:\.\d+)?, " * index
+        add(f"gear.rarity_threshold.{index}","equipment","rewards/item_catalog.gd",prefix,
+            1.,99.99,"Limite acumulado de raridade",dependencies=tuple(f"gear.rarity_threshold.{i}" for i in range(5)))
+    for name,prefix,low,high in (
+        ("flat_tier",r"var flat_scale := 1\.0 \+ ",0.,1.),
+        ("rate_tier",r"var rate_scale := 1\.0 \+ ",0.,.5),
+        ("defensive_tier",r"var defensive_scale := \d+\.\d+ \* \(1\.0 \+ ",0.,1.),
+        ("defensive_square",r"\* tier \+ (?=\d+\.\d+ \* tier \* tier\))",0.,.2),
+        ("roll_low",r"rng\.randf_range\(",.25,1.),
+        ("roll_high",r"rng\.randf_range\(\d+\.\d+, ",1.,2.),
+        ("rarity_bonus",r"if switched else 1\.0 \+ ",0.,.4),
+    ):
+        add("gear."+name,"equipment","rewards/item_catalog.gd",prefix,low,high,"Escala e distribuição da rolagem")
+    catalog = (ROOT/equipment).read_text(encoding="utf-8")
+    pools = re.findall(r"^\s*(?:var pool :=|pool =) (\{[^\n]+\})",catalog,re.M)
+    for style,index in rules.POOL_STYLES.items():
+        pool = json.loads(pools[index])
+        for stat,amount in pool.items():
+            prefix = r"(?m)^\s*var pool := \{" if index==0 else rf'(?m)^\s*{rules.POOL_LABELS[index]}:\s*pool = \{{'
+            add(f"gear.affix.{style}.{stat}","equipment","rewards/item_catalog.gd",
+                prefix+rf'[^}}]*?"{stat}": ',amount*.5,amount*1.75,"Magnitude base do afixo")
+            key = f"gear.weight.{style}.{stat}"
+            entries[key] = Parameter(key,"equipment",equipment,"","float",.1,10.,1.,
+                                     "Peso experimental de seleção do afixo",model_only=True)
+    combat = "scripts/combat/combat_attributes.gd"
+    for species in (*rules.HEROES,*rules.ENEMIES):
+        for effect in (*rules.ELEMENTS,*rules.EFFECTS):
+            key = f"resist.{species}.{effect}"
+            if (species,effect) in (("phoenix","fire"),("glacial_guardian","ice")):
+                add(key,"resistances","combat/combat_attributes.gd",rf's\["resist_{effect}"\] = ',0,.9,"Resistência individual")
+            else:
+                entries[key] = Parameter(key,"resistances",combat,"","float",
+                                         -.5 if effect in rules.ELEMENTS else 0,.9,0.,
+                                         "Resistência individual experimental sem campo em produção",model_only=True)
     return entries
 
 
@@ -148,4 +252,8 @@ def validate_candidate(values, registry):
     extreme = clean.get("difficulty.extreme",registry["difficulty.extreme"].original)
     if hard >= extreme:
         raise ValueError("Extremo precisa ser mais forte que Difícil")
+    thresholds = [clean.get(key, registry[key].original) for key in
+                  (f"gear.rarity_threshold.{index}" for index in range(5))]
+    if any(a>=b for a,b in zip(thresholds,thresholds[1:])):
+        raise ValueError("Limites de raridade precisam ser estritamente crescentes")
     return clean

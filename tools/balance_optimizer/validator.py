@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from math import isfinite, log1p, sqrt
 from statistics import mean, median, pstdev
+import random
 
 from .behavior import PROFILES
 from .. import independent_fidelity_rules as r
@@ -13,8 +14,8 @@ WEIGHTS = dict(progression=4., pairing=1., pace=1., economy=.7, diversity=.5, st
 
 
 def defaults():
-    return dict(days=45,repeats=1,workers=6,seed=3203334143,candidates=10,
-                max_seconds=3600,max_simulations=720,patience=5,exact_daily=False,
+    return dict(days=45,repeats=1,holdout_repeats=3,workers=6,seed=3203334143,candidates=10,
+                max_seconds=3600,max_simulations=1080,patience=5,exact_daily=False,
                 difficulties=["normal","hard","extreme"],target_profile="regular",tolerance=2,
                 targets=[dict(day=day,stage=stage,weight=2 if day in (7,20,30) else 1)
                          for day,stage in MILESTONES],
@@ -22,7 +23,8 @@ def defaults():
                 profiles={name:dict(minutes=minutes,patience=1.,defense=1.,manual=None)
                           for name,minutes in PROFILES.items()},
                 groups=[], unlocked=["curve.chapter","curve.phase","difficulty.hard","difficulty.extreme"],
-                locked=[], initial={}, holdout_limit=.15)
+                locked=[], initial={}, holdout_limit=.15, milestone_guard=2, worst_weight=.65,
+                search_top=4, stagnation_days=2)
 
 
 def validate(config, registry):
@@ -31,12 +33,14 @@ def validate(config, registry):
         if (isinstance(value,bool) or not isinstance(value,(int,float)) or not isfinite(value)
                 or not low <= value <= high or (integral and not isinstance(value,int))):
             raise ValueError(f"{name}: valor fora de [{low}, {high}]")
-    for name,lo,hi in (("days",1,365),("workers",1,32),("repeats",1,100),("seed",0,2**62),
+    for name,lo,hi in (("days",1,365),("workers",1,32),("repeats",1,100),("holdout_repeats",1,300),("seed",0,2**62),
                        ("candidates",2,10000),("max_seconds",5,86400),("max_simulations",30,1_000_000),
-                       ("patience",1,1000)):
+                       ("patience",1,1000),("search_top",1,32),("stagnation_days",1,30)):
         numeric(name,lo,hi,True)
     numeric("tolerance",0,12)
     numeric("holdout_limit",0,2)
+    numeric("milestone_guard",0,20)
+    numeric("worst_weight",0,5)
     if set(config["weights"]) != set(WEIGHTS) or not all(
             isinstance(value,(int,float)) and isfinite(value) and value >= 0 for value in config["weights"].values()
     ) or not any(config["weights"].values()):
@@ -72,8 +76,9 @@ def validate(config, registry):
     if not keys or set(config["initial"])-keys:
         raise ValueError("Escolha parâmetros ajustáveis; os valores iniciais também precisam estar desbloqueados")
     batch = len(profiles)*len(list(combinations(r.HEROES,2)))*config["repeats"]
-    if config["max_simulations"] < batch*4:
-        raise ValueError(f"Reserve ao menos {batch*4} simulações para baseline, candidato e validação")
+    minimum = 2*batch + 2*batch//config["repeats"]*config["holdout_repeats"]
+    if config["max_simulations"] < minimum:
+        raise ValueError(f"Reserve ao menos {minimum} simulações para baseline, candidato e validação")
     return sorted(keys)
 
 
@@ -94,8 +99,10 @@ def summarize(rows, config, values, registry):
         data = [row["daily"][target["day"]-1] for row in population]
         observed = median(data)
         wins = sum(stage >= target["stage"] for stage in data)
-        gap = max(0,abs(observed-target["stage"])-config["tolerance"])
+        deviation = observed-target["stage"]
+        gap = max(0,abs(deviation)-config["tolerance"])
         milestones.append(target | dict(observed=observed,rate=wins/len(data),interval=wilson(wins,len(data)),
+                                        deviation=deviation,within_tolerance=not gap,
                                         loss=(gap/10)**2+abs(.5-wins/len(data))*.35))
     groups = defaultdict(list)
     for row in population:
@@ -105,7 +112,24 @@ def summarize(rows, config, values, registry):
     farm = mean(row["farms"] for row in population)
     boss = mean(row["metrics"].get("boss_losses",0) for row in population)
     final_stage = len(r.CHAPTERS)*len(r.WAVES)*len(config["difficulties"])
-    stagnant = mean(sum(a==b for a,b in zip(row["daily"],row["daily"][1:]) if b<final_stage) for row in population)
+    def dry_spells(row):
+        ages = []
+        streak = 0
+        for a,b in zip([0]+row["daily"],row["daily"]):
+            streak = streak+1 if a==b and b<final_stage else 0
+            ages.append(streak)
+        return max(ages),sum(max(0,age-config["stagnation_days"]) for age in ages)
+
+    spells = [dry_spells(row) for row in population]
+    stagnant = mean(weighted for _,weighted in spells)
+    intervals = []
+    previous = (0,0)
+    for target in config["targets"]:
+        day,stage = target["day"],target["stage"]
+        prior_day,prior_stage = previous
+        actual = median(row["daily"][day-1]-(row["daily"][prior_day-1] if prior_day else 0) for row in population)
+        intervals.append(dict(start=prior_day,end=day,expected=stage-prior_stage,observed=actual))
+        previous = day,stage
     coins = mean(row["coins"] for row in population)
     spends = mean(row["metrics"].get("coins_spent",0) for row in population)
     earned = mean(row["metrics"].get("coins_earned",0) for row in population)
@@ -113,9 +137,11 @@ def summarize(rows, config, values, registry):
     builds = Counter(tuple((hero,tuple(sorted(ranks.items()))) for hero,ranks in sorted(row["talents"].items())) for row in population)
     gear = Counter((slot,rank) for row in population for slots in row["equipment"].values() for slot,rank in slots.items())
     scale = config["days"]
-    parts = dict(progression=sum(x["loss"]*x["weight"] for x in milestones)/sum(x["weight"] for x in milestones),
+    interval_loss = mean((max(0,abs(row["expected"]-row["observed"])-config["tolerance"])/10)**2 for row in intervals)
+    parts = dict(progression=sum(x["loss"]*x["weight"] for x in milestones)/sum(x["weight"] for x in milestones)
+                 +config["worst_weight"]*max(x["loss"] for x in milestones)+.35*interval_loss,
                  pairing=pstdev(pair.values())/10,
-                 pace=(log1p((farm+boss+losses*.10)/scale)+stagnant/scale)/2,
+                 pace=(log1p((farm+boss+losses*.10)/scale)+stagnant/(scale*scale))/2,
                  economy=abs(.65-spends/max(1,earned))+.20*log1p(coins/(scale*300))
                          +mean(row["metrics"].get("energy_blocked",0) for row in population)/(scale*20)
                          +.15/(1+improvements/scale),
@@ -123,20 +149,43 @@ def summarize(rows, config, values, registry):
                  stability=sum(((value-registry[key].original)/(registry[key].maximum-registry[key].minimum))**2
                                for key,value in values.items()))
     score = sum(config["weights"][key]*value for key,value in parts.items())
-    return dict(score=score,components=parts,milestones=milestones,duos=pair,
+    return dict(score=score,components=parts,milestones=milestones,intervals=intervals,duos=pair,
                 sample=len(rows),losses=losses,farms=farm,boss_losses=boss,coins=coins,
                 distinct_builds=len(builds),equipment_variants=len(gear),mean_improvements=improvements,
                 median_active_minutes=median(row["played_minutes"] for row in population),
                 active_minutes_sd=pstdev(row["played_minutes"] for row in population),
-                survival_proxy=1/(1+losses/scale))
+                survival_proxy=1/(1+losses/scale),median_longest_stagnation=median(x for x,_ in spells))
 
 
-def compare(baseline, candidate, tolerance):
+def compare(baseline, candidate, tolerance, milestone_guard=2):
     protected = ("pairing","pace","economy","diversity")
     regressions = {key:candidate["components"][key]-baseline["components"][key] for key in protected
                    if candidate["components"][key]-baseline["components"][key]>tolerance}
-    return dict(passed=candidate["score"] < baseline["score"] and not regressions,
-                regressions=regressions,delta=candidate["score"]-baseline["score"])
+    marker_regressions = [c["day"] for b,c in zip(baseline["milestones"],candidate["milestones"])
+                          if abs(c["deviation"])-abs(b["deviation"])>milestone_guard]
+    return dict(passed=candidate["score"] < baseline["score"] and not regressions and not marker_regressions,
+                regressions=regressions,marker_regressions=marker_regressions,
+                delta=candidate["score"]-baseline["score"])
+
+
+def paired_progression_interval(baseline,candidate,config):
+    """Stratified bootstrap of paired per-account milestone error."""
+    def errors(rows):
+        return {row["seed"]:(row["duo"], mean(
+            max(0,abs(row["daily"][target["day"]-1]-target["stage"])-config["tolerance"])
+            for target in config["targets"])) for row in rows if row["profile"]==config["target_profile"]}
+    original,challenger = errors(baseline),errors(candidate)
+    if set(original)!=set(challenger):
+        raise ValueError("Validação reservada exige pares com as mesmas seeds")
+    strata = defaultdict(list)
+    for seed,(duo,a) in original.items():
+        strata[duo].append(challenger[seed][1]-a)
+    if min(map(len,strata.values()))<3:
+        return None
+    rng = random.Random(42911)
+    samples = sorted(mean(rng.choice(values) for values in strata.values() for _ in values)
+                     for _ in range(1500))
+    return [samples[37],samples[1462]]
 
 
 def optimistic_score(rows, population_size, config, values, registry):

@@ -1,5 +1,77 @@
 # Beastbound Balance Optimizer
 
+## Revisão do registro, da busca e do relógio
+
+Esta seção descreve o comportamento atual. Os números da execução inicial
+de 45 dias no fim do guia são históricos.
+
+- O registro contém **663 parâmetros**, incluindo 180 de talentos, 176 de
+  resistências individuais, 119 de equipamento e 108 de habilidades.
+  Valores de talento substituídos por variantes em todos os heróis ficam
+  fora do registro. A geração suporta os cinco limiares das seis raridades,
+  a chance de evolução por raridade na reforja, modelos, cinco famílias de
+  afixos, escalonamento por tier e pesos de seleção sem reposição.
+- **214 parâmetros são hipóteses experimentais**: resistências sem campo
+  explícito de produção e pesos por afixo, originalmente uniformes.
+  Influenciam as simulações com seus valores alternativos. A exportação
+  bloqueia um candidato que altere qualquer um deles.
+- Melee avança até o próximo evento relevante e inicia a contagem de ataque
+  ao alcançar o alvo. Recuperação, raiz, lentidão, atordoamento e troca de
+  alvo usam a posição efetivamente alcançada. Dano periódico tem prioridade
+  sobre regeneração do mesmo combatente quando coincidem. A ativação manual
+  conserva tempo de reação separado e reavalia alcance. Permanecem
+  aproximações de quantização dos frames, ordem dos callbacks, calibração
+  da reação manual e regras de conta offline.
+- A função objetivo combina o erro médio com o pior marco e o ritmo entre
+  marcos. A penalidade de estagnação cresce em sequências acima de
+  `stagnation_days`. O limite `milestone_guard` protege cada marco na
+  validação reservada.
+- A busca intercala testes isolados por grupo, normaliza a resposta pelo
+  tamanho da perturbação e trabalha com até `search_top` parâmetros
+  influentes. Alterna refinamento por grupo e combinado, com passos
+  decrescentes. Orçamentos pequenos podem não alcançar todos os grupos.
+- `holdout_repeats` vale 3 por padrão. O original e o candidato usam as
+  mesmas seeds na validação, disjuntas das usadas na busca. A aprovação
+  exige melhora nas duas amostras, ausência de regressão acima da
+  tolerância e IC95% pareado favorável para o erro individual de progressão.
+  Com menos de três repetições por dupla, o candidato não é aprovado.
+- O dashboard tem busca e bloqueio/desbloqueio por seleção na tabela. A
+  aba Configuração permite ajustar metas, pesos, grupos e tamanho das
+  amostras em JSON. Resultados mostra desvios, situação por marco,
+  avanço entre marcos, valores original/candidato, sensibilidade e
+  confiança estatística.
+
+### Execução integrada da revisão
+
+```powershell
+python -B -m tools.balance_optimizer dashboard
+python -B -m tools.balance_optimizer run tools/balance_optimizer/example_validation.json work/my-validation
+```
+
+Foram avaliadas 100 contas Regular, distribuídas pelas dez duplas e
+simuladas por sete dias. Quarenta contas compuseram a busca, incluindo o
+original, e 60 a validação, divididas em 30 pares de seeds reservadas.
+Com a nova função objetivo, o original marcou 7,29 e o melhor
+desafiante marcou 7,37 na busca. O desafiante usava
+`curve.phase=0.051549`.
+
+| Dia | Meta global | Mediana original reservada | Mediana candidata reservada |
+|---:|---:|---:|---:|
+| 1 | 10 | 17 | 18,5 |
+| 3 | 20 | 25 | 26 |
+| 5 | 30 | 28,5 | 30,5 |
+| 7 | 40 | 31 | 35,5 |
+
+O ganho no dia 7 veio acompanhado de piora no começo. O IC95% pareado da
+variação do erro individual foi de +0,61 a +1,65 fases e a dispersão entre
+duplas ultrapassou a tolerância. A exportação retornou erro e não criou
+patch. O checkpoint reutilizou todas as 100 avaliações quando reaberto.
+Esse ensaio exercita a seleção e o bloqueio de risco em sete dias, sem
+estimar o balanceamento do Extremo.
+
+Passaram 13 testes do otimizador e nove do simulador. A interface gráfica
+foi exercitada com filtro e desbloqueio pela tabela.
+
 Ferramenta local para configurar, buscar, comparar, validar e exportar
 alternativas de balanceamento. Usa Python 3.11+ e a biblioteca padrão.
 O dashboard usa Tkinter, incluído na instalação padrão do Python para
@@ -32,14 +104,9 @@ acima prioriza Regular, 60 minutos exatos por dia e uma dupla por célula.
 | `exporter.py` | Candidato verificado → patch estrito e SHA-256 para revisão |
 | `dashboard.py` | Configuração local, início, acompanhamento, interrupção, retomada e exportação |
 
-O registro inicial contém 108 parâmetros. Inclui bases dos heróis, inimigos
-e chefes, curvas, dificuldade, frequências de área, crescimento, XP, drop,
-aprimoramento, reforja, escala defensiva, ativas, passivas, talentos base
-selecionados, afinidade e energia. Um parâmetro adicional deve localizar um
-valor único de fonte, ter consumidor no modelo e receber teste de sensibilidade.
-As resistências individuais, condições de talentos, tabelas completas de
-raridade/afixos e todos os custos de missão ainda não estão expostos como
-parâmetros. A simulação continua usando seus valores vigentes quando modelados.
+Um parâmetro adicional deve localizar um valor único de fonte, ter consumidor
+no modelo e receber teste de sensibilidade. Hipóteses exclusivas da simulação
+também precisam de consumidor e ficam marcadas como impedidas de exportar.
 
 Por padrão, só quatro parâmetros de curva e dificuldade estão desbloqueados.
 `unlocked` libera IDs, `groups` libera grupos inteiros e `locked` tem
@@ -66,9 +133,8 @@ fases. A passagem entre dificuldades depende de vitória, em qualquer dia.
 
 ## Busca, avaliação e retomada
 
-A busca testa o original e um candidato inicial opcional. Explora parâmetros
-individualmente para medir sensibilidade, amostra combinações dentro dos
-intervalos e refina candidatos da frente de Pareto com passos decrescentes.
+A busca testa o original e um candidato inicial opcional. A sondagem seguida
+de refinamento progressivo prioriza as alterações mais influentes observadas.
 A abordagem funciona com inteiros, reais e restrições cruzadas, sem
 dependências externas. O relatório separa seis perdas ponderáveis. A menor
 pontuação é melhor. A análise combina desvio dos marcos, taxas de conclusão,
@@ -136,7 +202,7 @@ transições com combates controlados. O teste integrado usa combate independent
 e avalia seeds de busca, seeds reservadas, relatórios, validação, patch e
 retomada.
 
-## Execução de verificação
+## Execução de verificação anterior
 
 O exemplo Regular processou 60 contas de 45 dias. Foram 40 avaliações
 de busca, incluindo o original, e 20 contas com seeds reservadas, divididas

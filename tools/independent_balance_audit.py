@@ -33,33 +33,41 @@ def roll_item(rng, progression, duo, template=None, rank=None):
         template = rng.choice([entry for entry in r.TEMPLATES if entry[4] in ("", *duo)])
     if rank is None:
         roll = rng.random()*100
-        rank = sum(roll >= boundary for boundary in (50, 80, 94, 99, 99.9))
+        rank = sum(roll >= r.tune(f"gear.rarity_threshold.{i}",boundary)
+                   for i,boundary in enumerate((50,80,94,99,99.9)))
     tier = progression//10
     _, slot, primary, amount, hero = template
+    amount = r.tune(f"gear.template.{r.TEMPLATES.index(template)}.3",amount)
     switched = slot == "weapon" and rank in (2, 5)
     if switched:
         primary = {"tigran":"speed", "niko":"speed", "brutus":"block", "fyra":"magic_pen", "luma":"healing_done"}[hero]
         amount = (.04 if rank == 2 else .09) if hero == "brutus" else (.05 if rank == 2 else .10)
     two_handed = slot == "weapon" and hero == "brutus"
-    defensive = r.tune("gear.defensive_scale",1.25)*(1 + .45*tier + .04*tier*tier)
-    rate = 1 + .12*tier
+    defensive = r.tune("gear.defensive_scale",1.25)*(1+r.tune("gear.defensive_tier",.45)*tier+r.tune("gear.defensive_square",.04)*tier*tier)
+    rate = 1+r.tune("gear.rate_tier",.12)*tier
 
     def scaled(key, value):
         step = .001 if key in RATES else 1.
-        factor = rate if key in RATES else defensive if key in ("hp", "armor", "magic_defense") else 1+.35*tier
+        factor = rate if key in RATES else defensive if key in ("hp", "armor", "magic_defense") else 1+r.tune("gear.flat_tier",.35)*tier
         return r.iround(value*factor/step)*step
 
-    mods = {primary: scaled(primary, amount*(1 if switched else 1+.12*rank)*(1.25 if primary in ("block","dodge") else 1))}
+    rarity_factor = 1+r.tune("gear.rarity_bonus",.12)*rank
+    mods = {primary: scaled(primary, amount*(1 if switched else rarity_factor)*(1.25 if primary in ("block","dodge") else 1))}
     if two_handed:
         mods["hp"] = r.iround(60*defensive)
         if primary == "block":
             mods["armor"] = r.iround(16*defensive)
         else:
-            mods["block"] = scaled("block", .0375*(1+.12*rank))
-    pool = POOLS["physical" if hero in ("tigran", "niko") else hero]
+            mods["block"] = scaled("block", .0375*rarity_factor)
+    style = "physical" if hero in ("tigran","niko") else hero or "generic"
+    pool = POOLS["" if style=="generic" else style]
     keys = [key for key in pool if key not in mods]
-    for key in rng.sample(keys, min(rank, len(keys))):
-        mods[key] = scaled(key, pool[key]*rng.uniform(.8, 1.2)*(1.6 if two_handed else 1)
+    for _ in range(min(rank,len(keys))):
+        weights = [r.tune(f"gear.weight.{style}.{key}",1.) for key in keys]
+        key = rng.choices(keys,weights,k=1)[0] if any(weight!=1. for weight in weights) else rng.choice(keys)
+        keys.remove(key)
+        amount = r.tune(f"gear.affix.{style}.{key}",pool[key])
+        mods[key] = scaled(key, amount*rng.uniform(r.tune("gear.roll_low",.8),r.tune("gear.roll_high",1.2))*(1.6 if two_handed else 1)
                            *(1.25 if key in ("block","dodge","block_efficiency","reduction") else 1))
     return dict(slot=slot, hero=hero, rank=rank, level=max(1, tier*10), template=template,
                 modifiers=mods, two_handed=two_handed)
@@ -218,7 +226,7 @@ class Account:
             if len(ids) >= 3 and self.coins >= cost and self.profile in ("collector","strategic","hardcore"):
                 self.coins -= cost
                 self.counts["coins_spent"] += cost
-                upgraded = self.rng.random() < (.40,.30,.20,.10,.05,0)[rank]
+                upgraded = self.rng.random() < r.tune(f"gear.reforge_chance.{rank}",(.40,.30,.20,.10,.05,0)[rank])
                 level = min(self.gear[i]["level"] for i in ids[:3])
                 self.gear.append(roll_item(self.rng,level,self.duo,template,rank+upgraded))
                 discard.update(ids[:3])
@@ -434,6 +442,8 @@ class Unit:
         self.marks = {}
         self.charge = False
         self.manual_at = float("inf")
+        self.recovery_until = 0.
+        self.conditional = r.tuned_tree("talent.conditional_tuning."+key,r.CONDITIONAL.get(key,{}))
 
     def refresh(self, stats):
         maximum = r.iround(stats["hp"])
@@ -448,7 +458,7 @@ class Unit:
         if not (self.effects or self.ranks or self.guard[0] > now):
             return self.stats
         a = self.stats.copy()
-        tuning = r.CONDITIONAL.get(self.key, r.CONDITIONAL["tigran"])
+        tuning = self.conditional
         percent = a.get("_talent_percent", {})
         reduction = self.guard[1] if self.guard[0] > now else 0.
         if ally and "steel" in self.ranks:
@@ -531,7 +541,7 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
             elif actor.key == "niko" and ratio <= .35:
                 scale *= r.tune("passive.dastan",1.20)
             if ratio <= .35 and "hunt" in actor.ranks:
-                scale *= 1+r.CONDITIONAL[actor.key]["hunt"]
+                scale *= 1+r.tune(f"talent.conditional_tuning.{actor.key}.hunt",r.CONDITIONAL[actor.key]["hunt"])
         defense = 1-p if kind == "armor_break" and actor in heroes and target.marks.get("armor", 0) > now else 1.
         damage, critical, blocked = r.hit(a, b, (rng.random(), rng.random(), rng.random()), scale, defense)
         if damage and p:
@@ -566,30 +576,60 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
         return applied
 
     for index, unit in enumerate(units):
-        travel = 0.
         unit.next = now + 1/max(.1, unit.stats["speed"])
+        unit.recovery_until = now
         if unit.key in MELEE:
-            reach, movement = MELEE[unit.key]
             unit.x = starts[index]
-            travel = max(0, foes[0].x - reach - unit.x)/movement
-            unit.next += travel
-            unit.x = foes[0].x - reach
-        unit.manual_at = max(now+travel+.15,unit.ready.get(unit.skills[0][0],0.)) if manual and unit.skills else float("inf")
+            unit.next = float("inf")
+        unit.manual_at = max(now+.15,unit.ready.get(unit.skills[0][0],0.)) if manual and unit.skills and unit.key not in MELEE else float("inf")
     while all(any(unit.hp for unit in side) for side in (heroes, foes)):
         living = [unit for unit in units if unit.hp]
-        actor = min(living, key=lambda u: u.next)
+        foremost = min((unit for unit in foes if unit.hp),key=lambda unit:unit.x)
+        movement_events = []
+        arrival = float("inf")
+        for index, unit in enumerate(heroes):
+            if not unit.hp or unit.key not in MELEE:
+                continue
+            reach,speed = MELEE[unit.key]
+            if len(heroes)>1 and (partner := heroes[1-index]).key in MELEE and reach>MELEE[partner.key][0]:
+                reach = max(reach,MELEE[partner.key][0]+82)
+            goal = foremost.x-reach
+            if abs(goal-unit.x)<=.5000001:
+                if unit.next==float("inf"):
+                    unit.next = now+1/max(.1,unit.effective(now,len(heroes)>1 and all(h.hp for h in heroes))["speed"])
+                    if manual and unit.skills:
+                        unit.manual_at = max(now+.15,unit.ready.get(unit.skills[0][0],0.))
+                continue
+            unit.next = unit.manual_at = float("inf")
+            if any(kind in unit.effects for kind in ("root","stun","freeze")):
+                continue
+            start = max(now,unit.recovery_until)
+            speed *= 1-r.clamp(unit.potency("slow"),0,.8)
+            movement_events.append((unit,goal,speed,start))
+            arrival = min(arrival,start+(abs(goal-unit.x)-.5)/speed)
+        actor = min(living,key=lambda u:u.next)
         manual_actor = min(living,key=lambda u:u.manual_at)
         manual_turn = manual_actor.manual_at < actor.next
         if manual_turn:
             actor = manual_actor
         action = min(actor.next,actor.manual_at)
         event = min((min(expiry, tick) for u in living for expiry, _, _, tick in u.effects.values()), default=float("inf"))
-        next_time = min(action, event, end)
+        next_time = min(action,event,arrival,end)
+        for unit,goal,speed,start in movement_events:
+            step = max(0,next_time-start)*speed
+            distance = goal-unit.x
+            unit.x += max(-step,min(step,distance))
+        regen_owed = {}
         for unit in living:
             if unit.hp < unit.max_hp and (rate := unit.stats.get("regen", 0)):
                 unit.regen += (next_time-now)*rate*unit.stats["healing_received"]
-                whole = int(unit.regen)
+                whole = int(unit.regen+1e-9)
                 unit.regen -= whole
+                # At a tie, leave the final point to after status ticks
+                # on this unit. Earlier points already happened in the interval.
+                if whole and abs(unit.regen)<1e-8 and event==next_time:
+                    regen_owed[unit] = 1
+                    whole -= 1
                 gained = min(whole, unit.max_hp-unit.hp)
                 unit.hp += gained
                 metrics["healing"] += gained
@@ -599,7 +639,7 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
         if now >= end:
             metrics["combat_seconds"] += now-clock
             return "budget", now, killed, metrics
-        if event <= action:
+        if event==next_time:
             for unit in living:
                 for effect, (expiry, potency, stacks, tick) in list(unit.effects.items()):
                     if tick <= now and unit.hp:
@@ -612,6 +652,11 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
                         del unit.effects[effect]
                     else:
                         unit.effects[effect] = (expiry, potency, stacks, tick)
+                if unit in regen_owed and unit.hp and unit.hp<unit.max_hp:
+                    unit.hp += 1
+                    metrics["healing"] += 1
+            continue
+        if arrival==next_time:
             continue
         human = actor in heroes
         allies = [u for u in (heroes if human else foes) if u.hp]
@@ -628,18 +673,7 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
         if "stun" in actor.effects or "freeze" in actor.effects:
             continue
         if actor.key in MELEE:
-            reach, movement = MELEE[actor.key]
-            if len(heroes) > 1 and (partner := heroes[1-heroes.index(actor)]).key in MELEE and reach > MELEE[partner.key][0]:
-                reach = max(reach, MELEE[partner.key][0] + 82)
-            target = min(opponents, key=lambda u: u.x)
-            goal = target.x - reach
-            if abs(goal-actor.x) > .5:
-                if "root" not in actor.effects:
-                    arrival = now + abs(goal-actor.x)/(movement*max(.2, 1-actor.potency("slow")))
-                    actor.next = max(actor.next,arrival+period)
-                    actor.manual_at = max(actor.manual_at,arrival+.15)
-                    actor.x = goal
-                continue
+            target = foremost
         else:
             target = opponents[cursor[human] % len(opponents)]
             cursor[human] += 1
@@ -663,6 +697,9 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
             break
         if manual_turn and not cast:
             continue
+        if actor.key in MELEE and cast:
+            base_period = min(16/12,1/max(.1,actor.stats["speed"]))
+            actor.recovery_until = now+base_period*(11 if actor.key=="niko" else 9)/16
         if cast and "guard_factor" in cast:
             for u in allies if cast.get("guard_party") else [actor]:
                 if u.guard[0] <= now or cast["guard_factor"] >= u.guard[1]:
@@ -693,5 +730,8 @@ def wave(heroes, lineup, rng, clock=0., bond=("", 0.), manual=False, budget=floa
             hurt = [u for u in allies if 0 < u.hp < u.max_hp]
             if actor.support % 3 == 0 and hurt:
                 heal(actor, min(hurt, key=lambda u: u.hp/u.max_hp), stats["magic"]*r.tune("passive.serenna",.55), stats["healing_done"])
+        if landed and not cast and actor.key in MELEE:
+            base_period = min(16/12,1/max(.1,actor.stats["speed"]))
+            actor.recovery_until = now+base_period*(11 if actor.key=="niko" else 9)/16
     metrics["combat_seconds"] += now-clock
     return ("win" if not any(u.hp for u in foes) else "loss"), now, killed, metrics

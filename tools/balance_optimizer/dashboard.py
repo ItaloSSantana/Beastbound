@@ -46,14 +46,19 @@ class Dashboard:
         self.config.insert("1.0",json.dumps(defaults(),ensure_ascii=False,indent=2))
         registry_page = ttk.Frame(pages,padding=8)
         pages.add(registry_page,text="Parâmetros")
-        registry = ttk.Treeview(registry_page,columns=("group","value","bounds","source"),show="tree headings")
+        filters = ttk.Frame(registry_page)
+        filters.pack(fill="x",pady=(0,8))
+        self.search = tk.StringVar()
+        ttk.Entry(filters,textvariable=self.search).pack(side="left",fill="x",expand=True)
+        ttk.Button(filters,text="Liberar selecionados",command=lambda:self.set_locks(False)).pack(side="left",padx=4)
+        ttk.Button(filters,text="Bloquear selecionados",command=lambda:self.set_locks(True)).pack(side="left")
+        registry = self.grid = ttk.Treeview(registry_page,columns=("group","value","bounds","source"),show="tree headings")
         registry.heading("#0",text="Parâmetro")
         for key,label,width in (("group","Sistema",110),("value","Original",80),("bounds","Limites",105),("source","Arquivo",310)):
             registry.heading(key,text=label)
             registry.column(key,width=width)
-        for parameter in self.registry.values():
-            registry.insert("","end",text=parameter.key,values=(parameter.group,parameter.original,
-                            f"{parameter.minimum} – {parameter.maximum}",parameter.file))
+        self.search.trace_add("write",lambda *_:self.render_parameters())
+        self.render_parameters()
         scroll = ttk.Scrollbar(registry_page,command=registry.yview)
         scroll.pack(side="right",fill="y")
         registry.configure(yscrollcommand=scroll.set)
@@ -96,6 +101,29 @@ class Dashboard:
     def set_config(self,config):
         self.config.delete("1.0","end")
         self.config.insert("1.0",json.dumps(config,ensure_ascii=False,indent=2))
+        if hasattr(self,"grid"):
+            self.render_parameters()
+
+    def render_parameters(self):
+        self.grid.delete(*self.grid.get_children())
+        query = self.search.get().casefold()
+        for p in self.registry.values():
+            if query in f"{p.key} {p.group} {p.description}".casefold():
+                self.grid.insert("","end",iid=p.key,text=p.key,values=(
+                    p.group,p.original,f"{p.minimum:g} – {p.maximum:g}",
+                    "Somente simulação" if p.model_only else p.file))
+
+    def set_locks(self,locked):
+        try:
+            config = defaults() | json.loads(self.config.get("1.0","end"))
+        except (ValueError,TypeError) as error:
+            messagebox.showerror("Configuração",str(error))
+            return
+        chosen = set(self.grid.selection())
+        config["locked"] = sorted(set(config["locked"])|chosen if locked else set(config["locked"])-chosen)
+        config["unlocked"] = sorted(set(config["unlocked"])-chosen if locked else set(config["unlocked"])|chosen)
+        self.set_config(config)
+        self.status.set(f"{len(chosen)} parâmetro(s) {'bloqueado(s)' if locked else 'liberado(s)'}")
 
     def load(self):
         if path := filedialog.askopenfilename(filetypes=[("JSON","*.json")]):
@@ -108,7 +136,7 @@ class Dashboard:
         if self.process:
             return
         try:
-            config = json.loads(self.config.get("1.0","end"))
+            config = defaults() | json.loads(self.config.get("1.0","end"))
             validate(config,self.registry)
             self.active = Path(self.directory.get()).resolve()
             self.active.mkdir(parents=True,exist_ok=True)

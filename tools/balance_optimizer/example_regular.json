@@ -1,11 +1,12 @@
 {
   "days": 45,
   "repeats": 1,
+  "holdout_repeats": 3,
   "workers": 6,
   "seed": 3203334143,
   "candidates": 4,
   "max_seconds": 600,
-  "max_simulations": 60,
+  "max_simulations": 100,
   "patience": 5,
   "exact_daily": true,
   "difficulties": ["normal", "hard", "extreme"],
