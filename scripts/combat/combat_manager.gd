@@ -126,6 +126,11 @@ func enable_lab_virtual_clock(clock) -> bool:
 	set_process(false)
 	return true
 
+# Only the victory exit is currently proven idle: _process does no
+# combat/movement work and no wall-clock chest timeout can fire.
+func lab_can_batch_victory() -> bool:
+	return _lab_clock != null and _battle_active and not _is_paused and _battle_status == &"victory" and _victory_resolving and _final_chest_deadline_msec == 0 and _attack_timers.is_empty() and not _victory_exit_timer.is_stopped()
+
 func get_party() -> Array[CombatantData]:
 	return _party.duplicate()
 

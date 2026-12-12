@@ -68,6 +68,8 @@ var profile_frame_wait_usec := 0
 var profile_maintenance_usec := 0
 var profile_snapshot_usec := 0
 var clock_mode := "Native"
+var fast_batched_ticks := 0
+var fast_batches := 0
 var clock_trace_enabled := false
 var clock_trace: Array[Dictionary] = []
 var virtual_clock: VirtualClock
@@ -116,7 +118,7 @@ func _run() -> void:
 		profile_engine = args[13] == "Profile"
 	if args.size() >= 15:
 		clock_mode = args[14]
-		if clock_mode not in ["Native", "Virtual"]:
+		if clock_mode not in ["Native", "Virtual", "Fast"]:
 			quit(2)
 			return
 	if args.size() == 16:
@@ -135,7 +137,7 @@ func _run() -> void:
 	manager.set("balance_lab_quiet", true)
 	manager.set("balance_lab_fast_ticks", fast_ticks)
 	manager.set("balance_lab_profile", profile_engine)
-	manager.set("balance_lab_trace", clock_trace_enabled or clock_mode == "Virtual")
+	manager.set("balance_lab_trace", clock_trace_enabled or clock_mode != "Native")
 	rewards = root.get_node("RewardManager")
 	roster = root.get_node("HeroRoster")
 	bonds = root.get_node("BondManager")
@@ -233,6 +235,40 @@ func _run() -> void:
 				next_action += float(Policy.CADENCE[policy])
 			_sample_energy(0.0)
 			var was_farming := not farm.farm_phase.is_empty()
+			# Batch victory-only ticks before the next timer, economy poll, integer
+			# clock, maintenance or session boundary. Keep exact per-tick arithmetic.
+			# Tracing/profiling fall back to individual logical ticks.
+			if clock_mode == "Fast" and virtual_clock != null and optimized_polling and not profile_engine and not clock_trace_enabled and not _has_pending_chests and not _farm_decision_pending and manager.call("lab_can_batch_victory"):
+				var horizon := virtual_clock.quiet_horizon(30, virtual_delta)
+				var poll_elapsed := float(rewards.get("_energy_poll_elapsed"))
+				var candidate_elapsed := elapsed
+				var candidate_poll := poll_elapsed
+				var count := 0
+				while count < horizon:
+					if candidate_elapsed >= seconds or candidate_elapsed >= next_action or int(candidate_elapsed) != int(elapsed):
+						break
+					var next_poll := candidate_poll + virtual_delta
+					if next_poll >= 1.0:
+						break
+					candidate_poll = next_poll
+					candidate_elapsed += virtual_delta
+					count += 1
+				if count >= 2:
+					virtual_clock.advance_quiet(count, virtual_delta)
+					rewards.set("_energy_poll_elapsed", candidate_poll)
+					var low_energy := int(rewards.call("get_energy")) < int(rewards.FINAL_CHEST_COST)
+					for step in range(count):
+						active_seconds += virtual_delta
+						if was_farming:
+							farm_seconds += virtual_delta
+						if low_energy:
+							low_energy_seconds += virtual_delta
+							session_low_seconds += virtual_delta
+					elapsed = candidate_elapsed
+					lab_frames += count
+					fast_batched_ticks += count
+					fast_batches += 1
+					continue
 			var frame_started := Time.get_ticks_usec() if profile_engine else 0
 			if profile_engine:
 				profile_lab_usec += frame_started - lab_started
@@ -259,7 +295,7 @@ func _run() -> void:
 			_sample_energy(delta)
 			elapsed += delta
 			active_seconds += delta
-			if clock_mode == "Virtual" and virtual_clock == null:
+			if clock_mode != "Native" and virtual_clock == null:
 				if delta == virtual_delta and float(manager.get("lab_last_process_delta")) == virtual_delta:
 					stable_ticks += 1
 				else:
@@ -297,6 +333,8 @@ func _run() -> void:
 	result.merge(metrics, true)
 	result.merge({"tick_mode": "Optimized" if fast_ticks else "Reference", "profile_enabled": profile_engine, "profile_lab_usec": profile_lab_usec, "profile_frame_wait_usec": profile_frame_wait_usec, "profile_maintenance_usec": profile_maintenance_usec, "profile_snapshot_usec": profile_snapshot_usec, "profile_combat_usec": manager.get("lab_combat_usec"), "profile_combat_frames": manager.get("lab_combat_frames"), "profile_journey_usec": manager.get("lab_journey_usec"), "profile_journey_frames": manager.get("lab_journey_frames")}, true)
 	result.merge({"clock_mode": clock_mode, "profile_attack_usec": manager.get("lab_attack_usec"), "profile_attack_callbacks": manager.get("lab_attack_callbacks"), "virtual_dispatches": virtual_clock.dispatched if virtual_clock != null else 0}, true)
+	result["fast_batched_ticks"] = fast_batched_ticks
+	result["fast_batches"] = fast_batches
 	if clock_trace_enabled:
 		result["clock_trace"] = clock_trace
 	print("LAB_RESULT " + JSON.stringify(result))

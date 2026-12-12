@@ -26,7 +26,7 @@ param(
  [switch]$Resume,
  [switch]$ReferenceTicks,
  [switch]$ProfileEngine,
- [ValidateSet("Native","Virtual")][string]$ClockMode = "Native",
+ [ValidateSet("Native","Virtual","Fast")][string]$ClockMode = "Native",
  [switch]$ClockTrace
 )
 $ErrorActionPreference = "Stop"

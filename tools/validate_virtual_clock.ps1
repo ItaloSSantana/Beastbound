@@ -2,13 +2,14 @@ param(
  [string]$Godot = "godot",
  [ValidateRange(10,120)][int]$Minutes = 60,
  [ValidateRange(1,32)][int]$Workers = 6,
- [switch]$ContinueLatest
+ [switch]$ContinueLatest,
+ [ValidateSet("Virtual","Fast")][string]$CandidateClock = "Virtual"
 )
 $ErrorActionPreference="Stop"
 $root=Split-Path -Parent $PSScriptRoot
 $stamp=Get-Date -Format "yyyyMMdd-HHmmss"
 $native="balance_lab_v35_${stamp}_native"
-$virtual="balance_lab_v35_${stamp}_virtual"
+$virtual="balance_lab_v35_${stamp}_$($CandidateClock.ToLowerInvariant())"
 $runner=Join-Path $PSScriptRoot "run_simulation.ps1"
 $common=@{Godot=$Godot;Players=10;Days=1;Profile="Strategic";Team="AllPairs";Minutes=$Minutes;Seed=1000;Farm="Adaptive";Workers=$Workers;InitialWorkers=6;ResourceMode="Balanced";CpuTarget=85;MinFreeRamMB=4096}
 if ($ContinueLatest) {
@@ -23,6 +24,13 @@ if ($ContinueLatest) {
 } else {
  & $runner @common -ClockMode Native -Export $native
 }
-& $runner @common -ClockMode Virtual -Export $virtual
+& $runner @common -ClockMode $CandidateClock -Export $virtual
 & (Join-Path $PSScriptRoot "compare_attribute_runs.ps1") -Reference (Join-Path $root "$native\players.json") -Candidate (Join-Path $root "$virtual\players.json") -SameMode -CompareClocks
 Write-Host "Clock comparison complete: $native / $virtual"
+if ($CandidateClock -eq "Fast") {
+ $records=Get-Content -LiteralPath (Join-Path $root "$virtual\players.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+ $batched=($records | Measure-Object fast_batched_ticks -Sum).Sum
+ $total=($records | Measure-Object lab_frames -Sum).Sum
+ if ($batched -le 0 -or $total -le 0) { throw "Fast mode did not exercise quiet tick batching." }
+ Write-Host ("Batched logical ticks: {0:N0}/{1:N0} ({2:N2}%)" -f $batched,$total,(100.0*$batched/$total))
+}

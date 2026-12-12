@@ -1,6 +1,7 @@
 extends RefCounted
 # Experimental Balance Lab clock, not used by the normal game.
-# One fixed logical tick per dispatch. Do not jump across gameplay events yet.
+# Normal dispatch remains one fixed logical tick. Fast mode may batch only
+# explicitly proven quiet intervals without expiring any clock.
 # Model idle Timer: strict negative boundary, retain periodic overrun, at most
 # one timeout per clock per tick; newly activated clocks wait for next tick.
 class Clock extends RefCounted:
@@ -52,6 +53,33 @@ func create_clock(callback: Callable, one_shot: bool = true) -> Clock:
 func remove_clock(clock: Clock) -> void:
 	clock.stop()
 	_clocks.erase(clock)
+
+# Return a conservative horizon of ticks that cannot dispatch callbacks.
+# Repeat subtraction rather than multiplying delta, preserving Timer rounding.
+func quiet_horizon(limit: int, delta: float) -> int:
+	var safe := maxi(0, limit)
+	for clock in _clocks:
+		if not clock.running or clock.paused:
+			continue
+		var remaining := clock.remaining
+		var count := 0
+		while count < safe:
+			remaining -= delta
+			if remaining < 0.0:
+				break
+			count += 1
+		safe = count
+		if safe == 0:
+			break
+	return safe
+
+# Only valid immediately after quiet_horizon, with no intervening callbacks.
+func advance_quiet(count: int, delta: float) -> void:
+	for clock in _clocks:
+		if clock.running and not clock.paused:
+			for step in range(count):
+				clock.remaining -= delta
+	ticks += count
 
 func begin_tick() -> void:
 	_eligible.clear()
