@@ -26,7 +26,7 @@ signal inventory_changed(item_id: StringName, quantity: int)
 signal item_lock_changed(item_id: StringName, is_locked: bool)
 signal equipment_changed(hero_id: StringName)
 
-const STARTING_CURRENCY := 12450
+const STARTING_CURRENCY := 300
 const INVENTORY_CAPACITY := 40
 const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")

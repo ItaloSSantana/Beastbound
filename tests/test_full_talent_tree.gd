@@ -57,6 +57,8 @@ func _run() -> void:
 	ally.current_hp = 0
 	manager.call("_refresh_living_allies")
 	check(not caster.living_ally and float(caster.attributes()["reduction"]) < 0.04, "Synergy disabled after defeat")
+	# This test exercises a paid respec of an advanced build, not the starting economy.
+	economy.set("_currency_balance", 1000)
 	var coins := int(economy.call("get_currency_balance"))
 	profile.attribute_modifiers["equipment"] = {"hp": 10.0}
 	check(roster.call("reset_talents", profile.id), "Reset")

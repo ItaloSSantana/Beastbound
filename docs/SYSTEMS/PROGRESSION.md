@@ -12,6 +12,8 @@ Normal é a dificuldade inicial disponível. Difícil e Extremo têm modificador
 
 ## Heróis e XP
 
+Em um novo jogo, os cinco heróis são criados no nível 1, com 0 XP, vida cheia, atributos-base e sem talentos investidos. O saldo inicial é de 300 moedas. Saves existentes mantêm os níveis, XP e saldo persistidos; iniciar o jogo novamente não reinicia o progresso.
+
 Cada perfil guarda nível e XP acumulado. ExperienceProgression.required_xp_for_level(level) calcula a necessidade como 80 + 20 × max(0, level − 1). HeroRoster distribui XP de acordo com os resultados comunicados pelo RewardManager.
 
 O crescimento por nível usa a base do perfil: vida +3%, ataque +2,5% e defesa +2% por nível adicional. Nível e XP são persistidos pelo HeroRoster.

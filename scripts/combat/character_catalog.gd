@@ -2,6 +2,8 @@ class_name CharacterCatalog
 extends RefCounted
 
 const TEMPORARY_UNLOCK_ALL := true
+const STARTING_LEVEL := 1
+const STARTING_EXPERIENCE := 0
 
 
 const HERO_DEFINITIONS := {
@@ -14,8 +16,8 @@ const HERO_DEFINITIONS := {
 		"attack": 130,
 		"defense": 48,
 		"attack_speed": 0.95,
-		"level": 1,
-		"experience": 0,
+		"level": STARTING_LEVEL,
+		"experience": STARTING_EXPERIENCE,
 	},
 	&"fyra": {
 		"name": "Nyrelle",
@@ -26,8 +28,8 @@ const HERO_DEFINITIONS := {
 		"attack": 142,
 		"defense": 34,
 		"attack_speed": 1.15,
-		"level": 1,
-		"experience": 0,
+		"level": STARTING_LEVEL,
+		"experience": STARTING_EXPERIENCE,
 	},
 	&"luma": {
 		"name": "Serenna",
@@ -38,8 +40,8 @@ const HERO_DEFINITIONS := {
 		"attack": 126,
 		"defense": 31,
 		"attack_speed": 1.05,
-		"level": 1,
-		"experience": 0,
+		"level": STARTING_LEVEL,
+		"experience": STARTING_EXPERIENCE,
 	},
 	&"brutus": {
 		"name": "Bramor",
@@ -50,8 +52,8 @@ const HERO_DEFINITIONS := {
 		"attack": 96,
 		"defense": 64,
 		"attack_speed": 0.72,
-		"level": 1,
-		"experience": 0,
+		"level": STARTING_LEVEL,
+		"experience": STARTING_EXPERIENCE,
 	},
 	&"niko": {
 		"name": "Dastan",
@@ -62,8 +64,8 @@ const HERO_DEFINITIONS := {
 		"attack": 116,
 		"defense": 39,
 		"attack_speed": 0.9,
-		"level": 1,
-		"experience": 0,
+		"level": STARTING_LEVEL,
+		"experience": STARTING_EXPERIENCE,
 	},
 }
 
@@ -87,6 +89,6 @@ static func create_profile(hero_id: StringName) -> HeroProfile:
 		int(values["attack"]),
 		int(values["defense"]),
 		float(values["attack_speed"]),
-		int(values["level"]),
-		int(values.get("experience", 0))
+		STARTING_LEVEL,
+		STARTING_EXPERIENCE
 	)

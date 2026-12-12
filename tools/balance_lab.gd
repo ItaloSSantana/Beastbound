@@ -88,10 +88,8 @@ func _run() -> void:
 	_set_clock(EPOCH)
 	root.get_node("MapProgression").call("reset_session")
 	var profiles := {}
+	# Use the same fresh profile factory as the actual game.
 	for profile in CharacterCatalog.create_roster():
-		profile.level = 1
-		profile.experience = 0
-		profile.refresh_level_stats()
 		profiles[profile.id] = profile
 	roster.set("_profiles", profiles)
 	rng.seed = player_seed
