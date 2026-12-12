@@ -51,6 +51,8 @@ var lab_journey_usec := 0
 var lab_journey_frames := 0
 var lab_attack_usec := 0
 var lab_attack_callbacks := 0
+var balance_lab_trace := false
+var lab_last_process_delta := 0.0
 var _combat_camera_offset := 0.0
 var _journey_walk_progress := 0.0
 var _journey_camera_travel := 0.0
@@ -451,6 +453,8 @@ func is_hero_approaching(hero_id: StringName) -> bool:
 	return hero != null and hero.is_alive() and target != null and _hero_positions.has(hero_id) and not _melee_ready(hero_id, target) and float(_melee_recovery.get(hero_id, 0.0)) <= 0.0
 
 func _process(delta: float) -> void:
+	if balance_lab_trace:
+		lab_last_process_delta = delta
 	if _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
 		_final_chest_deadline_msec = 0
 		resolve_final_chest(false)

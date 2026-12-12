@@ -14,7 +14,7 @@ if (!$SameMode) { $ignored += @("attribute_mode","attribute_cache_hits","attribu
 # Timing instrumentation is diagnostic rather than deterministic gameplay state.
 $ignored += @("profile_enabled","profile_lab_usec","profile_frame_wait_usec","profile_maintenance_usec","profile_snapshot_usec","profile_combat_usec","profile_combat_frames","profile_journey_usec","profile_journey_frames")
 if ($CompareTicks) { $ignored += "tick_mode" }
-$ignored += @("profile_attack_usec","profile_attack_callbacks")
+$ignored += @("profile_attack_usec","profile_attack_callbacks","clock_trace")
 if ($CompareClocks) { $ignored += @("clock_mode","virtual_dispatches") }
 function Read-Runs([string]$Path) {
  # Windows PowerShell 5.1 emits the JSON array as one pipeline object.

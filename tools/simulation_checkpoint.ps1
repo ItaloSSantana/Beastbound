@@ -31,7 +31,7 @@ function Add-LabResult {
  param($Record,[string]$Raw,$Writer,$Results,[string]$Folder)
  if ($Results.Count -gt 0) { $Writer.WriteLine(",") }
  $Writer.Write($Raw.Trim())
- $row=$Record | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions,defeat_details,farm_transitions
+ $row=$Record | Select-Object * -ExcludeProperty timeline,phase_stats,skill_counts,builds,actions,defeat_details,farm_transitions,clock_trace
  $row.team=$row.team -join "+"
  $row.levels=$row.levels -join "+"
  $Results.Add($row)

@@ -68,6 +68,8 @@ var profile_frame_wait_usec := 0
 var profile_maintenance_usec := 0
 var profile_snapshot_usec := 0
 var clock_mode := "Native"
+var clock_trace_enabled := false
+var clock_trace: Array[Dictionary] = []
 var virtual_clock: VirtualClock
 
 func _initialize() -> void:
@@ -76,7 +78,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3, 7, 8, 9, 10, 12, 14, 15]:
+	if args.size() not in [3, 7, 8, 9, 10, 12, 14, 15, 16]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
@@ -112,11 +114,16 @@ func _run() -> void:
 			return
 		fast_ticks = args[12] == "Optimized"
 		profile_engine = args[13] == "Profile"
-	if args.size() == 15:
+	if args.size() >= 15:
 		clock_mode = args[14]
 		if clock_mode not in ["Native", "Virtual"]:
 			quit(2)
 			return
+	if args.size() == 16:
+		if args[15] not in ["Off", "Trace"]:
+			quit(2)
+			return
+		clock_trace_enabled = args[15] == "Trace"
 	CombatantData.lab_fast_ticks = fast_ticks
 	CombatantData.lab_cache_enabled = not reference_attributes
 	CombatantData.lab_cache_hits = 0
@@ -128,6 +135,7 @@ func _run() -> void:
 	manager.set("balance_lab_quiet", true)
 	manager.set("balance_lab_fast_ticks", fast_ticks)
 	manager.set("balance_lab_profile", profile_engine)
+	manager.set("balance_lab_trace", clock_trace_enabled)
 	rewards = root.get_node("RewardManager")
 	roster = root.get_node("HeroRoster")
 	bonds = root.get_node("BondManager")
@@ -200,6 +208,8 @@ func _run() -> void:
 	if optimized_polling:
 		rewards.chests_changed.connect(_update_pending_chests)
 		_update_pending_chests()
+	if clock_trace_enabled:
+		_connect_clock_trace()
 	_maintain()
 	manager.call("_start_new_battle", true)
 	var minutes := minutes_override if minutes_override > 0 else int(Policy.MINUTES[policy])
@@ -231,6 +241,8 @@ func _run() -> void:
 			var frame_started := Time.get_ticks_usec() if profile_engine else 0
 			if profile_engine:
 				profile_lab_usec += frame_started - lab_started
+			if clock_trace_enabled and lab_frames < 180:
+				_trace_clock("before_tick", _clock_state())
 			var delta: float
 			if virtual_clock == null:
 				await process_frame
@@ -244,6 +256,8 @@ func _run() -> void:
 				virtual_clock.dispatch(delta)
 			if profile_engine:
 				profile_frame_wait_usec += Time.get_ticks_usec() - frame_started
+			if clock_trace_enabled and lab_frames < 180:
+				_trace_clock("after_tick", {"delta": String.num(delta, 17), "state": _clock_state()})
 			lab_frames += 1
 			if was_farming:
 				farm_seconds += delta
@@ -268,8 +282,41 @@ func _run() -> void:
 	result.merge(metrics, true)
 	result.merge({"tick_mode": "Optimized" if fast_ticks else "Reference", "profile_enabled": profile_engine, "profile_lab_usec": profile_lab_usec, "profile_frame_wait_usec": profile_frame_wait_usec, "profile_maintenance_usec": profile_maintenance_usec, "profile_snapshot_usec": profile_snapshot_usec, "profile_combat_usec": manager.get("lab_combat_usec"), "profile_combat_frames": manager.get("lab_combat_frames"), "profile_journey_usec": manager.get("lab_journey_usec"), "profile_journey_frames": manager.get("lab_journey_frames")}, true)
 	result.merge({"clock_mode": clock_mode, "profile_attack_usec": manager.get("lab_attack_usec"), "profile_attack_callbacks": manager.get("lab_attack_callbacks"), "virtual_dispatches": virtual_clock.dispatched if virtual_clock != null else 0}, true)
+	if clock_trace_enabled:
+		result["clock_trace"] = clock_trace
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
+
+# Trace only for the single-player diagnostic. Do not call RNG or attributes.
+func _trace_clock(kind: String, payload: Dictionary) -> void:
+	clock_trace.append({"kind": kind, "tick": lab_frames, "active_seconds_raw": String.num(active_seconds, 17), "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "payload": payload})
+
+func _timer_state(timer) -> Dictionary:
+	if not is_instance_valid(timer):
+		return {}
+	return {"left": String.num(float(timer.time_left), 17), "wait": String.num(float(timer.wait_time), 17), "paused": timer.paused, "stopped": timer.is_stopped()}
+
+func _clock_state() -> Dictionary:
+	var attacks := {}
+	var timers: Dictionary = manager.get("_attack_timers")
+	for id in timers:
+		attacks[str(id)] = _timer_state(timers[id])
+	var units := {}
+	for unit: CombatantData in manager.call("get_party") + manager.call("get_enemies"):
+		units[str(unit.id)] = {"hp": unit.current_hp, "max_hp": unit.max_hp}
+	var wave_manager: Node = manager.call("get_wave_manager")
+	return {"status": str(manager.call("get_battle_status")), "engine_delta": String.num(float(manager.get("lab_last_process_delta")), 17), "reward_poll": String.num(float(rewards.get("_energy_poll_elapsed")), 17), "energy": rewards.call("get_energy"), "wave_timer": _timer_state(wave_manager.get("_next_wave_timer")), "encounter": _timer_state(manager.get("_encounter_timer")), "victory": _timer_state(manager.get("_victory_exit_timer")), "attacks": attacks, "units": units}
+
+func _connect_clock_trace() -> void:
+	manager.battle_status_changed.connect(func(status: StringName): _trace_clock("status", {"status": str(status)}))
+	manager.wave_started.connect(func(number: int, _total: int, _enemies: Array): _trace_clock("wave_started", {"number": number}))
+	manager.wave_completed.connect(func(number: int, _summary: Dictionary, _ids: Array): _trace_clock("wave_completed", {"number": number}))
+	manager.attack_resolved.connect(func(attacker: StringName, target: StringName, damage: int, defeated: bool): _trace_clock("attack", {"attacker": str(attacker), "target": str(target), "damage": damage, "defeated": defeated}))
+	manager.healing_resolved.connect(func(caster: StringName, target: StringName, amount: int, source: StringName): _trace_clock("heal", {"caster": str(caster), "target": str(target), "amount": amount, "source": str(source)}))
+	manager.skill_used.connect(func(hero: StringName, skill: StringName): _trace_clock("skill", {"hero": str(hero), "skill": str(skill)}))
+	manager.phase_completed_notice.connect(func(completed: StringName, next: StringName, reason: StringName): _trace_clock("phase", {"completed": str(completed), "next": str(next), "reason": str(reason)}))
+	manager.automatic_restart_started.connect(func(reason: StringName): _trace_clock("restart", {"reason": str(reason)}))
+	rewards.chest_claimed.connect(func(payload: Dictionary): _trace_clock("chest", {"final": payload.get("final", false), "coins": payload.get("coins", 0)}))
 
 func _update_farm() -> void:
 	if not farm.enabled:

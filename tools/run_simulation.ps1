@@ -26,10 +26,13 @@ param(
  [switch]$Resume,
  [switch]$ReferenceTicks,
  [switch]$ProfileEngine,
- [ValidateSet("Native","Virtual")][string]$ClockMode = "Native"
+ [ValidateSet("Native","Virtual")][string]$ClockMode = "Native",
+ [switch]$ClockTrace
 )
 $ErrorActionPreference = "Stop"
 $checkpointEnabled = $Checkpoint -or $Resume
+if ($ClockTrace -and ($Players -ne 1 -or $Days -ne 1 -or $Minutes -lt 1 -or $Minutes -gt 120 -or $Matrix -ne "None" -or $checkpointEnabled -or $ProfileEngine)) { throw "ClockTrace requires one player, one day, 1-120 explicit minutes, no matrix, profiling or checkpoints." }
+$traceMode = if ($ClockTrace) { "Trace" } else { "Off" }
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application).Source
 . (Join-Path $PSScriptRoot "simulation_resources.ps1")
@@ -155,7 +158,7 @@ try {
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode $tickMode $profileMode $ClockMode"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode $Farm $attributeMode $tickMode $profileMode $ClockMode $traceMode"
    $info.UseShellExecute = $false
    $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
