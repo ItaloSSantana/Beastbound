@@ -6,11 +6,19 @@ $ErrorActionPreference = "Stop"
 # Same schema and inputs, differing only in attribute cache mode and runtime.
 $ignored = @("runtime_seconds","attribute_mode","attribute_cache_hits","attribute_cache_misses")
 function Read-Runs([string]$Path) {
- $rows = @(Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json)
- if ($rows.Count -eq 0) { throw "Empty report: $Path" }
+ # Windows PowerShell 5.1 emits the JSON array as one pipeline object.
+ # Assign first, then enumerate the resulting array instead of wrapping the
+ # pipeline in @(), which can leave a nested array masquerading as a row.
+ $parsed = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+ $rows = @($parsed)
+ if ($null -eq $parsed -or $rows.Count -eq 0) { throw "Empty report: $Path" }
  $byKey = @{}
  foreach ($row in $rows) {
-  if ($row.schema -ne 7 -or $null -eq $row.player_id -or !$row.scenario) { throw "Expected schema 7 runner output: $Path" }
+  if ($null -eq $row -or $row -is [array] -or $row.schema -ne 7 -or $null -eq $row.player_id -or !$row.scenario) { throw "Expected individual schema 7 runner records: $Path" }
+  foreach ($field in @("player_id","scenario","attribute_mode","runtime_seconds","attribute_cache_hits","attribute_cache_misses")) {
+   $property = $row.PSObject.Properties[$field]
+   if ($null -eq $property -or $null -eq $property.Value -or $property.Value -is [array]) { throw "Invalid scalar field '$field' in report: $Path" }
+  }
   $key = "$($row.player_id):$($row.scenario)"
   if ($byKey.ContainsKey($key)) { throw "Duplicate run: $key" }
   $byKey[$key] = $row
