@@ -17,7 +17,7 @@ var skipped := 0
 var best := 0
 var policy := 0
 var rng := RandomNumberGenerator.new()
-var metrics := {"talents_spent": 0, "loadout_changes": 0, "equips": 0, "enhancements": 0, "reforges": 0, "reforge_upgrades": 0, "daily_claims": 0, "weekly_claims": 0, "journey_claims": 0, "skill_uses": 0, "waves_won": 0, "forge_coins": 0, "mission_coins": 0, "mission_energy": 0, "discarded_gear": 0, "healing_passive": 0, "healing_skill": 0, "healing_regeneration": 0, "healing_lifesteal": 0, "damage_taken": 0}
+var metrics := {"talents_spent": 0, "loadout_changes": 0, "equips": 0, "enhancements": 0, "reforges": 0, "reforge_upgrades": 0, "daily_claims": 0, "weekly_claims": 0, "journey_claims": 0, "skill_uses": 0, "waves_won": 0, "forge_coins": 0, "mission_coins": 0, "mission_energy": 0, "discarded_gear": 0, "healing_passive": 0, "healing_skill": 0, "healing_regeneration": 0, "healing_lifesteal": 0, "damage_taken": 0, "chest_coins": 0}
 var timeline: Array[Dictionary] = []
 var phase_stats: Dictionary = {}
 var skill_counts: Dictionary = {}
@@ -47,6 +47,12 @@ var gear_received := 0
 var optimized_polling := true
 var _last_clock := -1
 var _has_pending_chests := true
+var stop_at_campaign_clear := false
+var campaign_clear_day := 0
+var campaign_clear_seconds := -1.0
+var campaign_clear_calendar_seconds := -1.0
+var session_day := 1
+var session_start_seconds := 0.0
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -54,7 +60,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [3, 7, 8, 9]:
+	if args.size() not in [3, 7, 8, 9, 10]:
 		quit(2)
 		return
 	var player_seed := int(args[0])
@@ -66,11 +72,16 @@ func _run() -> void:
 		minutes_override = int(args[6])
 	if args.size() >= 8:
 		bond_mode = args[7]
-	if args.size() == 9:
+	if args.size() >= 9:
 		if args[8] not in ["Reference", "Optimized"]:
 			quit(2)
 			return
 		optimized_polling = args[8] == "Optimized"
+	if args.size() == 10:
+		if args[9] not in ["FixedDuration", "CampaignClear"]:
+			quit(2)
+			return
+		stop_at_campaign_clear = args[9] == "CampaignClear"
 	if policy < 0 or days < 1 or bond_mode not in ["On", "Off"] or gear_mode not in ["On", "Off"] or talent_mode not in ["Auto", "None", "Offense", "Defense", "Utility"] or minutes_override < 0 or minutes_override > 1440:
 		quit(2)
 		return
@@ -141,15 +152,19 @@ func _run() -> void:
 	var minutes := minutes_override if minutes_override > 0 else int(Policy.MINUTES[policy])
 	var seconds := float(minutes * 60)
 	for day in range(days):
+		session_day = day + 1
+		session_start_seconds = active_seconds
 		var elapsed := 0.0
 		var next_action := 0.0
 		_set_clock(EPOCH + day * 86400)
 		session_min = int(rewards.call("get_energy"))
 		session_low_seconds = 0.0
 		manager.call("set_paused", false)
-		while elapsed < seconds:
+		while elapsed < seconds and not _should_stop():
 			_set_clock(EPOCH + day * 86400 + int(elapsed))
 			_handle_chests()
+			if _should_stop():
+				break
 			if elapsed >= next_action:
 				_maintain()
 				next_action += float(Policy.CADENCE[policy])
@@ -164,14 +179,19 @@ func _run() -> void:
 		_maintain()
 		_sample_energy(0.0)
 		timeline.append(_snapshot(day + 1))
+		if _should_stop():
+			break
 		if day + 1 < days:
 			_set_clock(EPOCH + (day + 1) * 86400)
 			rewards.call("refresh_energy")
-	var result := _snapshot(days)
-	result.merge({"schema": 5, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
+	var result := _snapshot(session_day)
+	result.merge({"schema": 6, "run_mode": "CampaignClear" if stop_at_campaign_clear else "FixedDuration", "campaign_cleared": campaign_clear_day > 0, "campaign_clear_day": campaign_clear_day, "campaign_clear_seconds": campaign_clear_seconds, "campaign_clear_calendar_seconds": campaign_clear_calendar_seconds, "stop_reason": "campaign_cleared" if _should_stop() else "time_limit", "days_played": session_day, "seed": player_seed, "profile": Policy.NAMES[policy], "days": days, "minutes_per_day": minutes, "gear_mode": gear_mode, "talent_mode": talent_mode, "bond_mode": bond_mode, "active_seconds": snappedf(active_seconds, 0.1), "energy_end": rewards.call("get_energy"), "energy_min": energy_min, "low_energy_seconds": snappedf(low_energy_seconds, 0.1), "skipped_energy": skipped_energy, "skipped_other": skipped_other, "gear_received": gear_received, "first_equip_phase": first_equip_phase, "first_defeat_phase": first_defeat_phase, "reforge_checks": reforge_checks, "reforge_no_triple": reforge_no_triple, "reforge_unaffordable": reforge_unaffordable, "reforge_failed": reforge_failed, "reforge_peak_group": reforge_peak, "defeat_details": defeat_details, "team": team, "best_completed": best, "wins": wins, "defeats": defeats, "paid_chests": paid, "free_chests": free, "skipped": skipped, "timeline": timeline, "phase_stats": phase_stats, "skill_counts": skill_counts}, true)
 	result.merge(metrics, true)
 	print("LAB_RESULT " + JSON.stringify(result))
 	quit(0)
+
+func _should_stop() -> bool:
+	return stop_at_campaign_clear and campaign_clear_day > 0
 
 func _set_clock(now: int) -> void:
 	# The economy clock is integer seconds; the original loop assigned the same
@@ -188,9 +208,18 @@ func _snapshot(day: int) -> Dictionary:
 	for id in team:
 		var profile := roster.call("get_profile", id) as HeroProfile
 		levels.append(profile.level)
-		builds[str(id)] = {"level": profile.level, "talents": profile.talent_ranks.duplicate(), "skills": profile.equipped_skills.duplicate(), "equipment": rewards.call("get_equipment", id), "unspent": profile.talent_points(), "effective_attributes": profile.effective_attributes()}
+		var equipment: Dictionary = rewards.call("get_equipment", id)
+		var build := {"level": profile.level, "talents": profile.talent_ranks.duplicate(), "skills": profile.equipped_skills.duplicate(), "equipment": equipment, "unspent": profile.talent_points(), "effective_attributes": profile.effective_attributes()}
+		if stop_at_campaign_clear:
+			var details := {}
+			for slot in equipment:
+				var item_id := StringName(equipment[slot])
+				var data: Dictionary = Catalog.instances.get(item_id, {})
+				details[str(slot)] = {"id": str(item_id), "name": str(data.get("name", item_id)), "level": int(data.get("level", 1)), "rarity": int(data.get("rarity", 0)), "enhancement": Catalog.enhancement(item_id), "modifiers": data.get("modifiers", {}).duplicate(true)}
+			build["equipment_details"] = details
+		builds[str(id)] = build
 	var bond: Dictionary = bonds.call("describe", team[0], team[1])
-	return {"day": day, "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "levels": levels, "best_completed": best, "wins": wins, "defeats": defeats, "energy": rewards.call("get_energy"), "coins": rewards.call("get_currency_balance"), "inventory_slots": rewards.call("get_inventory_used_slots"), "bond_level": int(bond.get("level", 0)), "bond_xp": int(bond.get("xp", 0)), "builds": builds, "actions": metrics.duplicate(), "session_energy_min": session_min, "session_low_energy_seconds": snappedf(session_low_seconds, 0.1)}
+	return {"day": day, "phase": str(manager.call("get_active_phase_id")), "wave": manager.call("get_current_wave"), "levels": levels, "best_completed": best, "wins": wins, "defeats": defeats, "energy": rewards.call("get_energy"), "coins": rewards.call("get_currency_balance"), "inventory_slots": rewards.call("get_inventory_used_slots"), "bond_level": int(bond.get("level", 0)), "bond_xp": int(bond.get("xp", 0)), "builds": builds, "actions": metrics.duplicate(), "active_seconds": snappedf(active_seconds, 0.1), "paid_chests": paid, "free_chests": free, "skipped": skipped, "gear_received": gear_received, "session_energy_min": session_min, "session_low_energy_seconds": snappedf(session_low_seconds, 0.1)}
 
 func _phase(id: String) -> Dictionary:
 	if not phase_stats.has(id):
@@ -223,11 +252,19 @@ func _completed(completed: StringName, next_phase: StringName, _reason: StringNa
 	stats["wins"] += 1
 	if not stats.has("first_completed_seconds"):
 		stats["first_completed_seconds"] = snappedf(active_seconds, 0.1)
+		stats["first_completed_day"] = session_day
+		stats["first_completed_calendar_seconds"] = snappedf(float((session_day - 1) * 86400) + active_seconds - session_start_seconds, 0.1)
 		stats["first_clear_duration_seconds"] = snappedf(maxf(0.0, active_seconds - phase_entered_seconds), 0.1)
 		var snapshot := _snapshot(0)
 		stats["first_clear_builds"] = snapshot["builds"]
 		stats["first_clear_bond_level"] = snapshot["bond_level"]
 		stats["first_clear_energy"] = snapshot["energy"]
+		stats["first_clear_bond_xp"] = snapshot["bond_xp"]
+		stats["first_clear_coins"] = snapshot["coins"]
+		if completed == &"4-10":
+			campaign_clear_day = session_day
+			campaign_clear_seconds = stats["first_completed_seconds"]
+			campaign_clear_calendar_seconds = stats["first_completed_calendar_seconds"]
 	if str(next_phase) != tracked_phase:
 		tracked_phase = str(next_phase)
 		phase_entered_seconds = active_seconds
@@ -272,6 +309,7 @@ func _sample_energy(delta: float) -> void:
 		session_low_seconds += delta
 
 func _chest_claimed(payload: Dictionary) -> void:
+	metrics["chest_coins"] += int(payload.get("coins", 0))
 	if payload.get("final", false):
 		paid += 1
 	else:

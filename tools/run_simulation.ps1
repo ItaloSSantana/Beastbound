@@ -13,7 +13,8 @@ param(
  [ValidateRange(0,1440)][int]$Minutes = 0,
  [ValidateSet("On","Off")][string]$Bond = "On",
  [ValidateSet("None","GearTalents","All")][string]$Matrix = "None",
- [switch]$ReferencePolling
+ [switch]$ReferencePolling,
+ [switch]$CampaignClear
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,7 +38,10 @@ $pairs = @()
 for ($i = 0; $i -lt $heroes.Count; $i++) {
  for ($j = $i + 1; $j -lt $heroes.Count; $j++) { $pairs += "$($heroes[$i])+$($heroes[$j])" }
 }
-if ($Team -eq "AllPairs" -and ($Profile -eq "Mixed" -or $Players -lt 10)) { throw "AllPairs requires one Profile and at least ten base players." }
+if ($Team -eq "AllPairs" -and $Players -lt 10) { throw "AllPairs requires at least ten base players." }
+$allProfilesAndPairs = $Team -eq "AllPairs" -and $Profile -eq "Mixed"
+if ($allProfilesAndPairs -and $Players % 60 -ne 0) { throw "Mixed AllPairs requires Players divisible by 60 (six profiles x ten pairs per seed)." }
+$runMode = if ($CampaignClear) { "CampaignClear" } else { "FixedDuration" }
 # Preserve existing complete seed blocks. For an incomplete last block, select
 # a five-edge cycle first (each hero appears twice), then its complementary cycle.
 $partialOrder = @(0,4,7,9,3,1,2,5,6,8)
@@ -84,18 +88,18 @@ try {
   while ($next -lt $totalRuns -and $pending.Count -lt $Workers) {
    $playerIndex = [int][math]::Floor($next / $scenarioCount)
    $scenario = $scenarios[$next % $scenarioCount]
-   $p = if ($Profile -eq "Mixed") { $profiles[$playerIndex % 6] } else { $Profile }
+   $p = if ($allProfilesAndPairs) { $profiles[[int][math]::Floor(($playerIndex % 60) / 10)] } elseif ($Profile -eq "Mixed") { $profiles[$playerIndex % 6] } else { $Profile }
    $pair = if ($Team -eq "AllPairs") {
     $pairIndex = $playerIndex % 10
     if ($playerIndex -ge $fullPairPlayers) { $pairIndex = $partialOrder[$pairIndex] }
     $pairs[$pairIndex]
    } else { $Team }
-   $n = if ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
+   $n = if ($allProfilesAndPairs) { $Seed + [int][math]::Floor($playerIndex / 60) } elseif ($Team -eq "AllPairs") { $Seed + [int][math]::Floor($playerIndex / 10) } else { $playerIndex + $Seed }
    $scenarioId = "G{0}_T{1}_B{2}" -f [int]($scenario.Gear -eq "On"),[int]($scenario.Talents -ne "None"),[int]($scenario.Bond -eq "On")
    $info = New-Object System.Diagnostics.ProcessStartInfo
    $info.FileName = $exe
    $info.WorkingDirectory = $root
-   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode"
+   $info.Arguments = "--headless --fixed-fps 30 --disable-render-loop --path . --script res://tools/balance_lab.gd -- $n $Days $p $pair $($scenario.Gear) $($scenario.Talents) $Minutes $($scenario.Bond) $pollingMode $runMode"
    $info.UseShellExecute = $false
    $info.CreateNoWindow = $true
    $info.RedirectStandardOutput = $true
@@ -149,7 +153,7 @@ try {
    $row | Export-Csv (Join-Path $folder "players.csv") -NoTypeInformation -Encoding UTF8 -Append:($results.Count -gt 1)
    $job.Process.Dispose()
    [void]$pending.Remove($job)
-   Write-Host "$($results.Count)/$totalRuns - P$($row.player_id) $($row.scenario) - $($row.team) - fase $($row.phase)"
+   Write-Host "$($results.Count)/$totalRuns - P$($row.player_id) $($row.profile) $($row.scenario) - $($row.team) - fase $($row.phase) - dia $($row.days_played) - $($row.stop_reason)"
   }
  }
  if ($results.Count -ne $totalRuns) { throw "Incomplete simulation batch." }
@@ -172,9 +176,12 @@ try {
  if ($null -ne $writer) { $writer.Dispose() }
  if (!$finished -and (Test-Path -LiteralPath $jsonTemp)) { Remove-Item -LiteralPath $jsonTemp -Force }
 }
-$groupKey = if ($Matrix -ne "None") { "scenario" } elseif ($Team -eq "AllPairs") { "team" } else { "profile" }
+$groupKey = if ($Matrix -ne "None") { "scenario" } elseif ($allProfilesAndPairs) { "profile" } elseif ($Team -eq "AllPairs") { "team" } else { "profile" }
 $summary = $results | Group-Object $groupKey | ForEach-Object {
- [pscustomobject]@{Group=$_.Name;Players=$_.Count;MeanCompleted=[math]::Round(($_.Group | Measure-Object best_completed -Average).Average,2);MeanDefeats=[math]::Round(($_.Group | Measure-Object defeats -Average).Average,2);MeanPaidChests=[math]::Round(($_.Group | Measure-Object paid_chests -Average).Average,2);MeanTalents=[math]::Round(($_.Group | Measure-Object talents_spent -Average).Average,2);MeanEnhancements=[math]::Round(($_.Group | Measure-Object enhancements -Average).Average,2);MeanReforges=[math]::Round(($_.Group | Measure-Object reforges -Average).Average,2);MeanBondXP=[math]::Round(($_.Group | Measure-Object bond_xp -Average).Average,2);MeanEnergyEnd=[math]::Round(($_.Group | Measure-Object energy_end -Average).Average,2);MeanSkippedEnergy=[math]::Round(($_.Group | Measure-Object skipped_energy -Average).Average,2)}
+ $cleared = @($_.Group | Where-Object { $_.campaign_cleared -eq $true })
+ $meanClearHours = if ($cleared.Count -gt 0) { [math]::Round(($cleared | Measure-Object campaign_clear_seconds -Average).Average / 3600, 2) } else { $null }
+ $meanClearDay = if ($cleared.Count -gt 0) { [math]::Round(($cleared | Measure-Object campaign_clear_day -Average).Average, 2) } else { $null }
+ [pscustomobject]@{Group=$_.Name;Players=$_.Count;Cleared=$cleared.Count;ClearRate=[math]::Round(100.0 * $cleared.Count / $_.Count,2);MeanClearHours=$meanClearHours;MeanClearDay=$meanClearDay;MeanCompleted=[math]::Round(($_.Group | Measure-Object best_completed -Average).Average,2);MeanDefeats=[math]::Round(($_.Group | Measure-Object defeats -Average).Average,2);MeanPaidChests=[math]::Round(($_.Group | Measure-Object paid_chests -Average).Average,2);MeanTalents=[math]::Round(($_.Group | Measure-Object talents_spent -Average).Average,2);MeanEnhancements=[math]::Round(($_.Group | Measure-Object enhancements -Average).Average,2);MeanReforges=[math]::Round(($_.Group | Measure-Object reforges -Average).Average,2);MeanBondXP=[math]::Round(($_.Group | Measure-Object bond_xp -Average).Average,2);MeanEnergyEnd=[math]::Round(($_.Group | Measure-Object energy_end -Average).Average,2);MeanSkippedEnergy=[math]::Round(($_.Group | Measure-Object skipped_energy -Average).Average,2)}
 }
 $summary | Export-Csv (Join-Path $folder "scenario_summary.csv") -NoTypeInformation -Encoding UTF8
 $summary | Format-Table
@@ -208,4 +215,4 @@ if ($Matrix -ne "None") {
 }
 $wallSeconds = [math]::Round(((Get-Date)-$started).TotalSeconds,2)
 Write-Host ("Wall time: {0:N1}s; runs: {1}; concurrency limit: {2}" -f $wallSeconds,$totalRuns,$Workers)
-$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
+$summary | ConvertTo-Html -Title "Beastbound Balance Lab" -PreContent "<h1>Beastbound Balance Lab</h1><p>$Players base players / $totalRuns runs / $Days days / seed $Seed / matrix $Matrix / mode $runMode</p><p>Minutes override: $Minutes / workers: $Workers / polling: $pollingMode / wall seconds: $wallSeconds</p>" | Set-Content (Join-Path $folder "report.html") -Encoding UTF8
