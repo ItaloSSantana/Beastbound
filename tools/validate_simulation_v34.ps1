@@ -18,22 +18,7 @@ if ($ContinueLatest) {
  $latest=Get-ChildItem -LiteralPath $root -Directory -Filter "balance_lab_v34_*_ref" | Sort-Object Name -Descending | Select-Object -First 1
  if ($null -eq $latest) { throw "No previous V3.4 reference batch found." }
  $ref=$latest.Name
- $opt=$ref -replace '_ref
-$after=Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
-$byId=@{}
-foreach ($row in $before) { $byId[[string]$row.player_id]=$row }
-foreach ($row in $after) {
- $original=$byId[[string]$row.player_id]
- if ($null -eq $original -or (ConvertTo-Json -InputObject $original -Depth 100 -Compress) -cne (ConvertTo-Json -InputObject $row -Depth 100 -Compress)) { throw "Checkpoint restored record differs: $($row.player_id)" }
-}
-if (@($after).Count -ne 10 -or @($before).Count -ne 10) { throw "Checkpoint result count differs." }
-Write-Host "PASS: completed checkpoint reuse reproduced all ten records exactly."
-& $runner @common -ProfileEngine -Export $prof
-Write-Host "Profile: $prof\engine_profile.csv"
-Write-Host "Reference: $ref\report.html"
-Write-Host "Optimized: $opt\report.html"
-Write-Host "Checkpoint: $checkpointExport\report.html (wall time is resume only)"
-,'_opt'
+ $opt=$ref.Substring(0,$ref.Length-4)+"_opt"
  foreach ($dir in @($ref,$opt)) {
   if (!(Test-Path -LiteralPath (Join-Path $root "$dir\players.json"))) { throw "Missing completed report: $dir\players.json" }
   $previous=Get-Content -LiteralPath (Join-Path $root "$dir\players.json") -Raw -Encoding UTF8 | ConvertFrom-Json
