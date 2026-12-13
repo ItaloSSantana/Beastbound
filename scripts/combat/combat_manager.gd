@@ -411,6 +411,27 @@ func start_phase(phase_id: StringName, difficulty_id: StringName, replacement_co
 	_active_difficulty_id = difficulty_id
 	_start_new_battle(true)
 	return true
+
+## Restores only a safe wave boundary after application restart. An interrupted
+## active wave is skipped so already-paid enemy defeats cannot be replayed.
+func restore_safe_checkpoint(checkpoint: Dictionary) -> bool:
+	var phase_id := StringName(checkpoint.get("phase_id", ""))
+	var difficulty_id := StringName(checkpoint.get("difficulty_id", ""))
+	if phase_id.is_empty() or difficulty_id.is_empty() or not bool(checkpoint.get("battle_active", false)):
+		return false
+	if not start_phase(phase_id, difficulty_id, true):
+		return false
+	set_repeat_enabled(bool(checkpoint.get("repeat_enabled", false)))
+	var prior_wave := maxi(0, int(checkpoint.get("active_wave", 0)))
+	if prior_wave > 0:
+		var safe_completed_wave := prior_wave
+		var wave_manager := get_wave_manager()
+		wave_manager.call("restore_run", safe_completed_wave, [], true, 0.1)
+		wave_changed.emit(safe_completed_wave, get_total_waves())
+	if bool(checkpoint.get("was_paused", false)):
+		set_paused(true)
+	return true
+
 func _start_new_battle(restore_health: bool) -> void:
 	_bond_manager.call("begin_battle")
 	_final_chest_deadline_msec = 0

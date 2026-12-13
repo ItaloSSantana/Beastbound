@@ -32,3 +32,7 @@ Não simular a tela/modal, salvo custos de escolha de menu quando já presentes 
 ## Etapa 2 — economia e equipamentos fora do modelo
 
 O Balance Optimizer/simulador não aplica atualmente Reserva, custos e níveis de expansão, regras de Loot automático, receitas, materiais/custos do Ferreiro, desmontagem, transferência entre heróis ou configuração de armazenamento. Os valores da expansão, fabricação e retorno da desmontagem no jogo estão marcados como provisórios. Não usar saídas do simulador como evidência sobre eficiência dessas funções, nem afirmar equivalência até implementar e validar um contrato específico com as regras reais do RewardManager.
+
+## Etapa 3 — progressão offline fora do modelo
+
+O jogo agora estima fazendas offline apenas a partir de tentativas reais recentes, fase concluída e configuração da equipe compatível; usa limite inferior de Wilson e duração média real. Esse comportamento não existe no simulador independente. Além disso, o `RewardManager.roll_enemy_rewards()` ativo retorna XP sem moeda/itens, ao passo que os resultados históricos do simulador podem modelar economia simplificada. Portanto, os resultados anteriores não são comparáveis à economia após Etapa 3. Não ajuste balanceamento ou credite a eficiência offline com base no simulador até que sua política, incerteza e integração sejam atualizadas e validadas em tarefa separada.

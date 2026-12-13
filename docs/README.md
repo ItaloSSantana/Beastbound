@@ -16,6 +16,7 @@ Referência técnica e de design do protótipo Godot. Os documentos de sistemas 
 - [Combate, ondas e controles](SYSTEMS/COMBAT.md)
 - [Mapa e campanha](SYSTEMS/MAP.md)
 - [Progressão e XP](SYSTEMS/PROGRESSION.md)
+- [Progressão offline](SYSTEMS/OFFLINE_PROGRESSION.md)
 - [Heróis](SYSTEMS/HEROES.md) e [equipe](SYSTEMS/TEAM.md)
 - [Recompensas e XP](SYSTEMS/REWARDS_AND_XP.md)
 - [Inventário](SYSTEMS/INVENTORY.md) e [equipamentos](SYSTEMS/EQUIPMENT.md)
@@ -27,6 +28,7 @@ Referência técnica e de design do protótipo Godot. Os documentos de sistemas 
 
 - [Autoloads](TECHNICAL/AUTOLOADS.md), [estrutura](TECHNICAL/PROJECT_STRUCTURE.md) e [cenas/nós](TECHNICAL/SCENES_AND_NODES.md)
 - [Configuração mobile](TECHNICAL/MOBILE_CONFIGURATION.md)
+- [Arquitetura de salvamento](TECHNICAL/SAVE_ARCHITECTURE.md)
 - [Assets e recursos](TECHNICAL/ASSETS_AND_RESOURCES.md)
 - [Testes automatizados](TECHNICAL/TESTING.md)
 - [Fluxo multiagente do Codex](AGENT_WORKFLOW.md)

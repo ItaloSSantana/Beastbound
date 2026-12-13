@@ -141,3 +141,10 @@ Correções desta etapa: lista de materiais convertida corretamente para o sinal
 Validação final Godot 4.7.2: 68 scripts test_*.gd, 1.961 verificações PASS, 0 falhas; importação do editor headless e inicialização do projeto sem erros de script. Os scripts Python de simulação e otimização não foram executados. O Windows reporta falha ao ler o root certificate store nas execuções headless; é uma mensagem ambiental conhecida.
 
 Limitações: receitas, custos, retornos e expansões são provisórios; sem Loja, monetização ou novas mecânicas de combate. Balance Optimizer não incorpora essas regras, conforme contrato atualizado. Validação visual manual e em Android físico permanecem para checklist posterior. A main está intocada.
+## Etapa 3 — Experiência Idle e persistência (2026-12-13)
+
+Implementados `SaveManager` (escritas atômicas, journal transacional, snapshots rotativos e recuperação), `OfflineProgression` (elegibilidade baseada em fase já concluída e amostras reais, limite inferior de Wilson, teto provisório de 8 horas), retomada segura do combate, integração com XP/vínculo/missões/energia e modal de retorno que bloqueia a navegação até resgate idempotente. Escritores dos domínios existentes foram conectados ao SaveManager sem trocar seus schemas; o estado idle inicia em schema v1 sem tempo retroativo.
+
+Validação Godot 4.7.2: importação headless, inicialização e regressão completa `tests/test_*.gd`: **69 scripts, 0 falhas**. O teste novo `test_idle_progression_persistence.gd` também mediu cálculo de 1 hora e do teto de 8 horas em cerca de 20 ms cada nesta máquina. Nenhuma simulação massiva ou Balance Lab foi executada.
+
+Limitações: a saída ativa de `RewardManager.roll_enemy_rewards()` ainda concede XP sem moedas ou itens; não foram inventados drops. O relógio UTC local pode ser alterado, as 8 horas são provisórias, a retoma é em limite seguro (pula a onda interrompida e não restaura HP/posições/timers), e saves anteriores não recebem tempo retroativo. Teste visual e físico em Android permanecem pendentes. A main e alterações locais não relacionadas foram preservadas; não foi feito commit nem push.

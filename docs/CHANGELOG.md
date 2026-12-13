@@ -92,3 +92,10 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 - Reserva, expansão provisória, loot automático configurável, comparação/transferência de equipamentos, fabricação e desmontagem integrados ao RewardManager.
 - Economia schema v3 com migração de versões anteriores, recibos e transações revertidas se o save falhar.
 - 68 scripts Godot headless / 1.961 verificações aprovados; importação e inicialização headless concluídas. Sem Balance Lab/simulações de balanceamento ou Android.
+
+## 2026-12-13 — Etapa 3: experiência idle e persistência
+- Adicionados SaveManager com gravação atômica, journal de transações e snapshots recuperáveis, além de checkpoint de ciclo de vida.
+- Farm offline conservador baseado em fases concluídas, equipe/configuração compatível e histórico real, com limite de Wilson e cap provisório de oito horas.
+- Integrados XP, energia, vínculo e métricas elegíveis de missões; modal de retorno mantém a batalha pausada até resgate idempotente.
+- Não gera moedas ou itens porque o resolvedor ativo não os retorna; sem desbloqueios, primeiro-clear, consumo de energia, baús ou gastos offline.
+- Godot 4.7.2: 69 scripts `test_*.gd` aprovados, importação e inicialização headless aprovadas. Android visual/touch pendente.

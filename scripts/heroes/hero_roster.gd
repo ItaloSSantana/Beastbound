@@ -336,9 +336,11 @@ func _save_roster() -> void:
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
 		cfg.set_value("talents", String(profile.id), profile.talent_ranks)
-	var err := cfg.save(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
-	if err != OK:
-		push_warning("Roster save failed: %s" % err)
+	var target := ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var saver := get_node_or_null("/root/SaveManager")
+	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
+	if not saved:
+		push_warning("Roster save failed: %s" % target)
 
 func _load_roster() -> void:
 	_loaded_legacy_roster = false

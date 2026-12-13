@@ -2,14 +2,16 @@
 
 ## Fontes de estado
 
-`project.godot` declara quatro autoloads:
+`project.godot` declara autoloads para persistência, progressão, campanha, economia e combate:
 
 | Autoload | Responsabilidade observada |
 | --- | --- |
 | `GameManager` | Instancia `scripts/combat/combat_manager.gd`; mantém simulação, estado da batalha, ondas e timers. |
+| `SaveManager` | Salva atomicamente os domínios existentes, registra journals multiarquivo e mantém snapshots recuperáveis. |
 | `MapProgression` | Mantém catálogo/estado da campanha e salva progresso e dificuldade em `user://map_progression.cfg`. |
 | `HeroRoster` | Mantém perfis, seleção, equipe e XP durante a execução atual. |
 | `RewardManager` | Autoridade de moeda, loot, Inventário/Reserva, expansão, equipamento, transações do Ferreiro e save de economia v3. |
+| `OfflineProgression` | Captura ciclo de vida, estima apenas farm elegível com histórico real, prepara resgate persistente e restaura checkpoint seguro. |
 
 `GameManager` é a autoridade única da batalha. `WaveManager` agenda ondas; `CombatBalance` calcula composições/atributos; `EnemyCatalog` cria unidades; `CombatantData` contém atributos e regras de dano/efeitos.
 
@@ -21,6 +23,6 @@ A navegação troca a cena de apresentação, não o autoload. Uma batalha não 
 
 ## Persistência e limites
 
-`MapProgression` persiste campanha em `user://map_progression.cfg`; `HeroRoster` persiste equipe/perfis e progressão; `RewardManager` persiste economia e inventário em `user://economy.cfg` schema v3. Auto Loot mantém configuração separada em `user://auto_loot_rules.cfg`. Ainda são saves de sistema separados: não existe transação global/backup que recupere corrupção nem retomada exata da batalha após reiniciar.
+`SaveManager` preserva os schemas e arquivos independentes dos sistemas e fornece publicação atômica, journal transacional e três snapshots rotativos por padrão; detalhes e limites em [Arquitetura de salvamento](TECHNICAL/SAVE_ARCHITECTURE.md). O fluxo de resgate offline usa a transação multiarquivo. O combate após reinício é retomado em checkpoint seguro, não com estado exato de atores/timers.
 
 Inventário, Reserva, expansão, roteamento seguro de recompensas, comparação/transferência de equipamentos e fabricação/desmontagem são coordenados por RewardManager; a interface apenas valida prévias e solicita transações. Custos/retornos de Forge e expansão são provisórios. A árvore de habilidades não recebe pontos funcionais por esta etapa. Para contratos e limitações por sistema, consulte `SYSTEMS/` e [Autoloads](TECHNICAL/AUTOLOADS.md).

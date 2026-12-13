@@ -1443,13 +1443,23 @@ func _mission_now() -> int:
 	return mission_test_time if mission_test_time >= 0 else int(Time.get_unix_time_from_system())
 
 func record_mission_event(metric: String, amount: int = 1) -> void:
+	record_mission_events({metric: amount})
+
+func record_mission_events(events: Dictionary) -> bool:
 	var previous: Dictionary = _missions.data.duplicate(true)
-	if not _missions.record(metric, amount, _mission_now()):
-		return
+	var changed := false
+	var now := _mission_now()
+	for metric_variant in events:
+		var amount := int(events[metric_variant])
+		if amount > 0:
+			changed = _missions.record(str(metric_variant), amount, now) or changed
+	if not changed:
+		return true
 	if not _save_economy():
 		_missions.restore(previous)
-		return
+		return false
 	missions_changed.emit()
+	return true
 
 func _connect_campaign_progression() -> void:
 	var map := get_node_or_null("/root/MapProgression")
@@ -1743,10 +1753,12 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
 	cfg.set_value("economy", "forge_statistics", _forge_statistics)
 	cfg.set_value("missions", "state", _missions.data)
-	var err := cfg.save(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path)
-	if err != OK:
-		push_warning("Economy save failed: %s" % err)
-	return err == OK
+	var target := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var saver := get_node_or_null("/root/SaveManager")
+	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
+	if not saved:
+		push_warning("Economy save failed for %s" % target)
+	return saved
 
 func _load_economy() -> void:
 	if not _economy_persistence_enabled():

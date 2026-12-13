@@ -82,6 +82,12 @@ func _ready() -> void:
 	add_child(feedback)
 	add_child(navigation)
 	navigate(&"adventure")
+	var offline := get_node_or_null("/root/OfflineProgression")
+	if offline != null and offline.has_signal("pending_report_changed"):
+		var report_callback := Callable(self, "_on_offline_report_changed")
+		if not offline.is_connected("pending_report_changed", report_callback):
+			offline.connect("pending_report_changed", report_callback)
+	call_deferred("_open_pending_offline_report")
 
 func navigate(route: StringName) -> void:
 	if not ROUTES.has(route):
@@ -155,6 +161,8 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
 func navigation_blocked() -> bool:
+	if is_instance_valid(get_node_or_null("OfflineReturnModal")):
+		return true
 	var progression_overlay := get_node_or_null("ProgressionEventOverlay")
 	if progression_overlay != null and progression_overlay.has_method("is_modal_open") and progression_overlay.call("is_modal_open"):
 		return true
@@ -166,6 +174,29 @@ func navigation_blocked() -> bool:
 		return false
 	var feedback := screen.get_node_or_null("VisualFeedback")
 	return feedback != null and feedback.has_method("has_confirmation_modal") and feedback.call("has_confirmation_modal")
+
+func _open_pending_offline_report() -> void:
+	var offline := get_node_or_null("/root/OfflineProgression")
+	if offline == null or not bool(offline.call("has_pending_report")) or is_instance_valid(get_node_or_null("OfflineReturnModal")):
+		return
+	_on_offline_report_changed(offline.call("get_pending_report"))
+
+func _on_offline_report_changed(report: Dictionary) -> void:
+	if report.is_empty() or is_instance_valid(get_node_or_null("OfflineReturnModal")):
+		return
+	var offline := get_node_or_null("/root/OfflineProgression")
+	if offline == null:
+		return
+	if is_instance_valid(_game_manager()):
+		_game_manager().call("set_paused", true)
+	var modal := Control.new()
+	modal.name = "OfflineReturnModal"
+	modal.set_script(preload("res://scripts/ui/offline_return_modal.gd"))
+	modal.call("setup", offline, report)
+	add_child(modal)
+
+func _game_manager() -> Node:
+	return get_node_or_null("/root/GameManager")
 
 func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)

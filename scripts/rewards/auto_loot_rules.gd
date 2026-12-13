@@ -74,7 +74,10 @@ func save_rules() -> bool:
 	config.set_value("auto_loot", "version", SAVE_VERSION)
 	config.set_value("auto_loot", "destruction_enabled", destruction_enabled)
 	config.set_value("auto_loot", "rules", _rules)
-	return config.save(_save_target()) == OK
+	var target := _save_target()
+	var tree := Engine.get_main_loop() as SceneTree
+	var saver: Node = tree.root.get_node_or_null("SaveManager") if tree != null else null
+	return bool(saver.call("save_config_atomic", config, target)) if saver != null else config.save(target) == OK
 
 func load_rules() -> bool:
 	if not _persistence_enabled():

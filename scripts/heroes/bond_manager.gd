@@ -67,6 +67,32 @@ func award_phase(party: Array, total_waves: int, boss: bool = false) -> int:
 		bond_changed.emit(key)
 	return next - previous
 
+## Applies affinity for already completed offline phases as one batched save.
+## The caller derives completed runs from confirmed live performance samples.
+func award_offline_phase(hero_ids: Array, amount: int) -> bool:
+	if hero_ids.size() != 2 or amount <= 0:
+		return false
+	var first_id := StringName(hero_ids[0])
+	var second_id := StringName(hero_ids[1])
+	var roster := get_node_or_null("/root/HeroRoster")
+	if roster == null:
+		return false
+	for hero_id in [first_id, second_id]:
+		var profile: Variant = roster.call("get_profile", hero_id)
+		if profile == null or not bool(profile.is_unlocked):
+			return false
+	var key := Catalog.pair_key(first_id, second_id)
+	if key.is_empty():
+		return true
+	var previous := get_xp(key)
+	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + amount)
+	if next == previous:
+		return true
+	_xp[key] = next
+	_save_progress()
+	bond_changed.emit(key)
+	return true
+
 func active(party: Array) -> Dictionary:
 	if not _simulation_effects_enabled or party.size() != 2:
 		return {}
@@ -179,9 +205,11 @@ func _save_progress() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("beastbond", "version", 1)
 	cfg.set_value("beastbond", "xp", _xp)
-	var error := cfg.save(_save_path())
-	if error != OK:
-		push_error("Beastbond save failed: %s" % error)
+	var target := _save_path()
+	var saver := get_node_or_null("/root/SaveManager")
+	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
+	if not saved:
+		push_error("Beastbond save failed: %s" % target)
 
 func _load_progress() -> void:
 	_xp.clear()

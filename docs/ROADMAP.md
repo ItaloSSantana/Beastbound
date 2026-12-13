@@ -4,9 +4,9 @@
 2. Balance Lab V2: arquitetura experimental em `feature/balance-lab-v2`; o usuário pausou o balanceamento para concluir primeiro a progressão real. Nenhuma busca ou alteração de parâmetros ocorreu durante a Etapa 1.
 3. **Etapa 1 concluída nesta branch:** campanha independente Normal/Difícil/Extremo, recrutamento de heróis, apresentações persistentes, integração de recompensas e migração de saves; ver [Progressão](SYSTEMS/PROGRESSION.md).
 4. **Etapa 2 implementada nesta branch:** Reserva, expansão provisória, roteamento configurável de loot, comparação/transferência e Fabricar/Desmontar no Ferreiro; custos e retornos precisam de aprovação de balanceamento. Ver [Inventário](SYSTEMS/INVENTORY.md), [Ferreiro](SYSTEMS/FORGE.md) e [Loot automático](SYSTEMS/AUTO_LOOT.md).
-5. Próximo: Etapa 3 — somente por solicitação, conforme o plano do projeto. Balance Lab permanece pausado; seu simulador independente não modela ainda os novos fluxos econômicos.
+5. **Etapa 3 implementada nesta branch:** estimativa de farm offline baseada em histórico real, retorno com resgate, checkpoint seguro, SaveManager atômico, journal, snapshots e recuperação. Os drops ativos de combate seguem XP apenas; ver [Progressão offline](SYSTEMS/OFFLINE_PROGRESSION.md) e [Arquitetura de saves](TECHNICAL/SAVE_ARCHITECTURE.md). Aprovação visual e teste físico Android seguem pendentes.
 6. Conteúdo: inimigos por região, variedade de ondas, onboarding e novos requisitos somente após aprovação de escopo.
-7. Robustez: saves recuperáveis, progressão offline, loja e demais sistemas depois de estabilizar ciclo principal.
+7. Robustez futura: sincronização/backup externo, refinamento das transações legadas, revisão econômica quando moedas/drops ativos forem aprovados e Loja somente em etapa própria.
 8. Alpha Android: exportação, safe area, desempenho, memória, bateria e testes manuais.
 
-PvP, guildas, monetização e expansão ampla de elenco não são prioridades atuais. Balanceamento segue pausado e a Etapa 2 não deve alterar parâmetros de produção nem ser integrada à `main` sem instrução do usuário.
+PvP, guildas, monetização e expansão ampla de elenco não são prioridades atuais. Balance Lab/Optimizer permanecem pausados; os resultados históricos não modelam a progressão offline desta branch e não devem ser usados para conclusões econômicas até atualização separada do simulador. Não alterar parâmetros de produção nem integrar à `main` sem instrução do usuário.

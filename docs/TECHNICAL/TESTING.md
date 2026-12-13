@@ -82,3 +82,9 @@ Executar `tests/test_battlefield_depth.gd`, os testes de ataque real, `test_emer
 
 ### Continuidade entre ondas
 `tests/test_journey_continuity.gd` verifica a transição vitória/caminhada, ausência de salto na posição e no cenário, avanço relativo ao mundo, pausa e entrada no próximo combate sem reiniciar a formação. Executar também `test_battlefield_depth.gd` e `test_emerald_forest_scroll.gd`. Validação visual e execução Godot pendentes.
+
+## Etapa 3 — experiência idle e persistência (2026-12-13)
+
+Godot 4.7.2: regressão completa de `tests/test_*.gd` executada em perfis `APPDATA` separados: **69 scripts, 0 falhas**. O teste novo `test_idle_progression_persistence.gd` cobre salvamento atômico/journal e recuperação, elegibilidade de farm, histórico real de vitórias e derrotas, assinatura de equipe/equipamentos/talentos, Wilson, ausência de recompensas fictícias, energia, teto de 8 h, retorno/idempotência, modal bloqueante e tempo de cálculo (1 h e teto de 8 h). Importação headless do editor e inicialização do projeto também concluíram sem erros de script. A mensagem ambiental do Windows sobre root certificate store pode aparecer no Godot headless.
+
+O teste de progressão usa dados isolados. Não foram executadas simulações massivas, Balance Lab/Optimizer, exportação ou validação em dispositivo Android. A homologação visual/touch e Android permanece manual.
