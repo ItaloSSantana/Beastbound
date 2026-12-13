@@ -99,3 +99,11 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 - Integrados XP, energia, vínculo e métricas elegíveis de missões; modal de retorno mantém a batalha pausada até resgate idempotente.
 - Não gera moedas ou itens porque o resolvedor ativo não os retorna; sem desbloqueios, primeiro-clear, consumo de energia, baús ou gastos offline.
 - Godot 4.7.2: 69 scripts `test_*.gd` aprovados, importação e inicialização headless aprovadas. Android visual/touch pendente.
+
+## 2026-12-13 — Etapa 4: experiência do jogador
+- Perfil local e progressão de conta com eventos idempotentes; identidade, campanha, estatísticas e tempo integrados ao header e ao overlay de Perfil.
+- Configurações persistentes para Master/FPS, backup local validado e restauração transacional com backup prévio.
+- Onboarding retomável com personalização opcional de identidade, dicas contextuais e tela Boot com carregamento verificado.
+- Recompensas offline passam a usar os catálogos reais de moedas/itens e o roteador existente, sem baús pagos, first-clear ou ações destrutivas.
+- Correção do carregamento threaded: dependências GDScript da cena principal não são subcarregadas em paralelo; o boot e o shell inicializam no Godot 4.7.2.
+- Testes focados: perfil 31 asserts, configurações 15, tutorial 16, recompensas 28, integração offline, shell e boot aprovados em `APPDATA` isolado. Sem simulação massiva, Android, merge ou push.

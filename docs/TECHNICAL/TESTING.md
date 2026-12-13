@@ -37,6 +37,12 @@ Os scripts em `tests/` são testes direcionados do projeto. Para executar um, us
 
 Para a integração de Inventário, os testes mais relevantes são `test_inventory_integration.gd`, `test_rewards.gd` e `test_global_combat.gd`. A lista de comandos não implica que todos os testes tenham sido executados.
 
+## Etapa 4 — experiência do jogador
+
+`test_player_profile.gd` verifica perfil/ID local, nome e avatar recrutado, XP idempotente, métricas, tempo, migração sem estatísticas históricas inventadas, arquivo corrompido em somente leitura, UI e personalização opcional no primeiro acesso. `test_player_settings.gd` cobre as opções funcionais, mudanças reais no `AudioServer`/`Engine.max_fps`, persistência, checksum, validação e restauração transacional de backup. `test_tutorial_manager.gd` cobre primeiro acesso, retomada, pulo, eventos e ajuda. `test_boot_screen.gd` espera o carregamento real de `Main.tscn` pela tela de boot e verifica o estado do botão Continuar.
+
+Para executar os testes persistentes sem tocar no save real do usuário, a validação deve iniciar Godot com a variável de processo `APPDATA` apontada a uma pasta temporária, por exemplo `$env:APPDATA = Join-Path $env:TEMP 'beastbound-tests'` no PowerShell. O ponto de entrada também deve ser executado após importação headless com o mesmo isolamento. Esse isolamento é essencial porque o modo `--script` usa `user://` do projeto.
+
 ## Etapa 2 — Inventário e Ferreiro (2026-12-12)
 
 Godot 4.7.2: regressão completa dos 68 scripts `tests/test_*.gd`, com 1.961 verificações e zero falhas. Inclui Reserva/expansão, Forge, regras e UI de Loot, comparação, transações, modal de transferência, integração do Inventário, combate e navegação. A importação headless do editor e a inicialização do projeto também terminaram com código 0 e sem erros de script. A mensagem do Windows sobre leitura do repositório de certificados permanece ambiental; não houve simulação de balanceamento, execução do Balance Lab ou exportação Android.

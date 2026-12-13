@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 const OFFLINE_TEST_PATH := "user://stage3_offline_test.cfg"
 const ECONOMY_TEST_PATH := "user://stage3_economy_test.cfg"
 const ROSTER_TEST_PATH := "user://stage3_roster_test.cfg"
@@ -133,7 +134,12 @@ func _test_pending_report_and_idempotent_claim() -> void:
 	_check(int(report.get("credited_seconds", 0)) == 3_600, "retorno contabiliza o período decorrido")
 	_check(int(report.get("total_elapsed_seconds", 0)) == 3_600, "relatório separa ausência total do tempo creditado")
 	_check(int(report.get("estimated_wins", 0)) > 0 and int(report.get("estimated_wins", 0)) < int(report.get("estimated_attempts", 0)), "vitórias usam limite inferior conservador de Wilson")
-	_check(int(report.get("coins", -1)) == 0 and (report.get("materials", {}) as Dictionary).is_empty() and (report.get("equipment", []) as Array).is_empty(), "não inventa moedas ou drops ausentes nas regras reais de combate")
+	_check(int(report.get("coins", 0)) > 0 and not (report.get("items", {}) as Dictionary).is_empty(), "retorno offline agrega moedas e itens usando probabilidades reais dos catálogos")
+	var report_items: Dictionary = report.get("items", {})
+	var valid_offline_items := true
+	for raw_id in report_items:
+		valid_offline_items = valid_offline_items and ItemCatalogScript.has_item(StringName(raw_id))
+	_check(valid_offline_items, "drops do retorno pertencem ao catálogo de itens real")
 	_check(int(report.get("energy_recovered", 0)) == int(_rewards.call("get_energy")) - int(report.get("battle_checkpoint", {}).get("energy", 0)), "recuperação de energia usa o calendário real de regeneração")
 	var farm_checkpoint: Dictionary = report.get("battle_checkpoint", {}).duplicate(true)
 	var offline_state: Dictionary = _offline.get("_state")
@@ -155,6 +161,7 @@ func _test_pending_report_and_idempotent_claim() -> void:
 	_check(reloaded.call("has_pending_report"), "relatório pendente sobrevive a recarga do save após retorno")
 	reloaded.free()
 	var completion_state_before := StringName(_map.call("get_current_phase_id_for", &"normal"))
+	var currency_before := int(_rewards.call("get_currency_balance"))
 	var main_scene := load("res://Main.tscn") as PackedScene
 	var shell := main_scene.instantiate()
 	root.add_child(shell)
@@ -168,6 +175,11 @@ func _test_pending_report_and_idempotent_claim() -> void:
 		await process_frame
 		await process_frame
 	_check(not bool(_offline.call("has_pending_report")), "resgate confirmado encerra o relatório pendente")
+	_check(int(_rewards.call("get_currency_balance")) == currency_before + int(report.get("coins", 0)), "resgate credita moedas offline uma vez")
+	var delivered_items: Dictionary = report.get("items", {})
+	for raw_id in delivered_items:
+		var item_id := StringName(raw_id)
+		_check(int(_rewards.call("get_item_quantity", item_id)) + int(_rewards.call("get_reserved_item_quantity", item_id)) >= int(delivered_items[raw_id]), "item offline %s chega a Inventário/Reserva" % item_id)
 	_check(not bool(shell.call("navigation_blocked")), "navegação retorna após fechar o modal de resgate")
 	_check(StringName(_map.call("get_current_phase_id_for", &"normal")) == completion_state_before, "farm offline não avança nem desbloqueia fases")
 	_check(not bool(_game.call("is_paused")), "combate retoma após resgate quando estava ativo antes da ausência")

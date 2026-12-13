@@ -69,6 +69,7 @@ var _wave_items: Dictionary = {}
 var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
 var _campaign_reward_receipts: Dictionary = {}
+var _offline_reward_periods: Array[String] = []
 var _auto_loot_rules: RefCounted = AutoLootRulesScript.new()
 var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
 var _unlocked_recipes: Dictionary = {}
@@ -117,12 +118,92 @@ func begin_wave(wave_number: int, participant_ids: Array) -> void:
 func roll_enemy_rewards(
 	enemy_id: StringName,
 	_wave_number: int,
-	_random_source: RandomNumberGenerator = null
+	random_source: RandomNumberGenerator = null
 ) -> Dictionary:
 	var definition := EnemyRewardCatalogScript.get_reward_definition(enemy_id)
 	if definition.is_empty():
 		return {}
-	return {"enemy_id": enemy_id, "coins": 0, "experience": int(definition.get("experience", 0)), "items": [], "duplicate": false}
+	var rng := random_source if random_source != null else _rng
+	var coin_min := maxi(0, int(definition.get("coins_min", 0)))
+	var coin_max := maxi(coin_min, int(definition.get("coins_max", coin_min)))
+	var items: Array[Dictionary] = []
+	for raw_drop in definition.get("drops", []):
+		if not raw_drop is Dictionary:
+			continue
+		var rolled := _roll_drop(raw_drop, rng)
+		if int(rolled.get("quantity", 0)) <= 0:
+			continue
+		var item_id := StringName(rolled.get("item_id", &""))
+		var item := ItemCatalogScript.get_item(item_id)
+		if item == null:
+			push_warning("EnemyRewardCatalog references unknown item: %s" % item_id)
+			continue
+		rolled["display_name"] = item.display_name
+		items.append(rolled)
+	return {
+		"enemy_id": enemy_id,
+		"coins": rng.randi_range(coin_min, coin_max),
+		"experience": maxi(0, int(definition.get("experience", 0))),
+		"items": items,
+		"duplicate": false,
+	}
+
+## Applies the already-rolled catalog rewards in the offline claim's outer
+## SaveManager transaction. Items use the same auto-loot and storage rules as
+## live enemy rewards; full storage rejects the claim without consuming it.
+func apply_offline_enemy_rewards(period_id: String, coins: int, items: Dictionary) -> bool:
+	if period_id.is_empty() or coins < 0 or _offline_reward_periods.has(period_id):
+		return false
+	var additions: Dictionary = {}
+	var preferred: Dictionary = {}
+	var disassembly_returns: Dictionary = {}
+	for raw_id in items:
+		var item_id := StringName(raw_id)
+		var quantity := int(items[raw_id])
+		if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
+			return false
+		var definition := ItemCatalogScript.get_item(item_id)
+		var route := StringName(_evaluate_auto_loot(item_id).get("route", &"reject"))
+		var instance: bool = ItemCatalogScript.instances.has(item_id)
+		if route == &"disassembly":
+			var raw_definition: Dictionary = ItemCatalogScript.ITEM_DEFINITIONS.get(item_id, {})
+			var protected := bool(raw_definition.get("special", false)) or bool(raw_definition.get("protected_from_auto_loot", false))
+			if definition == null or definition.category != "equipment" or instance or protected or is_item_locked(item_id) or equipped_count(item_id) > 0:
+				route = &"reject"
+			else:
+				var returned: Dictionary = ForgeCatalogScript.provisional_disassembly_returns(0, quantity)
+				for returned_id in returned:
+					disassembly_returns[returned_id] = int(disassembly_returns.get(returned_id, 0)) + int(returned[returned_id])
+				continue
+		if route in [&"inventory", &"reserve"]:
+			preferred[item_id] = route
+		additions[item_id] = quantity
+	for returned_id in disassembly_returns:
+		additions[returned_id] = int(additions.get(returned_id, 0)) + int(disassembly_returns[returned_id])
+	var plan := _plan_storage_additions(additions, preferred)
+	if not bool(plan.get("success", false)):
+		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
+		return false
+	var old_currency := _currency_balance
+	var old_inventory := _inventory
+	var old_reserve := _reserved_inventory
+	var was_full := get_inventory_used_slots() >= _inventory_capacity
+	_currency_balance += coins
+	_inventory = plan["inventory"]
+	_reserved_inventory = plan["reserve"]
+	_offline_reward_periods.append(period_id)
+	while _offline_reward_periods.size() > 100:
+		_offline_reward_periods.pop_front()
+	if not _save_economy():
+		_currency_balance = old_currency
+		_inventory = old_inventory
+		_reserved_inventory = old_reserve
+		_offline_reward_periods.erase(period_id)
+		return false
+	_publish_storage_changes(_string_name_keys(additions), was_full)
+	if coins > 0:
+		currency_changed.emit(_currency_balance)
+	return true
 
 func get_energy() -> int:
 	return _energy
@@ -179,7 +260,7 @@ func _offer_chest(id: String, final: bool, level: int = 1) -> void:
 	var coins := 0
 	if final or _rng.randf() < 0.2:
 		coins = _rng.randi_range(40, 80) if final else _rng.randi_range(8, 20)
-	_chests[id] = {"final": final, "coins": coins, "items": items}
+	_chests[id] = {"final": final, "coins": coins, "items": items, "receipt_id": "%d:%d" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]}
 	chests_changed.emit()
 
 func claim_chest(id: String) -> bool:
@@ -234,6 +315,15 @@ func claim_chest(id: String) -> bool:
 	currency_changed.emit(_currency_balance)
 	chests_changed.emit()
 	chest_claimed.emit({"final": chest["final"], "coins": chest["coins"], "items": awarded})
+	var chest_equipment_count := 0
+	for item in awarded:
+		var item_definition := ItemCatalogScript.get_item(StringName(item.get("item_id", &"")))
+		if item_definition != null and item_definition.category == "equipment":
+			chest_equipment_count += int(item.get("quantity", 0))
+	var chest_metrics := {"chests_opened": 1}
+	if chest_equipment_count > 0:
+		chest_metrics["equipment_obtained"] = chest_equipment_count
+	_record_player_gameplay_event("chest:%s:%s" % [str(chest.get("receipt_id", "%d:%s" % [_run_id, id])), id], &"enemy_defeat", 0, chest_metrics)
 	return true
 
 func skip_final_chest() -> void:
@@ -413,7 +503,7 @@ func register_enemy_defeat(
 	_pending_enemy_rewards.erase(reward_key)
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	var mission_changed: bool = _missions.record("kills", 1, _mission_now())
-	if not _save_economy():
+	if not _commit_enemy_reward_state(reward_key, enemy_id, committed_items):
 		_inventory = old_inventory
 		_reserved_inventory = old_reserved
 		_currency_balance = old_currency
@@ -440,6 +530,56 @@ func register_enemy_defeat(
 		_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
+
+func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items: Array[Dictionary]) -> bool:
+	var saver := get_node_or_null("/root/SaveManager")
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if saver == null or not saver.has_method("transaction"):
+		if not _save_economy():
+			return false
+		return _record_enemy_account_event(reward_key, enemy_id, items)
+	var economy_path := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var paths := PackedStringArray([economy_path])
+	if profile != null:
+		paths.append(profile_path)
+	var transaction_id := "enemy_reward:%s" % reward_key
+	var result: Dictionary = saver.call("transaction", transaction_id, paths, func() -> bool:
+		if not _save_economy():
+			return false
+		return _record_enemy_account_event(reward_key, enemy_id, items)
+	)
+	if not bool(result.get("ok", false)) and profile != null and profile.has_method("_load_profile"):
+		profile.call("_load_profile")
+	return bool(result.get("ok", false))
+
+func _record_enemy_account_event(reward_key: String, enemy_id: StringName, items: Array[Dictionary]) -> bool:
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if profile == null or not profile.has_method("record_gameplay_event"):
+		return true
+	var boss_ids: Array[StringName] = [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]
+	var is_boss := boss_ids.has(enemy_id)
+	var equipment_count := 0
+	for reward in items:
+		var definition := ItemCatalogScript.get_item(StringName(reward.get("item_id", &"")))
+		if definition != null and definition.category == "equipment":
+			equipment_count += maxi(0, int(reward.get("quantity", 0)))
+	var xp := int(profile.get("account_xp_per_boss" if is_boss else "account_xp_per_enemy"))
+	var metrics := {"enemies_defeated": 1}
+	if is_boss:
+		metrics["bosses_defeated"] = 1
+	if equipment_count > 0:
+		metrics["equipment_obtained"] = equipment_count
+	var result: Dictionary = profile.call("record_gameplay_event", "enemy:" + reward_key, &"boss_victory" if is_boss else &"enemy_defeat", xp, metrics)
+	if not bool(result.get("ok", false)):
+		push_warning("Recompensa de combate salva, mas o evento do perfil não pôde ser registrado: %s" % str(result.get("reason", "unknown")))
+		return true
+	return true
+
+func _record_player_gameplay_event(event_id: String, source: StringName, xp: int, metrics: Dictionary) -> void:
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if profile != null and profile.has_method("record_gameplay_event"):
+		profile.call("record_gameplay_event", event_id, source, xp, metrics)
 
 func retry_pending_enemy_rewards() -> int:
 	var delivered := 0
@@ -1020,6 +1160,10 @@ func _evaluate_auto_loot(item_id: StringName) -> Dictionary:
 		"destruction_enabled": bool(_auto_loot_rules.get("destruction_enabled")),
 	}
 	return _auto_loot_router.call("evaluate", snapshot, context)
+
+func preview_auto_loot_route(item_id: StringName) -> StringName:
+	var route := StringName(_evaluate_auto_loot(item_id).get("route", &"reject"))
+	return route if route in [&"inventory", &"reserve", &"disassembly"] else &"inventory"
 
 func _plan_storage_additions(additions: Dictionary, preferred_destinations: Dictionary = {}) -> Dictionary:
 	var inventory := _inventory.duplicate(true)
@@ -1671,6 +1815,18 @@ func claim_mission(id: String) -> Dictionary:
 	currency_changed.emit(_currency_balance)
 	energy_changed.emit(_energy)
 	missions_changed.emit()
+	var period_key := int((_missions.data.get(str(entry.get("category", "")), {}) as Dictionary).get("key", 0))
+	var mission_metrics := {"missions_completed": 1}
+	var mission_equipment_count := 0
+	for item_id in entry.get("items", {}):
+		var item_definition := ItemCatalogScript.get_item(StringName(item_id))
+		if item_definition != null and item_definition.category == "equipment":
+			mission_equipment_count += int(entry["items"][item_id])
+	if mission_equipment_count > 0:
+		mission_metrics["equipment_obtained"] = mission_equipment_count
+	var player_profile := get_node_or_null("/root/PlayerProfile")
+	var mission_xp := int(player_profile.get("account_xp_per_mission")) if player_profile != null else 0
+	_record_player_gameplay_event("mission:%s:%d:%s" % [str(entry.get("category", "")), period_key, id], &"mission_claim", mission_xp, mission_metrics)
 	return {"ok": true}
 
 func get_last_wave_summary() -> Dictionary:
@@ -1678,6 +1834,9 @@ func get_last_wave_summary() -> Dictionary:
 
 func get_active_wave() -> int:
 	return _active_wave if _active_wave_open else 0
+
+func get_active_run_id() -> int:
+	return _run_id
 
 func get_processed_enemy_count() -> int:
 	return _processed_enemy_rewards.size()
@@ -1749,6 +1908,7 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "locked", _locked_items)
 	cfg.set_value("economy", "equipped", _equipped)
 	cfg.set_value("economy", "campaign_reward_receipts", _campaign_reward_receipts)
+	cfg.set_value("economy", "offline_reward_periods", _offline_reward_periods)
 	cfg.set_value("economy", "pending_enemy_rewards", _pending_enemy_rewards)
 	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
 	cfg.set_value("economy", "forge_statistics", _forge_statistics)
@@ -1763,6 +1923,7 @@ func _save_economy() -> bool:
 func _load_economy() -> void:
 	if not _economy_persistence_enabled():
 		return
+	_offline_reward_periods.clear()
 	var cfg := ConfigFile.new()
 	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
 		return
@@ -1782,6 +1943,13 @@ func _load_economy() -> void:
 		for receipt in receipts:
 			if (receipt is String or receipt is StringName) and receipts[receipt] == true:
 				_campaign_reward_receipts[str(receipt)] = true
+	var processed_offline: Variant = cfg.get_value("economy", "offline_reward_periods", [])
+	if processed_offline is Array:
+		for raw_period in processed_offline:
+			if raw_period is String and not raw_period.is_empty() and not _offline_reward_periods.has(raw_period):
+				_offline_reward_periods.append(raw_period)
+	while _offline_reward_periods.size() > 100:
+		_offline_reward_periods.pop_front()
 	_missions.restore(cfg.get_value("missions", "state", {}))
 	_missions.refresh(_mission_now())
 	_gear_serial = maxi(0, int(cfg.get_value("economy", "gear_serial", 0)))

@@ -12,6 +12,9 @@ const DOMAIN_FILES := [
 	"user://beastbond.cfg",
 	"user://auto_loot_rules.cfg",
 	"user://offline_progression.cfg",
+	"user://player_profile.cfg",
+	"user://player_settings.cfg",
+	"user://tutorial_state.cfg",
 ]
 const JOURNAL_PATH := "user://save_transaction.json"
 
@@ -23,9 +26,12 @@ var _snapshot_generation := 0
 var _transaction_active := false
 var _snapshot_dirty := false
 var last_recovery: Dictionary = {}
+var domain_files_present_at_launch: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for path in DOMAIN_FILES:
+		domain_files_present_at_launch[path] = FileAccess.file_exists(path)
 	_snapshot_generation = _find_latest_generation()
 	_recover_atomic_replacements()
 	_recover_transaction()
@@ -37,6 +43,12 @@ func _ready() -> void:
 	_snapshot_timer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_snapshot_timer)
 	_snapshot_timer.timeout.connect(flush_backups)
+
+func had_persistent_data_at_launch() -> bool:
+	for existed in domain_files_present_at_launch.values():
+		if bool(existed):
+			return true
+	return false
 
 func _notification(what: int) -> void:
 	var tree := Engine.get_main_loop() as SceneTree

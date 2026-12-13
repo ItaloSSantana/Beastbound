@@ -56,7 +56,16 @@ func _test_catalogs() -> void:
 	var high_wave_rng := RandomNumberGenerator.new()
 	high_wave_rng.seed = 311
 	var late_slime: Dictionary = _reward_manager.call("roll_enemy_rewards", &"slime", 11, high_wave_rng)
-	_check(int(late_slime.get("coins", 0)) == 0 and late_slime.get("items", []).is_empty(), "monstros concedem somente XP")
+	var repeat_rng := RandomNumberGenerator.new()
+	repeat_rng.seed = 311
+	var repeated: Dictionary = _reward_manager.call("roll_enemy_rewards", &"slime", 11, repeat_rng)
+	_check(int(late_slime.get("experience", 0)) == 5 and int(late_slime.get("coins", -1)) in range(2, 5), "Slime usa XP e faixa de moedas do catálogo")
+	_check(late_slime.get("items", []) == repeated.get("items", []) and int(late_slime.get("coins", -1)) == int(repeated.get("coins", -2)), "rolagem de loot reproduzível com RNG injetado")
+	var valid_drops := true
+	for item_variant in late_slime.get("items", []):
+		var item: Dictionary = item_variant
+		valid_drops = valid_drops and EnemyRewardCatalogScript.get_reward_definition(&"slime")["drops"].any(func(drop: Dictionary) -> bool: return StringName(drop["item_id"]) == StringName(item["item_id"]))
+	_check(valid_drops, "drops aplicados vêm exclusivamente do catálogo")
 
 func _test_collection_and_summary(team_ids: Array) -> void:
 	_reward_manager.call("begin_run")
@@ -64,13 +73,22 @@ func _test_collection_and_summary(team_ids: Array) -> void:
 	var balance := int(_reward_manager.call("get_currency_balance"))
 	var inventory: Dictionary = _reward_manager.call("get_inventory")
 	var result: Dictionary = _reward_manager.call("register_enemy_defeat", &"slime", 1, "slime-a", team_ids)
-	_check(int(result.get("experience", 0)) == 5 and result.get("items", []).is_empty() and int(result.get("coins", 0)) == 0, "Slime concede apenas XP")
+	_check(int(result.get("experience", 0)) == 5 and int(result.get("coins", -1)) in range(2, 5), "Slime registra XP e moedas reais do catálogo")
 	var duplicate: Dictionary = _reward_manager.call("register_enemy_defeat", &"slime", 1, "slime-a", team_ids)
 	_check(bool(duplicate.get("duplicate", false)), "inimigo não concede XP duplicado")
 	var summary: Dictionary = _reward_manager.call("complete_wave", 1)
 	_check(summary.get("experience_by_hero", []).size() == team_ids.size(), "XP distribuído aos participantes")
 	_check(bool((_reward_manager.call("complete_wave", 1) as Dictionary).get("duplicate", false)), "onda idempotente")
-	_check(int(_reward_manager.call("get_currency_balance")) == balance and (_reward_manager.call("get_inventory") as Dictionary) == inventory, "combate não concede moedas ou itens")
+	_check(int(_reward_manager.call("get_currency_balance")) == balance + int(result.get("coins", 0)), "moedas do combate são persistidas uma única vez")
+	var after_inventory: Dictionary = _reward_manager.call("get_inventory")
+	var drops_valid := true
+	for item_variant in result.get("items", []):
+		var item: Dictionary = item_variant
+		var item_id := StringName(item.get("item_id", &""))
+		var before := int(inventory.get(item_id, 0))
+		var after := int(after_inventory.get(item_id, 0))
+		drops_valid = drops_valid and after >= before + int(item.get("quantity", 0))
+	_check(drops_valid, "drops aceitos entram no Inventário ou Reserva sem duplicação")
 	_reward_manager.call("offer_final_chest", 1)
 	var energy := int(_reward_manager.get("_energy"))
 	_check(_reward_manager.call("claim_chest", "final"), "baú final pode ser aberto")

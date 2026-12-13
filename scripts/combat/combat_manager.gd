@@ -1171,6 +1171,11 @@ func _advance_after_chest() -> void:
 		_map_progression.call("complete_phase", _active_phase_id, _active_difficulty_id)
 		_reward_manager.call("refresh_mission_journey")
 	var completed_id := _active_phase_id
+	var account_profile := get_node_or_null("/root/PlayerProfile")
+	if account_profile != null and account_profile.has_method("record_gameplay_event"):
+		var account_xp := int(account_profile.get("account_xp_per_phase"))
+		var run_id := int(_reward_manager.call("get_active_run_id")) if _reward_manager.has_method("get_active_run_id") else 0
+		account_profile.call("record_gameplay_event", "phase:%s:%s:run:%d" % [String(_active_difficulty_id), String(completed_id), run_id], &"phase_victory", account_xp, {"phases_won": 1})
 	if not balance_lab_quiet:
 		print("Battle result: victory, phase=%s, difficulty=%s, next_unlocked=%s, repeat=%s" % [completed_id, _active_difficulty_id, _map_progression.call("get_current_phase_id_for", _active_difficulty_id), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)

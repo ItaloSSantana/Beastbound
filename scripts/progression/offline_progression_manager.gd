@@ -12,6 +12,7 @@ const SAVE_PATH := "user://offline_progression.cfg"
 const EnemyCatalogScript = preload("res://scripts/combat/enemy_catalog.gd")
 const BondCatalog = preload("res://scripts/heroes/bond_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
+const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
 
 @export_range(1, 48, 1) var max_offline_hours := 8
 var persistence_test_path := ""
@@ -372,10 +373,11 @@ func _calculate_report(elapsed: int, checkpoint: Dictionary, start_utc: int, end
 		return {}
 	var phase: Variant = eligible["phase"]
 	var total_waves := 1 if int(phase.phase_number) == 10 else int(phase.wave_count)
-	var phase_rewards := _reproduce_phase_rewards(phase, difficulty)
+	var period_id := _sha256("%s|%d|%d|%s|%s" % [str(_state.get("session_id", "")), start_utc, end_utc, String(phase_id), String(difficulty)])
+	var phase_rewards := _reproduce_phase_rewards(phase, difficulty, estimated_wins)
 	if phase_rewards.is_empty():
 		return {}
-	var total_experience := int(phase_rewards["experience"]) * estimated_wins
+	var total_experience := int(phase_rewards["experience"])
 	var xp_rows: Array[Dictionary] = []
 	for hero_id in team_ids:
 		var profile: Variant = _hero_roster.call("get_profile", hero_id)
@@ -387,10 +389,10 @@ func _calculate_report(elapsed: int, checkpoint: Dictionary, start_utc: int, end
 	var bond_xp := 0
 	if team_ids.size() == 2 and not BondCatalog.pair_key(team_ids[0], team_ids[1]).is_empty():
 		bond_xp = BondCatalog.phase_xp(total_waves, int(phase.phase_number) == 10) * estimated_wins
-	var period_id := _sha256("%s|%d|%d|%s|%s" % [str(_state.get("session_id", "")), start_utc, end_utc, String(phase_id), String(difficulty)])
 	var processed: Array = _state.get("processed_periods", [])
 	if processed.has(period_id):
 		return {}
+	var item_summary := _summarize_offline_items(phase_rewards["items"])
 	return {
 		"id": period_id,
 		"status": "pending",
@@ -411,10 +413,11 @@ func _calculate_report(elapsed: int, checkpoint: Dictionary, start_utc: int, end
 		"estimated_wins": estimated_wins,
 		"experience_by_hero": xp_rows,
 		"total_experience_per_hero": total_experience,
-		"coins": int(phase_rewards["coins"]) * estimated_wins,
-		"materials": {},
-		"equipment": [],
-		"reserve_items": [],
+		"coins": int(phase_rewards["coins"]),
+		"items": phase_rewards["items"].duplicate(true),
+		"materials": item_summary["materials"],
+		"equipment": item_summary["equipment"],
+		"reserve_items": item_summary["reserve_items"],
 		"pending_storage_count": 0,
 		"affinity_experience": bond_xp,
 		"energy_recovered": maxi(0, int(_reward_manager.call("get_energy")) - int(checkpoint.get("energy", 0))) if _reward_manager != null else 0,
@@ -423,27 +426,72 @@ func _calculate_report(elapsed: int, checkpoint: Dictionary, start_utc: int, end
 		"wave_count_per_phase": total_waves,
 		"enemies_defeated": int(phase_rewards["kills"]) * estimated_wins,
 		"waves_completed": total_waves * estimated_wins,
-		"limitation": "Recompensas de inimigos seguem o catálogo ativo; moedas e itens comuns estão desativados no combate atual.",
+		"limitation": "Moedas e drops foram agregados pelas probabilidades configuradas nos catálogos; primeiro-clear e baús pagos não são simulados.",
 	}
 
-func _reproduce_phase_rewards(phase: Variant, difficulty: StringName) -> Dictionary:
+func _reproduce_phase_rewards(phase: Variant, difficulty: StringName, run_count: int = 1) -> Dictionary:
 	var chapter_id := int(phase.chapter_id)
 	var phase_number := int(phase.phase_number)
 	var wave_total := 1 if phase_number == 10 else int(phase.wave_count)
-	var reward_total := {"experience": 0, "coins": 0, "kills": 0}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(phase_id_hash(String(phase.phase_id), difficulty))
+	var reward_total := {"experience": 0, "coins_expected": 0.0, "kills": 0, "items_expected": {}}
 	for wave in range(1, wave_total + 1):
 		var enemies: Array = EnemyCatalogScript.create_wave(wave, chapter_id, phase_number, difficulty)
 		for enemy_variant in enemies:
 			var enemy: CombatantData = enemy_variant
-			var generated: Dictionary = _reward_manager.call("roll_enemy_rewards", enemy.species_id, wave, rng)
-			if generated.is_empty():
+			var definition := EnemyRewardCatalogScript.get_reward_definition(enemy.species_id)
+			if definition.is_empty():
 				return {}
-			reward_total["experience"] += int(generated.get("experience", 0))
-			reward_total["coins"] += int(generated.get("coins", 0))
+			reward_total["experience"] += maxi(0, int(definition.get("experience", 0))) * run_count
+			var coin_min := maxi(0, int(definition.get("coins_min", 0)))
+			var coin_max := maxi(coin_min, int(definition.get("coins_max", coin_min)))
+			reward_total["coins_expected"] += (float(coin_min + coin_max) * 0.5) * run_count
+			for drop_variant in definition.get("drops", []):
+				if not drop_variant is Dictionary:
+					continue
+				var drop: Dictionary = drop_variant
+				var item_id := StringName(drop.get("item_id", &""))
+				var item := ItemCatalogScript.get_item(item_id)
+				if item == null:
+					continue
+				var chance := clampf(float(drop.get("drop_chance_percent", 0.0)), 0.0, 100.0) / 100.0
+				var critical := clampf(float(drop.get("critical_chance_percent", 0.0)), 0.0, 100.0) / 100.0
+				var quantity := maxi(0, int(drop.get("quantity_base", 0)))
+				var expected := float(quantity) * chance * (1.0 + critical) * run_count
+				var items: Dictionary = reward_total["items_expected"]
+				items[item_id] = float(items.get(item_id, 0.0)) + expected
 			reward_total["kills"] += 1
-	return reward_total
+	var item_totals: Dictionary = {}
+	for item_id in reward_total["items_expected"]:
+		# Fractional expected loot is rounded down. We do not turn probabilities
+		# into guaranteed items, and the lower-bound win estimate stays conservative.
+		var amount := floori(float(reward_total["items_expected"][item_id]))
+		if amount > 0:
+			item_totals[String(item_id)] = amount
+	return {
+		"experience": int(reward_total["experience"]),
+		"coins": floori(float(reward_total["coins_expected"])),
+		"kills": int(reward_total["kills"]),
+		"items": item_totals,
+	}
+
+func _summarize_offline_items(items: Dictionary) -> Dictionary:
+	var result := {"materials": {}, "equipment": [], "reserve_items": []}
+	for item_id_variant in items:
+		var item_id := StringName(item_id_variant)
+		var item := ItemCatalogScript.get_item(item_id)
+		if item == null:
+			continue
+		var row := {"item_id": String(item_id), "name": item.display_name, "quantity": int(items[item_id_variant])}
+		var route := StringName(_reward_manager.call("preview_auto_loot_route", item_id)) if _reward_manager != null and _reward_manager.has_method("preview_auto_loot_route") else &"inventory"
+		if route == &"reserve":
+			result["reserve_items"].append(row)
+		elif route == &"disassembly":
+			result["materials"][String(item_id)] = int(row["quantity"])
+		elif item.category == "materials":
+			result["materials"][String(item_id)] = int(row["quantity"])
+		else:
+			result["equipment"].append(row)
+	return result
 
 func _wilson_lower_bound(successes: int, trials: int, z: float) -> float:
 	if trials <= 0 or successes < 0 or successes > trials:
@@ -472,6 +520,21 @@ func claim_pending_report() -> Dictionary:
 	if saver == null:
 		return {"ok": false, "error": "save_manager_missing"}
 	var result: Dictionary = saver.call("transaction", "offline:" + period_id, paths, func() -> bool:
+		if _reward_manager.has_method("apply_offline_enemy_rewards"):
+			var offline_items: Variant = report.get("items", {})
+			if not offline_items is Dictionary or not bool(_reward_manager.call("apply_offline_enemy_rewards", period_id, int(report.get("coins", 0)), offline_items)):
+				return false
+		var player_profile := get_node_or_null("/root/PlayerProfile")
+		if player_profile != null and player_profile.has_method("record_gameplay_event"):
+			var account_xp := mini(50000, maxi(0, int(report.get("enemies_defeated", 0)) * int(player_profile.get("account_xp_per_enemy"))) + maxi(0, int(report.get("estimated_wins", 0))) * int(player_profile.get("account_xp_per_phase")))
+			var offline_metrics := {}
+			for item_id in report.get("items", {}):
+				var item := ItemCatalogScript.get_item(StringName(item_id))
+				if item != null and item.category == "equipment":
+					offline_metrics["equipment_obtained"] = int(offline_metrics.get("equipment_obtained", 0)) + int(report["items"][item_id])
+			var profile_result: Dictionary = player_profile.call("record_gameplay_event", "offline:" + period_id, &"offline_claim", account_xp, offline_metrics, int(report.get("credited_seconds", 0)))
+			if not bool(profile_result.get("ok", false)):
+				push_warning("Recompensas offline continuam; o perfil não registrou a progressão da conta (%s)." % str(profile_result.get("reason", "unknown")))
 		for entry_variant in report.get("experience_by_hero", []):
 			var entry: Dictionary = entry_variant
 			var award: Dictionary = _hero_roster.call("award_experience", StringName(entry.get("hero_id", "")), int(entry.get("experience", 0)))
@@ -517,6 +580,9 @@ func _reload_after_rollback() -> void:
 	for pair in [[_reward_manager, "_load_economy"], [_hero_roster, "_load_roster"], [_map_progression, "_load_progress"], [_bond_manager, "_load_progress"]]:
 		if pair[0] != null and pair[0].has_method(pair[1]):
 			pair[0].call(pair[1])
+	var player_profile := get_node_or_null("/root/PlayerProfile")
+	if player_profile != null and player_profile.has_method("_load_profile"):
+		player_profile.call("_load_profile")
 	_load_state()
 
 func _transaction_paths() -> PackedStringArray:
@@ -524,7 +590,9 @@ func _transaction_paths() -> PackedStringArray:
 	var roster_path := "user://hero_roster.cfg" if str(_hero_roster.get("persistence_test_path")).is_empty() else str(_hero_roster.get("persistence_test_path"))
 	var campaign_path := "user://map_progression.cfg" if str(_map_progression.get("persistence_test_path")).is_empty() else str(_map_progression.get("persistence_test_path"))
 	var bond_path := "user://beastbond.cfg" if str(_bond_manager.get("persistence_test_path")).is_empty() else str(_bond_manager.get("persistence_test_path"))
-	return PackedStringArray([economy_path, roster_path, campaign_path, bond_path, _save_target()])
+	var profile := get_node_or_null("/root/PlayerProfile")
+	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	return PackedStringArray([economy_path, roster_path, campaign_path, bond_path, profile_path, _save_target()])
 
 func _now_utc() -> int:
 	return simulation_unix_time if simulation_unix_time >= 0 else int(Time.get_unix_time_from_system())

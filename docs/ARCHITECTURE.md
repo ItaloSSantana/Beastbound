@@ -12,6 +12,9 @@
 | `HeroRoster` | Mantém perfis, seleção, equipe e XP durante a execução atual. |
 | `RewardManager` | Autoridade de moeda, loot, Inventário/Reserva, expansão, equipamento, transações do Ferreiro e save de economia v3. |
 | `OfflineProgression` | Captura ciclo de vida, estima apenas farm elegível com histórico real, prepara resgate persistente e restaura checkpoint seguro. |
+| `PlayerProfile` | Perfil local, identidade, nível/XP de conta, estatísticas com eventos idempotentes e tempo ativo/offline. |
+| `SettingsManager` | Preferências aplicáveis ao projeto e exportação/restauração validada de backup local. |
+| `TutorialManager` | Onboarding retomável por eventos, progresso persistente e encaminhamento de ajuda contextual. |
 
 `GameManager` é a autoridade única da batalha. `WaveManager` agenda ondas; `CombatBalance` calcula composições/atributos; `EnemyCatalog` cria unidades; `CombatantData` contém atributos e regras de dano/efeitos.
 
@@ -24,5 +27,7 @@ A navegação troca a cena de apresentação, não o autoload. Uma batalha não 
 ## Persistência e limites
 
 `SaveManager` preserva os schemas e arquivos independentes dos sistemas e fornece publicação atômica, journal transacional e três snapshots rotativos por padrão; detalhes e limites em [Arquitetura de salvamento](TECHNICAL/SAVE_ARCHITECTURE.md). O fluxo de resgate offline usa a transação multiarquivo. O combate após reinício é retomado em checkpoint seguro, não com estado exato de atores/timers.
+
+O projeto inicia pela cena `scenes/boot/boot_screen.tscn`: valida os domínios persistentes, apresenta status e carrega `Main.tscn` em thread sem subcarregar dependências GDScript paralelamente. Perfil, configurações e ajuda são overlays do shell persistente, sem novas abas e sem descarregar o combate global. A Etapa 4 e suas limitações estão em [Experiência do jogador](SYSTEMS/PLAYER_EXPERIENCE.md).
 
 Inventário, Reserva, expansão, roteamento seguro de recompensas, comparação/transferência de equipamentos e fabricação/desmontagem são coordenados por RewardManager; a interface apenas valida prévias e solicita transações. Custos/retornos de Forge e expansão são provisórios. A árvore de habilidades não recebe pontos funcionais por esta etapa. Para contratos e limitações por sistema, consulte `SYSTEMS/` e [Autoloads](TECHNICAL/AUTOLOADS.md).

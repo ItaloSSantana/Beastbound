@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Beastbound — Experimental"
-run/main_scene="res://Main.tscn"
+run/main_scene="res://scenes/boot/boot_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
@@ -27,6 +27,9 @@ MapProgression="*res://scripts/map/map_progression.gd"
 BondManager="*res://scripts/heroes/bond_manager.gd"
 GameManager="*res://scripts/combat/combat_manager.gd"
 OfflineProgression="*res://scripts/progression/offline_progression_manager.gd"
+PlayerProfile="*res://scripts/profile/player_profile_manager.gd"
+SettingsManager="*res://scripts/settings/player_settings_manager.gd"
+TutorialManager="*res://scripts/tutorial/tutorial_manager.gd"
 
 [display]
 

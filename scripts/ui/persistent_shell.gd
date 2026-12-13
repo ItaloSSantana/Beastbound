@@ -47,6 +47,12 @@ var _mission_badge: Label
 var _mission_badge_pending := false
 var _safe_bottom := 0.0
 var _safe_top := 0.0
+var _avatar_button: Button
+var _profile_overlay: Control
+var _settings_overlay: Control
+var _help_overlay: Control
+var _tutorial_overlay: Control
+var _help_index_requested := false
 
 func _ready() -> void:
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
@@ -73,6 +79,7 @@ func _ready() -> void:
 	rewards.missions_changed.connect(_queue_mission_badge)
 	_queue_mission_badge()
 	_apply_emerald_shell(true)
+	_setup_player_experience()
 	var manager := get_node("/root/GameManager")
 	manager.connect("wave_changed", _refresh_shared_stage)
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
@@ -82,6 +89,7 @@ func _ready() -> void:
 	add_child(feedback)
 	add_child(navigation)
 	navigate(&"adventure")
+	_setup_tutorial()
 	var offline := get_node_or_null("/root/OfflineProgression")
 	if offline != null and offline.has_signal("pending_report_changed"):
 		var report_callback := Callable(self, "_on_offline_report_changed")
@@ -90,6 +98,8 @@ func _ready() -> void:
 	call_deferred("_open_pending_offline_report")
 
 func navigate(route: StringName) -> void:
+	if navigation_blocked():
+		return
 	if not ROUTES.has(route):
 		return
 	if route == active_tab:
@@ -134,6 +144,7 @@ func navigate(route: StringName) -> void:
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 	_update_selected()
+	call_deferred("_notify_tutorial_screen_ready")
 
 func _update_selected() -> void:
 	var selected := {&"adventure": 1, &"heroes": 2, &"equipment": 3, &"missions": 4, &"map": 1}.get(active_tab, 1) as int
@@ -161,6 +172,8 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
 func navigation_blocked() -> bool:
+	if is_instance_valid(_profile_overlay) or is_instance_valid(_settings_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
+		return true
 	if is_instance_valid(get_node_or_null("OfflineReturnModal")):
 		return true
 	var progression_overlay := get_node_or_null("ProgressionEventOverlay")
@@ -197,6 +210,240 @@ func _on_offline_report_changed(report: Dictionary) -> void:
 
 func _game_manager() -> Node:
 	return get_node_or_null("/root/GameManager")
+
+func _setup_player_experience() -> void:
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if profile == null:
+		return
+	_avatar_button = Button.new()
+	_avatar_button.name = "OpenPlayerProfile"
+	_avatar_button.flat = true
+	_avatar_button.focus_mode = Control.FOCUS_NONE
+	_avatar_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_avatar_button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	_avatar_button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	_avatar_button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	_avatar_button.pressed.connect(_open_player_profile)
+	global_header.add_child(_avatar_button)
+	_position_avatar_button()
+	var changed := Callable(self, "_refresh_profile_header")
+	if profile.has_signal("profile_changed") and not profile.is_connected("profile_changed", changed):
+		profile.connect("profile_changed", changed)
+	_refresh_profile_header(profile.call("get_overview"))
+
+func _position_avatar_button() -> void:
+	if not is_instance_valid(_avatar_button):
+		return
+	var avatar := global_header.get_node_or_null("Avatar") as Control
+	if avatar != null:
+		_avatar_button.position = avatar.position
+		_avatar_button.size = avatar.size
+		global_header.move_child(_avatar_button, global_header.get_child_count() - 1)
+
+func _refresh_profile_header(data: Dictionary) -> void:
+	if not is_instance_valid(global_header):
+		return
+	var name_label := global_header.get_node_or_null("PlayerName") as Label
+	var level_label := global_header.get_node_or_null("Level") as Label
+	if name_label != null:
+		name_label.text = str(data.get("display_name", "Aventureiro"))
+		if _emerald_mode:
+			Type.fit_width(name_label, 228.0 if not _compact_adventure else 188.0, 43.0 if not _compact_adventure else 39.0, 26.0)
+	if level_label != null:
+		level_label.text = "NV. %d" % int(data.get("level", 1))
+	var track := global_header.get_node_or_null("ExperienceTrack") as Control
+	var fill := global_header.get_node_or_null("ExperienceFill") as Control
+	if track != null and fill != null:
+		var need := maxi(1, int(data.get("experience_required", 1)))
+		var ratio := clampf(float(data.get("experience", 0)) / float(need), 0.0, 1.0)
+		var pad := 8.0 if not _compact_adventure else 10.0
+		fill.size.x = maxf(0.0, (track.size.x - pad) * ratio)
+	var avatar := global_header.get_node_or_null("Avatar") as TextureRect
+	if avatar != null:
+		var visuals := preload("res://scripts/heroes/hero_visuals.gd")
+		var portrait: Texture2D = visuals.portrait(StringName(data.get("avatar_id", "tigran")))
+		if portrait != null:
+			avatar.texture = portrait
+
+func _open_player_profile() -> void:
+	if navigation_blocked():
+		return
+	var packed := load("res://scenes/profile/PlayerProfile.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível abrir o perfil do jogador.")
+		return
+	_profile_overlay = packed.instantiate() as Control
+	_profile_overlay.name = "PlayerProfileOverlay"
+	_profile_overlay.z_index = 80
+	_profile_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_profile_overlay)
+	_profile_overlay.close_requested.connect(_close_profile)
+	_profile_overlay.settings_requested.connect(_open_settings)
+	_profile_overlay.help_requested.connect(_open_help_index)
+	_profile_overlay.game_info_requested.connect(_show_game_info)
+
+func _close_profile() -> void:
+	if is_instance_valid(_settings_overlay):
+		_settings_overlay.queue_free()
+		_settings_overlay = null
+	if is_instance_valid(_help_overlay):
+		_help_overlay.hide()
+	if is_instance_valid(_profile_overlay):
+		_profile_overlay.queue_free()
+		_profile_overlay = null
+
+func _open_settings() -> void:
+	if is_instance_valid(_settings_overlay):
+		return
+	var packed := load("res://scenes/settings/player_settings_screen.tscn") as PackedScene
+	if packed == null:
+		return
+	_settings_overlay = packed.instantiate() as Control
+	_settings_overlay.name = "PlayerSettingsOverlay"
+	_settings_overlay.z_index = 81
+	add_child(_settings_overlay)
+	_settings_overlay.back_requested.connect(_close_settings)
+
+func _close_settings() -> void:
+	if is_instance_valid(_settings_overlay):
+		_settings_overlay.queue_free()
+		_settings_overlay = null
+
+func _open_help_index() -> void:
+	var panel := _ensure_help_panel()
+	if panel != null:
+		panel.call("open_index")
+
+func _ensure_help_panel() -> Control:
+	if is_instance_valid(_help_overlay):
+		return _help_overlay
+	_help_overlay = Control.new()
+	_help_overlay.name = "ContextHelpOverlay"
+	_help_overlay.set_script(preload("res://scripts/tutorial/context_help_panel.gd"))
+	_help_overlay.z_index = 90
+	add_child(_help_overlay)
+	return _help_overlay
+
+func _show_game_info() -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "Sobre o Beastbound"
+	dialog.dialog_text = "Beastbound — Experimental\nVersão %s\nPerfil local e sistemas de campanha disponíveis neste dispositivo." % str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
+	dialog.confirmed.connect(func() -> void: _close_profile())
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(760, 280))
+
+func _setup_tutorial() -> void:
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial == null:
+		return
+	var step_callback := Callable(self, "_show_tutorial_step")
+	var state_callback := Callable(self, "_on_tutorial_state_changed")
+	var help_callback := Callable(self, "_on_context_help_requested")
+	if not tutorial.is_connected("step_presented", step_callback):
+		tutorial.connect("step_presented", step_callback)
+	if not tutorial.is_connected("tutorial_state_changed", state_callback):
+		tutorial.connect("tutorial_state_changed", state_callback)
+	if not tutorial.is_connected("help_requested", help_callback):
+		tutorial.connect("help_requested", help_callback)
+	var offline := get_node_or_null("/root/OfflineProgression")
+	if offline != null and offline.has_signal("report_claimed"):
+		offline.report_claimed.connect(_on_offline_report_claimed)
+	if offline != null and bool(offline.call("has_pending_report")):
+		return
+	_begin_tutorial_after_loading()
+
+func _on_offline_report_claimed(_report: Dictionary) -> void:
+	_begin_tutorial_after_loading()
+
+func _begin_tutorial_after_loading() -> void:
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial == null:
+		return
+	if tutorial.has_active_tutorial():
+		var step := _current_tutorial_step()
+		var resume_route := _route_for_tutorial_screen(StringName(step.get("screen", &"")))
+		if not resume_route.is_empty() and resume_route != active_tab:
+			navigate(resume_route)
+		call_deferred("_resume_tutorial")
+	elif profile_is_new_for_launch():
+		tutorial.call("start_onboarding", true)
+
+func _resume_tutorial() -> void:
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial != null:
+		tutorial.call("resume_interrupted")
+		_notify_tutorial_screen_ready()
+
+func profile_is_new_for_launch() -> bool:
+	var profile := get_node_or_null("/root/PlayerProfile")
+	return profile != null and bool(profile.call("is_new_profile_this_launch"))
+
+func _on_tutorial_state_changed(_state: Dictionary) -> void:
+	if is_instance_valid(_tutorial_overlay):
+		_tutorial_overlay.hide()
+		_tutorial_overlay.queue_free()
+		_tutorial_overlay = null
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial == null or not bool(tutorial.call("has_active_tutorial")):
+		if is_instance_valid(_tutorial_overlay):
+			_tutorial_overlay.queue_free()
+			_tutorial_overlay = null
+		return
+	var step := _current_tutorial_step()
+	var target_route := _route_for_tutorial_screen(StringName(step.get("screen", &"")))
+	if not target_route.is_empty() and target_route != active_tab and not navigation_blocked():
+		navigate(target_route)
+
+func _current_tutorial_step() -> Dictionary:
+	var catalog := preload("res://scripts/tutorial/tutorial_catalog.gd")
+	var definition: Dictionary = catalog.onboarding()
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial == null:
+		return {}
+	var index := int(tutorial.call("current_step_index"))
+	var steps: Array = definition.get("steps", [])
+	return (steps[index] as Dictionary).duplicate(true) if index >= 0 and index < steps.size() else {}
+
+func _route_for_tutorial_screen(screen_id: StringName) -> StringName:
+	return {&"adventure": &"adventure", &"heroes": &"heroes", &"inventory": &"equipment"}.get(screen_id, &"")
+
+func _notify_tutorial_screen_ready() -> void:
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	if tutorial == null or not is_instance_valid(screen):
+		return
+	var anchors := {}
+	match active_tab:
+		&"adventure":
+			anchors[&"screen_title"] = screen.get_node_or_null("Regiao")
+			anchors[&"combat_status"] = screen.get_node_or_null("Combate/Indicadores_do_Combate")
+			anchors[&"combat_controls"] = screen.get_node_or_null("Combate/Indicadores_do_Combate/Controles")
+		&"heroes":
+			anchors[&"team_panel"] = screen.get_node_or_null("EmeraldTeamSummary")
+		&"equipment":
+			anchors[&"inventory_list"] = screen.get_node_or_null("Conteudo/ItemViewport")
+	for key in anchors.keys():
+		if anchors[key] == null:
+			anchors.erase(key)
+	tutorial.call("notify_screen_ready", active_tab if active_tab != &"equipment" else &"inventory", anchors)
+
+func _show_tutorial_step(tutorial_id: StringName, _index: int, step: Dictionary, target: Control) -> void:
+	if navigation_blocked():
+		return
+	if is_instance_valid(_tutorial_overlay):
+		_tutorial_overlay.hide()
+		_tutorial_overlay.queue_free()
+	_tutorial_overlay = Control.new()
+	_tutorial_overlay.name = "TutorialGuideOverlay"
+	_tutorial_overlay.set_script(preload("res://scripts/tutorial/tutorial_guide_overlay.gd"))
+	_tutorial_overlay.z_index = 100
+	add_child(_tutorial_overlay)
+	_tutorial_overlay.call("setup", get_node("/root/TutorialManager"), tutorial_id, step, target)
+	_tutorial_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+
+func _on_context_help_requested(topic_id: StringName, _topic: Dictionary) -> void:
+	var panel := _ensure_help_panel()
+	if panel != null:
+		panel.call("open_topic", topic_id)
 
 func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)
@@ -428,6 +675,7 @@ func _apply_emerald_shell(enabled: bool) -> void:
 			node.add_theme_font_size_override("font_size", int(entry["size_font"]))
 			node.add_theme_color_override("font_color", entry["font_color"])
 	if not enabled:
+		_position_avatar_button()
 		return
 	for i in range(4):
 		var holder := _emerald_header_extras[i + 4]
@@ -548,7 +796,9 @@ func _apply_compact_adventure_header() -> void:
 		Emerald.rect(amount, Rect2(x + 36, 97, 90 if i == 0 else 69 if i == 1 else 85, 43))
 		amount.add_theme_color_override("font_color", Type.INK)
 		_fit_resource_amount(amount)
+	_position_avatar_button()
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(944, 94, 134, 46))
+	_position_avatar_button()
 
 # Adventure retains its original stage nodes; secondary tabs mirror the live
 # stage in the same coordinates without starting or owning a combat scene.
