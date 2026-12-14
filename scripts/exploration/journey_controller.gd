@@ -31,7 +31,6 @@ const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
 const ENEMY_ENTRY_DISTANCE := 560.0
 const ENCOUNTER_DURATION := 1.45
-const VICTORY_EXIT_DISTANCE := 620.0
 const VICTORY_EXIT_DURATION := 0.72
 
 @onready var _combat_area: Control = get_parent().get_parent().get_node("Combate") as Control
@@ -167,29 +166,15 @@ func play_victory_exit() -> void:
 	_cancel_motion()
 	_walk_mix = 0.0
 	_set_state(VICTORY)
+	# Defeated enemies stay at their last combat position. Keep the original
+	# transition interval for death animations and reward feedback.
 	var token := _motion_serial
-	var tween := create_tween().set_parallel(true)
+	var tween := create_tween()
 	_motion_tween = tween
-	tween.set_trans(Tween.TRANS_QUAD)
-	tween.set_ease(Tween.EASE_IN)
-	var moving_enemies := 0
-	for enemy_id in _enemy_ids:
-		var enemy_root := _actor_root(enemy_id)
-		if enemy_root == null or not enemy_root.visible:
-			continue
-		tween.tween_property(
-			enemy_root,
-			"position:x",
-			enemy_root.position.x + VICTORY_EXIT_DISTANCE,
-			VICTORY_EXIT_DURATION
-		)
-		moving_enemies += 1
-	if moving_enemies == 0:
-		tween.kill()
-		_motion_tween = null
-		call_deferred("_on_victory_exit_finished", token)
-	else:
-		tween.finished.connect(_on_victory_exit_finished.bind(token))
+	tween.tween_interval(VICTORY_EXIT_DURATION)
+	tween.finished.connect(_on_victory_exit_finished.bind(token))
+	if _is_paused:
+		tween.pause()
 
 func set_defeat() -> void:
 	_cancel_motion()
