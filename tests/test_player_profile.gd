@@ -104,6 +104,10 @@ func _run() -> void:
 	_check(identity_actions != null and identity_actions.get_theme_constant("separation") >= 14, "ações do perfil têm espaçamento interno")
 	var reference := preload("res://scripts/profile/profile_reference_art.gd")
 	if reference.texture("frame") != null:
+		var original := reference.texture("frame") as Texture2D
+		var slim := reference.slim_frame_texture(original) as Texture2D
+		_check(slim != null and slim != original and slim.get_size() == original.get_size(), "moldura fina mantém resolução sem sobrescrever o PNG original")
+		_check(reference.slim_frame_texture(original) == slim, "moldura fina usa cache compartilhado")
 		var rail := view.get_node_or_null("ProfileFrame/ReferenceTopRail") as TextureRect
 		_check(rail != null and rail.texture is AtlasTexture, "moldura PNG possui continuidade superior")
 	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer

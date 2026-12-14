@@ -7,6 +7,7 @@ const ROOT := "res://ui/emerald/profile_reference/"
 const EXPECTED_KEYS := ["action_tile", "campaign_tile", "close", "emblem", "frame", "icon_armor", "icon_bestiary", "icon_cards", "icon_chain", "icon_chest", "icon_extreme", "icon_gear", "icon_hard", "icon_help", "icon_hourglass", "icon_lightning", "icon_mission", "icon_normal", "icon_party", "icon_pencil", "icon_scroll", "icon_skull", "icon_swords", "icon_target", "icon_trophy", "identity", "section_campaign", "section_shortcuts", "section_stats", "shortcut_bestiary", "shortcut_cards", "shortcut_gear", "shortcut_help", "shortcut_scroll", "shortcut_swords", "shortcut_target", "shortcut_trophy", "stat_tile", "title"]
 static var _cache: Dictionary = {}
 static var _icon_cache: Dictionary = {}
+static var _slim_frame: Texture2D
 
 static func texture(key: String) -> Texture2D:
 	if _cache.has(key):
@@ -61,17 +62,47 @@ static func panel(control: Control, key: String, margin: float = 0.0) -> void:
 	if raster != null:
 		control.add_theme_stylebox_override("panel", Royal.surface(raster, margin))
 
+# Retain the painted PNG, but compress only the decorated edge bands.
+# The center expands to compensate. This leaves the layout and hit areas intact.
+# Cached once, without overwriting the original reference art.
+static func slim_frame_texture(raster: Texture2D) -> Texture2D:
+	if _slim_frame != null:
+		return _slim_frame
+	var source := raster.get_image()
+	if source == null or source.is_empty():
+		return raster
+	if source.is_compressed() and source.decompress() != OK:
+		return raster
+	source.convert(Image.FORMAT_RGBA8)
+	var w := source.get_width()
+	var h := source.get_height()
+	if w < 160 or h < 200:
+		return raster
+	var sx := [0, roundi(w * 0.055), w - roundi(w * 0.055), w]
+	var sy := [0, roundi(h * 0.032), h - roundi(h * 0.046), h]
+	var dx := [0, roundi(w * 0.030), w - roundi(w * 0.030), w]
+	var dy := [0, roundi(h * 0.020), h - roundi(h * 0.036), h]
+	var result := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for row in range(3):
+		for column in range(3):
+			var region := Rect2i(sx[column], sy[row], sx[column + 1] - sx[column], sy[row + 1] - sy[row])
+			var part := source.get_region(region)
+			part.resize(dx[column + 1] - dx[column], dy[row + 1] - dy[row], Image.INTERPOLATE_LANCZOS)
+			result.blit_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(dx[column], dy[row]))
+	_slim_frame = ImageTexture.create_from_image(result)
+	return _slim_frame
+
 static func header(frame: Panel) -> void:
 	var raster_frame := texture("frame")
 	var raster_title := texture("title")
 	if raster_frame != null:
-		frame.add_theme_stylebox_override("panel", Royal.surface(raster_frame, 0.0))
+		frame.add_theme_stylebox_override("panel", Royal.surface(slim_frame_texture(raster_frame), 0.0))
 		_restore_top_rail(frame, raster_frame)
 	var title := frame.get_node_or_null("RoyalTitlePlate") as TextureRect
 	if raster_title != null and title != null:
 		title.texture = raster_title
-		title.position = Vector2(124, -20)
-		title.size = Vector2(778, 150)
+		title.position = Vector2(146, -15)
+		title.size = Vector2(734, 141)
 	for child in frame.get_children():
 		if child is TextureRect and child.texture == Royal.GEM:
 			if (child.position.y < 0.0 and raster_title != null) or (child.position.y > 100.0 and raster_frame != null):
@@ -104,8 +135,8 @@ static func _restore_top_rail(frame: Panel, raster: Texture2D) -> void:
 	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(rail)
 	frame.move_child(rail, 0)
-	rail.position = Vector2(frame.size.x * 116.0 / 879.0, 0.0)
-	rail.size = Vector2(frame.size.x * 646.0 / 879.0, frame.size.y * 12.0 / 1522.0)
+	rail.position = Vector2(frame.size.x * 94.0 / 879.0, 0.0)
+	rail.size = Vector2(frame.size.x * 691.0 / 879.0, frame.size.y * 8.0 / 1522.0)
 
 static func close_button(control: Button) -> void:
 	var raster := texture("close")
@@ -149,7 +180,7 @@ static func secondary_header(frame: Panel, emblem_key: String, fallback: Texture
 	Royal.decorate(frame, rule_y, icon(emblem_key, fallback))
 	var raster := texture("frame")
 	if raster != null:
-		frame.add_theme_stylebox_override("panel", Royal.surface(raster, 0.0))
+		frame.add_theme_stylebox_override("panel", Royal.surface(slim_frame_texture(raster), 0.0))
 		_restore_top_rail(frame, raster)
 		for child in frame.get_children():
 			if child is TextureRect and child.texture == Royal.GEM and child.position.y > 100.0:
