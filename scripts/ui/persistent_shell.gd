@@ -371,11 +371,16 @@ func _open_bestiary() -> void:
 	_bestiary_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_bestiary_overlay)
 	_bestiary_overlay.close_requested.connect(_close_bestiary)
+	if is_instance_valid(_profile_overlay):
+		_profile_overlay.hide()
 
 func _close_bestiary() -> void:
 	if is_instance_valid(_bestiary_overlay):
+		_bestiary_overlay.hide()
 		_bestiary_overlay.queue_free()
 		_bestiary_overlay = null
+		if is_instance_valid(_profile_overlay):
+			_profile_overlay.show()
 
 func _close_profile() -> void:
 	_close_stage6_view()
@@ -400,11 +405,16 @@ func _open_settings() -> void:
 	_settings_overlay.z_index = OVERLAY_Z_BASE + 81
 	add_child(_settings_overlay)
 	_settings_overlay.back_requested.connect(_close_settings)
+	if is_instance_valid(_profile_overlay):
+		_profile_overlay.hide()
 
 func _close_settings() -> void:
 	if is_instance_valid(_settings_overlay):
+		_settings_overlay.hide()
 		_settings_overlay.queue_free()
 		_settings_overlay = null
+		if is_instance_valid(_profile_overlay):
+			_profile_overlay.show()
 
 func _open_help_index() -> void:
 	var panel := _ensure_help_panel()

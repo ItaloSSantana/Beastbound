@@ -4,6 +4,8 @@ signal close_requested
 
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
+const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const Content = preload("res://scripts/combat/enemy_content_catalog.gd")
 const CATEGORIES: Array[StringName] = [&"all", &"common", &"elite", &"boss"]
 const CATEGORY_LABELS := {&"all": "TODOS", &"common": "COMUNS", &"elite": "ELITES", &"boss": "CHEFES"}
@@ -33,15 +35,19 @@ func _build() -> void:
 	frame.name = "BestiaryFrame"
 	frame.position = Vector2(28, 122)
 	frame.size = Vector2(1024, 1676)
-	Emerald.secondary_frame(frame, 140)
+	Art.secondary_header(frame, "bestiary", Royal.icon("bestiary"), 150)
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(frame)
-	var title := Emerald.label(frame, "BESTIÁRIO", Rect2(34, 25, 690, 62), 42, Type.GOLD_INK)
-	Type.label(title, Type.FONT_DISPLAY, 48, Type.GOLD_INK, true)
-	_summary = Emerald.label(frame, "", Rect2(36, 89, 680, 42), 23, Type.SECONDARY)
+	var title := Emerald.label(frame, "BESTIÁRIO", Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary = Emerald.label(frame, "", Rect2(40, 110, 944, 38), 26, Type.SECONDARY)
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseBestiary"
-	close.add_theme_font_size_override("font_size", 48)
+	close.position = Vector2(909, 12)
+	Royal.close_button(close)
+	Art.close_button(close)
 	var filters := HBoxContainer.new()
 	filters.position = Vector2(34, 166)
 	filters.size = Vector2(956, 82)
@@ -54,12 +60,13 @@ func _build() -> void:
 		_filter_buttons[category] = button
 	var scroll := ScrollContainer.new()
 	scroll.name = "BestiaryScroll"
-	scroll.position = Vector2(26, 268)
-	scroll.size = Vector2(972, 1376)
+	scroll.position = Vector2(34, 268)
+	scroll.size = Vector2(956, 1340)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	frame.add_child(scroll)
+	Royal.scroll_skin(scroll)
 	_list = VBoxContainer.new()
 	_list.name = "BestiaryEntries"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,7 +79,7 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(100, 64)
-	Emerald.secondary_button(button)
+	Art.secondary_button(button)
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(callback)
@@ -96,7 +103,7 @@ func _refresh() -> void:
 	for category in CATEGORIES:
 		var button := _filter_buttons.get(category) as Button
 		if button != null:
-			Emerald.secondary_button(button, category == _category)
+			Art.secondary_button(button, category == _category)
 	var entries: Array[Dictionary] = _manager.call("get_catalog_entries", _category)
 	for entry in entries:
 		_list.add_child(_entry_card(entry))
@@ -107,7 +114,7 @@ func _entry_card(entry: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size.y = 0
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", Emerald.secondary_style("card", bool(entry.get("discovered", false)) and String(entry.get("role", "")) == "boss"))
+	Art.secondary_card(card, bool(entry.get("discovered", false)) and String(entry.get("role", "")) == "boss")
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
@@ -118,7 +125,8 @@ func _entry_card(entry: Dictionary) -> Control:
 	body.add_theme_constant_override("separation", 18)
 	margin.add_child(body)
 	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(98, 98)
+	portrait.custom_minimum_size = Vector2(122, 122)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var visual_path := str(entry.get("visual_path", ""))

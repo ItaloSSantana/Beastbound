@@ -110,6 +110,14 @@ func _run() -> void:
 			shell.call("_close_stage6_view")
 			await process_frame
 			_check(profile.visible and shell.get_node_or_null("Stage6RecordsOverlay") == null, "Fechar registro restaura o mesmo Perfil")
+		for secondary in [["_open_bestiary", "BestiaryOverlay", "_close_bestiary"], ["_open_settings", "PlayerSettingsOverlay", "_close_settings"]]:
+			shell.call(secondary[0])
+			await process_frame
+			var overlay := shell.get_node_or_null(secondary[1]) as Control
+			_check(overlay != null and overlay.visible and not profile.visible, "tela secundária substitui o Perfil: %s" % secondary[1])
+			shell.call(secondary[2])
+			await process_frame
+			_check(profile.visible, "retorno restaura o Perfil: %s" % secondary[1])
 		shell.call("_close_profile")
 		await process_frame
 	shell.queue_free()

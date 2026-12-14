@@ -6,6 +6,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
+const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const ItemCatalog = preload("res://scripts/rewards/item_catalog.gd")
 
 var mode: StringName = &"achievements"
@@ -41,39 +42,40 @@ func _build() -> void:
 	frame.name = "Stage6Frame"
 	frame.position = Vector2(28, 122)
 	frame.size = Vector2(1024, 1676)
-	if mode == &"achievements":
-		Royal.decorate(frame, 158, Royal.icon("trophy"), true)
-	else:
-		Emerald.secondary_frame(frame, 148)
+	var emblem_key := "trophy"
+	match mode:
+		&"objectives": emblem_key = "target"
+		&"collections": emblem_key = "cards"
+		&"history": emblem_key = "swords"
+	Art.secondary_header(frame, emblem_key, Royal.icon(emblem_key))
 	add_child(frame)
-	var title := _label(frame, _title(), Rect2(150, 9, 710, 94) if mode == &"achievements" else Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
-	if mode == &"achievements":
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Type.label(title, Type.FONT_DISPLAY, 62 if mode == &"achievements" else 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
+	var title := _label(frame, _title(), Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	Type.label(title, Type.FONT_DISPLAY, 58 if mode == &"achievements" else 48, Type.GOLD_INK, true)
+	Type.fit_width(title, 700, 58 if mode == &"achievements" else 48, 34)
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
 	close.add_theme_font_size_override("font_size", 48)
-	if mode == &"achievements":
-		close.position = Vector2(909, 12)
-		Royal.close_button(close)
-	var head := _label(frame, _subtitle(), Rect2(34, 115 if mode == &"achievements" else 96, 950, 40), 28 if mode == &"achievements" else 26, Type.SECONDARY)
+	close.position = Vector2(909, 12)
+	Royal.close_button(close)
+	Art.close_button(close)
+	var head := _label(frame, _subtitle(), Rect2(40, 112, 944, 42), 26, Type.SECONDARY)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if mode == &"achievements":
-		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Stage6Scroll"
-	_scroll.position = Vector2(28, 180 if mode == &"achievements" else 174)
-	_scroll.size = Vector2(968, 1464 if mode == &"achievements" else 1470)
+	_scroll.position = Vector2(34, 180)
+	_scroll.size = Vector2(956, 1428)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.clip_contents = true
 	frame.add_child(_scroll)
-	if mode == &"achievements":
-		Royal.scroll_skin(_scroll)
+	Royal.scroll_skin(_scroll)
 	_content = VBoxContainer.new()
 	_content.name = "Stage6Content"
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.custom_minimum_size.x = 0 if mode == &"achievements" else 920
+	_content.custom_minimum_size.x = 0
 	_content.add_theme_constant_override("separation", 12 if mode == &"achievements" else 14)
 	_scroll.add_child(_content)
 	match mode:
@@ -115,7 +117,7 @@ func _build_goal_list() -> void:
 		summary_row.name = "AchievementOverview"
 		summary_row.add_theme_constant_override("separation", 18)
 		summary.add_child(summary_row)
-		Royal.badge(summary_row, Royal.icon("trophy"), 136)
+		Royal.badge(summary_row, Art.icon("trophy", Royal.icon("trophy")), 136)
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 5)
@@ -132,7 +134,7 @@ func _build_goal_list() -> void:
 		var percent_frame := PanelContainer.new()
 		percent_frame.custom_minimum_size = Vector2(145, 90)
 		percent_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Royal.status(percent_frame, true)
+		Art.secondary_status(percent_frame, true)
 		summary_row.add_child(percent_frame)
 		var percentage := _label(percent_frame, "%d%%" % roundi(float(completed) * 100.0 / maxi(1, available)), Vector2(0, 76), 48, Type.GOLD_INK)
 		percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -146,7 +148,7 @@ func _build_goal_list() -> void:
 		total_bar.custom_minimum_size.y = 26
 		total_bar.max_value = maxi(1, available)
 		total_bar.value = completed
-		Emerald.secondary_progress(total_bar)
+		Royal.progress(total_bar)
 		summary.add_child(total_bar)
 		_label(summary, "O progresso histórico indisponível em saves antigos não é estimado.", Vector2.ZERO, 25, Type.SECONDARY)
 	var category := _option("Categoria", ["Todas as conquistas" if mode == &"achievements" else "Todas", "Campanha", "Combate", "Heróis", "Equipamentos", "Ferreiro", "Vínculos", "Coleções"])
@@ -159,7 +161,7 @@ func _build_goal_list() -> void:
 		_content.add_child(filter_row)
 		_label(filter_row, "Filtro", Vector2(100, 60), 28, Type.GOLD_INK)
 		category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		Royal.button(category)
+		Art.secondary_button(category)
 		filter_row.add_child(category)
 		var counter := _label(filter_row, "%d / %d" % [completed, available], Vector2(116, 60), 28, Type.GOLD_INK)
 		counter.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -211,7 +213,8 @@ func _add_goal_card(row: Dictionary) -> void:
 			"heroes": icon_key = "person"
 			"collection": icon_key = "cards"
 	var badge_variant := "crimson" if icon_key == "swords" or icon_key == "shield" else "violet" if icon_key == "skull" else "emerald"
-	Royal.badge(heading, Royal.icon(icon_key), 140, done, badge_variant)
+	var raster_key := "mission" if icon_key == "flag" else icon_key
+	Royal.badge(heading, Art.icon(raster_key, Royal.icon(icon_key)), 140, done, badge_variant)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation", 5)
@@ -248,7 +251,7 @@ func _add_goal_card(row: Dictionary) -> void:
 	status.name = "AchievementStatus"
 	status.custom_minimum_size = Vector2(222, 92)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Royal.status(status, done or started)
+	Art.secondary_status(status, done or started)
 	heading.add_child(status)
 	var status_inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -262,7 +265,8 @@ func _add_goal_card(row: Dictionary) -> void:
 	status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	status_icon.texture = Royal.icon("check" if done else "target" if started else "hourglass")
+	var status_key := "check" if done else "target" if started else "hourglass"
+	status_icon.texture = Art.icon(status_key, Royal.icon(status_key))
 	status_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_row.add_child(status_icon)
 	var status_box := VBoxContainer.new()
@@ -292,7 +296,7 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 	var medal := PanelContainer.new()
 	medal.custom_minimum_size = Vector2(100, 100)
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	medal.add_theme_stylebox_override("panel", Emerald.secondary_style("card", done))
+	Art.secondary_card(medal, done)
 	heading.add_child(medal)
 	var art := TextureRect.new()
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -337,7 +341,7 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 			bar.custom_minimum_size.y = 24
 			bar.max_value = goal
 			bar.value = value
-			Emerald.secondary_progress(bar)
+			Royal.progress(bar)
 			card.add_child(bar)
 		var next: Dictionary = row.get("next_milestone", {})
 		if not done and not next.is_empty():
@@ -578,7 +582,7 @@ func _option(_caption: String, labels: Array) -> OptionButton:
 	for label in labels:
 		option.add_item(str(label).capitalize())
 	option.custom_minimum_size = Vector2(160, 76)
-	Emerald.secondary_button(option)
+	Art.secondary_button(option)
 	option.add_theme_font_size_override("font_size", 28)
 	return option
 
@@ -597,10 +601,7 @@ func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxC
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = minimum
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if mode == &"achievements":
-		Royal.card(frame, emphasized)
-	else:
-		frame.add_theme_stylebox_override("panel", Emerald.secondary_style("card", emphasized))
+	Art.secondary_card(frame, emphasized)
 	parent.add_child(frame)
 	var margins := MarginContainer.new()
 	margins.add_theme_constant_override("margin_left", 24)
@@ -632,10 +633,7 @@ func _label(parent: Control, value: String, rect: Variant, size: int, color: Col
 func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
-	if mode == &"achievements":
-		Royal.button(button)
-	else:
-		Emerald.secondary_button(button)
+	Art.secondary_button(button)
 	button.add_theme_font_override("font", Type.FONT_TITLE)
 	button.add_theme_font_size_override("font_size", 24)
 	if rect.size != Vector2.ZERO:

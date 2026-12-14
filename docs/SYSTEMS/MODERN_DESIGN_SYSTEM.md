@@ -279,3 +279,9 @@ O pacote `Beastbound_Perfil_PNG.zip` é instalado por `powershell -ExecutionPoli
 #### Polimento da arte raster em execução
 
 O recorte da moldura PNG deixa uma abertura no filete superior. O Perfil reaproveita uma faixa do próprio PNG como AtlasTexture atrás do título, sem exigir novo pacote. Os ícones PNG individuais têm a margem alfa excedente removida por AtlasTexture em cache, preservando a pintura. Ações de identidade equilibradas, espaçamento de estatísticas e reserva de rodapé ajustados. Validação estática e testes de geometria adicionados; execução no Godot pendente.
+
+## Identidade aprovada — Emerald Classic e Emerald Royal
+
+A aprovação visual do Perfil pelo usuário estabelece duas variantes complementares. Classic mantém os tokens originais e a HUD de Aventura, cabeçalho e TabBar existentes. Royal utiliza a paleta esmeralda profunda, texturas douradas e PNGs ilustrados da referência aprovada para telas secundárias. A moldura, o botão de fechar, os ícones disponíveis e as superfícies de ação e conteúdo são reaproveitados do pacote já instalado em `ui/emerald/profile_reference/`. Títulos específicos são dinâmicos com Lora; nunca reutilizar o título rasterizado do Perfil em outra tela. `profile_reference_art.gd` oferece os helpers Royal compartilhados, com fallback vetorial se o pacote local não estiver instalado.
+
+Primeiro lote: Conquistas, Objetivos, Coleções, Histórico de batalhas, Bestiário e Configurações. Perfil fica oculto ao abrir Bestiário ou Configurações e retorna ao fechar, como nos registros. Aventura, Heróis, Inventário, Missões, mapa e TabBar não foram alterados. Ajuda, Sobre o jogo e demais modais ficam para lote posterior. Nenhuma alteração de gameplay, dados ou balanceamento. PNGs ainda não estão versionados remotamente; preservar o pacote local. Validação visual e execução dos testes Godot pendentes.

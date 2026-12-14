@@ -142,3 +142,46 @@ static func shortcut(control: Button, key: String) -> void:
 	for key_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_hover_pressed_color", "font_outline_color"]:
 		control.add_theme_color_override(key_name, Color.TRANSPARENT)
 	control.add_theme_constant_override("outline_size", 0)
+
+# Shared secondary-screen art. The profile title and shortcut captions
+# are baked into their PNGs, so other screens must never reuse those.
+static func secondary_header(frame: Panel, emblem_key: String, fallback: Texture2D, rule_y: float = 158.0) -> void:
+	Royal.decorate(frame, rule_y, icon(emblem_key, fallback))
+	var raster := texture("frame")
+	if raster != null:
+		frame.add_theme_stylebox_override("panel", Royal.surface(raster, 0.0))
+		_restore_top_rail(frame, raster)
+		for child in frame.get_children():
+			if child is TextureRect and child.texture == Royal.GEM and child.position.y > 100.0:
+				child.hide()
+
+static func secondary_card(control: PanelContainer, emphasized: bool = false) -> void:
+	Royal.card(control, emphasized)
+	var raster := texture("campaign_tile")
+	if raster != null:
+		control.add_theme_stylebox_override("panel", Royal.surface(raster, 20.0, Color("#d9ffdf") if emphasized else Color.WHITE))
+
+static func secondary_button(control: Button, highlighted: bool = false) -> void:
+	Royal.button(control, highlighted)
+	var raster := texture("action_tile")
+	if raster == null:
+		return
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var tint := Color.WHITE
+		match state:
+			"normal": tint = Color("#d9ffd0") if highlighted else Color.WHITE
+			"hover": tint = Color("#e4ffcf")
+			"pressed": tint = Color("#abc9ad")
+			"disabled": tint = Color("#859889")
+		var style := Royal.surface(raster, 16.0, tint)
+		style.content_margin_left = 14.0
+		style.content_margin_right = 14.0
+		style.content_margin_top = 6.0
+		style.content_margin_bottom = 6.0
+		control.add_theme_stylebox_override(state, style)
+
+static func secondary_status(control: PanelContainer, active: bool = false) -> void:
+	Royal.status(control, active)
+	var raster := texture("action_tile")
+	if raster != null:
+		control.add_theme_stylebox_override("panel", Royal.surface(raster, 16.0, Color("#d4ffcf") if active else Color.WHITE))

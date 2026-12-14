@@ -30,7 +30,7 @@ func _run() -> void:
 		await process_frame
 		_check(view.get_node_or_null("Stage6Frame/Stage6Scroll/Stage6Content") != null, "%s renderiza a estrutura principal" % String(mode))
 		_check(view.get_node_or_null("Stage6Frame/CloseStage6") != null, "%s disponibiliza fechamento" % String(mode))
-		if mode == &"achievements":
+		if mode in [&"achievements", &"objectives", &"collections", &"history"]:
 			var emblem_plate := view.get_node_or_null("Stage6Frame/RoyalEmblemPlate") as Control
 			var title_plate := view.get_node_or_null("Stage6Frame/RoyalTitlePlate") as Control
 			var close_button := view.get_node_or_null("Stage6Frame/CloseStage6") as Control

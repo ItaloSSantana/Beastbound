@@ -5,6 +5,8 @@ signal back_requested
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
+const Art = preload("res://scripts/profile/profile_reference_art.gd")
 
 var _manager: Node
 var _volume_slider: HSlider
@@ -39,29 +41,34 @@ func _build() -> void:
 	frame.position = Vector2(28, 122)
 	frame.size = Vector2(1024, 1676)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Emerald.secondary_frame(frame, 184)
+	Art.secondary_header(frame, "gear", Royal.icon("gear"), 158)
 	add_child(frame)
 	var back := Button.new()
-	back.text = "‹   Voltar"
-	back.position = Vector2(64, 150)
-	back.size = Vector2(240, 76)
+	back.name = "CloseSettings"
+	back.text = "×"
+	back.position = Vector2(909, 12)
+	back.size = Vector2(92, 92)
 	back.pressed.connect(func() -> void: back_requested.emit())
-	Emerald.secondary_button(back)
-	back.add_theme_font_size_override("font_size", 30)
-	add_child(back)
-	var title := Emerald.label(self, "CONFIGURAÇÕES", Rect2(64, 240, 900, 66), 46, Type.GOLD_INK)
-	Type.label(title, Type.FONT_DISPLAY, 46, Type.GOLD_INK, true)
+	Royal.close_button(back)
+	Art.close_button(back)
+	frame.add_child(back)
+	var title := Emerald.label(frame, "CONFIGURAÇÕES", Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var subtitle := Emerald.label(frame, "Personalize sua jornada", Rect2(40, 112, 944, 42), 26, Type.SECONDARY)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	scroll.name = "SettingsScroll"
-	scroll.position = Vector2(54, 330)
-	scroll.size = Vector2(972, 1372)
+	scroll.position = Vector2(62, 302)
+	scroll.size = Vector2(956, 1320)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(scroll)
+	Royal.scroll_skin(scroll)
 	var column := VBoxContainer.new()
 	column.name = "SettingsSections"
-	column.custom_minimum_size = Vector2(920, 0)
+	column.custom_minimum_size = Vector2.ZERO
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 22)
 	scroll.add_child(column)
@@ -72,13 +79,14 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var footer_panel := Panel.new()
 	footer_panel.name = "SettingsStatusPanel"
-	footer_panel.add_theme_stylebox_override("panel", Emerald.secondary_style("card"))
-	footer_panel.position = Vector2(54, 1718)
-	footer_panel.size = Vector2(972, 66)
+	footer_panel.add_theme_stylebox_override("panel", Royal.surface(Royal.TILE, 20.0))
+	Art.panel(footer_panel, "stat_tile", 15.0)
+	footer_panel.position = Vector2(62, 1650)
+	footer_panel.size = Vector2(956, 80)
 	footer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(footer_panel)
-	_status.position = Vector2(70, 1720)
-	_status.size = Vector2(940, 60)
+	_status.position = Vector2(78, 1658)
+	_status.size = Vector2(924, 64)
 	_status.z_index = 2
 	_save_timer = Timer.new()
 	_save_timer.one_shot = true
@@ -135,6 +143,8 @@ func _build_performance_section(parent: VBoxContainer) -> void:
 		_fps_selector.add_item("Sem limite" if fps == 0 else "%d FPS" % fps, int(fps))
 	_fps_selector.item_selected.connect(_on_fps_selected)
 	_fps_selector.custom_minimum_size = Vector2(280, 62)
+	Art.secondary_button(_fps_selector)
+	_fps_selector.add_theme_font_size_override("font_size", 26)
 	row.add_child(_fps_selector)
 	panel.add_child(row)
 	var note := _label("Intensidade de efeitos, partículas e tremor ficam fora desta tela enquanto não houver controles globais funcionais correspondentes.", 21, Type.SECONDARY)
@@ -173,7 +183,7 @@ func _section(parent: VBoxContainer, heading: String, caption: String) -> VBoxCo
 	container.add_theme_constant_override("separation", 12)
 	parent.add_child(container)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
+	Art.secondary_card(panel)
 	container.add_child(panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
@@ -209,7 +219,7 @@ func _button(text_value: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.text = text_value
 	button.custom_minimum_size = Vector2(390, 72)
-	Emerald.secondary_button(button, primary)
+	Art.secondary_button(button, primary)
 	button.add_theme_font_size_override("font_size", 28)
 	return button
 
