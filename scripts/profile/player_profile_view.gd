@@ -5,6 +5,10 @@ signal settings_requested
 signal help_requested
 signal game_info_requested
 signal bestiary_requested
+signal achievements_requested
+signal objectives_requested
+signal collections_requested
+signal battle_history_requested
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
@@ -239,19 +243,25 @@ func _build_statistics(data: Dictionary) -> void:
 
 func _build_actions() -> void:
 	var card := _section("ATALHOS")
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	card.add_child(row)
 	var actions: Array[Dictionary] = [
 		{"caption": "CONFIGURAÇÕES", "callback": func() -> void: settings_requested.emit()},
 		{"caption": "AJUDA", "callback": func() -> void: help_requested.emit()},
 		{"caption": "BESTIÁRIO", "callback": func() -> void: bestiary_requested.emit()},
+		{"caption": "CONQUISTAS", "callback": func() -> void: achievements_requested.emit()},
+		{"caption": "OBJETIVOS", "callback": func() -> void: objectives_requested.emit()},
+		{"caption": "COLEÇÕES", "callback": func() -> void: collections_requested.emit()},
+		{"caption": "BATALHAS", "callback": func() -> void: battle_history_requested.emit()},
 		{"caption": "SOBRE O JOGO", "callback": func() -> void: game_info_requested.emit()},
 	]
-	for action in actions:
-		var button := _button(row, Rect2(), str(action["caption"]), action["callback"])
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 76
+	for index in range(0, actions.size(), 4):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		card.add_child(row)
+		for action_index in range(index, mini(index + 4, actions.size())):
+			var action: Dictionary = actions[action_index]
+			var button := _button(row, Rect2(), str(action["caption"]), action["callback"])
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.custom_minimum_size.y = 76
 
 func _section(title: String) -> VBoxContainer:
 	var card := PanelContainer.new()

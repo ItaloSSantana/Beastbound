@@ -31,6 +31,11 @@ PlayerProfile="*res://scripts/profile/player_profile_manager.gd"
 SettingsManager="*res://scripts/settings/player_settings_manager.gd"
 TutorialManager="*res://scripts/tutorial/tutorial_manager.gd"
 BestiaryManager="*res://scripts/bestiary/bestiary_manager.gd"
+BattleHistoryManager="*res://scripts/combat/battle_history_manager.gd"
+PermanentProgressManager="*res://scripts/progression/permanent_progress_manager.gd"
+CollectionManager="*res://scripts/collections/collection_manager.gd"
+BuildPresets="*res://scripts/build_presets/build_presets_autoload.gd"
+Stage6EventBridge="*res://scripts/progression/stage6_event_bridge.gd"
 
 [display]
 

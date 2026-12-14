@@ -1,0 +1,58 @@
+extends SceneTree
+
+const RecordsScene = preload("res://scenes/profile/Stage6Records.tscn")
+const PresetsScene = preload("res://scenes/hero_details/BuildPresets.tscn")
+
+var _checks := 0
+var _failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	await process_frame
+	for resource_path in [
+		"res://ui/emerald/boss_diamond.svg",
+		"res://ui/energy_bolt.svg",
+		"res://ui/emerald/hero_selected.svg",
+		"res://fonts/emerald/body.tres",
+	]:
+		_check(ResourceLoader.load(resource_path) != null, "recurso usado pela interface carrega: %s" % resource_path)
+	_check(ResourceLoader.load("res://Main.tscn") != null, "shell principal pode ser carregado com as dependências da aventura")
+	for mode in [&"achievements", &"objectives", &"collections", &"history"]:
+		var view := RecordsScene.instantiate() as Control
+		view.call("setup", mode)
+		root.add_child(view)
+		await process_frame
+		_check(view.get_node_or_null("Stage6Frame/Stage6Scroll/Stage6Content") != null, "%s renderiza a estrutura principal" % String(mode))
+		_check(view.get_node_or_null("Stage6Frame/CloseStage6") != null, "%s disponibiliza fechamento" % String(mode))
+		view.queue_free()
+		await process_frame
+	var presets := PresetsScene.instantiate() as Control
+	presets.call("setup", &"tigran")
+	root.add_child(presets)
+	await process_frame
+	_check(presets.get_node_or_null("BuildPresetsFrame") != null, "modal de presets abre para o herói selecionado")
+	_check(presets.find_child("BuildPresetListScroll", true, false) != null, "lista de presets é rolável")
+	_check(presets.find_child("BuildPresetPreview", true, false) != null, "prévia de atributos e restrições está disponível")
+	_check(presets.find_child("ApplyPresetDialog", true, false) != null or _has_confirmation(presets), "aplicar preset exige confirmação")
+	presets.queue_free()
+	await process_frame
+	print("Stage 6 UI loading: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+func _has_confirmation(root_node: Node) -> bool:
+	for child in root_node.get_children():
+		if child is ConfirmationDialog:
+			return true
+		if _has_confirmation(child):
+			return true
+	return false
+
+func _check(condition: bool, label: String) -> void:
+	_checks += 1
+	if condition:
+		print("PASS: " + label)
+	else:
+		_failures += 1
+		push_error("FAIL: " + label)

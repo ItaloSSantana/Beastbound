@@ -16,6 +16,10 @@ const DOMAIN_FILES := [
 	"user://player_settings.cfg",
 	"user://tutorial_state.cfg",
 	"user://bestiary_state.cfg",
+	"user://battle_history.cfg",
+	"user://permanent_progress.cfg",
+	"user://collection_state.cfg",
+	"user://build_presets.cfg",
 ]
 const JOURNAL_PATH := "user://save_transaction.json"
 

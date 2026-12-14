@@ -53,6 +53,8 @@ var _bestiary_overlay: Control
 var _settings_overlay: Control
 var _help_overlay: Control
 var _tutorial_overlay: Control
+var _stage6_overlay: Control
+var _goal_toast: Control
 var _help_index_requested := false
 
 func _ready() -> void:
@@ -97,6 +99,12 @@ func _ready() -> void:
 		if not offline.is_connected("pending_report_changed", report_callback):
 			offline.connect("pending_report_changed", report_callback)
 	call_deferred("_open_pending_offline_report")
+	var history := get_node_or_null("/root/BattleHistoryManager")
+	if history != null and history.has_signal("history_requested"):
+		history.connect("history_requested", Callable(self, "_open_battle_history"))
+	var goals := get_node_or_null("/root/PermanentProgressManager")
+	if goals != null and goals.has_signal("goal_milestone_completed"):
+		goals.connect("goal_milestone_completed", Callable(self, "_on_goal_milestone_completed"))
 
 func navigate(route: StringName) -> void:
 	if navigation_blocked():
@@ -173,7 +181,7 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
 func navigation_blocked() -> bool:
-	if is_instance_valid(_profile_overlay) or is_instance_valid(_settings_overlay) or is_instance_valid(_bestiary_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
+	if is_instance_valid(_profile_overlay) or is_instance_valid(_stage6_overlay) or is_instance_valid(_settings_overlay) or is_instance_valid(_bestiary_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
 		return true
 	if is_instance_valid(get_node_or_null("OfflineReturnModal")):
 		return true
@@ -282,7 +290,65 @@ func _open_player_profile() -> void:
 	_profile_overlay.settings_requested.connect(_open_settings)
 	_profile_overlay.help_requested.connect(_open_help_index)
 	_profile_overlay.bestiary_requested.connect(_open_bestiary)
+	_profile_overlay.achievements_requested.connect(func() -> void: _open_stage6_view(&"achievements"))
+	_profile_overlay.objectives_requested.connect(func() -> void: _open_stage6_view(&"objectives"))
+	_profile_overlay.collections_requested.connect(func() -> void: _open_stage6_view(&"collections"))
+	_profile_overlay.battle_history_requested.connect(_open_battle_history)
 	_profile_overlay.game_info_requested.connect(_show_game_info)
+
+func _open_battle_history() -> void:
+	_open_stage6_view(&"history")
+
+func _open_stage6_view(view_mode: StringName) -> void:
+	if is_instance_valid(_stage6_overlay):
+		return
+	var packed := load("res://scenes/profile/Stage6Records.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível abrir a interface da Etapa 6.")
+		return
+	_stage6_overlay = packed.instantiate() as Control
+	_stage6_overlay.name = "Stage6RecordsOverlay"
+	_stage6_overlay.z_index = 84
+	_stage6_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage6_overlay.call("setup", view_mode)
+	add_child(_stage6_overlay)
+	_stage6_overlay.close_requested.connect(_close_stage6_view)
+
+func _close_stage6_view() -> void:
+	if is_instance_valid(_stage6_overlay):
+		_stage6_overlay.queue_free()
+		_stage6_overlay = null
+
+func _on_goal_milestone_completed(goal_id: StringName, milestone_index: int, _completed_at: int) -> void:
+	if is_instance_valid(_goal_toast):
+		_goal_toast.queue_free()
+	var catalog := preload("res://scripts/progression/permanent_goal_catalog.gd")
+	var definition = catalog.get_definition(goal_id)
+	var title := str(definition.title) if definition != null else String(goal_id)
+	var toast := PanelContainer.new()
+	toast.name = "GoalMilestoneToast"
+	toast.position = Vector2(125, 395)
+	toast.size = Vector2(830, 96)
+	toast.z_index = 120
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	var label := Label.new()
+	label.text = "MARCO CONCLUÍDO  ·  %s  ·  %d" % [title, milestone_index + 1]
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_override("font", Type.FONT_TITLE)
+	label.add_theme_font_size_override("font_size", 27)
+	label.add_theme_color_override("font_color", Type.GOLD_INK)
+	toast.add_child(label)
+	add_child(toast)
+	_goal_toast = toast
+	var timer := get_tree().create_timer(3.0)
+	timer.timeout.connect(func() -> void:
+		if is_instance_valid(toast):
+			toast.queue_free()
+		if _goal_toast == toast:
+			_goal_toast = null
+	)
 
 func _open_bestiary() -> void:
 	if is_instance_valid(_bestiary_overlay):
@@ -304,6 +370,7 @@ func _close_bestiary() -> void:
 		_bestiary_overlay = null
 
 func _close_profile() -> void:
+	_close_stage6_view()
 	_close_bestiary()
 	if is_instance_valid(_settings_overlay):
 		_settings_overlay.queue_free()
