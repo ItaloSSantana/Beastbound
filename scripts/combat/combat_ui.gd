@@ -1450,8 +1450,10 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	var path := ""
 	if unit.species_id == &"slime":
 		path = SlimeAnimation.SHEET
-	elif unit.species_id == &"mushroom" and unit.enemy_visual_key in [&"mushroom_green", &"mushroom_red"]:
-		path = "res://characters/mushroom/%s.png" % String(unit.enemy_visual_key)
+	elif unit.species_id == &"mushroom":
+		# Legacy and restored mushrooms also use the illustrated art.
+		var variant := &"mushroom_red" if unit.enemy_visual_key == &"mushroom_red" else &"mushroom_green"
+		path = "res://characters/mushroom/%s.png" % String(variant)
 	var previous := HeroVisuals.animation(sprite)
 	if previous is SlimeAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
 		return false
