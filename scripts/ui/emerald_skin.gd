@@ -110,14 +110,14 @@ static func add_plate(parent: Control, kind: String, inset: float = 0.0) -> void
 
 # Opt-in secondary screen family. Existing inventory/adventure skins remain untouched.
 static func secondary_style(kind: String = "card", emphasized: bool = false) -> StyleBoxFlat:
-	var fill := Color("#142f2c")
-	var edge := Color("#45675a")
+	var fill := Color("#172f2b")
+	var edge := Color("#567365")
 	var radius := 18
 	var border := 2
 	match kind:
 		"frame":
-			fill = Color("#102725")
-			edge = Color("#b49a62")
+			fill = Color("#0b211f")
+			edge = Color("#c2a36a")
 			radius = 24
 			border = 3
 		"tile":
@@ -125,8 +125,8 @@ static func secondary_style(kind: String = "card", emphasized: bool = false) -> 
 			edge = Color("#385b50")
 			radius = 12
 		"button":
-			fill = Color("#20483e") if emphasized else Color("#193b34")
-			edge = Color("#d0af70") if emphasized else Color("#648574")
+			fill = Color("#3b4931") if emphasized else Color("#21463d")
+			edge = Color("#e1bf79") if emphasized else Color("#80977b")
 			radius = 14
 		"track":
 			fill = Color("#091c1b")
@@ -137,8 +137,8 @@ static func secondary_style(kind: String = "card", emphasized: bool = false) -> 
 			edge = Color("#b9e3c4")
 			radius = 12
 	if emphasized and kind == "card":
-		fill = Color("#203c30")
-		edge = Color("#b89b60")
+		fill = Color("#273d2e")
+		edge = Color("#c9a86a")
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = edge
@@ -159,6 +159,19 @@ static func secondary_style(kind: String = "card", emphasized: bool = false) -> 
 
 static func secondary_frame(panel: Panel, rule_y: float = 88.0) -> void:
 	panel.add_theme_stylebox_override("panel", secondary_style("frame"))
+	var header := Panel.new()
+	header.name = "SecondaryHeaderSurface"
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var header_style := secondary_style("card", true)
+	header_style.bg_color = Color("#243c30")
+	header_style.shadow_size = 0
+	header.add_theme_stylebox_override("panel", header_style)
+	panel.add_child(header)
+	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	header.offset_left = 14
+	header.offset_right = -14
+	header.offset_top = 14
+	header.offset_bottom = rule_y + 5
 	frame(panel)
 	var rule := TextureRect.new()
 	rule.name = "SecondaryHeaderRule"
