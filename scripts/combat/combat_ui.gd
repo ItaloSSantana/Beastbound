@@ -1453,6 +1453,20 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	elif unit.species_id == &"mushroom":
 		# Legacy and restored mushrooms also use the illustrated art.
 		var variant := &"mushroom_red" if unit.enemy_visual_key == &"mushroom_red" else &"mushroom_green"
+		if unit.enemy_visual_key not in [&"mushroom_green", &"mushroom_red"]:
+			var manager := get_node("/root/GameManager")
+			var state: Dictionary = manager.call("get_battle_state")
+			var phase_id := String(state.get("phase_id", "1-1"))
+			if phase_id.begins_with("1-"):
+				var wave := int(state.get("wave_number", 0))
+				var phase := int(phase_id.get_slice("-", 1))
+				var index := 0
+				for enemy in state.get("enemies", []):
+					if enemy.id == unit.id:
+						break
+					if enemy.species_id == &"mushroom":
+						index += 1
+				variant = &"mushroom_red" if (phase + wave + index) % 2 == 0 else &"mushroom_green"
 		path = "res://characters/mushroom/%s.png" % String(variant)
 	var previous := HeroVisuals.animation(sprite)
 	if previous is SlimeAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
@@ -1480,7 +1494,7 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	animated.setup(sheet, sprite.size)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
-	print("Beastbound: inimigo ilustrado ativo: ", unit.enemy_visual_key)
+	print("Beastbound: inimigo ilustrado ativo: ", unit.id, " | ", path)
 	return true
 
 func _ensure_enemy_view(unit: CombatantData) -> void:
