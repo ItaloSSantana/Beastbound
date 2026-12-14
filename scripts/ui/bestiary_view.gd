@@ -40,9 +40,14 @@ func _build() -> void:
 	add_child(frame)
 	var title := Emerald.label(frame, "BESTIÁRIO", Art.secondary_title_rect(), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	Type.fit_width(title, title.size.x - 16.0, 52, 28)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary = Emerald.label(frame, "", Rect2(40, 110, 944, 38), 26, Type.SECONDARY)
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_summary.clip_text = true
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseBestiary"
 	close.position = Vector2(909, 12)
@@ -97,9 +102,11 @@ func _refresh() -> void:
 	if _list == null or _manager == null:
 		return
 	for child in _list.get_children():
+		_list.remove_child(child)
 		child.queue_free()
 	var overview: Dictionary = _manager.call("get_overview")
 	_summary.text = "%d / %d descobertos   ·   %d derrotas registradas" % [int(overview.get("discovered_count", 0)), int(overview.get("catalog_count", 0)), int(overview.get("total_defeats", 0))]
+	Type.fit_width(_summary, _summary.size.x - 12.0, 26, 20)
 	for category in CATEGORIES:
 		var button := _filter_buttons.get(category) as Button
 		if button != null:
@@ -145,7 +152,8 @@ func _entry_card(entry: Dictionary) -> Control:
 	Emerald.label(copy, meta, Rect2(), 25, Type.SECONDARY)
 	Emerald.label(copy, str(entry.get("description", "")), Rect2(), 25, Type.INK)
 	if bool(entry["discovered"]):
-		var stats := "Região: %s   ·   HP %d   ·   Ataque %d   ·   Defesa %d   ·   Vel. %.2f" % [str(entry["region_name"]), int(entry["hp"]), int(entry["attack"]), int(entry["defense"]), float(entry["attack_speed"])]
+		Emerald.label(copy, "Região: " + str(entry["region_name"]), Rect2(), 24, Type.SECONDARY)
+		var stats := "HP %d   ·   Ataque %d   ·   Defesa %d   ·   Vel. %.2f" % [int(entry["hp"]), int(entry["attack"]), int(entry["defense"]), float(entry["attack_speed"])]
 		Emerald.label(copy, stats, Rect2(), 24, Type.INK)
 		var traits := _trait_summary(entry)
 		if not traits.is_empty():

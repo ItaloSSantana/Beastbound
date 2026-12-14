@@ -53,7 +53,8 @@ func _build() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	Type.label(title, Type.FONT_DISPLAY, 58 if mode == &"achievements" else 48, Type.GOLD_INK, true)
-	Type.fit_width(title, 700, 58 if mode == &"achievements" else 48, 34)
+	title.clip_text = true
+	Type.fit_width(title, title.size.x - 16.0, 52 if mode == &"achievements" else 48, 28)
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
 	close.add_theme_font_size_override("font_size", 48)
@@ -246,7 +247,9 @@ func _add_goal_card(row: Dictionary) -> void:
 			line.add_child(bar)
 			var amount := _label(line, "%d / %d" % [value, goal], Vector2.ZERO, 27, Type.INK)
 			amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+			amount.size_flags_horizontal = Control.SIZE_SHRINK_END
 			Type.label(amount, Type.FONT_NUMERIC, 27, Type.INK)
+			bar.custom_minimum_size.x = 90
 	var status := PanelContainer.new()
 	status.name = "AchievementStatus"
 	status.custom_minimum_size = Vector2(222, 92)
@@ -280,6 +283,8 @@ func _add_goal_card(row: Dictionary) -> void:
 	var state := _label(status_box, status_text, Vector2.ZERO, 24, Color("#b8ffb9") if done else Type.GOLD_INK)
 	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	state.autowrap_mode = TextServer.AUTOWRAP_OFF
+	state.clip_text = true
+	Type.fit_width(state, 150, 24, 18)
 	var next: Dictionary = row.get("next_milestone", {})
 	if not done and not next.is_empty() and not requirements.is_empty():
 		var tier := int(row.get("milestone", -1)) + 2

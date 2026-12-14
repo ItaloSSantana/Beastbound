@@ -78,12 +78,16 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	var heading := Design.make_label("Comparação de bônus", Type.FONT_TITLE, 32, Type.GOLD_INK)
 	heading.custom_minimum_size.y = 50
 	stack.add_child(heading)
-	var col_width := (width - 86.0) / 4.0
+	var table_width := width - 86.0
+	var attribute_width := table_width * 0.37
+	var col_width := (table_width - attribute_width) / 3.0
 	var columns := Premium.plate(stack, Rect2(0, 0, width - 86, 54), "selected")
 	columns.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button", true))
 	columns.custom_minimum_size = Vector2(width - 86, 54)
 	for index in range(4):
-		Premium.text(columns, ["Atributo", "Atual", "Novo", "Diferença"][index], Rect2(10 + index * col_width, 0, col_width - 16, 54), 25, Type.GOLD_INK)
+		var bounds := _comparison_cell(index, attribute_width, col_width, 54.0)
+		var cell := Premium.text(columns, ["Atributo", "Atual", "Novo", "Diferença"][index], bounds, 25, Type.GOLD_INK)
+		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if index == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 	var previous := Presentation.displaced_modifiers(item, slots)
 	var keys := item.modifiers.keys()
 	for key in previous:
@@ -98,11 +102,14 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 		row.custom_minimum_size = Vector2(width - 86, 72)
 		var values := [str(Catalog.STAT_LABELS.get(key, key)), Presentation.stat_value(str(key), old_value), Presentation.stat_value(str(key), new_value), Presentation.stat_value(str(key), delta, true)]
 		for index in range(4):
-			Premium.text(row, values[index], Rect2(10 + index * col_width, 0, col_width - 16, 72), 29, (Design.SUCCESS_TEXT if delta > 0.0 else Design.OFFENSE if delta < 0.0 else Type.SECONDARY) if index == 3 else Type.INK)
+			var bounds := _comparison_cell(index, attribute_width, col_width, 72.0)
+			var cell := Premium.text(row, values[index], bounds, 29, (Design.SUCCESS_TEXT if delta > 0.0 else Design.OFFENSE if delta < 0.0 else Type.SECONDARY) if index == 3 else Type.INK)
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if index == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 	var final_projection: Dictionary = EquipmentComparison.preview(profile, item.id, slots)
 	if bool(final_projection.get("ok", false)):
 		var final_heading := Design.make_label("Impacto nos atributos finais · %s" % profile.display_name, Type.FONT_TITLE, 30, Type.GOLD_INK)
 		final_heading.custom_minimum_size.y = 52
+		final_heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(final_heading)
 		var final_after: Dictionary = final_projection.get("after", {})
 		var final_deltas: Dictionary = final_projection.get("delta", {})
@@ -120,7 +127,7 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 			var stat_name := str(Catalog.STAT_LABELS.get(key, key))
 			var stat_delta := Presentation.stat_value(key, change, true)
 			var total_value := Presentation.stat_value(key, float(final_after.get(key, 0.0)))
-			Premium.text(final_row, stat_name, Rect2(12, 0, col_width * 1.7, 62), 27, Type.INK)
+			Premium.text(final_row, stat_name, Rect2(12, 0, table_width - 270, 62), 27, Type.INK)
 			Premium.text(final_row, total_value, Rect2(width - 86 - 240, 0, 116, 62), 27, Type.SECONDARY)
 			Premium.text(final_row, stat_delta, Rect2(width - 86 - 124, 0, 112, 62), 27, Design.SUCCESS_TEXT if change > 0.0 else Design.OFFENSE if change < 0.0 else Type.SECONDARY, true)
 		if visible_count == 0:
@@ -135,3 +142,8 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 		var notice := Design.make_label(reason, Type.FONT_BODY, 25, Design.OFFENSE)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(notice)
+
+static func _comparison_cell(index: int, attribute_width: float, value_width: float, height: float) -> Rect2:
+	if index == 0:
+		return Rect2(12, 0, attribute_width - 24, height)
+	return Rect2(attribute_width + float(index - 1) * value_width + 8, 0, value_width - 16, height)
