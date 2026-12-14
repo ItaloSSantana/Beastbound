@@ -27,8 +27,13 @@ const BASE_STATS := {
 static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> Array[CombatantData]:
 	var enemies: Array[CombatantData] = []
 	var default_ids: Array[StringName] = Balance.composition(chapter, phase, wave_number)
+	var mushroom_index := 0
 	for id in Content.compose(chapter, phase, wave_number, difficulty, default_ids):
-		var enemy := create_enemy(id, wave_number, chapter, phase, difficulty)
+		var variant := id
+		if chapter == 1 and id == &"mushroom":
+			variant = &"mushroom_red" if (phase + wave_number + mushroom_index) % 2 == 0 else &"mushroom_green"
+			mushroom_index += 1
+		var enemy := create_enemy(variant, wave_number, chapter, phase, difficulty)
 		for existing in enemies:
 			if existing.id == enemy.id:
 				enemy.id = StringName("%s_%d" % [String(id), enemies.size() + 1])
@@ -37,6 +42,9 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 	return enemies
 
 static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
+	var variant := enemy_id
+	if enemy_id in [&"mushroom_green", &"mushroom_red"]:
+		enemy_id = &"mushroom"
 	var definition := Content.get_enemy(enemy_id)
 	var base: Dictionary = BASE_STATS.get(enemy_id, BASE_STATS[&"slime"])
 	if definition != null:
@@ -96,4 +104,7 @@ static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 
 			var ability := Content.get_ability(ability_id)
 			if ability != null:
 				enemy.enemy_abilities.append(ability)
+	if variant in [&"mushroom_green", &"mushroom_red"]:
+		enemy.enemy_visual_key = variant
+		enemy.display_name = "Cogumelo Vermelho" if variant == &"mushroom_red" else "Cogumelo Verde"
 	return enemy
