@@ -15,7 +15,7 @@ func _run() -> void:
 	_progression = root.get_node("MapProgression")
 	root.get_node("GameManager").call("set_paused", true)
 	var suffix := str(Time.get_ticks_usec())
-	var local_test_dir := ProjectSettings.globalize_path("res://.godot")
+	var local_test_dir := "user://"
 	_save_path = local_test_dir.path_join("recruitment_test_%s.cfg" % suffix)
 	_roster.set("persistence_test_path", _save_path)
 	_progression.set("persistence_test_path", local_test_dir.path_join("recruitment_map_test_%s.cfg" % suffix))
@@ -36,7 +36,7 @@ func _run() -> void:
 	_finish(suffix)
 
 func _test_legacy_migration(suffix: String) -> void:
-	_legacy_bond_path = ProjectSettings.globalize_path("res://.godot").path_join("recruitment_bond_legacy_%s.cfg" % suffix)
+	_legacy_bond_path = "user://".path_join("recruitment_bond_legacy_%s.cfg" % suffix)
 	var bond_cfg := ConfigFile.new()
 	bond_cfg.set_value("beastbond", "version", 1)
 	bond_cfg.set_value("beastbond", "xp", {"luma|tigran": 100})
@@ -45,7 +45,7 @@ func _test_legacy_migration(suffix: String) -> void:
 	bonds.set("persistence_test_path", _legacy_bond_path)
 	bonds.set("_xp", {})
 	bonds.call("_load_progress")
-	var legacy_path := ProjectSettings.globalize_path("res://.godot").path_join("recruitment_legacy_%s.cfg" % suffix)
+	var legacy_path := "user://".path_join("recruitment_legacy_%s.cfg" % suffix)
 	var cfg := ConfigFile.new()
 	cfg.set_value("roster", "version", 3)
 	cfg.set_value("roster", "team", [&"tigran", &"brutus"])
@@ -124,9 +124,9 @@ func _test_phase_recruitment() -> void:
 	_check((_roster.call("get_pending_recruits") as Array).is_empty(), "bootstrap does not replay old recruitment presentation")
 
 func _finish(suffix: String) -> void:
-	for path in [_save_path, _legacy_bond_path, ProjectSettings.globalize_path("res://.godot").path_join("recruitment_legacy_%s.cfg" % suffix), ProjectSettings.globalize_path("res://.godot").path_join("recruitment_map_test_%s.cfg" % suffix)]:
+	for path in [_save_path, _legacy_bond_path, "user://".path_join("recruitment_legacy_%s.cfg" % suffix), "user://".path_join("recruitment_map_test_%s.cfg" % suffix)]:
 		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	root.get_node("BondManager").set("persistence_test_path", "")
 	print("Hero recruitment failures: %d" % failures)
 	quit(1 if failures else 0)

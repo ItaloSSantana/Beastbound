@@ -11,6 +11,7 @@ func _check(condition: bool, description: String) -> void:
 		push_error(description)
 
 func _run() -> void:
+	preload("res://tests/navigation_fixture.gd").prepare(self)
 	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
 	root.add_child(shell)
 	current_scene = shell

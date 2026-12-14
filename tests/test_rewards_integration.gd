@@ -16,6 +16,15 @@ func _run() -> void:
 	_check(int(manager.call("get_current_wave")) == 1, "Aventura mostra a primeira onda")
 
 	var initial_balance := int(reward_manager.call("get_currency_balance"))
+	var receipts := {"coins": 0, "items": {}}
+	reward_manager.enemy_rewards_awarded.connect(func(_id: StringName, receipt: Dictionary) -> void:
+		receipts.coins += int(receipt.get("coins", 0))
+		for item in receipt.get("items", []):
+			if item.get("destination") == &"inventory":
+				var id := StringName(item.item_id)
+				receipts.items[id] = int(receipts.items.get(id, 0)) + int(item.quantity)
+	)
+
 	for hero in manager.call("get_party"):
 		hero.attack = 10000
 		hero.attack_speed = 20.0
@@ -27,7 +36,7 @@ func _run() -> void:
 	manager.call("_start_combat_timers")
 	_check(await _wait_for_status(manager, &"walking", 3.5), "vitória processa recompensas e retoma a caminhada")
 	_check(int(wave_manager.get("current_wave")) == 1, "primeira onda continua no manager global durante a transição")
-	_check(int(reward_manager.call("get_currency_balance")) == initial_balance, "monstros não concedem moedas")
+	_check(int(reward_manager.call("get_currency_balance")) == initial_balance + int(receipts.coins), "saldo reflete os recibos da onda")
 	_check(int(reward_manager.call("get_processed_enemy_count")) == 1, "cada inimigo derrotado é contabilizado uma vez")
 	var tigran := hero_roster.call("get_profile", &"tigran") as HeroProfile
 	var fyra := hero_roster.call("get_profile", &"fyra") as HeroProfile

@@ -13,9 +13,9 @@ func _run() -> void:
 	await process_frame
 	var rewards := root.get_node("RewardManager")
 	var roster := root.get_node("HeroRoster")
-	var path := ProjectSettings.globalize_path("res://tests/.equipment_transfer_modal.cfg")
+	var path := "user://.equipment_transfer_modal.cfg"
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	rewards.set("persistence_test_path", path)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91277
@@ -47,7 +47,7 @@ func _run() -> void:
 	_check(StringName(rewards.call("get_equipment", &"fyra").get(&"armor", &"")) == item_id, "equipamento chega ao herói selecionado sem duplicação")
 	_check(StringName(rewards.call("get_equipment", &"tigran").get(&"armor", &"")) != item_id and int(rewards.call("get_item_quantity", &"training_armor")) == 1, "item substituído permanece pertencendo ao jogador")
 	Catalog.instances.erase(item_id)
-	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Equipment transfer modal: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 

@@ -11,9 +11,9 @@ func _init() -> void:
 func _run() -> void:
 	await process_frame
 	var manager := root.get_node("RewardManager") as Node
-	_test_path = ProjectSettings.globalize_path("res://tests/.test_inventory_storage_isolated.cfg")
+	_test_path = "user://.test_inventory_storage_isolated.cfg"
 	if FileAccess.file_exists(_test_path):
-		DirAccess.remove_absolute(_test_path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(_test_path))
 	var previous_path := String(manager.get("persistence_test_path"))
 	manager.set("persistence_test_path", _test_path)
 	_set_manager_state(manager, {}, {}, 1, 1, 1000)
@@ -95,7 +95,7 @@ func _run() -> void:
 
 	manager.set("persistence_test_path", previous_path)
 	ItemCatalogScript.instances.erase(gear_id)
-	DirAccess.remove_absolute(_test_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_test_path))
 	_finish()
 
 func _set_manager_state(manager: Node, inventory: Dictionary, reserve: Dictionary, inventory_capacity: int, reserve_capacity: int, coins: int) -> void:

@@ -8,9 +8,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var path := ProjectSettings.globalize_path("res://.godot/auto_loot_rules_test.cfg")
+	var path := "user://auto_loot_rules_test.cfg"
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var rules: RefCounted = RulesScript.new(path)
 	rules.call("set_destruction_enabled", false)
 	var router: RefCounted = RouterScript.new(rules)
@@ -69,9 +69,9 @@ func _run() -> void:
 	var loaded_rules: Array = loaded.call("get_rules")
 	_check(loaded_rules.size() == 1 and loaded_rules[0]["id"] == "destroy", "rule definitions persist and load")
 
-	var corrupted_path := ProjectSettings.globalize_path("res://.godot/auto_loot_rules_corrupt_test.cfg")
+	var corrupted_path := "user://auto_loot_rules_corrupt_test.cfg"
 	if FileAccess.file_exists(corrupted_path):
-		DirAccess.remove_absolute(corrupted_path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupted_path))
 	var corrupt := ConfigFile.new()
 	corrupt.set_value("auto_loot", "version", 1)
 	corrupt.set_value("auto_loot", "rules", [{"id": "invalid", "destination": "delete"}])
@@ -79,8 +79,8 @@ func _run() -> void:
 	_check(corrupt.save(corrupted_path) == OK, "corrupt rule fixture is written in the ignored test directory")
 	var safe_default: RefCounted = RulesScript.new(corrupted_path)
 	_check((safe_default.call("get_rules") as Array).is_empty() and not bool(safe_default.get("destruction_enabled")), "invalid persisted data fails closed to safe defaults")
-	DirAccess.remove_absolute(path)
-	DirAccess.remove_absolute(corrupted_path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(corrupted_path))
 	_finish()
 
 func _check(ok: bool, description: String) -> void:

@@ -21,6 +21,7 @@ func click_control(control: Control) -> void:
 		await process_frame
 
 func run_checks() -> void:
+	preload("res://tests/navigation_fixture.gd").prepare(self)
 	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
 	root.add_child(shell)
 	current_scene = shell

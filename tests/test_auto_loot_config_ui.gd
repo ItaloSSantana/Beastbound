@@ -9,9 +9,9 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var path := ProjectSettings.globalize_path("res://.godot/auto_loot_ui_test.cfg")
+	var path := "user://auto_loot_ui_test.cfg"
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var modal := ConfigModal.new()
 	modal.persistence_test_path = path
 	root.add_child(modal)
@@ -38,7 +38,7 @@ func _run() -> void:
 		modal.queue_free()
 	await process_frame
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Auto loot config UI failures: %d" % _failures)
 	quit(1 if _failures > 0 else 0)
 

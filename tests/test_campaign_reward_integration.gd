@@ -13,7 +13,7 @@ func _run() -> void:
 	manager.call("set_paused", true)
 	var progression := root.get_node("MapProgression") as Node
 	var rewards := root.get_node("RewardManager") as Node
-	progression.set("persistence_test_path", ProjectSettings.globalize_path("res://.godot/campaign_reward_progression_test.cfg"))
+	progression.set("persistence_test_path", "user://campaign_reward_progression_test.cfg")
 	progression.call("reset_session")
 	rewards.set("mission_test_time", 1_900_000_000)
 	var callback := func(event: Dictionary) -> void:
@@ -46,7 +46,7 @@ func _run() -> void:
 	_check(not bool(campaign_events.back().get("first_clear", true)), "repeating a phase is not reported as a first clear")
 	_check(_journey_raw_count(rewards, "unique_phases") == 41, "repeating a phase does not increase unique-phase progress")
 
-	var ledger_path := ProjectSettings.globalize_path("res://.godot/campaign_reward_receipt_test.cfg")
+	var ledger_path := "user://campaign_reward_receipt_test.cfg"
 	rewards.set("persistence_test_path", ledger_path)
 	rewards.set("_campaign_reward_receipts", {"first_clear:normal:1-1": true})
 	_check(rewards.call("_save_economy"), "campaign reward receipt saves in the existing economy file")

@@ -11,6 +11,7 @@ func _initialize() -> void:
 	call_deferred("run_checks")
 
 func run_checks() -> void:
+	preload("res://tests/navigation_fixture.gd").prepare(self)
 	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
 	root.add_child(shell)
 	current_scene = shell

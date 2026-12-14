@@ -7,6 +7,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	preload("res://tests/navigation_fixture.gd").prepare(self)
 	await process_frame
 	var shell := MainScene.instantiate()
 	root.add_child(shell)

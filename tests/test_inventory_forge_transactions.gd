@@ -13,8 +13,8 @@ func _run() -> void:
 	await process_frame
 	var rewards := root.get_node("RewardManager")
 	var roster := root.get_node("HeroRoster")
-	var absolute_test_path := ProjectSettings.globalize_path("res://tests/.stage2_forge_transactions.cfg")
-	var test_path := absolute_test_path
+	var absolute_test_path := ProjectSettings.globalize_path("user://stage2_forge_transactions.cfg")
+	var test_path := "user://stage2_forge_transactions.cfg"
 	if FileAccess.file_exists(absolute_test_path):
 		DirAccess.remove_absolute(absolute_test_path)
 	rewards.set("persistence_test_path", test_path)

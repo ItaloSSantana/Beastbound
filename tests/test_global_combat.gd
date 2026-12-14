@@ -30,6 +30,15 @@ func _run() -> void:
 	_check(int(manager.call("get_current_wave")) == 1, "onda um começa com apenas o Autoload ativo")
 
 	var initial_currency := int(rewards.call("get_currency_balance"))
+	var receipts := {"coins": 0, "items": {}}
+	rewards.enemy_rewards_awarded.connect(func(_id: StringName, receipt: Dictionary) -> void:
+		receipts.coins += int(receipt.get("coins", 0))
+		for item in receipt.get("items", []):
+			if item.get("destination") == &"inventory":
+				var id := StringName(item.item_id)
+				receipts.items[id] = int(receipts.items.get(id, 0)) + int(item.quantity)
+	)
+
 	_prepare_easy_victory(manager)
 	manager.call("_stop_all_attack_timers")
 	manager.call("_start_combat_timers")
@@ -39,7 +48,7 @@ func _run() -> void:
 	)
 	_check(int(bonds.call("get_xp", bond_key)) == initial_bond_xp, "onda parcial não concede XP de vínculo")
 	_check(int(rewards.call("get_processed_enemy_count")) == 1, "mortes fora da Aventura são registradas uma vez")
-	_check(int(rewards.call("get_currency_balance")) == initial_currency, "monstros não concedem moedas fora da Aventura")
+	_check(int(rewards.call("get_currency_balance")) == initial_currency + int(receipts.coins), "saldo fora da Aventura reflete os recibos")
 	_check(
 		(root.get_node_or_null("Gameplay_Mobile_1080x1920") == null),
 		"a simulação não cria nem exige uma cena de Aventura invisível"
@@ -62,10 +71,10 @@ func _run() -> void:
 		"novos inimigos e ondas surgem com Equipamentos aberto"
 	)
 	_check(int(rewards.call("get_processed_enemy_count")) == 2, "recompensas da segunda onda são processadas uma vez")
-	_check(int(rewards.call("get_currency_balance")) == initial_currency, "saldo permanece sem abertura de baú")
+	_check(int(rewards.call("get_currency_balance")) == initial_currency + int(receipts.coins), "saldo coincide com as recompensas das duas ondas")
 	_check(
-		int(rewards.call("get_inventory_used_slots")) == 0,
-		"monstros não concedem itens diretamente"
+		rewards.call("get_inventory") == receipts.items,
+		"estoque coincide com os itens efetivamente entregues"
 	)
 	_check(
 		(equipment_controller.call("get_visible_item_ids") as Array).size() == int(rewards.call("get_inventory_used_slots")),
