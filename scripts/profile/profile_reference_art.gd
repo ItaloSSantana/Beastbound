@@ -4,11 +4,32 @@ extends RefCounted
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const ROOT := "res://ui/emerald/profile_reference/"
 
+const EXPECTED_KEYS := ["action_tile", "campaign_tile", "close", "emblem", "frame", "icon_armor", "icon_bestiary", "icon_cards", "icon_chain", "icon_chest", "icon_extreme", "icon_gear", "icon_hard", "icon_help", "icon_hourglass", "icon_lightning", "icon_mission", "icon_normal", "icon_party", "icon_pencil", "icon_scroll", "icon_skull", "icon_swords", "icon_target", "icon_trophy", "identity", "section_campaign", "section_shortcuts", "section_stats", "shortcut_bestiary", "shortcut_cards", "shortcut_gear", "shortcut_help", "shortcut_scroll", "shortcut_swords", "shortcut_target", "shortcut_trophy", "stat_tile", "title"]
+static var _cache: Dictionary = {}
+
 static func texture(key: String) -> Texture2D:
+	if _cache.has(key):
+		return _cache[key] as Texture2D
 	var path := ROOT + key + ".png"
+	var raster: Texture2D
 	if ResourceLoader.exists(path, "Texture2D"):
-		return load(path) as Texture2D
-	return null
+		raster = load(path) as Texture2D
+	# Desktop development: permit freshly extracted PNGs even before the
+	# editor has finished importing them. Exported builds use imported assets.
+	if raster == null and OS.is_debug_build() and FileAccess.file_exists(path):
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if image != null and not image.is_empty():
+			raster = ImageTexture.create_from_image(image)
+	if raster != null:
+		_cache[key] = raster
+	return raster
+
+static func missing_keys() -> PackedStringArray:
+	var missing := PackedStringArray()
+	for key in EXPECTED_KEYS:
+		if texture(key) == null:
+			missing.append(key)
+	return missing
 
 static func icon(key: String, fallback: Texture2D) -> Texture2D:
 	var raster := texture("icon_" + key)

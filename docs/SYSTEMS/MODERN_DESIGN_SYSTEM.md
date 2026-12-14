@@ -271,3 +271,7 @@ O contador de XP passa a uma coluna separada, o nível ganha uma placa própria,
 ### Referência raster aprovada do Perfil
 
 O Perfil aceita os PNGs recortados do conceito aprovado em `ui/emerald/profile_reference/` através de `scripts/profile/profile_reference_art.gd`. As imagens estáticas de moldura, título, botões, títulos de seção e ícones são independentes dos dados reais. O avatar, nome, nível, XP, dificuldades, estatísticas e navegação continuam dinâmicos. Se o pacote externo de PNGs não estiver presente ou importado, a tela usa a arte Royal vetorial anterior; os espaçamentos corrigidos são aplicados em ambos os casos. Não alterar as telas de registros nesta rodada. Validação visual e importação Godot pendentes.
+
+#### Instalação e diagnóstico do pacote de arte
+
+O pacote `Beastbound_Perfil_PNG.zip` é instalado por `powershell -ExecutionPolicy Bypass -File tools/instalar_arte_perfil.ps1`. O instalador procura a raiz do projeto ou Downloads, aceita `-Pacote` e verifica os 39 PNGs antes de copiá-los. Em builds de desenvolvimento, o Perfil mostra a contagem de recursos carregados no terminal e um aviso se faltarem imagens. O carregador usa os recursos importados e, apenas em debug, permite leitura direta dos PNGs recém-extraídos. Os arquivos binários ainda precisam ser instalados e versionados; o código e o instalador não incluem os PNGs.

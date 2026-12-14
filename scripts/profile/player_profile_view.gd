@@ -118,6 +118,17 @@ func build() -> void:
 	_build_progression(data)
 	_build_statistics(data)
 	_build_actions()
+	if OS.is_debug_build():
+		var missing := ReferenceArt.missing_keys()
+		print("Beastbound Perfil: PNG %d/%d | %s" % [ReferenceArt.EXPECTED_KEYS.size() - missing.size(), ReferenceArt.EXPECTED_KEYS.size(), "arte aprovada ativa" if missing.is_empty() else "recursos ausentes: " + ", ".join(missing)])
+		if not missing.is_empty():
+			var notice := _label(frame, "ARTE PNG: %d/%d — execute tools/instalar_arte_perfil.ps1" % [ReferenceArt.EXPECTED_KEYS.size() - missing.size(), ReferenceArt.EXPECTED_KEYS.size()], Vector2.ZERO, 22, Color("#ffcf8c"))
+			notice.name = "ProfileArtDiagnostic"
+			notice.position = Vector2(40, 117)
+			notice.size = Vector2(944, 28)
+			notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			notice.autowrap_mode = TextServer.AUTOWRAP_OFF
+			subtitle.hide()
 	var changed_callback := Callable(self, "_on_profile_changed")
 	if _manager.has_signal("profile_changed") and not _manager.is_connected("profile_changed", changed_callback):
 		_manager.connect("profile_changed", changed_callback)
