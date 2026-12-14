@@ -46,6 +46,18 @@ func _run() -> void:
 			_check(view.find_child("AchievementOverview", true, false) == null, "objetivos preservam apresentação anterior")
 		view.queue_free()
 		await process_frame
+	var host := Control.new()
+	root.add_child(host)
+	var shade := ColorRect.new()
+	host.add_child(shade)
+	var chrome := Art.page_chrome(host, Rect2(28, 76, 1024, 1768), "TESTE", "party", preload("res://ui/emerald/hero_crest.svg"))
+	var body := Control.new()
+	host.add_child(body)
+	_check(shade.get_index() < chrome.get_index() and chrome.get_index() < body.get_index(), "moldura Royal fica acima do véu e abaixo do conteúdo")
+	_check(chrome.get_node_or_null("RoyalTitlePlate") != null and chrome.get_node_or_null("RoyalBottomGem") != null, "páginas funcionais usam os ornamentos compartilhados")
+	_check(chrome.mouse_filter == Control.MOUSE_FILTER_IGNORE, "moldura não captura interação")
+	host.queue_free()
+	await process_frame
 	var presets := PresetsScene.instantiate() as Control
 	presets.call("setup", &"tigran")
 	root.add_child(presets)

@@ -16,6 +16,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(forge.find_child("ReforgeBack", true, false) is Button, "Forja apresenta retorno")
+	_check(forge.find_child("RoyalTitlePlate", true, false) != null and forge.find_child("RoyalBottomGem", true, false) != null, "Ferreiro usa a moldura Royal completa")
 	_check(forge.find_child("EnhancementTab", true, false) is Button, "Aba Aprimorar existe")
 	_check(forge.find_child("ReforgeTab", true, false) is Button, "Aba Reforjar existe")
 	_check(forge.find_child("CraftingTab", true, false) is Button, "Aba Fabricar existe")

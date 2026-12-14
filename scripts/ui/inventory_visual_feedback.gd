@@ -69,6 +69,8 @@ const EquipmentPresentation = preload("res://scripts/ui/equipment_presentation.g
 var _sort_by_rarity := false
 var _multi_select := false
 var _is_reserve_view := false
+var _reserve_royal_frame: Panel
+var _reserve_royal_close: Control
 var _refresh_queued := false
 var _reforge_view: Control
 var _auto_loot_modal: Control
@@ -1376,6 +1378,7 @@ func _update_mode_visuals() -> void:
 	_panel_title.text = ""
 	var page_title := _screen.get_node("Conteudo/PageTitle") as Label
 	page_title.text = "Seleção múltipla" if _multi_select else ("Reserva" if _is_reserve_view else "Inventário")
+	_sync_reserve_royal()
 	_selection_label.text = ""
 	for node_name in ["SelectionButton", "SelectionCheckbox", "SelectionLabel", "SelectedPanel", "SelectedCaption", "SelectedItemName", "SelectedQuantity", "ActionEquip", "ActionDiscard", "ActionLock", "ActionDetails", "CraftingButton", "CraftingIcon", "CraftingLabel"]:
 		(_screen.get_node("Conteudo/" + node_name) as Control).visible = not _multi_select or (_is_reserve_view and node_name == "ActionEquip")
@@ -1850,12 +1853,14 @@ func _open_management_sheet() -> void:
 	var viewport_size := _screen.get_viewport_rect().size
 	_confirmation_overlay = _mount_modal_overlay("InventoryManagementSheet", 0.72)
 	var width := minf(viewport_size.x - 48.0, 1032.0)
-	var height := 690.0
+	var height := 760.0
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	_confirmation_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
-	RoyalArt.adapted_heading(_confirmation_panel, "Gerenciar inventário", Rect2(32, 24, width - 150, 72), RoyalArt.icon("chest", preload("res://ui/emerald/chest.svg")), 40)
-	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
+	var bounds := Rect2(0, 0, width, height)
+	RoyalArt.page_chrome(_confirmation_panel, bounds, "GERENCIAR INVENTÁRIO", "chest", preload("res://ui/emerald/chest.svg"))
+	var close_bounds := RoyalArt.page_close_rect(bounds)
+	var close := _make_bulk_button("Close", "×", close_bounds.position, close_bounds.size)
 	_confirmation_panel.add_child(close)
 	RoyalArt.adapted_close_art(close)
 	_register_target(close, [close], "modal_cancel")
@@ -1875,7 +1880,7 @@ func _open_management_sheet() -> void:
 	]
 	for index in range(entries.size()):
 		var row := Control.new()
-		row.position = Vector2(32, 112 + index * 132)
+		row.position = Vector2(32, 142 + index * 132)
 		row.size = Vector2(width - 64, 116)
 		row.name = "Management_%s" % String(entries[index][2])
 		_confirmation_panel.add_child(row)
@@ -2193,6 +2198,7 @@ func _apply_emerald_inventory_layout() -> void:
 	page_title.clip_text = true
 	Emerald.rect(page_title, Rect2(120, 10, 790, 72))
 	var crest := TextureRect.new()
+	crest.name = "InventoryPageCrest"
 	crest.texture = preload("res://ui/emerald/hero_crest.svg")
 	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(crest)
@@ -2246,12 +2252,12 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 	_emerald_view_height = maxf(1.0, Emerald.NAV_TOP - bottom - content.position.y)
 	content.size = Vector2(1080, _emerald_view_height)
 	var forge := content.get_node("CraftingButton") as Control
-	forge.position.y = _emerald_view_height - forge.size.y - 24.0
+	forge.position.y = _emerald_view_height - forge.size.y - (56.0 if _is_reserve_view else 24.0)
 	var forge_icon := content.get_node("CraftingIcon") as Control
 	forge_icon.position.y = forge.position.y + (forge.size.y - forge_icon.size.y) * 0.5
 	var forge_label := content.get_node("CraftingLabel") as Label
 	forge_label.position.y = forge.position.y + (forge.size.y - forge_label.size.y) * 0.5
-	_bulk_panel.position.y = _emerald_view_height - _bulk_panel.size.y - 20.0
+	_bulk_panel.position.y = _emerald_view_height - _bulk_panel.size.y - (52.0 if _is_reserve_view else 20.0)
 	if is_instance_valid(_inline_item_panel):
 		_inline_item_panel.position.y = forge.position.y - 280.0
 	_item_viewport.offset_top = 337.0 if _multi_select else 280.0
@@ -2259,3 +2265,54 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	_sync_scroll_indicator()
+	_sync_reserve_royal()
+
+
+# Reserve reuses the inventory data/grid, but its own visual chrome is only
+# shown while the reserve subview is active. Inventory itself stays Classic.
+func _sync_reserve_royal() -> void:
+	if not _emerald_enabled or _emerald_view_height < 500.0:
+		return
+	var content := _screen.get_node("Conteudo") as Control
+	var title := content.get_node("PageTitle") as Label
+	var crest := content.get_node_or_null("InventoryPageCrest") as Control
+	title.visible = not _is_reserve_view
+	if crest != null:
+		crest.visible = not _is_reserve_view
+	if not _is_reserve_view:
+		if is_instance_valid(_reserve_royal_frame):
+			_reserve_royal_frame.hide()
+		if is_instance_valid(_reserve_royal_close):
+			_reserve_royal_close.hide()
+	else:
+		var bounds := Rect2(18, 0, 1044, _emerald_view_height)
+		if is_instance_valid(_reserve_royal_frame) and not is_equal_approx(_reserve_royal_frame.size.y * _reserve_royal_frame.scale.y, bounds.size.y):
+			_reserve_royal_frame.hide()
+			_reserve_royal_frame.queue_free()
+			_reserve_royal_frame = null
+		if not is_instance_valid(_reserve_royal_frame):
+			_reserve_royal_frame = RoyalArt.page_chrome(content, bounds, "RESERVA", "chest", preload("res://ui/emerald/chest.svg"), true, 90.0)
+			content.move_child(_reserve_royal_frame, 1)
+			var plate := _reserve_royal_frame.get_node("RoyalTitlePlate") as TextureRect
+			plate.position.y = -15.0
+			plate.size.y = 103.0
+			var caption := _reserve_royal_frame.get_node("RoyalPageTitle") as Label
+			caption.position.y = 25.0
+			caption.size.y = 58.0
+		var caption := _reserve_royal_frame.get_node("RoyalPageTitle") as Label
+		caption.text = "SELEÇÃO NA RESERVA" if _multi_select else "RESERVA"
+		_reserve_royal_frame.show()
+		if not is_instance_valid(_reserve_royal_close):
+			var close_bounds := RoyalArt.page_close_rect(bounds)
+			_reserve_royal_close = _make_bulk_button("ReserveClose", "×", close_bounds.position, Vector2(76, 76))
+			content.add_child(_reserve_royal_close)
+			RoyalArt.adapted_close_art(_reserve_royal_close)
+			_register_target(_reserve_royal_close, [_reserve_royal_close], "reserve")
+		_reserve_royal_close.show()
+	var forge := content.get_node("CraftingButton") as Control
+	forge.position.y = _emerald_view_height - forge.size.y - (56.0 if _is_reserve_view else 24.0)
+	var forge_icon := content.get_node("CraftingIcon") as Control
+	forge_icon.position.y = forge.position.y + (forge.size.y - forge_icon.size.y) * 0.5
+	var forge_label := content.get_node("CraftingLabel") as Control
+	forge_label.position.y = forge.position.y + (forge.size.y - forge_label.size.y) * 0.5
+	_bulk_panel.position.y = _emerald_view_height - _bulk_panel.size.y - (52.0 if _is_reserve_view else 20.0)

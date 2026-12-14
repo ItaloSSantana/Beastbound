@@ -394,8 +394,9 @@ static func page_chrome(parent: Control, bounds: Rect2, caption: String, emblem_
 	frame.name = "RoyalPageChrome"
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var factor := bounds.size.x / 1024.0
+	# Insert above an existing dimming veil. Callers with existing body
+	# content explicitly move the chrome behind it.
 	parent.add_child(frame)
-	parent.move_child(frame, 0)
 	frame.position = bounds.position
 	frame.size = Vector2(1024, bounds.size.y / factor)
 	frame.scale = Vector2.ONE * factor

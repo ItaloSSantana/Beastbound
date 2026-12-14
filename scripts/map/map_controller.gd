@@ -625,6 +625,10 @@ func _apply_modern_map() -> void:
 	# placing an opaque full-width title over the active phase shortcut.
 	chrome.get_node("RoyalTitlePlate").hide()
 	chrome.get_node("RoyalPageTitle").hide()
+	var top_gem := chrome.get_node("RoyalTopGem") as TextureRect
+	top_gem.texture = RoyalArt.matching_gem_texture()
+	top_gem.position = Vector2(485, -24)
+	top_gem.show()
 	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.54, 1)
 	_region_backdrop.offset_left = 27
 	_region_backdrop.offset_right = -27

@@ -650,6 +650,7 @@ func _apply_royal_page_chrome() -> void:
 	if page == null or header == null:
 		return
 	var frame := RoyalArt.page_chrome(page, Rect2(12, 10, 1056, 1900), "HABILIDADES", "swords", preload("res://ui/emerald/premium/royal_icon_swords.svg"), false, 108.0)
+	page.move_child(frame, 0)
 	# The atlas keeps its left back and right info controls, including all
 	# interaction metadata and original hit regions. Only its old text hides.
 	for child in header.get_children():
