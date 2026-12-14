@@ -6,6 +6,7 @@ const ROOT := "res://ui/emerald/profile_reference/"
 
 const EXPECTED_KEYS := ["action_tile", "campaign_tile", "close", "emblem", "frame", "icon_armor", "icon_bestiary", "icon_cards", "icon_chain", "icon_chest", "icon_extreme", "icon_gear", "icon_hard", "icon_help", "icon_hourglass", "icon_lightning", "icon_mission", "icon_normal", "icon_party", "icon_pencil", "icon_scroll", "icon_skull", "icon_swords", "icon_target", "icon_trophy", "identity", "section_campaign", "section_shortcuts", "section_stats", "shortcut_bestiary", "shortcut_cards", "shortcut_gear", "shortcut_help", "shortcut_scroll", "shortcut_swords", "shortcut_target", "shortcut_trophy", "stat_tile", "title"]
 static var _cache: Dictionary = {}
+static var _icon_cache: Dictionary = {}
 
 static func texture(key: String) -> Texture2D:
 	if _cache.has(key):
@@ -32,8 +33,28 @@ static func missing_keys() -> PackedStringArray:
 	return missing
 
 static func icon(key: String, fallback: Texture2D) -> Texture2D:
+	if _icon_cache.has(key):
+		return _icon_cache[key] as Texture2D
 	var raster := texture("icon_" + key)
-	return raster if raster != null else fallback
+	if raster == null:
+		return fallback
+	# Trim excess transparent padding from the approved PNG without altering
+	# the actual painted symbol. Keep two pixels of breathing room.
+	var pixels := raster.get_image()
+	if pixels == null or pixels.is_empty():
+		return raster
+	if pixels.is_compressed() and pixels.decompress() != OK:
+		return raster
+	var bounds := pixels.get_used_rect()
+	if bounds.size.x <= 0 or bounds.size.y <= 0:
+		return raster
+	var padded := bounds.grow(2).intersection(Rect2i(Vector2i.ZERO, pixels.get_size()))
+	var crop := AtlasTexture.new()
+	crop.atlas = raster
+	crop.region = Rect2(padded)
+	crop.filter_clip = true
+	_icon_cache[key] = crop
+	return crop
 
 static func panel(control: Control, key: String, margin: float = 0.0) -> void:
 	var raster := texture(key)
@@ -45,6 +66,7 @@ static func header(frame: Panel) -> void:
 	var raster_title := texture("title")
 	if raster_frame != null:
 		frame.add_theme_stylebox_override("panel", Royal.surface(raster_frame, 0.0))
+		_restore_top_rail(frame, raster_frame)
 	var title := frame.get_node_or_null("RoyalTitlePlate") as TextureRect
 	if raster_title != null and title != null:
 		title.texture = raster_title
@@ -63,6 +85,27 @@ static func header(frame: Panel) -> void:
 		var symbol := emblem.get_node_or_null("RoyalEmblem") as Control
 		if symbol != null:
 			symbol.hide()
+
+static func _restore_top_rail(frame: Panel, raster: Texture2D) -> void:
+	# The 879 x 1522 reference frame has a deliberately erased top edge
+	# beneath the separately cropped title. Reuse its own gold pixels to
+	# bridge the gap, below (not over) the title and emblem.
+	var width := float(raster.get_width())
+	var height := float(raster.get_height())
+	var strip := AtlasTexture.new()
+	strip.atlas = raster
+	strip.region = Rect2(width * 80.0 / 879.0, 0.0, width * 24.0 / 879.0, height * 12.0 / 1522.0)
+	strip.filter_clip = true
+	var rail := TextureRect.new()
+	rail.name = "ReferenceTopRail"
+	rail.texture = strip
+	rail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rail.stretch_mode = TextureRect.STRETCH_SCALE
+	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(rail)
+	frame.move_child(rail, 0)
+	rail.position = Vector2(frame.size.x * 116.0 / 879.0, 0.0)
+	rail.size = Vector2(frame.size.x * 646.0 / 879.0, frame.size.y * 12.0 / 1522.0)
 
 static func close_button(control: Button) -> void:
 	var raster := texture("close")

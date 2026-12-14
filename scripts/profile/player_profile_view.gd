@@ -101,7 +101,7 @@ func build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "ProfileScroll"
 	scroll.position = Vector2(34, 150)
-	scroll.size = Vector2(956, 1568)
+	scroll.size = Vector2(956, 1538)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.clip_contents = true
@@ -111,7 +111,7 @@ func build() -> void:
 	_scroll_content.name = "ProfileSections"
 	_scroll_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll_content.custom_minimum_size.x = 0
-	_scroll_content.add_theme_constant_override("separation", 14)
+	_scroll_content.add_theme_constant_override("separation", 12)
 	scroll.add_child(_scroll_content)
 	var data: Dictionary = _manager.call("get_overview")
 	_build_identity(data)
@@ -150,17 +150,17 @@ func _build_identity(data: Dictionary) -> void:
 	top.add_theme_constant_override("separation", 20)
 	card.add_child(top)
 	var portrait_frame := Control.new()
-	portrait_frame.custom_minimum_size = Vector2(238, 238)
+	portrait_frame.custom_minimum_size = Vector2(230, 230)
 	portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(portrait_frame)
-	Royal.art(portrait_frame, Royal.PORTRAIT, Rect2(0, 0, 238, 238))
+	Royal.art(portrait_frame, Royal.PORTRAIT, Rect2(0, 0, 230, 230))
 	_portrait = TextureRect.new()
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_frame.add_child(_portrait)
 	_portrait.position = Vector2(20, 16)
-	_portrait.size = Vector2(198, 198)
+	_portrait.size = Vector2(190, 190)
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity.add_theme_constant_override("separation", 7)
@@ -221,7 +221,8 @@ func _build_identity(data: Dictionary) -> void:
 	recruited_inset.add_theme_constant_override("margin_bottom", 5)
 	recruited_tile.add_child(recruited_inset)
 	var recruited_row := HBoxContainer.new()
-	recruited_row.add_theme_constant_override("separation", 7)
+	recruited_row.add_theme_constant_override("separation", 10)
+	recruited_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	recruited_inset.add_child(recruited_row)
 	var recruited_icon := TextureRect.new()
 	recruited_icon.texture = ReferenceArt.icon("party", Royal.icon("party"))
@@ -232,11 +233,14 @@ func _build_identity(data: Dictionary) -> void:
 	recruited_row.add_child(recruited_icon)
 	_recruited_label = _label(recruited_row, "Heróis  %d / %d" % [int(data.get("heroes_recruited", 0)), int(data.get("heroes_available", 0))], Vector2(0, 46), 28, Type.GOLD_INK)
 	_recruited_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_recruited_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_recruited_label.tooltip_text = "Heróis recrutados"
 	var edit := _button(identity_actions, Rect2(), "EDITAR PERFIL", func() -> void: _identity_editor.visible = not _identity_editor.visible)
 	edit.name = "EditIdentity"
 	edit.tooltip_text = "Editar nome e avatar"
-	edit.custom_minimum_size = Vector2(240, 62)
+	edit.custom_minimum_size = Vector2(260, 62)
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.add_theme_font_size_override("font_size", 26)
 	ReferenceArt.action_button(edit)
 	edit.icon = ReferenceArt.icon("pencil", Royal.icon("pencil"))
 	edit.expand_icon = true
@@ -335,7 +339,8 @@ func _build_progression(data: Dictionary) -> void:
 			crest = ReferenceArt.icon("extreme", Royal.icon("difficulty_extreme"))
 		var crest_view := TextureRect.new()
 		crest_view.texture = crest
-		crest_view.custom_minimum_size = Vector2(90, 90)
+		crest_view.custom_minimum_size = Vector2(88, 88)
+	crest_view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		crest_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		crest_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		crest_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -449,13 +454,14 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 	parent.add_child(tile)
 	var inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		inset.add_theme_constant_override("margin_" + side, 9 if side == "top" or side == "bottom" else 10)
+		inset.add_theme_constant_override("margin_" + side, 7 if side == "top" or side == "bottom" else 14)
 	tile.add_child(inset)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 10)
 	inset.add_child(row)
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = Vector2(42, 42)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture = texture
@@ -469,6 +475,7 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 
 func _build_actions() -> void:
 	var card := _section("ATALHOS")
+	card.name = "ShortcutSection"
 	var actions: Array[Dictionary] = [
 		{"caption": "CONFIGURAÇÕES", "art": "gear", "icon": Royal.icon("gear"), "callback": func() -> void: settings_requested.emit()},
 		{"caption": "AJUDA", "art": "help", "icon": Royal.icon("help"), "callback": func() -> void: help_requested.emit()},
@@ -488,7 +495,7 @@ func _build_actions() -> void:
 	for action in actions:
 		var button := _button(grid, Rect2(), str(action["caption"]), action["callback"])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(0, 148)
+		button.custom_minimum_size = Vector2(0, 144)
 		Royal.shortcut(button)
 		button.add_theme_font_size_override("font_size", 26)
 		button.add_theme_font_override("font", Type.FONT_TITLE)

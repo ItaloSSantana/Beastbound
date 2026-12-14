@@ -275,3 +275,7 @@ O Perfil aceita os PNGs recortados do conceito aprovado em `ui/emerald/profile_r
 #### Instalação e diagnóstico do pacote de arte
 
 O pacote `Beastbound_Perfil_PNG.zip` é instalado por `powershell -ExecutionPolicy Bypass -File tools/instalar_arte_perfil.ps1`. O instalador procura a raiz do projeto ou Downloads, aceita `-Pacote` e verifica os 39 PNGs antes de copiá-los. Em builds de desenvolvimento, o Perfil mostra a contagem de recursos carregados no terminal e um aviso se faltarem imagens. O carregador usa os recursos importados e, apenas em debug, permite leitura direta dos PNGs recém-extraídos. Os arquivos binários ainda precisam ser instalados e versionados; o código e o instalador não incluem os PNGs.
+
+#### Polimento da arte raster em execução
+
+O recorte da moldura PNG deixa uma abertura no filete superior. O Perfil reaproveita uma faixa do próprio PNG como AtlasTexture atrás do título, sem exigir novo pacote. Os ícones PNG individuais têm a margem alfa excedente removida por AtlasTexture em cache, preservando a pintura. Ações de identidade equilibradas, espaçamento de estatísticas e reserva de rodapé ajustados. Validação estática e testes de geometria adicionados; execução no Godot pendente.

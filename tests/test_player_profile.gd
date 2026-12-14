@@ -102,6 +102,10 @@ func _run() -> void:
 		_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "placas do cabeçalho não se sobrepõem")
 	var identity_actions := view.find_child("ProfileIdentityActions", true, false) as HBoxContainer
 	_check(identity_actions != null and identity_actions.get_theme_constant("separation") >= 14, "ações do perfil têm espaçamento interno")
+	var reference := preload("res://scripts/profile/profile_reference_art.gd")
+	if reference.texture("frame") != null:
+		var rail := view.get_node_or_null("ProfileFrame/ReferenceTopRail") as TextureRect
+		_check(rail != null and rail.texture is AtlasTexture, "moldura PNG possui continuidade superior")
 	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer
 	var edit := view.find_child("EditIdentity", true, false) as Button
 	_check(editor != null and not editor.visible and edit != null, "editor de identidade inicia recolhido")
@@ -127,6 +131,9 @@ func _run() -> void:
 	var profile_scroll := view.get_node_or_null("ProfileFrame/ProfileScroll") as ScrollContainer
 	if profile_scroll != null and shortcuts != null:
 		_check(shortcuts.get_global_rect().end.y <= profile_scroll.get_global_rect().end.y + 2.0, "oito atalhos cabem no perfil fechado sem rolagem")
+		var frame := view.get_node_or_null("ProfileFrame") as Control
+		if frame != null:
+			_check(frame.get_global_rect().end.y - profile_scroll.get_global_rect().end.y >= 65.0, "conteúdo mantém respiro antes do ornamento inferior")
 	var welcome := WelcomeGuide.new() as Control
 	welcome.call("setup", null, &"first_access", {"id": "welcome", "title": "Boas-vindas", "body": "Comece sua aventura."}, view)
 	root.add_child(welcome)
