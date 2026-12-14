@@ -230,9 +230,9 @@ func _build_collection_list() -> void:
 func _add_collection_card(entry: Dictionary) -> void:
 	var found := bool(entry.get("discovered", false))
 	var owned := bool(entry.get("currently_owned", false))
-	var card := _card(_content, Vector2(0, 102))
-	var title := _label(card, str(entry.get("display_name", entry.get("name", "Desconhecido"))), Rect2(), 27, Type.GOLD_INK if found else Type.SECONDARY)
-	title.custom_minimum_size.y = 38
+	var card := _card(_content, Vector2(0, 102), owned)
+	var title := _label(card, str(entry.get("display_name", entry.get("name", "Desconhecido"))), Vector2(0, 42), 34, Type.GOLD_INK if found else Type.SECONDARY)
+	Type.label(title, Type.FONT_TITLE, 34, Type.GOLD_INK if found else Type.SECONDARY, found)
 	var line := "Descoberto" if found else "Ainda desconhecido"
 	line += "  •  Em posse: %s" % ("sim" if owned else "não")
 	line += "  •  Obtido: %d" % int(entry.get("obtained_count", 0))
@@ -423,13 +423,13 @@ func _option(_caption: String, labels: Array) -> OptionButton:
 
 func _add_note(text: String) -> void:
 	var card := _card(_content, Vector2(0, 76))
-	var label := _label(card, text, Rect2(), 22, Type.SECONDARY)
+	var label := _label(card, text, Vector2.ZERO, 26, Type.SECONDARY)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _section(title: String) -> VBoxContainer:
 	var panel := _card(_report_detail if mode == &"history" and is_instance_valid(_report_detail) else _content, Vector2(0, 60))
-	var label := _label(panel, title, Rect2(), 26, Type.GOLD_INK)
-	label.custom_minimum_size.y = 38
+	var label := _label(panel, title, Vector2(0, 46), 32, Type.GOLD_INK)
+	Type.label(label, Type.FONT_TITLE, 32, Type.GOLD_INK, true)
 	return panel
 
 func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxContainer:
