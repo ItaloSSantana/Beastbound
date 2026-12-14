@@ -16,3 +16,9 @@ O relógio de caminhada e a mistura de movimento existente controlam a rolagem e
 
 ## Validação
 `tests/test_emerald_forest_scroll.gd` verifica importação, cobertura, alinhamento, velocidades, pausa, combate, repetição e restauração. Executar depois de instalar os assets. Validar também visualmente a transição entre as duas camadas, o contato dos pés com o caminho e o desempenho no Android. Não executado nesta sessão.
+
+## Experimento de camadas independentes
+
+A nova versão usa os arquivos aprovados `scenario/emerald_forest/forest_parallax.webp` (2172 × 724, opaco) e `scenario/emerald_forest/ground_parallax.webp` (1912 × 500, alpha). O terreno foi recortado nas extremidades arredondadas e na parte inferior opaca para permitir repetição espelhada sem lacunas. Ambos devem estar instalados e importados; se faltar um, a dupla anterior permanece ativa. O pacote `Beastbound_Parallax_Floresta.zip` contém apenas esses dois recursos nos caminhos corretos; extrair na raiz do projeto, mantendo a arte anterior. A versão experimental reaproveita o cenário florestal atual, inclusive onde ele já era usado fora do primeiro capítulo.
+
+Cada camada preserva sua própria proporção e largura. A floresta cobre a altura da área de combate mais a região superior; o chão usa a linha de contato medida em 48% da sua altura, alinhada aos pés lógicos do inimigo e ao deslocamento de apresentação existente. As duas camadas avançam nas velocidades atuais (36 e 64), repetem com espelhamento, param e retomam pelo fluxo existente. Sem alteração de posições lógicas, alcance, movimento do combate ou balanceamento. Testes de geometria e seleção da dupla atualizados; execução Godot e validação visual pendentes. Os WebP são entregues em pacote local, não incluídos neste commit.

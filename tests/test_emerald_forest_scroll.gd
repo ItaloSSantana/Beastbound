@@ -41,8 +41,15 @@ func _run() -> void:
 	var forest := area.get_node("background_forest") as TextureRect
 	var terrain := area.get_node("background_decorations") as TextureRect
 	var repeat_forest := area.get_node("background_forest_repeat") as TextureRect
-	_check(forest.texture.resource_path.ends_with("emerald_forest/forest.webp"), "arte nova importada")
-	_check(terrain.texture.resource_path.ends_with("emerald_forest/terrain.webp"), "terreno novo importado")
+	var independent := ResourceLoader.exists("res://scenario/emerald_forest/forest_parallax.webp", "Texture2D") and ResourceLoader.exists("res://scenario/emerald_forest/ground_parallax.webp", "Texture2D")
+	_check(forest.texture.resource_path.ends_with("emerald_forest/forest_parallax.webp" if independent else "emerald_forest/forest.webp"), "arte da floresta importada")
+	_check(terrain.texture.resource_path.ends_with("emerald_forest/ground_parallax.webp" if independent else "emerald_forest/terrain.webp"), "terreno correspondente importado")
+	if independent:
+		var geometry = preload("res://scripts/combat/battlefield_layout.gd")
+		var feet_y := geometry.enemy_feet(&"slime").y + float(journey.get("_presentation_ground_offset"))
+		_check(is_equal_approx(terrain.position.y + terrain.size.y * 0.48, feet_y), "pista de terra coincide com os pés existentes")
+		_check(is_equal_approx(forest.size.x / forest.size.y, float(forest.texture.get_width()) / float(forest.texture.get_height())), "floresta mantém proporção")
+		_check(is_equal_approx(terrain.size.x / terrain.size.y, float(terrain.texture.get_width()) / float(terrain.texture.get_height())), "chão mantém proporção independente")
 	_check(forest.size.x >= area.size.x and is_equal_approx(forest.position.y + forest.size.y, area.size.y) and forest.position.y < 0.0, "panorama cobre capítulo e combate sem corte")
 	_check(is_equal_approx(terrain.position.y + terrain.size.y, area.size.y), "terreno alinhado à base")
 	_check(repeat_forest.flip_h != forest.flip_h, "repetição espelhada sem salto de borda")

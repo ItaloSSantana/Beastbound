@@ -19,6 +19,10 @@ const ILLUSTRATED_FOREST_SPEED := 36.0
 const ILLUSTRATED_TERRAIN_SPEED := 64.0
 const FOREST_ART := "res://scenario/emerald_forest/forest.webp"
 const TERRAIN_ART := "res://scenario/emerald_forest/terrain.webp"
+const PARALLAX_FOREST_ART := "res://scenario/emerald_forest/forest_parallax.webp"
+const PARALLAX_GROUND_ART := "res://scenario/emerald_forest/ground_parallax.webp"
+# Normalized contact line of the painted dirt track, measured from the top.
+const PARALLAX_GROUND_CONTACT := 0.48
 const FOREST_CAMERA_FACTOR := 0.32
 const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
@@ -276,42 +280,60 @@ func reset_enemy(enemy_id: StringName) -> void:
 	_reset_enemy(enemy_id, true)
 
 func _prepare_illustrated_background() -> bool:
-	# Keep the existing SVG scenery as a complete fallback until both assets are installed.
-	if not ResourceLoader.exists(FOREST_ART, "Texture2D") or not ResourceLoader.exists(TERRAIN_ART, "Texture2D"):
+	# Prefer the independent painted layers. Never mix one new layer with
+	# the old scenery; the original illustrated pair remains a fallback.
+	var independent := ResourceLoader.exists(PARALLAX_FOREST_ART, "Texture2D") and ResourceLoader.exists(PARALLAX_GROUND_ART, "Texture2D")
+	var forest_path := PARALLAX_FOREST_ART if independent else FOREST_ART
+	var terrain_path := PARALLAX_GROUND_ART if independent else TERRAIN_ART
+	if not ResourceLoader.exists(forest_path, "Texture2D") or not ResourceLoader.exists(terrain_path, "Texture2D"):
 		return false
-	var forest := load(FOREST_ART) as Texture2D
-	var terrain := load(TERRAIN_ART) as Texture2D
+	var forest := load(forest_path) as Texture2D
+	var terrain := load(terrain_path) as Texture2D
 	var forest_rect := _combat_area.get_node_or_null("background_forest") as TextureRect
 	var terrain_rect := _combat_area.get_node_or_null("background_decorations") as TextureRect
 	if forest == null or terrain == null or forest_rect == null or terrain_rect == null:
 		return false
-	if forest.get_width() != terrain.get_width() or forest.get_height() <= 0 or terrain.get_height() >= forest.get_height():
+	if forest.get_height() <= 0 or terrain.get_height() <= 0:
+		return false
+	if not independent and (forest.get_width() != terrain.get_width() or terrain.get_height() >= forest.get_height()):
 		return false
 	var area_size := _combat_area.size
 	if area_size.x <= 0.0 or area_size.y <= 0.0:
 		return false
-	# Preserve the panorama aspect ratio; the ground stays at the actors' existing baseline.
+	var region := _combat_area.get_parent().get_node("Regiao") as Control
+	var canopy_height := maxf(0.0, _combat_area.position.y - region.position.y)
+	var forest_height := area_size.y + canopy_height
 	var tile_width := area_size.y * float(forest.get_width()) / float(forest.get_height())
-	if tile_width < area_size.x:
-		return false
 	var terrain_height := area_size.y * float(terrain.get_height()) / float(forest.get_height())
+	var terrain_width := tile_width
+	if independent:
+		# The layers have different aspect ratios. Keep the trees undistorted
+		# and align the dirt track to the original logical feet plus the
+		# existing presentation offset, not to the asset's rocky underside.
+		tile_width = forest_height * float(forest.get_width()) / float(forest.get_height())
+		var feet_y := Battlefield.enemy_feet(&"slime").y + _presentation_ground_offset
+		terrain_height = (area_size.y - feet_y) / (1.0 - PARALLAX_GROUND_CONTACT)
+		if terrain_height <= 0.0:
+			return false
+		terrain_width = terrain_height * float(terrain.get_width()) / float(terrain.get_height())
+	if tile_width < area_size.x or terrain_width < area_size.x:
+		return false
 	forest_rect.texture = forest
-	forest_rect.flip_h = true
+	forest_rect.flip_h = not independent
 	forest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	forest_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	forest_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	# Keep horizontal panorama/terrain alignment; extend the same forest under the chapter.
-	var region := _combat_area.get_parent().get_node("Regiao") as Control
-	var canopy_height := maxf(0.0, _combat_area.position.y - region.position.y)
 	forest_rect.position = Vector2(0.0, -canopy_height)
-	forest_rect.size = Vector2(tile_width, area_size.y + canopy_height)
+	forest_rect.size = Vector2(tile_width, forest_height)
 	terrain_rect.texture = terrain
-	terrain_rect.flip_h = true
+	terrain_rect.flip_h = not independent
 	terrain_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	terrain_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	terrain_rect.position = Vector2(0.0, area_size.y - terrain_height)
-	terrain_rect.size = Vector2(tile_width, terrain_height)
+	terrain_rect.size = Vector2(terrain_width, terrain_height)
+	if independent and OS.is_debug_build():
+		print("Beastbound: parallax independente da Floresta Esmeralda ativo.")
 	return true
 
 func _setup_background_layer(node_name: String, repeat_name: String, speed: float, mirrored: bool = false) -> void:
