@@ -18,3 +18,10 @@ resultado_testes.txt
 
 # Generated Balance Lab datasets (not game assets)
 /balance_lab*/
+
+# Generated local diagnostics and derived simulation output
+/diagnostico*.zip
+/regression_log.txt
+/reports/independent_balance/audit-*/
+/reports/independent_balance/*.translation
+/reports/independent_balance/*.csv.import
