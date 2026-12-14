@@ -41,7 +41,7 @@ var _status_dot: Panel
 var _battle_status: StringName = &"combat"
 var _paused_visual := false
 var _currency_label: Label
-var _wave_summary_layer: CanvasLayer
+var _wave_summary_layer: Control
 var _wave_summary_tween: Tween
 var _combat_control_bar: Node
 var _stage6_live_panel: PanelContainer
@@ -69,48 +69,6 @@ func _ready() -> void:
 	_setup_stage6_combat_tools()
 
 func _setup_stage6_combat_tools() -> void:
-	var row := _combat_control_bar.get_node_or_null("ContentMargin/ButtonRow") as HBoxContainer if is_instance_valid(_combat_control_bar) else null
-	if row != null:
-		var history_button := Button.new()
-		history_button.name = "BattleHistoryAccess"
-		history_button.custom_minimum_size = Vector2(104, 96)
-		history_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		history_button.flat = true
-		history_button.mouse_filter = Control.MOUSE_FILTER_STOP
-		var surface := Design.backdrop(history_button)
-		surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
-		var center := CenterContainer.new()
-		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		history_button.add_child(center)
-		var stack := VBoxContainer.new()
-		stack.add_theme_constant_override("separation", 1)
-		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		center.add_child(stack)
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(45, 43)
-		icon.texture = Emerald.art("events", preload("res://ui/emerald/events.svg"))
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.add_child(icon)
-		var caption := Label.new()
-		caption.text = "Batalhas"
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.add_theme_font_override("font", Type.FONT_SMALL)
-		caption.add_theme_font_size_override("font_size", 18)
-		caption.add_theme_color_override("font_color", Type.INK)
-		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stack.add_child(caption)
-		row.add_child(history_button)
-		history_button.button_down.connect(func() -> void: _combat_control_bar.call("animate_button_scale", history_button, Design.PRESS_SCALE, Design.FAST_TRANSITION))
-		history_button.button_up.connect(func() -> void: _combat_control_bar.call("animate_button_scale", history_button, Vector2.ONE, Design.STANDARD_TRANSITION))
-		history_button.pressed.connect(func() -> void:
-			var history := get_node_or_null("/root/BattleHistoryManager")
-			if history != null:
-				history.call("request_history")
-		)
 	var battle_area := _root.get_node_or_null("Combate") as Control
 	if battle_area != null:
 		_stage6_live_panel = PanelContainer.new()
@@ -559,10 +517,12 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	for reward in summary.get("experience_by_hero", []):
 		if int(reward.get("levels_gained", 0)) > 0:
 			detailed = true
-	var layer := CanvasLayer.new()
+	var layer := Control.new()
 	layer.name = "WaveRewardSummary"
-	layer.layer = 21 if over_end_screen else 18
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 150
 	add_child(layer)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_wave_summary_layer = layer
 	var panel := PanelContainer.new()
 	panel.name = "WaveRewardPanel"
@@ -1115,9 +1075,8 @@ func _apply_emerald_adventure() -> void:
 	var status_label := indicators.get_node("EM_COMBATE") as Label
 	Type.label(status_label, Type.FONT_TITLE, 29, Type.INK, true)
 	var controls := indicators.get_node("Controles") as Control
-	controls.position = Vector2(754, 0)
+	controls.position = Vector2(660, 0)
 	controls.scale = Vector2(0.92, 0.92)
-	controls.position.x = 765
 	for view in _party_slot_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.GOLD.darkened(0.2)))
@@ -1263,6 +1222,19 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 	if unit == null:
 		return
 	title.text = unit.display_name.to_upper()
+	var empty := group.get_node_or_null("EmptySkills") as Label
+	if empty == null:
+		empty = Label.new()
+		empty.name = "EmptySkills"
+		empty.text = "Nenhuma habilidade equipada"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		Type.label(empty, Type.FONT_SMALL, 23, Type.SECONDARY)
+		group.add_child(empty)
+		Emerald.rect(empty, Rect2(15, 48, 350, 105))
+	empty.visible = unit.equipped_skills.is_empty()
 	var slot_index := 0
 	for child in group.get_children():
 		if String(child.name).begins_with("Habilidade_"):

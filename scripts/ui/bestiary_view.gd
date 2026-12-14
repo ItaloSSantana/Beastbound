@@ -102,11 +102,11 @@ func _refresh() -> void:
 	for entry in entries:
 		_list.add_child(_entry_card(entry))
 	if entries.is_empty():
-		_list.add_child(Emerald.label(_list, "Nenhuma entrada nesta categoria.", Rect2(), 25, Type.SECONDARY))
+		Emerald.label(_list, "Nenhuma entrada nesta categoria.", Rect2(), 25, Type.SECONDARY)
 
 func _entry_card(entry: Dictionary) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size.y = 164 if not bool(entry["discovered"]) else 280
+	card.custom_minimum_size.y = 0
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#193638"), Color("#728e7d")))
 	var margin := MarginContainer.new()
@@ -130,22 +130,26 @@ func _entry_card(entry: Dictionary) -> Control:
 	body.add_child(portrait)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy.add_theme_constant_override("separation", 3)
+	copy.add_theme_constant_override("separation", 8)
 	body.add_child(copy)
-	var display_name := Emerald.label(copy, str(entry.get("display_name", "Inimigo desconhecido")), Rect2(), 27, Type.GOLD_INK)
+	var display_name := Emerald.label(copy, str(entry.get("display_name", "Inimigo desconhecido")), Rect2(), 30, Type.GOLD_INK)
 	display_name.add_theme_font_override("font", Type.FONT_TITLE)
 	var meta := "%s   ·   %d derrotas" % [_role_label(StringName(entry.get("role", &"unknown"))), int(entry.get("defeats", 0))] if bool(entry["discovered"]) else "Ainda não encontrado"
-	Emerald.label(copy, meta, Rect2(), 20, Type.SECONDARY)
-	Emerald.label(copy, str(entry.get("description", "")), Rect2(), 20, Type.INK)
+	Emerald.label(copy, meta, Rect2(), 25, Type.SECONDARY)
+	Emerald.label(copy, str(entry.get("description", "")), Rect2(), 25, Type.INK)
 	if bool(entry["discovered"]):
 		var stats := "Região: %s   ·   HP %d   ·   Ataque %d   ·   Defesa %d   ·   Vel. %.2f" % [str(entry["region_name"]), int(entry["hp"]), int(entry["attack"]), int(entry["defense"]), float(entry["attack_speed"])]
-		Emerald.label(copy, stats, Rect2(), 19, Type.INK)
+		Emerald.label(copy, stats, Rect2(), 24, Type.INK)
 		var traits := _trait_summary(entry)
 		if not traits.is_empty():
-			Emerald.label(copy, traits, Rect2(), 19, Emerald.PALE)
+			Emerald.label(copy, traits, Rect2(), 24, Emerald.PALE)
 		var reward_summary := _reward_summary(entry.get("rewards", {}))
 		if not reward_summary.is_empty():
-			Emerald.label(copy, "Recompensas possíveis: " + reward_summary, Rect2(), 18, Type.SECONDARY)
+			Emerald.label(copy, "Recompensas possíveis: " + reward_summary, Rect2(), 23, Type.SECONDARY)
+	for child in copy.get_children():
+		if child is Label:
+			child.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
 
 func _role_label(role: StringName) -> String:

@@ -17,6 +17,17 @@ func _prepare() -> void:
 	map.set("persistence_test_path", "user://map_progression.cfg")
 	root.get_node("HeroRoster").set("persistence_test_path", "user://hero_roster.cfg")
 	root.get_node("RewardManager").set("persistence_test_path", "user://economy.cfg")
+	if OS.get_environment("BEASTBOUND_DIAGNOSTIC_REPAIR") == "skills":
+		var roster := root.get_node("HeroRoster")
+		roster.call("_load_roster")
+		for hero in roster.call("get_roster"):
+			if hero.is_unlocked and hero.equipped_skills.is_empty():
+				if not bool(roster.call("set_equipped_skills", hero.id, [&"brutal", &"quake"])):
+					push_error("Falha ao atualizar habilidades de diagnóstico.")
+					quit(1)
+					return
+		quit(0)
+		return
 	if scenario != "novo":
 		tutorial.call("start_onboarding", true)
 		tutorial.call("skip_tutorial")
@@ -66,6 +77,10 @@ func _prepare() -> void:
 			roster.call("award_experience", hero.id, 200000)
 			for talent_id in preload("res://scripts/heroes/talent_catalog.gd").DEFINITIONS:
 				roster.call("invest_talent", hero.id, String(talent_id))
+			if not bool(roster.call("set_equipped_skills", hero.id, [&"brutal", &"quake"])):
+				push_error("Falha ao equipar habilidades de diagnóstico.")
+				quit(1)
+				return
 		for material in [&"slime_jelly", &"mushroom_spore"]:
 			rewards.call("grant_item", material, 200)
 		var bonds := root.get_node("BondManager")

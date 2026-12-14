@@ -12,6 +12,7 @@ var _start_button: Button
 var _error_label: Label
 var _loaded_scene: PackedScene
 var _load_failed := false
+var _can_enter_automatically := false
 
 func _ready() -> void:
 	_build()
@@ -20,6 +21,10 @@ func _ready() -> void:
 	if saver != null:
 		var validation: Dictionary = saver.call("validate_all_domain_saves")
 		_status_label.text = "Dados locais verificados." if bool(validation.get("ok", false)) else "Recuperação de dados necessária."
+	var tutorial := get_node_or_null("/root/TutorialManager")
+	_can_enter_automatically = tutorial != null and bool(tutorial.call("has_seen_onboarding"))
+	if saver != null:
+		_can_enter_automatically = _can_enter_automatically and bool(saver.call("validate_all_domain_saves").get("ok", false))
 	var profile := get_node_or_null("/root/PlayerProfile")
 	if profile != null:
 		var data: Dictionary = profile.call("get_profile")
@@ -41,6 +46,8 @@ func _load_main_scene() -> void:
 	_progress.value = 100.0
 	_start_button.disabled = false
 	_start_button.text = "CONTINUAR"
+	if _can_enter_automatically and not OS.get_cmdline_args().has("--script"):
+		call_deferred("_on_start_pressed")
 
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,7 +68,7 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(910, 1100)
+	panel.custom_minimum_size = Vector2(880, 760)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.add_theme_stylebox_override("panel", Design.surface(Emerald.DARK, Emerald.GOLD))
 	center.add_child(panel)
@@ -83,9 +90,9 @@ func _build() -> void:
 	crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(crest)
 	var title := Label.new()
-	title.text = "BICHOS & AVENTURAS"
+	title.text = "BEASTBOUND"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Type.label(title, Type.FONT_TITLE, 58, Type.GOLD_INK)
+	Type.label(title, Type.FONT_TITLE, 72, Type.GOLD_INK)
 	column.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "Uma aventura espera por você"
@@ -93,7 +100,7 @@ func _build() -> void:
 	Type.label(subtitle, Type.FONT_BODY, 30, Type.SECONDARY)
 	column.add_child(subtitle)
 	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 110
+	spacer.custom_minimum_size.y = 24
 	column.add_child(spacer)
 	_status_label = Label.new()
 	_status_label.text = "Verificando dados…"
@@ -104,6 +111,8 @@ func _build() -> void:
 	_progress.custom_minimum_size.y = 24
 	_progress.max_value = 100
 	_progress.show_percentage = false
+	_progress.add_theme_stylebox_override("background", Design.surface(Emerald.DARK.darkened(0.2), Emerald.EDGE))
+	_progress.add_theme_stylebox_override("fill", Design.surface(Color("#67bc91"), Emerald.GOLD))
 	column.add_child(_progress)
 	_error_label = Label.new()
 	_error_label.text = ""
@@ -119,7 +128,8 @@ func _build() -> void:
 	_start_button.pressed.connect(_on_start_pressed)
 	column.add_child(_start_button)
 	var version := Label.new()
-	version.text = "Versão %s" % str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
+	var game_version := str(ProjectSettings.get_setting("application/config/version", ""))
+	version.text = "Versão %s" % game_version if not game_version.is_empty() else "Versão de desenvolvimento"
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Type.label(version, Type.FONT_BODY, 19, Type.SECONDARY)
 	column.add_child(version)

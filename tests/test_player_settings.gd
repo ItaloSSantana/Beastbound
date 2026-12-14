@@ -62,6 +62,8 @@ func _run() -> void:
 	var screen := SettingsScene.instantiate()
 	root.add_child(screen)
 	_check(screen.get_node_or_null("SettingsScroll") != null and screen.get_node_or_null("SettingsStatusPanel") != null, "Settings screen builds its scrollable Emerald UI and fixed status")
+	_check(screen.find_child("MasterVolume", true, false) != null and screen.find_child("FpsLimit", true, false) != null and screen.find_child("CombatLiveStats", true, false) != null, "settings controls are attached to the scrollable scene tree")
+	_check(screen.find_child("SettingsBackdrop", true, false) is ColorRect and screen.find_child("SettingsFrame", true, false) is Panel, "settings screen provides an opaque backdrop and frame over the profile")
 	_check(screen.has_signal("back_requested"), "settings screen exposes back navigation for the persistent shell")
 	screen.queue_free()
 	reloaded.queue_free()

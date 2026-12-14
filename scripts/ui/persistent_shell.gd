@@ -3,6 +3,8 @@ extends Control
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+# Shell overlays sit above the complete screen subtree, including its local z-indices.
+const OVERLAY_Z_BASE := 128
 const NAV_HEIGHT := 155.0
 const NAV_TOP := Emerald.NAV_TOP
 const HEADER_BOTTOM := 390.0
@@ -213,6 +215,7 @@ func _on_offline_report_changed(report: Dictionary) -> void:
 		_game_manager().call("set_paused", true)
 	var modal := Control.new()
 	modal.name = "OfflineReturnModal"
+	modal.z_index = OVERLAY_Z_BASE + 85
 	modal.set_script(preload("res://scripts/ui/offline_return_modal.gd"))
 	modal.call("setup", offline, report)
 	add_child(modal)
@@ -283,7 +286,7 @@ func _open_player_profile() -> void:
 		return
 	_profile_overlay = packed.instantiate() as Control
 	_profile_overlay.name = "PlayerProfileOverlay"
-	_profile_overlay.z_index = 80
+	_profile_overlay.z_index = OVERLAY_Z_BASE + 80
 	_profile_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_profile_overlay)
 	_profile_overlay.close_requested.connect(_close_profile)
@@ -308,7 +311,7 @@ func _open_stage6_view(view_mode: StringName) -> void:
 		return
 	_stage6_overlay = packed.instantiate() as Control
 	_stage6_overlay.name = "Stage6RecordsOverlay"
-	_stage6_overlay.z_index = 84
+	_stage6_overlay.z_index = OVERLAY_Z_BASE + 84
 	_stage6_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage6_overlay.call("setup", view_mode)
 	add_child(_stage6_overlay)
@@ -329,7 +332,7 @@ func _on_goal_milestone_completed(goal_id: StringName, milestone_index: int, _co
 	toast.name = "GoalMilestoneToast"
 	toast.position = Vector2(125, 395)
 	toast.size = Vector2(830, 96)
-	toast.z_index = 120
+	toast.z_index = OVERLAY_Z_BASE + 120
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
 	var label := Label.new()
@@ -359,7 +362,7 @@ func _open_bestiary() -> void:
 		return
 	_bestiary_overlay = packed.instantiate() as Control
 	_bestiary_overlay.name = "BestiaryOverlay"
-	_bestiary_overlay.z_index = 82
+	_bestiary_overlay.z_index = OVERLAY_Z_BASE + 82
 	_bestiary_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_bestiary_overlay)
 	_bestiary_overlay.close_requested.connect(_close_bestiary)
@@ -389,7 +392,7 @@ func _open_settings() -> void:
 		return
 	_settings_overlay = packed.instantiate() as Control
 	_settings_overlay.name = "PlayerSettingsOverlay"
-	_settings_overlay.z_index = 81
+	_settings_overlay.z_index = OVERLAY_Z_BASE + 81
 	add_child(_settings_overlay)
 	_settings_overlay.back_requested.connect(_close_settings)
 
@@ -409,7 +412,7 @@ func _ensure_help_panel() -> Control:
 	_help_overlay = Control.new()
 	_help_overlay.name = "ContextHelpOverlay"
 	_help_overlay.set_script(preload("res://scripts/tutorial/context_help_panel.gd"))
-	_help_overlay.z_index = 90
+	_help_overlay.z_index = OVERLAY_Z_BASE + 90
 	add_child(_help_overlay)
 	return _help_overlay
 
@@ -524,7 +527,7 @@ func _show_tutorial_step(tutorial_id: StringName, _index: int, step: Dictionary,
 	_tutorial_overlay = Control.new()
 	_tutorial_overlay.name = "TutorialGuideOverlay"
 	_tutorial_overlay.set_script(preload("res://scripts/tutorial/tutorial_guide_overlay.gd"))
-	_tutorial_overlay.z_index = 100
+	_tutorial_overlay.z_index = OVERLAY_Z_BASE + 100
 	add_child(_tutorial_overlay)
 	_tutorial_overlay.call("setup", get_node("/root/TutorialManager"), tutorial_id, step, target)
 	_tutorial_overlay.mouse_filter = Control.MOUSE_FILTER_STOP

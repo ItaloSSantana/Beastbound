@@ -31,6 +31,7 @@ var _avatar_picker: OptionButton
 var _portrait: TextureRect
 var _status_label: Label
 var _scroll_content: VBoxContainer
+var _identity_name_label: Label
 var _account_level_label: Label
 var _account_xp_label: Label
 var _account_xp_bar: ProgressBar
@@ -118,6 +119,8 @@ func _build_identity(data: Dictionary) -> void:
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity.add_theme_constant_override("separation", 10)
 	top.add_child(identity)
+	_identity_name_label = _label(identity, str(data.get("display_name", "Aventureiro")), Vector2(0, 48), 38, Design.TEXT)
+	Type.label(_identity_name_label, Type.FONT_TITLE, 38, Design.TEXT, true)
 	var level := int(data.get("level", 1))
 	var xp := int(data.get("experience", 0))
 	var needed := int(data.get("experience_required", 1))
@@ -201,8 +204,8 @@ func _build_progression(data: Dictionary) -> void:
 		indexed[StringName(summary.get("id", &""))] = summary
 	for difficulty in DIFFICULTY_ORDER:
 		var summary: Dictionary = indexed.get(difficulty, {})
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
 		card.add_child(row)
 		var name := {&"normal": "Normal", &"hard": "Difícil", &"extreme": "Extremo"}.get(difficulty, String(difficulty)) as String
 		var completed := int(summary.get("completed_phases", 0))
@@ -212,7 +215,8 @@ func _build_progression(data: Dictionary) -> void:
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var progress := ProgressBar.new()
 		progress.show_percentage = false
-		progress.custom_minimum_size = Vector2(270, 26)
+		progress.custom_minimum_size = Vector2(0, 26)
+		progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		progress.max_value = maxf(1, total)
 		progress.value = completed
 		progress.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
@@ -233,9 +237,13 @@ func _build_statistics(data: Dictionary) -> void:
 	card.add_child(grid)
 	for key in STAT_LABELS:
 		var value := int(stats.get(key, 0))
-		var label := _label(grid, "%s   %s" % [STAT_LABELS[key], _format_count(value)], Vector2(0, 52), 25, Design.TEXT)
+		var metric := VBoxContainer.new()
+		metric.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		metric.add_theme_constant_override("separation", 3)
+		grid.add_child(metric)
+		_label(metric, str(STAT_LABELS[key]), Vector2(0, 32), 23, Design.MUTED)
+		var label := _label(metric, _format_count(value), Vector2(0, 36), 28, Design.GOLD)
 		_stat_labels[String(key)] = label
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var active := int(data.get("time_active_seconds", 0))
 	var offline := int(data.get("time_offline_seconds", 0))
 	_active_time_label = _label(card, "Tempo ativo  %s" % _format_duration(active), Vector2(0, 42), 27, Design.MUTED)
@@ -253,11 +261,11 @@ func _build_actions() -> void:
 		{"caption": "BATALHAS", "callback": func() -> void: battle_history_requested.emit()},
 		{"caption": "SOBRE O JOGO", "callback": func() -> void: game_info_requested.emit()},
 	]
-	for index in range(0, actions.size(), 4):
+	for index in range(0, actions.size(), 2):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 		card.add_child(row)
-		for action_index in range(index, mini(index + 4, actions.size())):
+		for action_index in range(index, mini(index + 2, actions.size())):
 			var action: Dictionary = actions[action_index]
 			var button := _button(row, Rect2(), str(action["caption"]), action["callback"])
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -266,14 +274,16 @@ func _build_actions() -> void:
 func _section(title: String) -> VBoxContainer:
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
-	card.add_theme_constant_override("margin_left", 24)
-	card.add_theme_constant_override("margin_right", 24)
-	card.add_theme_constant_override("margin_top", 18)
-	card.add_theme_constant_override("margin_bottom", 20)
 	_scroll_content.add_child(card)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(margin)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
-	card.add_child(body)
+	margin.add_child(body)
 	_label(body, title, Vector2(0, 44), 31, Design.GOLD)
 	return body
 
@@ -308,6 +318,7 @@ func _on_profile_changed(_profile: Dictionary) -> void:
 
 func _refresh_display(data: Dictionary) -> void:
 	if is_instance_valid(_account_level_label):
+		_identity_name_label.text = str(data.get("display_name", "Aventureiro"))
 		_account_level_label.text = "NÍVEL DA CONTA  %d" % int(data.get("level", 1))
 		var xp := int(data.get("experience", 0))
 		var required := maxi(1, int(data.get("experience_required", 1)))
@@ -340,7 +351,7 @@ func _refresh_display(data: Dictionary) -> void:
 		_recruited_label.text = "Heróis recrutados  %d / %d" % [int(data.get("heroes_recruited", 0)), int(data.get("heroes_available", 0))]
 	var stats: Dictionary = data.get("statistics", {})
 	for key in _stat_labels:
-		_stat_labels[key].text = "%s   %s" % [STAT_LABELS[key], _format_count(int(stats.get(key, 0)))]
+		_stat_labels[key].text = _format_count(int(stats.get(key, 0)))
 	if is_instance_valid(_active_time_label):
 		_active_time_label.text = "Tempo ativo  %s" % _format_duration(int(data.get("time_active_seconds", 0)))
 		_offline_time_label.text = "Tempo offline contabilizado  %s" % _format_duration(int(data.get("time_offline_seconds", 0)))

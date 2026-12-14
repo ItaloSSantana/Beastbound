@@ -12,7 +12,7 @@ var _scroll: ScrollContainer
 var _content: VBoxContainer
 var _filters: Dictionary = {}
 var _selected_reports: Array[String] = []
-var _report_detail: PanelContainer
+var _report_detail: VBoxContainer
 var _compare_label: Label
 var _detail_id := ""
 
@@ -97,6 +97,7 @@ func _build_goal_list() -> void:
 	var selected := StringName(_filters.get("category", &""))
 	var categories := ["", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"]
 	var current_index := maxi(0, categories.find(String(selected)))
+	_content.add_child(category)
 	category.select(current_index)
 	category.item_selected.connect(func(index: int) -> void:
 		_filters["category"] = StringName(categories[index])
@@ -109,10 +110,20 @@ func _build_goal_list() -> void:
 		_add_goal_card(row)
 
 func _add_goal_card(row: Dictionary) -> void:
-	var card := _card(_content, Vector2(0, 150))
-	var title := _label(card, str(row.get("title", "Marco")), Rect2(), 29, Type.GOLD_INK)
-	title.custom_minimum_size.y = 38
+	var card := _card(_content, Vector2(0, 0))
 	var done := bool(row.get("complete", false))
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 12)
+	card.add_child(heading)
+	var icon := _label(heading, "◆", Vector2(40, 40), 30, Type.GOLD_INK)
+	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := _label(heading, str(row.get("title", "Marco")), Vector2(0, 38), 29, Type.GOLD_INK)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if done:
+		var status := _label(heading, "CONCLUÍDO", Vector2(155, 38), 20, Color("#a8d6a5"))
+		status.autowrap_mode = TextServer.AUTOWRAP_OFF
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		status.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var desc := _label(card, str(row.get("description", "")), Vector2(0, 52), 22, Design.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var requirements: Dictionary = row.get("requirements", {})
@@ -148,6 +159,7 @@ func _build_collection_list() -> void:
 	var labels := ["Todas", "Heróis", "Inimigos", "Equipamentos", "Materiais", "Vínculos"]
 	var category := _option("Categoria", labels)
 	var selected := StringName(_filters.get("category", &"all"))
+	_content.add_child(category)
 	category.select(maxi(0, categories.find(String(selected))))
 	category.item_selected.connect(func(index: int) -> void:
 		_filters["category"] = StringName(categories[index])
@@ -191,8 +203,10 @@ func _build_history() -> void:
 		_add_history_row(record)
 
 func _add_history_filters() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := GridContainer.new()
+	row.columns = 2
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 10)
 	_content.add_child(row)
 	_add_filter_option(row, "Dificuldade", "difficulty", ["Todas", "normal", "hard", "extreme"], ["", "normal", "hard", "extreme"])
 	_add_filter_option(row, "Resultado", "result", ["Todos", "victory", "defeat", "abandoned"], ["", "victory", "defeat", "abandoned"])
@@ -351,23 +365,29 @@ func _add_note(text: String) -> void:
 	var label := _label(card, text, Rect2(), 22, Type.SECONDARY)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-func _section(title: String) -> PanelContainer:
+func _section(title: String) -> VBoxContainer:
 	var panel := _card(_report_detail if mode == &"history" and is_instance_valid(_report_detail) else _content, Vector2(0, 60))
 	var label := _label(panel, title, Rect2(), 26, Type.GOLD_INK)
 	label.custom_minimum_size.y = 38
 	return panel
 
-func _card(parent: Control, minimum: Vector2) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.custom_minimum_size = minimum
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
-	card.add_theme_constant_override("margin_left", 18)
-	card.add_theme_constant_override("margin_right", 18)
-	card.add_theme_constant_override("margin_top", 10)
-	card.add_theme_constant_override("margin_bottom", 10)
-	parent.add_child(card)
-	return card
+func _card(parent: Control, minimum: Vector2) -> VBoxContainer:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = minimum
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	parent.add_child(frame)
+	var margins := MarginContainer.new()
+	margins.add_theme_constant_override("margin_left", 18)
+	margins.add_theme_constant_override("margin_right", 18)
+	margins.add_theme_constant_override("margin_top", 12)
+	margins.add_theme_constant_override("margin_bottom", 12)
+	frame.add_child(margins)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 6)
+	margins.add_child(content)
+	return content
 
 func _label(parent: Control, value: String, rect: Variant, size: int, color: Color) -> Label:
 	var label := Label.new()

@@ -222,3 +222,13 @@ Mantida escala compacta de 182 unidades. Estrela dourada decorativa junto ao con
 ## Fundos temáticos compartilhados
 
 `emerald_screen_backdrop.gd` aplica textura em cobertura, tintura esmeralda e degradê de contraste; não captura cliques e acompanha a dimensão do contêiner. Heróis e ficha usam santuário, Inventário usa depósito, Mapa acompanha o bioma selecionado sem alterar trilha, Forja usa cenário próprio, detalhes de item, Vínculos e Árvore usam salão rúnico. Missões mantém o fundo aprovado como referência. Três SVGs temáticos novos, sem mudanças em sistemas de jogo, cabeçalho ou TabBar. Não aplicar ao combate. Validação visual e regressão pendentes.
+
+## Revisão de interface — 2026-12-14
+
+As telas de Perfil, Configurações, Bestiário, Conquistas, Objetivos, Coleções, Histórico e retorno offline foram revistas para eliminar problemas de composição. Os cartões de registros passaram a usar uma coluna dentro da moldura, com margens reais, quebra de texto e altura guiada pelo conteúdo. Filtros de categorias agora são anexados à árvore. Configurações recebeu as seções ausentes, fundo opaco e bloqueio de interação com a tela inferior. Perfil usa barras de progressão em linhas, estatísticas em duas colunas e atalhos em grade. O retorno offline mantém cabeçalho e ação fixos com rolagem interna.
+
+O shell mantém uma faixa de profundidade para modais acima dos elementos da tela. O resumo visual de recompensas da Aventura passou a usar um controle na árvore da interface para respeitar essa ordem, preservando a apresentação sobre o combate. A Aventura mantém o acesso a histórico pelo Perfil e apresenta estado vazio nos slots de habilidades. O cenário completo recebe uma atualização isolada que equipa habilidades iniciais em slots vazios.
+
+A abertura apresenta o nome Beastbound, informações de carregamento e versão de desenvolvimento quando não há versão configurada. Para perfis recorrentes com saves válidos e onboarding concluído, a entrada prossegue automaticamente após carregar.
+
+Validação: execução gráfica em janela de 432 × 768, com viewport lógico 1080 × 1920, conferiu Aventura, Perfil, Configurações, Conquistas e Bestiário. A primeira captura revelou indicador de conclusão estreito e fontes pequenas no Bestiário; ambos foram corrigidos e inspecionados novamente. Regressão headless consolidada em perfis isolados: 81 scripts, 0 falhas, 0 timeouts. Importação headless no Godot 4.7.2 concluiu com código zero e o aviso conhecido do repositório de certificados do Windows. Validação gráfica detalhada das demais telas, resoluções físicas e Android permanece pendente.

@@ -27,6 +27,20 @@ func _ready() -> void:
 
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var shade := ColorRect.new()
+	shade.name = "SettingsBackdrop"
+	shade.color = Color("#09181b")
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame := Panel.new()
+	frame.name = "SettingsFrame"
+	frame.position = Vector2(24, 372)
+	frame.size = Vector2(1032, 1430)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	add_child(frame)
 	var back := Button.new()
 	back.text = "‹   Voltar"
 	back.position = Vector2(30, 400)
@@ -155,16 +169,19 @@ func _section(parent: VBoxContainer, heading: String, caption: String) -> VBoxCo
 	var container := VBoxContainer.new()
 	container.custom_minimum_size = Vector2(984, 0)
 	container.add_theme_constant_override("separation", 12)
+	parent.add_child(container)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
-	panel.add_theme_constant_override("margin_left", 24)
-	panel.add_theme_constant_override("margin_right", 24)
-	panel.add_theme_constant_override("margin_top", 18)
-	panel.add_theme_constant_override("margin_bottom", 22)
 	container.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 14)
-	panel.add_child(inner)
+	margin.add_child(inner)
 	var title := _label(heading, 31, Type.GOLD_INK)
 	Type.label(title, Type.FONT_TITLE, 31, Type.GOLD_INK, true)
 	inner.add_child(title)

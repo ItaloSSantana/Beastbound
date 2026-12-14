@@ -16,7 +16,7 @@ func _verify() -> void:
 		rewards.set("persistence_test_path", "user://economy.cfg")
 		rewards.call("_load_economy")
 		for hero in roster.call("get_roster"):
-			ok = ok and hero.is_unlocked and hero.level > 1
+			ok = ok and hero.is_unlocked and hero.level > 1 and not hero.equipped_skills.is_empty()
 		print("heroes ", ok)
 		ok = ok and (root.get_node("RewardManager").call("get_inventory") as Dictionary).size() > 0
 		ok = ok and (root.get_node("RewardManager").call("get_reserved_inventory") as Dictionary).size() > 0

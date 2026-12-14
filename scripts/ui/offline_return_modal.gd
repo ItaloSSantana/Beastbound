@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(880.0, 0.0)
+	panel.custom_minimum_size = Vector2(minf(880.0, get_viewport_rect().size.x - 48.0), minf(1400.0, get_viewport_rect().size.y - 120.0))
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Design.SURFACE, Design.GOLD))
@@ -48,20 +48,30 @@ func _ready() -> void:
 	column.add_child(kicker)
 	column.add_child(_label("Sua equipe continuou progredindo", 38, Design.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	column.add_child(_label("Resumo estimado com base nas últimas tentativas reais da equipe.", 23, Design.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	_add_summary_row(column, XP_ICON, "Ausência total", _duration(int(report.get("total_elapsed_seconds", report.get("elapsed_seconds", 0)))))
-	_add_summary_row(column, ENERGY_ICON, "Tempo contabilizado", _duration(int(report.get("credited_seconds", 0))))
-	_add_summary_row(column, MAP_ICON, "Fase e dificuldade", "%s · %s" % [str(report.get("phase_id", "—")), str(report.get("difficulty_name", "—"))])
-	_add_summary_row(column, ENERGY_ICON, "Vitórias estimadas", "%d de %d tentativas · confiança conservadora %.0f%%" % [int(report.get("estimated_wins", 0)), int(report.get("estimated_attempts", 0)), float(report.get("win_rate_lower_bound", 0.0)) * 100.0])
+	var scroll := ScrollContainer.new()
+	scroll.name = "OfflineSummaryScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 16)
+	scroll.add_child(content)
+	_add_summary_row(content, XP_ICON, "Ausência total", _duration(int(report.get("total_elapsed_seconds", report.get("elapsed_seconds", 0)))))
+	_add_summary_row(content, ENERGY_ICON, "Tempo contabilizado", _duration(int(report.get("credited_seconds", 0))))
+	_add_summary_row(content, MAP_ICON, "Fase e dificuldade", "%s · %s" % [str(report.get("phase_id", "—")), str(report.get("difficulty_name", "—"))])
+	_add_summary_row(content, ENERGY_ICON, "Vitórias estimadas", "%d de %d tentativas · confiança conservadora %.0f%%" % [int(report.get("estimated_wins", 0)), int(report.get("estimated_attempts", 0)), float(report.get("win_rate_lower_bound", 0.0)) * 100.0])
 	var roster_label := _label("EQUIPE UTILIZADA", 20, Design.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	column.add_child(roster_label)
+	content.add_child(roster_label)
 	var team: Variant = report.get("team", [])
 	var names := PackedStringArray()
 	for hero_variant in team:
 		if hero_variant is Dictionary:
 			names.append(str(hero_variant.get("id", "Herói")).capitalize())
-	column.add_child(_label(" · ".join(names), 25, Design.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	content.add_child(_label(" · ".join(names), 25, Design.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	var rewards_title := _label("RECOMPENSAS", 20, Design.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	column.add_child(rewards_title)
+	content.add_child(rewards_title)
 	var rewards_text := PackedStringArray()
 	for award_variant in report.get("experience_by_hero", []):
 		var award: Dictionary = award_variant
@@ -83,8 +93,8 @@ func _ready() -> void:
 		rewards_text.append("Itens encaminhados à reserva  %d" % (report["reserve_items"] as Array).size())
 	if int(report.get("pending_storage_count", 0)) > 0:
 		rewards_text.append("Recompensas pendentes  %d" % int(report["pending_storage_count"]))
-	column.add_child(_label("\n".join(rewards_text) if not rewards_text.is_empty() else "Nenhuma recompensa de combate elegível.", 25, Design.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-	column.add_child(_label("A estimativa usa o limite inferior de Wilson (95%) e só contabiliza fases já concluídas. O relógio local pode ser alterado; o teto inicial é de 8 horas.", 19, Design.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	content.add_child(_label("\n".join(rewards_text) if not rewards_text.is_empty() else "Nenhuma recompensa de combate elegível.", 25, Design.TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	content.add_child(_label("A estimativa usa o limite inferior de Wilson (95%) e só contabiliza fases já concluídas. O relógio local pode ser alterado; o teto inicial é de 8 horas.", 19, Design.MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	_message = _label("", 21, Design.OFFENSE, HORIZONTAL_ALIGNMENT_CENTER)
 	column.add_child(_message)
 	_button = Button.new()
