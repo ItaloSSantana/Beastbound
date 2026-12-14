@@ -92,6 +92,16 @@ func _run() -> void:
 	_check(view.find_child("StatisticsSection", true, false) != null, "cena mostra estatísticas registradas")
 	_check(view.has_signal("close_requested") and view.has_signal("settings_requested") and view.has_signal("help_requested"), "cena expõe integração ao shell")
 	_check(view.get_node_or_null("ProfileFrame/ProfileScroll") is ScrollContainer, "tela acomoda conteúdo em rolagem interna")
+	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer
+	var edit := view.find_child("EditIdentity", true, false) as Button
+	_check(editor != null and not editor.visible and edit != null, "editor de identidade inicia recolhido")
+	if editor != null and edit != null:
+		edit.pressed.emit()
+		_check(editor.visible, "ação de edição revela os campos")
+		edit.pressed.emit()
+		_check(not editor.visible, "ação de edição recolhe os campos")
+	var shortcuts := view.find_child("ProfileShortcutGrid", true, false) as GridContainer
+	_check(shortcuts != null and shortcuts.columns == 4 and shortcuts.get_child_count() == 8, "atalhos mantêm oito ações em duas linhas")
 	var welcome := WelcomeGuide.new() as Control
 	welcome.call("setup", null, &"first_access", {"id": "welcome", "title": "Boas-vindas", "body": "Comece sua aventura."}, view)
 	root.add_child(welcome)

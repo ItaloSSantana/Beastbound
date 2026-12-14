@@ -147,6 +147,7 @@ func _build_identity(data: Dictionary) -> void:
 	Royal.progress(_account_xp_bar, true)
 	identity.add_child(_account_xp_bar)
 	var edit := _button(identity, Rect2(), "EDITAR PERFIL / AVATAR", func() -> void: _identity_editor.visible = not _identity_editor.visible)
+	edit.name = "EditIdentity"
 	edit.custom_minimum_size.y = 62
 	_identity_editor = VBoxContainer.new()
 	_identity_editor.name = "IdentityEditor"
@@ -338,6 +339,7 @@ func _build_actions() -> void:
 		{"caption": "SOBRE O JOGO", "icon": preload("res://ui/emerald/premium/mission_star.svg"), "callback": func() -> void: game_info_requested.emit()},
 	]
 	var grid := GridContainer.new()
+	grid.name = "ProfileShortcutGrid"
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
