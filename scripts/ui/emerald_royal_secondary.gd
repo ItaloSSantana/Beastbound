@@ -8,6 +8,9 @@ const TITLE = preload("res://ui/emerald/premium/secondary_royal_title.svg")
 const GEM = preload("res://ui/emerald/premium/secondary_royal_gem.svg")
 const MEDAL = preload("res://ui/emerald/premium/secondary_royal_medal.svg")
 const PORTRAIT = preload("res://ui/emerald/premium/secondary_royal_portrait.svg")
+const TILE = preload("res://ui/emerald/premium/secondary_royal_tile.svg")
+const SECTION = preload("res://ui/emerald/premium/secondary_royal_section.svg")
+const IDENTITY = preload("res://ui/emerald/premium/secondary_royal_identity.svg")
 
 static func surface(texture: Texture2D, margin: float = 24.0, tint: Color = Color.WHITE) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -31,20 +34,20 @@ static func art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect
 
 static func decorate(frame: Panel, rule_y: float, emblem: Texture2D) -> void:
 	frame.add_theme_stylebox_override("panel", surface(FRAME, 56.0))
-	var title_plate := Panel.new()
-	title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_plate.add_theme_stylebox_override("panel", surface(TITLE, 34.0))
-	frame.add_child(title_plate)
-	title_plate.position = Vector2(110, 12)
-	title_plate.size = Vector2(790, 92)
+	var title_plate := art(frame, TITLE, Rect2(102, 8, 804, 104))
+	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
 	art(frame, GEM, Rect2(484, -22, 56, 56))
 	art(frame, GEM, Rect2(484, 1640, 56, 56))
 	art(frame, emblem, Rect2(42, 27, 72, 72))
-	var rule := art(frame, preload("res://ui/emerald/premium/mission_section_rule.svg"), Rect2(30, rule_y, 964, 9))
-	rule.stretch_mode = TextureRect.STRETCH_SCALE
+	var rule := ColorRect.new()
+	rule.color = Color("#a48650")
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(rule)
+	rule.position = Vector2(36, rule_y)
+	rule.size = Vector2(952, 2)
 
 static func card(panel: PanelContainer, emphasized: bool = false) -> void:
-	panel.add_theme_stylebox_override("panel", surface(CARD, 24.0, Color("#e2ffd7") if emphasized else Color.WHITE))
+	panel.add_theme_stylebox_override("panel", surface(CARD, 30.0, Color("#e2ffd7") if emphasized else Color.WHITE))
 
 static func button(control: Button, highlighted: bool = false) -> void:
 	control.add_theme_stylebox_override("normal", surface(CARD, 22.0, Color("#e3ffda") if highlighted else Color.WHITE))
@@ -63,7 +66,7 @@ static func badge(parent: Control, icon: Texture2D, extent: float = 126.0, activ
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(box)
 	art(box, MEDAL, Rect2(0, 0, extent, extent))
-	var symbol := art(box, icon, Rect2(extent * 0.24, extent * 0.20, extent * 0.52, extent * 0.52))
+	var symbol := art(box, icon, Rect2(extent * 0.19, extent * 0.16, extent * 0.62, extent * 0.62))
 	symbol.modulate = Color.WHITE if active else Color("#d1bd8e")
 	return box
 
@@ -84,3 +87,27 @@ static func progress(bar: ProgressBar, purple: bool = false) -> void:
 	bar.add_theme_stylebox_override("background", track)
 	bar.add_theme_stylebox_override("fill", fill)
 	bar.show_percentage = false
+
+static func icon(key: String) -> Texture2D:
+	var icons := {
+		"trophy": preload("res://ui/emerald/premium/royal_icon_trophy.svg"),
+		"chain": preload("res://ui/emerald/premium/royal_icon_chain.svg"),
+		"shield": preload("res://ui/emerald/premium/royal_icon_shield.svg"),
+		"swords": preload("res://ui/emerald/premium/royal_icon_swords.svg"),
+		"flag": preload("res://ui/emerald/premium/royal_icon_flag.svg"),
+		"hammer": preload("res://ui/emerald/premium/royal_icon_hammer.svg"),
+		"skull": preload("res://ui/emerald/premium/royal_icon_skull.svg"),
+		"book": preload("res://ui/emerald/premium/royal_icon_book.svg"),
+		"target": preload("res://ui/emerald/premium/royal_icon_target.svg"),
+		"armor": preload("res://ui/emerald/premium/royal_icon_armor.svg"),
+		"hourglass": preload("res://ui/emerald/premium/royal_icon_hourglass.svg"),
+		"person": preload("res://ui/emerald/premium/royal_icon_person.svg"),
+		"lock": preload("res://ui/emerald/premium/royal_icon_lock.svg"),
+		"check": preload("res://ui/emerald/premium/royal_icon_check.svg"),
+		"info": preload("res://ui/emerald/premium/royal_icon_info.svg"),
+		"cards": preload("res://ui/emerald/premium/royal_icon_cards.svg"),
+	}
+	return icons.get(key, icons["trophy"]) as Texture2D
+
+static func tile(panel: PanelContainer) -> void:
+	panel.add_theme_stylebox_override("panel", surface(TILE, 20.0))

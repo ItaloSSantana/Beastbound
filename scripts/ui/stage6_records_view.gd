@@ -42,14 +42,14 @@ func _build() -> void:
 	frame.position = Vector2(28, 122)
 	frame.size = Vector2(1024, 1676)
 	if mode == &"achievements":
-		Royal.decorate(frame, 148, preload("res://ui/emerald/premium/mission_medallion.svg"))
+		Royal.decorate(frame, 148, Royal.icon("trophy"))
 	else:
 		Emerald.secondary_frame(frame, 148)
 	add_child(frame)
-	var title := _label(frame, _title(), Rect2(130, 20, 750, 76) if mode == &"achievements" else Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
+	var title := _label(frame, _title(), Rect2(130, 12, 750, 92) if mode == &"achievements" else Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
 	if mode == &"achievements":
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Type.label(title, Type.FONT_DISPLAY, 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
+	Type.label(title, Type.FONT_DISPLAY, 56 if mode == &"achievements" else 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
 	close.add_theme_font_size_override("font_size", 48)
@@ -110,7 +110,7 @@ func _build_goal_list() -> void:
 		summary_row.name = "AchievementOverview"
 		summary_row.add_theme_constant_override("separation", 18)
 		summary.add_child(summary_row)
-		Royal.badge(summary_row, preload("res://ui/emerald/premium/mission_medallion.svg"), 116)
+		Royal.badge(summary_row, Royal.icon("trophy"), 136)
 		var column := VBoxContainer.new()
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 5)
@@ -124,9 +124,15 @@ func _build_goal_list() -> void:
 		total_bar.value = completed
 		Royal.progress(total_bar)
 		column.add_child(total_bar)
-		var percentage := _label(summary_row, "%d%%" % roundi(float(completed) * 100.0 / maxi(1, available)), Vector2(110, 60), 44, Type.GOLD_INK)
+		var percent_frame := PanelContainer.new()
+		percent_frame.custom_minimum_size = Vector2(145, 90)
+		percent_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Royal.card(percent_frame, true)
+		summary_row.add_child(percent_frame)
+		var percentage := _label(percent_frame, "%d%%" % roundi(float(completed) * 100.0 / maxi(1, available)), Vector2(0, 76), 48, Type.GOLD_INK)
 		percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		Type.label(percentage, Type.FONT_NUMERIC, 44, Type.GOLD_INK)
+		percentage.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		Type.label(percentage, Type.FONT_NUMERIC, 48, Type.GOLD_INK)
 		_label(summary, "Progresso histórico indisponível não é estimado.", Vector2.ZERO, 23, Type.SECONDARY)
 	else:
 		var count := _label(summary, "%d / %d concluídas" % [completed, available], Vector2(0, 58), 43, Type.GOLD_INK)
@@ -142,7 +148,16 @@ func _build_goal_list() -> void:
 	var selected := StringName(_filters.get("category", &""))
 	var categories := ["", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"]
 	var current_index := maxi(0, categories.find(String(selected)))
-	_content.add_child(category)
+	if mode == &"achievements":
+		var filter_row := HBoxContainer.new()
+		filter_row.add_theme_constant_override("separation", 14)
+		_content.add_child(filter_row)
+		_label(filter_row, "Filtro", Vector2(100, 60), 28, Type.GOLD_INK)
+		category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Royal.button(category)
+		filter_row.add_child(category)
+	else:
+		_content.add_child(category)
 	category.select(current_index)
 	category.item_selected.connect(func(index: int) -> void:
 		_filters["category"] = StringName(categories[index])
@@ -159,28 +174,40 @@ func _add_goal_card(row: Dictionary) -> void:
 		_add_standard_goal_card(row)
 		return
 	var done := bool(row.get("complete", false))
-	var card := _card(_content, Vector2.ZERO, done)
+	var card := _card(_content, Vector2(0, 176), done)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 16)
 	card.add_child(heading)
-	var icon: Texture2D = preload("res://ui/emerald/premium/mission_medallion.svg")
+	var requirements: Dictionary = row.get("requirements", {})
 	var category := String(row.get("category", ""))
-	match category:
-		"combat": icon = preload("res://ui/emerald/premium/swords.svg")
-		"campaign": icon = preload("res://ui/emerald/premium/flag.svg")
-		"forge": icon = preload("res://ui/emerald/anvil.svg")
-		"affinity": icon = preload("res://ui/emerald/premium/rune.svg")
-		"equipment": icon = preload("res://ui/emerald/chest.svg")
-		"heroes": icon = preload("res://ui/emerald/hero_crest.svg")
-	Royal.badge(heading, icon, 126, done)
+	var icon_key := "trophy"
+	if requirements.has("bosses_defeated"):
+		icon_key = "shield"
+	elif requirements.has("enemies_defeated"):
+		icon_key = "skull"
+	elif requirements.has("difficulties_unlocked"):
+		icon_key = "swords"
+	elif requirements.has("bonds_developed"):
+		icon_key = "chain"
+	elif requirements.has("phases_won"):
+		icon_key = "flag"
+	else:
+		match category:
+			"combat": icon_key = "swords"
+			"campaign": icon_key = "flag"
+			"forge": icon_key = "hammer"
+			"affinity": icon_key = "chain"
+			"equipment": icon_key = "armor"
+			"heroes": icon_key = "person"
+			"collection": icon_key = "cards"
+	Royal.badge(heading, Royal.icon(icon_key), 146, done)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation", 5)
 	heading.add_child(copy)
-	var title := _label(copy, str(row.get("title", "Marco")), Vector2.ZERO, 36, Type.GOLD_INK)
-	Type.label(title, Type.FONT_TITLE, 36, Type.GOLD_INK, true)
+	var title := _label(copy, str(row.get("title", "Marco")), Vector2.ZERO, 38, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 38, Type.GOLD_INK, true)
 	_label(copy, str(row.get("description", "")), Vector2.ZERO, 28, Type.INK)
-	var requirements: Dictionary = row.get("requirements", {})
 	var progress: Dictionary = row.get("progress", {})
 	var started := false
 	if requirements.is_empty():
@@ -196,7 +223,7 @@ func _add_goal_card(row: Dictionary) -> void:
 			line.add_theme_constant_override("separation", 12)
 			copy.add_child(line)
 			var bar := ProgressBar.new()
-			bar.custom_minimum_size.y = 20
+			bar.custom_minimum_size.y = 24
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			bar.max_value = goal
@@ -208,22 +235,34 @@ func _add_goal_card(row: Dictionary) -> void:
 			Type.label(amount, Type.FONT_NUMERIC, 27, Type.INK)
 	var status := PanelContainer.new()
 	status.name = "AchievementStatus"
-	status.custom_minimum_size = Vector2(174, 70)
+	status.custom_minimum_size = Vector2(192, 104)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Royal.card(status, done or started)
 	heading.add_child(status)
+	var status_inset := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		status_inset.add_theme_constant_override("margin_" + side, 9)
+	status.add_child(status_inset)
 	var status_box := VBoxContainer.new()
-	status_box.add_theme_constant_override("separation", 3)
-	status.add_child(status_box)
+	status_box.add_theme_constant_override("separation", 5)
+	status_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	status_inset.add_child(status_box)
+	var status_icon := TextureRect.new()
+	status_icon.custom_minimum_size = Vector2(38, 38)
+	status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	status_icon.texture = Royal.icon("check" if done else "target" if started else "hourglass")
+	status_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_box.add_child(status_icon)
 	var status_text := "Concluída" if done else "Em progresso" if started else "Próximo marco"
 	if requirements.is_empty() and not done:
 		status_text = "Secreta"
-	var state := _label(status_box, status_text, Vector2(0, 42), 25, Color("#b8ffb9") if done else Type.GOLD_INK)
+	var state := _label(status_box, status_text, Vector2(0, 32), 26, Color("#b8ffb9") if done else Type.GOLD_INK)
 	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var next: Dictionary = row.get("next_milestone", {})
 	if not done and not next.is_empty() and not requirements.is_empty():
 		var tier := int(row.get("milestone", -1)) + 2
-		var marker := _label(status_box, "%d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2(0, 32), 23, Type.INK)
+		var marker := _label(status_box, "%d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2(0, 30), 24, Type.INK)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _add_standard_goal_card(row: Dictionary) -> void:

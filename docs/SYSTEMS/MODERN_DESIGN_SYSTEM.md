@@ -249,3 +249,7 @@ Alterações realizadas via GitHub; revisão estática e conferência dos commit
 ## Perfil e Conquistas — referência ilustrada
 
 `emerald_royal_secondary.gd` e os SVGs `secondary_royal_*` implementam molduras douradas de nove segmentos, placas, gemas, medalhões e superfícies de vidro inspirados nos conceitos aprovados. Perfil usa retrato circular, editor recolhível, campanha por dificuldade, estatísticas compactas e atalhos em quatro colunas; Conquistas usa medalhões, progresso geral, filtro e cards horizontais com status de marco. Dados e ações continuam conectados aos gerenciadores existentes. Os demais modos de registros mantêm sua moldura anterior. Validação gráfica e testes Godot pendentes; não houve alterações de gameplay.
+
+### Segunda revisão visual de Perfil e Conquistas
+
+A partir das capturas reais, a identidade passou a ser uma composição própria (sem título de seção), com retrato ampliado, paisagem vetorial discreta e recrutamento junto à conta. Campanha, estatísticas e atalhos utilizam placas de seção e superfícies menos repetitivas; as métricas de tempo continuam reais. Conquistas receberam ícones simbólicos distintos, medalhão maior, filtro identificado, percentual em placa e status com margem interna. Recursos SVG `royal_icon_*`, `secondary_royal_tile`, `secondary_royal_identity` e `secondary_royal_section` são restritos a essas interfaces. Validação visual em Godot ainda pendente.
