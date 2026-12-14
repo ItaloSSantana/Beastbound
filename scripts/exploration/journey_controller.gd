@@ -23,6 +23,7 @@ const PARALLAX_FOREST_ART := "res://scenario/emerald_forest/forest_parallax.webp
 const PARALLAX_GROUND_ART := "res://scenario/emerald_forest/ground_parallax.webp"
 # Normalized contact line of the painted dirt track, measured from the top.
 const PARALLAX_GROUND_CONTACT := 0.48
+const PARALLAX_SUBSOIL_EXTENSION := 80.0
 const FOREST_CAMERA_FACTOR := 0.32
 const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
@@ -306,13 +307,16 @@ func _prepare_illustrated_background() -> bool:
 	var tile_width := area_size.y * float(forest.get_width()) / float(forest.get_height())
 	var terrain_height := area_size.y * float(terrain.get_height()) / float(forest.get_height())
 	var terrain_width := tile_width
+	var terrain_bottom := area_size.y
 	if independent:
 		# The layers have different aspect ratios. Keep the trees undistorted
 		# and align the dirt track to the original logical feet plus the
 		# existing presentation offset, not to the asset's rocky underside.
 		tile_width = forest_height * float(forest.get_width()) / float(forest.get_height())
 		var feet_y := Battlefield.enemy_feet(&"slime").y + _presentation_ground_offset
-		terrain_height = (area_size.y - feet_y) / (1.0 - PARALLAX_GROUND_CONTACT)
+		# Extend the painted foreground below the viewport while keeping the feet anchor.
+		terrain_bottom += PARALLAX_SUBSOIL_EXTENSION
+		terrain_height = (terrain_bottom - feet_y) / (1.0 - PARALLAX_GROUND_CONTACT)
 		if terrain_height <= 0.0:
 			return false
 		terrain_width = terrain_height * float(terrain.get_width()) / float(terrain.get_height())
@@ -330,7 +334,7 @@ func _prepare_illustrated_background() -> bool:
 	terrain_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	terrain_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	terrain_rect.position = Vector2(0.0, area_size.y - terrain_height)
+	terrain_rect.position = Vector2(0.0, terrain_bottom - terrain_height)
 	terrain_rect.size = Vector2(terrain_width, terrain_height)
 	if independent and OS.is_debug_build():
 		print("Beastbound: parallax independente da Floresta Esmeralda ativo.")
