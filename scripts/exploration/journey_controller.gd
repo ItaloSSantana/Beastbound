@@ -132,35 +132,19 @@ func begin_encounter(enemy_ids: Array) -> void:
 	for enemy_id in enemy_ids:
 		_enemy_ids.append(StringName(enemy_id))
 	_cache_actor_anchors()
-	_sync_global_motion()
 	_set_state(ENCOUNTER)
-	var token := _motion_serial
-	var tween := create_tween().set_parallel(true)
-	_motion_tween = tween
-	tween.set_trans(Tween.TRANS_QUAD)
-	tween.set_ease(Tween.EASE_OUT)
-	var moving_enemies := 0
-	for enemy_id in _enemy_ids:
-		var enemy_root := _actor_root(enemy_id)
-		if enemy_root == null:
-			continue
-		var anchor: Vector2 = _actor_anchors.get(enemy_id, enemy_root.position)
-		enemy_root.visible = true
-		enemy_root.position = anchor + Vector2(ENEMY_ENTRY_DISTANCE, 0.0)
-		tween.tween_property(enemy_root, "position", anchor, ENCOUNTER_DURATION)
-		moving_enemies += 1
-	if moving_enemies == 0:
-		call_deferred("_on_encounter_finished", token)
-	else:
-		tween.finished.connect(_on_encounter_finished.bind(token))
+	_sync_global_motion()
 
 func enter_combat() -> void:
+	var was_encounter := current_state == ENCOUNTER
 	_cancel_motion()
 	_walk_mix = 0.0
 	_settle_heroes()
 	_set_state(COMBAT)
 	_sync_global_motion()
 	_combat_ui.call("layout_actor_overlays")
+	if was_encounter:
+		encounter_ready.emit()
 
 func resume_walking() -> void:
 	_cancel_motion()
@@ -237,7 +221,7 @@ func restore_state(snapshot: Dictionary, party_ids: Array, enemy_ids: Array) -> 
 		if enemy_root == null:
 			continue
 		enemy_root.position = _actor_anchors.get(enemy_id, enemy_root.position)
-		enemy_root.visible = _enemy_ids.has(enemy_id)
+		enemy_root.visible = _enemy_ids.has(enemy_id) and StringName(snapshot.get("journey_state", COMBAT)) != WALKING
 	var background_offsets: Dictionary = snapshot.get("background_offsets", {})
 	for layer in _background_layers:
 		var key: StringName = layer["key"]
@@ -449,8 +433,23 @@ func _sync_global_motion() -> void:
 		var factor := FOREST_CAMERA_FACTOR if _layer_uses_forest_motion(layer["key"]) else 1.0
 		_set_layer_offset(layer, _walk_progress * float(layer["speed"]) + travel * factor)
 	_apply_hero_positions()
-	if current_state == COMBAT:
+	if current_state == ENCOUNTER:
+		_apply_encounter_positions(float(motion.get("encounter_remaining", ENCOUNTER_DURATION)))
+	elif current_state == COMBAT:
 		_apply_enemy_positions()
+
+func _apply_encounter_positions(remaining: float) -> void:
+	# One authoritative clock for fresh and restored encounters.
+	var fraction := clampf(remaining / ENCOUNTER_DURATION, 0.0, 1.0)
+	for enemy_id in _enemy_ids:
+		var actor := _actor_root(enemy_id)
+		if actor == null:
+			continue
+		var anchor: Vector2 = _actor_anchors.get(enemy_id, actor.position)
+		anchor.x -= _camera_offset
+		var distance := maxf(ENEMY_ENTRY_DISTANCE, _combat_area.size.x - anchor.x + 24.0)
+		actor.position = anchor + Vector2(distance * fraction, 0.0)
+		actor.visible = true
 
 func _apply_combat_positions() -> void:
 	var manager := get_node("/root/GameManager")
