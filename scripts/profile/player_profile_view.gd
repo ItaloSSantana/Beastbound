@@ -268,14 +268,14 @@ func _build_statistics(data: Dictionary) -> void:
 func _build_actions() -> void:
 	var card := _section("EXPLORE SUA JORNADA")
 	var actions: Array[Dictionary] = [
-		{"caption": "CONFIGURAÇÕES", "callback": func() -> void: settings_requested.emit()},
-		{"caption": "AJUDA", "callback": func() -> void: help_requested.emit()},
-		{"caption": "BESTIÁRIO", "callback": func() -> void: bestiary_requested.emit()},
-		{"caption": "CONQUISTAS", "callback": func() -> void: achievements_requested.emit()},
-		{"caption": "OBJETIVOS", "callback": func() -> void: objectives_requested.emit()},
-		{"caption": "COLEÇÕES", "callback": func() -> void: collections_requested.emit()},
-		{"caption": "BATALHAS", "callback": func() -> void: battle_history_requested.emit()},
-		{"caption": "SOBRE O JOGO", "callback": func() -> void: game_info_requested.emit()},
+		{"caption": "CONFIGURAÇÕES", "icon": preload("res://ui/emerald/options.svg"), "callback": func() -> void: settings_requested.emit()},
+		{"caption": "AJUDA", "icon": preload("res://ui/emerald/premium/rune.svg"), "callback": func() -> void: help_requested.emit()},
+		{"caption": "BESTIÁRIO", "icon": preload("res://ui/emerald/hero_crest.svg"), "callback": func() -> void: bestiary_requested.emit()},
+		{"caption": "CONQUISTAS", "icon": preload("res://ui/emerald/premium/mission_medallion.svg"), "callback": func() -> void: achievements_requested.emit()},
+		{"caption": "OBJETIVOS", "icon": preload("res://ui/emerald/premium/flag.svg"), "callback": func() -> void: objectives_requested.emit()},
+		{"caption": "COLEÇÕES", "icon": preload("res://ui/emerald/chest.svg"), "callback": func() -> void: collections_requested.emit()},
+		{"caption": "BATALHAS", "icon": preload("res://ui/emerald/premium/swords.svg"), "callback": func() -> void: battle_history_requested.emit()},
+		{"caption": "SOBRE O JOGO", "icon": preload("res://ui/emerald/premium/mission_star.svg"), "callback": func() -> void: game_info_requested.emit()},
 	]
 	for index in range(0, actions.size(), 2):
 		var row := HBoxContainer.new()
@@ -288,6 +288,10 @@ func _build_actions() -> void:
 			button.custom_minimum_size.y = 108
 			button.add_theme_font_size_override("font_size", 32)
 			button.add_theme_font_override("font", Type.FONT_TITLE)
+			button.icon = action["icon"] as Texture2D
+			button.expand_icon = true
+			button.add_theme_constant_override("icon_max_width", 50)
+			button.add_theme_constant_override("h_separation", 12)
 
 func _section(title: String) -> VBoxContainer:
 	var card := PanelContainer.new()
