@@ -1444,28 +1444,41 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	tween.tween_property(panel, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(panel.queue_free)
 
-func _configure_slime_visual(unit: CombatantData, sprite: TextureRect) -> bool:
-	if sprite == null or unit.species_id != &"slime" or unit.enemy_rank in [&"elite", &"boss"]:
+func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
+	if sprite == null or unit.enemy_rank in [&"elite", &"boss"]:
 		return false
-	if HeroVisuals.animation(sprite) is SlimeAnimation:
+	var path := ""
+	if unit.species_id == &"slime":
+		path = SlimeAnimation.SHEET
+	elif unit.species_id == &"mushroom" and unit.enemy_visual_key in [&"mushroom_green", &"mushroom_red"]:
+		path = "res://characters/mushroom/%s.png" % String(unit.enemy_visual_key)
+	var previous := HeroVisuals.animation(sprite)
+	if previous is SlimeAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
 		return false
-	if not ResourceLoader.exists(SlimeAnimation.SHEET, "Texture2D"):
-		if not has_meta("slime_asset_warning"):
-			set_meta("slime_asset_warning", true)
-			push_warning("Beastbound: spritesheet do slime ausente ou não importado: " + SlimeAnimation.SHEET)
-		return false
-	var sheet := load(SlimeAnimation.SHEET) as Texture2D
+	if previous is SlimeAnimation:
+		sprite.remove_child(previous)
+		previous.queue_free()
+		sprite.remove_meta("enemy_animation_path")
+		if not unit.enemy_visual_path.is_empty() and ResourceLoader.exists(unit.enemy_visual_path):
+			sprite.texture = load(unit.enemy_visual_path) as Texture2D
+	if path.is_empty():
+		return previous != null
+	if not ResourceLoader.exists(path, "Texture2D"):
+		if not has_meta("missing_" + path.get_file().get_basename()):
+			set_meta("missing_" + path.get_file().get_basename(), true)
+			push_warning("Beastbound: spritesheet ausente ou não importado: " + path)
+		return previous != null
+	var sheet := load(path) as Texture2D
 	if sheet == null or sheet.get_size() != Vector2(1536, 800):
-		if not has_meta("slime_size_warning"):
-			set_meta("slime_size_warning", true)
-			push_warning("Beastbound: spritesheet do slime deve medir 1536 x 800 pixels.")
-		return false
+		push_warning("Beastbound: spritesheet deve medir 1536 x 800: " + path)
+		return previous != null
 	var animated := SlimeAnimation.new()
 	animated.name = HeroVisuals.ANIMATION_NODE
 	sprite.add_child(animated)
 	animated.setup(sheet, sprite.size)
 	sprite.texture = null
-	print("Beastbound: slime ilustrado ativo: ", unit.id)
+	sprite.set_meta("enemy_animation_path", path)
+	print("Beastbound: inimigo ilustrado ativo: ", unit.enemy_visual_key)
 	return true
 
 func _ensure_enemy_view(unit: CombatantData) -> void:
@@ -1473,7 +1486,7 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 		return
 	if _unit_views.has(unit.id):
 		var existing := _sprites.get(unit.id) as TextureRect
-		if _configure_slime_visual(unit, existing):
+		if _configure_enemy_visual(unit, existing):
 			_unit_views[unit.id]["body_rect"] = _stable_body_rect(existing)
 		return
 	var template_id: StringName = &"mushroom" if unit.species_id == &"mushroom" else &"slime"
@@ -1489,13 +1502,15 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	if inherited_animation != null:
 		sprite.remove_child(inherited_animation)
 		inherited_animation.queue_free()
-	if sprite.texture == null and template_id == &"slime":
-		sprite.texture = load("res://characters/placeholder_slime.svg") as Texture2D if ResourceLoader.exists("res://characters/placeholder_slime.svg") else null
+	if sprite.texture == null:
+		var fallback_path := "res://characters/placeholder_%s.svg" % String(template_id)
+		if ResourceLoader.exists(fallback_path):
+			sprite.texture = load(fallback_path) as Texture2D
 	if not unit.enemy_visual_path.is_empty() and ResourceLoader.exists(unit.enemy_visual_path):
 		var custom_texture := load(unit.enemy_visual_path) as Texture2D
 		if custom_texture != null:
 			sprite.texture = custom_texture
-	_configure_slime_visual(unit, sprite)
+	_configure_enemy_visual(unit, sprite)
 	_unit_views[unit.id] = {"root": actor, "track": actor.get_node("Barra_HP_Inimigo/bar_enemy_track"), "fill": actor.get_node("Barra_HP_Inimigo/bar_enemy_fill"), "body_rect": _stable_body_rect(sprite)}
 	_sprites[unit.id] = sprite
 	_base_sprite_scales[unit.id] = sprite.scale
