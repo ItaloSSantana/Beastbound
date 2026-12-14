@@ -266,7 +266,7 @@ func _build_statistics(data: Dictionary) -> void:
 	_offline_time_label = _label(card, "Tempo offline contabilizado  %s" % _format_duration(offline), Vector2(0, 42), 27, Design.MUTED)
 
 func _build_actions() -> void:
-	var card := _section("ATALHOS")
+	var card := _section("EXPLORE SUA JORNADA")
 	var actions: Array[Dictionary] = [
 		{"caption": "CONFIGURAÇÕES", "callback": func() -> void: settings_requested.emit()},
 		{"caption": "AJUDA", "callback": func() -> void: help_requested.emit()},
@@ -285,8 +285,9 @@ func _build_actions() -> void:
 			var action: Dictionary = actions[action_index]
 			var button := _button(row, Rect2(), str(action["caption"]), action["callback"])
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			button.custom_minimum_size.y = 94
-			button.add_theme_font_size_override("font_size", 29)
+			button.custom_minimum_size.y = 108
+			button.add_theme_font_size_override("font_size", 32)
+			button.add_theme_font_override("font", Type.FONT_TITLE)
 
 func _section(title: String) -> VBoxContainer:
 	var card := PanelContainer.new()
@@ -301,8 +302,13 @@ func _section(title: String) -> VBoxContainer:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 16)
 	margin.add_child(body)
-	var heading := _label(body, title, Vector2(0, 48), 32, Type.GOLD_INK)
-	Type.label(heading, Type.FONT_TITLE, 32, Type.GOLD_INK, true)
+	var heading := _label(body, title, Vector2(0, 52), 34, Type.GOLD_INK)
+	Type.label(heading, Type.FONT_TITLE, 34, Type.GOLD_INK, true)
+	var divider := ColorRect.new()
+	divider.color = Color("#826f49")
+	divider.custom_minimum_size.y = 2
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(divider)
 	return body
 
 func _label(parent: Control, text_value: String, minimum: Vector2, size_value: int, color: Color) -> Label:
