@@ -33,6 +33,11 @@ func _run() -> void:
 	if pause_surface == null or repeat_surface == null:
 		_finish(manager)
 		return
+	var map_action := adventure.get_node("Regiao/Painel_Regiao/Botao_Mapa") as Control
+	var map_rect := map_action.get_global_rect()
+	var bar_rect := bar.get_global_rect()
+	_check(absf(map_rect.position.y - bar_rect.position.y) < 2.0, "mapa e controles alinhados na mesma linha")
+	_check(map_rect.position.x >= bar_rect.end.x, "mapa não sobrepõe os controles")
 	var pause_icon := bar.get_node("ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseIcon") as TextureRect
 	var pause_label := bar.get_node("ContentMargin/ButtonRow/Pausa/Content/PauseRow/PauseLabel") as Label
 	var repeat_icon := bar.get_node("ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow/RepeatIcon") as TextureRect
@@ -96,7 +101,9 @@ func _run() -> void:
 	_finish(manager)
 
 func _surface_active(panel: Panel, active: bool) -> bool:
-	return panel.get_theme_stylebox("panel") == Emerald.glass_style("selected" if active else "button")
+	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	var expected := Emerald.secondary_style("button", active)
+	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color and actual.get_border_width(SIDE_LEFT) == expected.get_border_width(SIDE_LEFT)
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
