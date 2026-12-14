@@ -107,6 +107,10 @@ func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, in
 	label.size = rect.size
 	if wrap:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.clip_text = true
+		Type.fit_width(label, rect.size.x - 4.0, font_size, mini(font_size, 20))
 	parent.add_child(label)
 	return label
 
@@ -289,7 +293,7 @@ func _rebuild() -> void:
 		info = "%s · Nv. %d   |   %d moedas\n%d%% manter %s" % [preview["template"][0], int(preview["level"]), int(preview["cost"]), 100 - chance, Catalog.RARITIES[rank]]
 		if chance > 0:
 			info += "   ·   %d%% evoluir para %s" % [chance, Catalog.RARITIES[rank + 1]]
-	var outcome := Premium.plate(panel, Rect2(26, 1038, 968, 112), "selected")
+	var outcome := Premium.plate(panel, Rect2(26, 1038, 968, 104), "selected")
 	_label(outcome, info, Rect2(16, 4, 936, 104), 30, Design.MODAL_GOLD, true)
 	var status := _message
 	if _result_id != &"" and Catalog.has_item(_result_id):
@@ -301,7 +305,7 @@ func _rebuild() -> void:
 		status = "Moedas insuficientes."
 	elif status.is_empty():
 		status = "O atributo escolhido permanece, mas o valor é sorteado. Nunca diminui a raridade."
-	_label(panel, status, Rect2(26, 1148, 968, 232), 28, Design.TEXT, true)
+	_label(panel, status, Rect2(26, 1154, 968, 226), 28, Design.TEXT, true)
 	var confirm := _button(panel, Rect2(26, 1391, 968 if not _confirming else 650, 88), "CONFIRMAR REFORJA" if _confirming else "REFORJAR", _confirm, true)
 	confirm.name = "ConfirmReforge"
 	confirm.disabled = not valid or not bool(preview.get("affordable", false))

@@ -54,6 +54,9 @@ func _build() -> void:
 	frame.add_child(back)
 	var title := Emerald.label(frame, "CONFIGURAÇÕES", Art.secondary_title_rect(), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	Type.fit_width(title, title.size.x - 16.0, 52, 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var subtitle := Emerald.label(frame, "Personalize sua jornada", Rect2(40, 112, 944, 42), 26, Type.SECONDARY)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -121,7 +124,9 @@ func _build_audio_section(parent: VBoxContainer) -> void:
 	var note := _label("Música e efeitos: indisponíveis (o projeto não possui barramentos separados).", 21, Type.SECONDARY)
 	if music_available and sfx_available:
 		note.text = "Buses de música e efeitos encontrados; controles específicos podem ser adicionados quando o jogo os utilizar."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(note)
+
 func _on_live_stats_toggled(enabled: bool) -> void:
 	if _manager == null:
 		return
@@ -135,6 +140,7 @@ func _build_performance_section(parent: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.custom_minimum_size.y = 80
 	var label := _label("Limite de quadros por segundo", 27, Design.TEXT)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	_fps_selector = OptionButton.new()

@@ -68,6 +68,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 24)
 	margin.add_child(column)
 	_title = Label.new()
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	Type.label(_title, Type.FONT_TITLE, 34, Type.GOLD_INK)
 	column.add_child(_title)
 	_topics = OptionButton.new()
@@ -99,7 +100,8 @@ func _ready() -> void:
 
 func _set_mode(about: bool) -> void:
 	_header_title.text = "SOBRE O JOGO" if about else "AJUDA"
-	Type.fit_width(_header_title, 690, 52, 36)
+	_header_title.clip_text = true
+	Type.fit_width(_header_title, _header_title.size.x - 16.0, 52, 30)
 	if _emblem != null:
 		var key := "scroll" if about else "help"
 		_emblem.texture = Art.icon(key, Royal.icon(key))

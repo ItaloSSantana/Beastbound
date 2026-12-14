@@ -79,6 +79,10 @@ func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, co
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	if wrapped:
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		node.autowrap_mode = TextServer.AUTOWRAP_OFF
+		node.clip_text = true
+		Type.fit_width(node, rect.size.x - 4.0, font_size, mini(font_size, 20))
 	parent.add_child(node)
 	return node
 
@@ -138,7 +142,14 @@ func _rebuild() -> void:
 	var bounds := Rect2(0, 0, 1004, 1240)
 	RoyalArt.page_chrome(self, bounds, "VÍNCULOS DE " + _name(hero_id).to_upper(), "chain", BOND_ICON)
 	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), func() -> void: close_requested.emit(), "BackToHeroes")
-	var map := _panel(self, Rect2(0, 130, 1004, 515))
+	var body := Control.new()
+	body.name = "BondBody"
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(body)
+	body.position = Vector2(18, 142)
+	body.size = Vector2(1004, 1064)
+	body.scale = Vector2.ONE * (968.0 / 1004.0)
+	var map := _panel(body, Rect2(0, 0, 1004, 515))
 	map.name = "BondMap"
 	ScreenBackdrop.mount(map, ScreenBackdrop.RUNIC, 0.54, 1)
 	var positions := [Vector2(18, 18), Vector2(672, 18), Vector2(18, 267), Vector2(672, 267)]
@@ -182,7 +193,7 @@ func _rebuild() -> void:
 	var bond: Dictionary = _manager.call("describe", hero_id, partner_id)
 	if bond.is_empty():
 		return
-	var details := _panel(self, Rect2(0, 657, 1004, 415), Design.SURFACE, Design.ACTION_OUTLINE)
+	var details := _panel(body, Rect2(0, 527, 1004, 415), Design.SURFACE, Design.ACTION_OUTLINE)
 	details.name = "BondDetails"
 	_portrait(details, hero_id, Rect2(16, 15, 99, 99))
 	var icon := TextureRect.new()
@@ -203,7 +214,7 @@ func _rebuild() -> void:
 	for i in range(5):
 		var step := _panel(details, Rect2(24 + i * 193, 341, 184, 58), Design.ELEVATED, Design.GOLD if i + 1 == level else Design.BORDER)
 		_label(step, "%d · +%s" % [i + 1, _percent(float(bond["max"]) * float(i) / 4.0)], Rect2(0, 0, 184, 58), 25, Design.MODAL_GOLD if i + 1 <= level else Design.MUTED, true)
-	var footer := _panel(self, Rect2(0, 1084, 1004, 110))
+	var footer := _panel(body, Rect2(0, 954, 1004, 110))
 	var names: PackedStringArray = []
 	for id in team:
 		names.append(_name(StringName(id)))

@@ -56,6 +56,9 @@ func _run() -> void:
 	_check(shade.get_index() < chrome.get_index() and chrome.get_index() < body.get_index(), "moldura Royal fica acima do véu e abaixo do conteúdo")
 	_check(chrome.get_node_or_null("RoyalTitlePlate") != null and chrome.get_node_or_null("RoyalBottomGem") != null, "páginas funcionais usam os ornamentos compartilhados")
 	_check(chrome.mouse_filter == Control.MOUSE_FILTER_IGNORE, "moldura não captura interação")
+	var royal_title := chrome.get_node("RoyalPageTitle") as Label
+	var royal_plate := chrome.get_node("RoyalTitlePlate") as TextureRect
+	_check(royal_plate.get_global_rect().encloses(royal_title.get_global_rect()), "título fica dentro da placa ilustrada")
 	host.queue_free()
 	await process_frame
 	var presets := PresetsScene.instantiate() as Control

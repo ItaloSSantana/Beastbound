@@ -627,13 +627,14 @@ func _apply_modern_map() -> void:
 	chrome.get_node("RoyalPageTitle").hide()
 	var top_gem := chrome.get_node("RoyalTopGem") as TextureRect
 	top_gem.texture = RoyalArt.matching_gem_texture()
-	top_gem.position = Vector2(485, -24)
+	top_gem.size = (chrome.get_node("RoyalBottomGem") as TextureRect).size
+	top_gem.position = Vector2((1024.0 - top_gem.size.x) * 0.5, -12)
 	top_gem.show()
 	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.54, 1)
 	_region_backdrop.offset_left = 27
 	_region_backdrop.offset_right = -27
-	_region_backdrop.offset_top = 16
-	_region_backdrop.offset_bottom = -42
+	_region_backdrop.offset_top = 108
+	_region_backdrop.offset_bottom = -72
 	var root_bg := get_parent().get_node_or_null("Fundo_Base") as ColorRect
 	if root_bg != null:
 		root_bg.color = Emerald.DARK

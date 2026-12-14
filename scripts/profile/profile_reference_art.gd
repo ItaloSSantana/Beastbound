@@ -115,21 +115,23 @@ static func blank_title_texture() -> Texture2D:
 	var h := source.get_height()
 	if w < 100 or h < 40:
 		return null
-	var left := roundi(w * 94.0 / 635.0)
-	var right := roundi(w * 544.0 / 635.0)
-	var top := roundi(h * 62.0 / 128.0)
-	var bottom := roundi(h * 102.0 / 128.0)
-	for y in range(top + 1, bottom):
-		var weight := float(y - top) / float(bottom - top)
+	var left := roundi(w * 92.0 / 635.0)
+	var right := roundi(w * 546.0 / 635.0)
+	var top := roundi(h * 60.0 / 128.0)
+	var bottom := roundi(h * 103.0 / 128.0)
+	# The previous vertical interpolation sampled letter shadows. Sample
+	# the clean left/right portions of the plate instead.
+	for y in range(top, bottom):
+		var a := source.get_pixel(left - 1, y)
+		var b := source.get_pixel(right, y)
 		for x in range(left, right):
-			var upper := source.get_pixel(x, top)
-			var lower := source.get_pixel(x, bottom)
-			source.set_pixel(x, y, upper.lerp(lower, weight))
+			var weight := float(x - left + 1) / float(right - left + 1)
+			source.set_pixel(x, y, a.lerp(b, weight))
 	_blank_title = ImageTexture.create_from_image(source)
 	return _blank_title
 
 static func secondary_title_rect() -> Rect2:
-	return Rect2(160, 37, 704, 72) if blank_title_texture() != null else Rect2(160, 9, 704, 94)
+	return Rect2(220, 49, 584, 53) if blank_title_texture() != null else Rect2(190, 9, 646, 94)
 
 static func _remove_baked_bottom_gem(source: Image) -> void:
 	# Remove the old central gem before edge compression; the two golden
@@ -415,7 +417,7 @@ static func page_chrome(parent: Control, bounds: Rect2, caption: String, emblem_
 	title.size = area.size
 	var typography = preload("res://scripts/ui/emerald_typography.gd")
 	typography.label(title, typography.FONT_DISPLAY, 48, typography.GOLD_INK, true)
-	typography.fit_width(title, area.size.x - 50.0, 48, 28)
+	typography.fit_width(title, area.size.x - 16.0, 48, 28)
 	if not show_emblem:
 		frame.get_node("RoyalEmblemPlate").hide()
 	return frame

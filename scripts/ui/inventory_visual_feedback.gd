@@ -1387,7 +1387,7 @@ func _update_mode_visuals() -> void:
 	_bulk_panel.visible = _multi_select
 	_bulk_hint.visible = _multi_select
 	_item_viewport.offset_top = (337.0 if _multi_select else 280.0) if _emerald_enabled else (462.0 if _multi_select else 407.0)
-	_item_viewport.offset_bottom = _grid_bottom() if _emerald_enabled else (1090.0 if _multi_select else 1200.0)
+	_item_viewport.offset_bottom = (minf(_grid_bottom(), _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else _grid_bottom()) if _emerald_enabled else (1090.0 if _multi_select else 1200.0)
 	_scroll_track.position.y = _item_viewport.position.y + 8.0
 	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
 	var equip_action := _screen.get_node("Conteudo/ActionEquip") as Control
@@ -2288,6 +2288,7 @@ func _sync_reserve_royal() -> void:
 		var bounds := Rect2(18, 0, 1044, _emerald_view_height)
 		if is_instance_valid(_reserve_royal_frame) and not is_equal_approx(_reserve_royal_frame.size.y * _reserve_royal_frame.scale.y, bounds.size.y):
 			_reserve_royal_frame.hide()
+			content.remove_child(_reserve_royal_frame)
 			_reserve_royal_frame.queue_free()
 			_reserve_royal_frame = null
 		if not is_instance_valid(_reserve_royal_frame):
@@ -2297,10 +2298,11 @@ func _sync_reserve_royal() -> void:
 			plate.position.y = -15.0
 			plate.size.y = 103.0
 			var caption := _reserve_royal_frame.get_node("RoyalPageTitle") as Label
-			caption.position.y = 25.0
-			caption.size.y = 58.0
+			caption.position.y = 32.0
+			caption.size.y = 44.0
 		var caption := _reserve_royal_frame.get_node("RoyalPageTitle") as Label
 		caption.text = "SELEÇÃO NA RESERVA" if _multi_select else "RESERVA"
+		Type.fit_width(caption, caption.size.x - 16.0, 40, 24)
 		_reserve_royal_frame.show()
 		if not is_instance_valid(_reserve_royal_close):
 			var close_bounds := RoyalArt.page_close_rect(bounds)
@@ -2308,6 +2310,7 @@ func _sync_reserve_royal() -> void:
 			content.add_child(_reserve_royal_close)
 			RoyalArt.adapted_close_art(_reserve_royal_close)
 			_register_target(_reserve_royal_close, [_reserve_royal_close], "reserve")
+		_reserve_royal_close.position = RoyalArt.page_close_rect(bounds).position
 		_reserve_royal_close.show()
 	var forge := content.get_node("CraftingButton") as Control
 	forge.position.y = _emerald_view_height - forge.size.y - (56.0 if _is_reserve_view else 24.0)
@@ -2316,3 +2319,11 @@ func _sync_reserve_royal() -> void:
 	var forge_label := content.get_node("CraftingLabel") as Control
 	forge_label.position.y = forge.position.y + (forge.size.y - forge_label.size.y) * 0.5
 	_bulk_panel.position.y = _emerald_view_height - _bulk_panel.size.y - (52.0 if _is_reserve_view else 20.0)
+	# Recalculate list bounds after moving the footer, including an open
+	# inline detail sheet, so cards cannot extend under the bottom gem.
+	if is_instance_valid(_inline_item_panel):
+		_inline_item_panel.position.y = forge.position.y - 280.0
+	_item_viewport.offset_bottom = minf(_grid_bottom(), _inline_item_panel.position.y - 16.0) if is_instance_valid(_inline_item_panel) else _grid_bottom()
+	_scroll_track.position.y = _item_viewport.position.y + 8.0
+	_scroll_track.size.y = maxf(0.0, _item_viewport.size.y - 24.0)
+	_sync_scroll_indicator()
