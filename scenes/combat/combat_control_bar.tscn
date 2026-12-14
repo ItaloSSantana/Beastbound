@@ -13,7 +13,7 @@ base_font = ExtResource("7_nunito_extra")
 spacing_glyph = 1
 
 [node name="CombatControlBar" type="Control"]
-custom_minimum_size = Vector2(270, 108)
+custom_minimum_size = Vector2(354, 108)
 mouse_filter = 2
 script = ExtResource("1_bar_script")
 
@@ -47,7 +47,7 @@ theme_override_constants/separation = 6
 mouse_filter = 2
 
 [node name="Pausa" type="Button" parent="ContentMargin/ButtonRow"]
-custom_minimum_size = Vector2(120, 96)
+custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -111,7 +111,7 @@ mouse_filter = 2
 color = Color(0.5, 0.396, 0.514, 0.58)
 
 [node name="RepetirCombate" type="Button" parent="ContentMargin/ButtonRow"]
-custom_minimum_size = Vector2(120, 96)
+custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

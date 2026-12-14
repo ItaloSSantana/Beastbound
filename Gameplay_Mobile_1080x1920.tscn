@@ -612,7 +612,7 @@ text = "EM COMBATE"
 vertical_alignment = 1
 
 [node name="Controles" parent="Combate/Indicadores_do_Combate" instance=ExtResource("combat_control_bar")]
-offset_left = 734.40625
+offset_left = 650.40625
 offset_top = 0.0
 offset_right = 1004.40625
 offset_bottom = 108.0

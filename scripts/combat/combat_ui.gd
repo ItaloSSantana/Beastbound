@@ -44,6 +44,9 @@ var _currency_label: Label
 var _wave_summary_layer: CanvasLayer
 var _wave_summary_tween: Tween
 var _combat_control_bar: Node
+var _stage6_live_panel: PanelContainer
+var _stage6_live_label: Label
+var _stage6_live_timer: Timer
 
 func _ready() -> void:
 	_setup_unit_views()
@@ -63,6 +66,102 @@ func _ready() -> void:
 	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
+	_setup_stage6_combat_tools()
+
+func _setup_stage6_combat_tools() -> void:
+	var row := _combat_control_bar.get_node_or_null("ContentMargin/ButtonRow") as HBoxContainer if is_instance_valid(_combat_control_bar) else null
+	if row != null:
+		var history_button := Button.new()
+		history_button.name = "BattleHistoryAccess"
+		history_button.custom_minimum_size = Vector2(104, 96)
+		history_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		history_button.flat = true
+		history_button.mouse_filter = Control.MOUSE_FILTER_STOP
+		var surface := Design.backdrop(history_button)
+		surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+		var center := CenterContainer.new()
+		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		history_button.add_child(center)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 1)
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.add_child(stack)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(45, 43)
+		icon.texture = Emerald.art("events", preload("res://ui/emerald/events.svg"))
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(icon)
+		var caption := Label.new()
+		caption.text = "Batalhas"
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_font_override("font", Type.FONT_SMALL)
+		caption.add_theme_font_size_override("font_size", 18)
+		caption.add_theme_color_override("font_color", Type.INK)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(caption)
+		row.add_child(history_button)
+		history_button.button_down.connect(func() -> void: _combat_control_bar.call("animate_button_scale", history_button, Design.PRESS_SCALE, Design.FAST_TRANSITION))
+		history_button.button_up.connect(func() -> void: _combat_control_bar.call("animate_button_scale", history_button, Vector2.ONE, Design.STANDARD_TRANSITION))
+		history_button.pressed.connect(func() -> void:
+			var history := get_node_or_null("/root/BattleHistoryManager")
+			if history != null:
+				history.call("request_history")
+		)
+	var battle_area := _root.get_node_or_null("Combate") as Control
+	if battle_area != null:
+		_stage6_live_panel = PanelContainer.new()
+		_stage6_live_panel.name = "OptionalCombatLiveStats"
+		_stage6_live_panel.position = Vector2(34, 116)
+		_stage6_live_panel.custom_minimum_size = Vector2(300, 112)
+		_stage6_live_panel.z_index = 45
+		_stage6_live_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_stage6_live_panel.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+		battle_area.add_child(_stage6_live_panel)
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 2)
+		_stage6_live_panel.add_child(stack)
+		var title := Label.new()
+		title.text = "DADOS AO VIVO"
+		title.add_theme_font_override("font", Type.FONT_TITLE)
+		title.add_theme_font_size_override("font_size", 20)
+		title.add_theme_color_override("font_color", Type.GOLD_INK)
+		stack.add_child(title)
+		_stage6_live_label = Label.new()
+		_stage6_live_label.add_theme_font_override("font", Type.FONT_SMALL)
+		_stage6_live_label.add_theme_font_size_override("font_size", 19)
+		_stage6_live_label.add_theme_color_override("font_color", Design.TEXT)
+		_stage6_live_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stack.add_child(_stage6_live_label)
+	var settings := get_node_or_null("/root/SettingsManager")
+	if settings != null:
+		settings.settings_changed.connect(_on_combat_live_setting_changed)
+		_on_combat_live_setting_changed(settings.call("get_settings"))
+	_stage6_live_timer = Timer.new()
+	_stage6_live_timer.name = "CombatLiveStatsRefresh"
+	_stage6_live_timer.wait_time = 0.5
+	_stage6_live_timer.one_shot = false
+	_stage6_live_timer.timeout.connect(_refresh_stage6_live_stats)
+	add_child(_stage6_live_timer)
+	_stage6_live_timer.start()
+
+func _on_combat_live_setting_changed(settings: Dictionary) -> void:
+	if is_instance_valid(_stage6_live_panel):
+		_stage6_live_panel.visible = bool(settings.get("combat_live_stats_enabled", false))
+	_refresh_stage6_live_stats()
+
+func _refresh_stage6_live_stats() -> void:
+	if not is_instance_valid(_stage6_live_label) or not _stage6_live_panel.visible:
+		return
+	var history := get_node_or_null("/root/BattleHistoryManager")
+	if history == null:
+		return
+	var report: Dictionary = history.call("get_current_report")
+	var summary: Dictionary = report.get("team_summary", {})
+	_stage6_live_label.text = "DPS efetivo %.1f  •  Dano %d\nCura efetiva %d  •  Onda %d/%d" % [float(summary.get("dps_combat_time", 0.0)), int(summary.get("damage_dealt", 0)), int(summary.get("healing_effective", 0)), int(report.get("current_wave", 0)), int(report.get("total_waves", 0))]
 
 func configure_party(party: Array) -> void:
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:

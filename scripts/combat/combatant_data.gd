@@ -31,6 +31,7 @@ var boss_immunity_remaining := 0.0
 var boss_attack_multiplier := 1.0
 var boss_defense_multiplier := 1.0
 var shield_absorbed_last_hit := 0.0
+var last_regeneration_attempted := 0
 var enemy_definition: EnemyDefinition
 
 # Opt-in only for the isolated Balance Lab. Public callers still receive
@@ -220,12 +221,14 @@ func receive_healing(amount: float, source_efficiency: float = 1.0) -> int:
 	return applied
 
 func advance_regeneration(delta: float) -> int:
+	last_regeneration_attempted = 0
 	if not is_alive() or delta <= 0.0 or current_hp >= max_hp or regeneration_rate <= 0.0:
 		regeneration_remainder = 0.0
 		return 0
 	regeneration_remainder += regeneration_rate * delta
 	var whole := floori(regeneration_remainder)
 	regeneration_remainder -= whole
+	last_regeneration_attempted = whole
 	var applied := mini(whole, max_hp - current_hp)
 	current_hp += applied
 	return applied

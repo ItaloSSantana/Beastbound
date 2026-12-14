@@ -70,7 +70,7 @@ static func damage(a: Dictionary, b: Dictionary, hit_roll: float, crit_roll: flo
 	return int(resolve_attack(a, b, hit_roll, crit_roll, block_roll)["damage"])
 
 static func resolve_attack(a: Dictionary, b: Dictionary, hit_roll: float, crit_roll: float, block_roll: float) -> Dictionary:
-	var result := {"damage": 0, "missed": false, "dodged": false, "critical": false, "blocked": false, "physical": 0.0, "magic": 0.0, "elemental": {}}
+	var result := {"damage": 0, "raw_damage": 0.0, "calculated_damage": 0, "mitigated_damage": 0.0, "blocked_damage": 0.0, "missed": false, "dodged": false, "critical": false, "blocked": false, "physical": 0.0, "magic": 0.0, "elemental": {}}
 	var accuracy := clampf(float(a["accuracy"]), 0.05, 1.0)
 	var hit_threshold := clampf(accuracy - float(b["dodge"]), 0.05, 1.0)
 	if hit_roll >= hit_threshold:
@@ -82,17 +82,31 @@ static func resolve_attack(a: Dictionary, b: Dictionary, hit_roll: float, crit_r
 	var blocked := block_roll < clampf(float(b["block"]), 0.0, 1.0)
 	var mitigation := (1.0 - clampf(float(b["block_efficiency"]), 0.0, 0.9) if blocked else 1.0) * (1.0 - clampf(float(b["reduction"]), 0.0, 0.9))
 	var total := 0.0
+	var raw_total := 0.0
+	var pre_factor_total := 0.0
 	for pair in [["physical", "armor", "physical_pen"], ["magic", "magic_defense", "magic_pen"]]:
 		var raw := maxf(0.0, float(a[pair[0]])) * critical_factor
+		raw_total += raw
 		if raw > 0.0:
-			var component := maxf(1.0, raw - maxf(0.0, float(b[pair[1]])) * (1.0 - clampf(float(a[pair[2]]), 0.0, 1.0))) * mitigation
+			var before_factors := maxf(1.0, raw - maxf(0.0, float(b[pair[1]]) * (1.0 - clampf(float(a[pair[2]]), 0.0, 1.0))))
+			pre_factor_total += before_factors
+			var component := before_factors * mitigation
 			result[pair[0]] = component
 			total += component
 	for element in ELEMENTS:
-		var component := maxf(0.0, float(a["damage_" + element])) * maxf(0.0, float(a["element_multiplier"])) * critical_factor * (1.0 - clampf(float(b["resist_" + element]) - float(a["element_pen"]), -0.75, 0.9)) * mitigation
+		var raw_element := maxf(0.0, float(a["damage_" + element])) * maxf(0.0, float(a["element_multiplier"])) * critical_factor
+		raw_total += raw_element
+		var component_before_factors := raw_element * (1.0 - clampf(float(b["resist_" + element]) - float(a["element_pen"]), -0.75, 0.9))
+		pre_factor_total += component_before_factors
+		var component := component_before_factors * mitigation
 		result["elemental"][element] = component
 		total += component
 	result["damage"] = maxi(1, roundi(total)) if total > 0.0 else 0
+	result["calculated_damage"] = int(result["damage"])
+	result["raw_damage"] = raw_total
+	var block_factor := 1.0 - clampf(float(b["block_efficiency"]), 0.0, 0.9) if blocked else 1.0
+	result["blocked_damage"] = maxf(0.0, pre_factor_total * block_factor * (1.0 - clampf(float(b["reduction"]), 0.0, 0.9)) if blocked else 0.0)
+	result["mitigated_damage"] = maxf(0.0, raw_total - float(result["calculated_damage"]) - float(result["blocked_damage"]))
 	result["critical"] = critical
 	result["blocked"] = blocked
 	return result

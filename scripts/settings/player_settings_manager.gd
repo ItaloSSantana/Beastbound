@@ -5,7 +5,7 @@ signal backup_restored(restart_required: bool)
 signal operation_message(message: String, is_error: bool)
 
 const SAVE_PATH := "user://player_settings.cfg"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const MAX_BACKUP_BYTES := 32 * 1024 * 1024
 const BACKUP_SCHEMA := 1
 const DOMAIN_PATHS := [
@@ -18,13 +18,17 @@ const DOMAIN_PATHS := [
 	"user://player_profile.cfg",
 	"user://tutorial_state.cfg",
 	"user://bestiary_state.cfg",
+	"user://battle_history.cfg",
+	"user://permanent_progress.cfg",
+	"user://collection_state.cfg",
+	"user://build_presets.cfg",
 	"user://player_settings.cfg",
 ]
 const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 0]
 
 @export_file("*.cfg") var persistence_test_path := ""
 
-var _settings: Dictionary = {"master_volume": 0.8, "fps_limit": 60}
+var _settings: Dictionary = {"master_volume": 0.8, "fps_limit": 60, "combat_live_stats_enabled": false}
 var last_error := ""
 
 func _ready() -> void:
@@ -41,6 +45,13 @@ func get_master_volume() -> float:
 
 func get_fps_limit() -> int:
 	return int(_settings.get("fps_limit", 60))
+
+func is_combat_live_stats_enabled() -> bool:
+	return bool(_settings.get("combat_live_stats_enabled", false))
+
+func set_combat_live_stats_enabled(value: bool) -> bool:
+	_settings["combat_live_stats_enabled"] = value
+	return save_settings()
 
 func set_master_volume(value: float) -> bool:
 	preview_master_volume(value)
@@ -64,7 +75,7 @@ func get_available_audio_buses() -> Array[String]:
 	return buses
 
 func load_settings() -> bool:
-	_settings = {"master_volume": 0.8, "fps_limit": 60}
+	_settings = {"master_volume": 0.8, "fps_limit": 60, "combat_live_stats_enabled": false}
 	var path := settings_path()
 	if not FileAccess.file_exists(path):
 		_apply_settings()
@@ -93,6 +104,7 @@ func load_settings() -> bool:
 		return save_settings()
 	_settings["master_volume"] = clampf(float(volume), 0.0, 1.0)
 	_settings["fps_limit"] = int(fps)
+	_settings["combat_live_stats_enabled"] = bool(config.get_value("settings", "combat_live_stats_enabled", false))
 	_apply_settings()
 	settings_changed.emit(get_settings())
 	return true
@@ -102,6 +114,7 @@ func save_settings() -> bool:
 	config.set_value("settings", "version", SAVE_VERSION)
 	config.set_value("settings", "master_volume", get_master_volume())
 	config.set_value("settings", "fps_limit", get_fps_limit())
+	config.set_value("settings", "combat_live_stats_enabled", is_combat_live_stats_enabled())
 	var path := settings_path()
 	var save_manager := _save_manager()
 	var saved := bool(save_manager.call("save_config_atomic", config, path)) if save_manager != null else config.save(path) == OK

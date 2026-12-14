@@ -10,6 +10,7 @@ var _manager: Node
 var _volume_slider: HSlider
 var _volume_value: Label
 var _fps_selector: OptionButton
+var _live_stats_toggle: CheckBox
 var _status: Label
 var _save_timer: Timer
 var _restore_path := ""
@@ -97,6 +98,13 @@ func _build_audio_section(parent: VBoxContainer) -> void:
 	if music_available and sfx_available:
 		note.text = "Buses de música e efeitos encontrados; controles específicos podem ser adicionados quando o jogo os utilizar."
 	panel.add_child(note)
+func _on_live_stats_toggled(enabled: bool) -> void:
+	if _manager == null:
+		return
+	if bool(_manager.call("set_combat_live_stats_enabled", enabled)):
+		_status.text = "Preferência de estatísticas de combate salva."
+	else:
+		_status.text = str(_manager.get("last_error"))
 
 func _build_performance_section(parent: VBoxContainer) -> void:
 	var panel := _section(parent, "DESEMPENHO", "O limite modifica Engine.max_fps durante a execução.")
@@ -116,6 +124,15 @@ func _build_performance_section(parent: VBoxContainer) -> void:
 	var note := _label("Intensidade de efeitos, partículas e tremor ficam fora desta tela enquanto não houver controles globais funcionais correspondentes.", 21, Type.SECONDARY)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(note)
+	_live_stats_toggle = CheckBox.new()
+	_live_stats_toggle.name = "CombatLiveStats"
+	_live_stats_toggle.text = "Mostrar resumo compacto de combate ao vivo"
+	_live_stats_toggle.custom_minimum_size.y = 66
+	_live_stats_toggle.add_theme_font_override("font", Type.FONT_BODY)
+	_live_stats_toggle.add_theme_font_size_override("font_size", 24)
+	_live_stats_toggle.add_theme_color_override("font_color", Design.TEXT)
+	_live_stats_toggle.toggled.connect(_on_live_stats_toggled)
+	panel.add_child(_live_stats_toggle)
 
 func _build_data_section(parent: VBoxContainer) -> void:
 	var panel := _section(parent, "DADOS E BACKUPS", "Exporta arquivos locais do jogo em um arquivo .bbbackup validado.")
@@ -204,6 +221,8 @@ func _sync_from_manager(value: Dictionary) -> void:
 	var selected := _fps_selector.get_item_index(int(value.get("fps_limit", 60)))
 	if selected >= 0:
 		_fps_selector.select(selected)
+	if is_instance_valid(_live_stats_toggle):
+		_live_stats_toggle.set_pressed_no_signal(bool(value.get("combat_live_stats_enabled", false)))
 
 func _on_operation_message(message: String, is_error: bool) -> void:
 	if not is_instance_valid(_status):

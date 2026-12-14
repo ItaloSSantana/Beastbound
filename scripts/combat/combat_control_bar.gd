@@ -49,7 +49,7 @@ func _ready() -> void:
 	for caption in [_pause_label, _repeat_label]:
 		Type.label(caption, Type.FONT_SMALL, 25, Type.INK, true)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.custom_minimum_size.x = 110.0
+		caption.custom_minimum_size.x = 108.0
 		caption.clip_text = true
 	get_tree().root.focus_exited.connect(_cancel_button_feedback)
 	visibility_changed.connect(_on_visibility_changed)
