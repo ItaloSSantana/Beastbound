@@ -1021,11 +1021,11 @@ func _apply_emerald_adventure() -> void:
 	(panel.get_node("Guardiao_da_Floresta") as Label).hide()
 	var map_button := panel.get_node("Botao_Mapa") as TextureRect
 	map_button.show()
-	Emerald.rect(map_button, Rect2(570, 24, 142, 108))
+	Emerald.rect(map_button, Rect2(570, 24, 156, 108))
 	map_button.texture = null
 	var action_plate := Design.backdrop(map_button)
 	action_plate.name = "MapActionPlate"
-	action_plate.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+	action_plate.add_theme_stylebox_override("panel", Emerald.secondary_style("button"))
 	map_button.set_meta("emerald_native", true)
 	map_button.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
@@ -1036,9 +1036,9 @@ func _apply_emerald_adventure() -> void:
 			(child as CanvasItem).hide()
 		elif child is TextureRect:
 			child.show()
-			Emerald.fit(child, Rect2(43, 8, 56, 55))
+			Emerald.fit(child, Rect2(50, 8, 56, 55))
 		elif child is Label:
-			Emerald.rect(child, Rect2(0, 66, 142, 36))
+			Emerald.rect(child, Rect2(0, 66, 156, 36))
 			child.text = "Mapa"
 			Type.label(child, Type.FONT_SMALL, 28, Type.INK, true)
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1080,10 +1080,10 @@ func _apply_emerald_adventure() -> void:
 	var status_label := indicators.get_node("EM_COMBATE") as Label
 	Type.label(status_label, Type.FONT_TITLE, 29, Type.INK, true)
 	var controls := indicators.get_node("Controles") as Control
-	Emerald.rect(controls, Rect2(548, 0, 324, 108))
+	Emerald.rect(controls, Rect2(532, 0, 324, 108))
 	controls.scale = Vector2.ONE
 	# Keep the three actions in one row without changing the original map node or navigation.
-	map_button.position.y = indicators.global_position.y - panel.global_position.y
+	map_button.position = panel.get_global_transform().affine_inverse() * (indicators.get_global_transform() * Vector2(868, 0))
 	for view in _party_slot_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.GOLD.darkened(0.2)))
