@@ -34,7 +34,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+		surface.add_theme_stylebox_override("panel", Emerald.secondary_style("button"))
 		_action_surfaces[button] = surface
 		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
@@ -109,13 +109,13 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_icon.texture = Emerald.art("repeat", _repeat_icon.texture)
 	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
 	_pause_selected_chip.hide()
-	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.glass_style("selected" if is_paused else "button"))
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", is_paused))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
-	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.glass_style("selected" if repeat_enabled else "button"))
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", repeat_enabled))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
-	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
+	_repeat_label.text = "Repetindo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
 		Type.fit_width(caption, 130.0, 28, 20)
