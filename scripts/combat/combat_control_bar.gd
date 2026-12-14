@@ -115,7 +115,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_selected_chip.hide()
 	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", repeat_enabled))
 	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
-	_repeat_label.text = "Repetindo" if repeat_enabled else "Repetir"
+	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
 		Type.fit_width(caption, 130.0, 28, 20)
