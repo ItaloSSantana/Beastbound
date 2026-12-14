@@ -436,7 +436,7 @@ func restore_safe_checkpoint(checkpoint: Dictionary) -> bool:
 	if prior_wave > 0:
 		var safe_completed_wave := prior_wave
 		var wave_manager := get_wave_manager()
-		wave_manager.call("restore_run", safe_completed_wave, [], true, 0.1)
+		wave_manager.call("restore_run", safe_completed_wave, [], true, WaveManagerScript.NEXT_WAVE_DELAY)
 		wave_changed.emit(safe_completed_wave, get_total_waves())
 	if bool(checkpoint.get("was_paused", false)):
 		set_paused(true)
@@ -533,9 +533,9 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 	if battle_history != null:
 		battle_history.call("set_wave_started", wave_number, _enemies)
 	wave_started.emit(wave_number, total_waves, _enemies.duplicate())
-	_set_battle_status(&"encounter")
 	_encounter_timer.start(ENCOUNTER_DURATION)
 	_encounter_timer.paused = _is_paused
+	_set_battle_status(&"encounter")
 
 func _on_encounter_timer_timeout() -> void:
 	if not _battle_active or _is_paused or _battle_status != &"encounter":
@@ -569,6 +569,7 @@ func get_battle_camera_offset() -> float:
 
 func get_journey_motion() -> Dictionary:
 	return {
+		"encounter_remaining": float(_encounter_timer.time_left) if _battle_status == &"encounter" else 0.0,
 		"walk_progress": _journey_walk_progress,
 		"camera_travel": _journey_camera_travel,
 		"camera_offset": _combat_camera_offset,
