@@ -245,3 +245,7 @@ O modelo opt-in `secondary_frame`, `secondary_style`, `secondary_button` e `seco
 Pausar, Repetir e Mapa passam a usar a mesma superfície de ação e alinhamento em uma única linha. O botão de relatório permanece fora da Aventura. O teste `test_combat_control_bar_feedback.gd` verifica os estados visuais por propriedades da superfície e o alinhamento do Mapa sem sobreposição. O texto Loop ativo e os sinais de gameplay são preservados.
 
 Alterações realizadas via GitHub; revisão estática e conferência dos commits remotos, sem execução do Godot nesta sessão. A aprovação visual e os testes focados em execução permanecem pendentes. Nenhuma alteração de fórmulas de combate, economia, progressão, `project.godot` ou balanceamento.
+
+## Perfil e Conquistas — referência ilustrada
+
+`emerald_royal_secondary.gd` e os SVGs `secondary_royal_*` implementam molduras douradas de nove segmentos, placas, gemas, medalhões e superfícies de vidro inspirados nos conceitos aprovados. Perfil usa retrato circular, editor recolhível, campanha por dificuldade, estatísticas compactas e atalhos em quatro colunas; Conquistas usa medalhões, progresso geral, filtro e cards horizontais com status de marco. Dados e ações continuam conectados aos gerenciadores existentes. Os demais modos de registros mantêm sua moldura anterior. Validação gráfica e testes Godot pendentes; não houve alterações de gameplay.
