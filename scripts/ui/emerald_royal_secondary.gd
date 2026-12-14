@@ -43,13 +43,13 @@ static func art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect
 
 static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement: bool = false) -> void:
 	frame.add_theme_stylebox_override("panel", surface(FRAME, 0.0))
-	var title_plate := art(frame, TITLE, Rect2(146, -2, 734, 116))
+	var title_plate := art(frame, TITLE, Rect2(160, 2, 706, 106))
 	title_plate.name = "RoyalTitlePlate"
 	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
 	if achievement:
-		art(frame, LAURELS, Rect2(146, 5, 734, 94))
-	art(frame, GEM, Rect2(481, -31, 62, 62))
-	art(frame, GEM, Rect2(481, frame.size.y - 34, 62, 62))
+		art(frame, LAURELS, Rect2(160, 8, 706, 84))
+	art(frame, GEM, Rect2(486, -26, 54, 54))
+	art(frame, GEM, Rect2(486, frame.size.y - 30, 54, 54))
 	var emblem_plate := art(frame, EMBLEM_PLATE, Rect2(36, 15, 86, 86))
 	emblem_plate.name = "RoyalEmblemPlate"
 	# An opaque socket keeps frame flourishes behind the symbol, not across it.

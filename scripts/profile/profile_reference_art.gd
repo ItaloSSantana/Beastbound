@@ -80,8 +80,8 @@ static func slim_frame_texture(raster: Texture2D) -> Texture2D:
 		return raster
 	var sx := [0, roundi(w * 0.055), w - roundi(w * 0.055), w]
 	var sy := [0, roundi(h * 0.032), h - roundi(h * 0.046), h]
-	var dx := [0, roundi(w * 0.030), w - roundi(w * 0.030), w]
-	var dy := [0, roundi(h * 0.020), h - roundi(h * 0.036), h]
+	var dx := [0, roundi(w * 0.018), w - roundi(w * 0.018), w]
+	var dy := [0, roundi(h * 0.013), h - roundi(h * 0.026), h]
 	var result := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for row in range(3):
 		for column in range(3):
@@ -101,8 +101,8 @@ static func header(frame: Panel) -> void:
 	var title := frame.get_node_or_null("RoyalTitlePlate") as TextureRect
 	if raster_title != null and title != null:
 		title.texture = raster_title
-		title.position = Vector2(146, -15)
-		title.size = Vector2(734, 141)
+		title.position = Vector2(160, -10)
+		title.size = Vector2(706, 132)
 	for child in frame.get_children():
 		if child is TextureRect and child.texture == Royal.GEM:
 			if (child.position.y < 0.0 and raster_title != null) or (child.position.y > 100.0 and raster_frame != null):
@@ -135,8 +135,8 @@ static func _restore_top_rail(frame: Panel, raster: Texture2D) -> void:
 	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(rail)
 	frame.move_child(rail, 0)
-	rail.position = Vector2(frame.size.x * 94.0 / 879.0, 0.0)
-	rail.size = Vector2(frame.size.x * 691.0 / 879.0, frame.size.y * 8.0 / 1522.0)
+	rail.position = Vector2(frame.size.x * 82.0 / 879.0, 0.0)
+	rail.size = Vector2(frame.size.x * 715.0 / 879.0, frame.size.y * 6.0 / 1522.0)
 
 static func close_button(control: Button) -> void:
 	var raster := texture("close")

@@ -289,3 +289,7 @@ Primeiro lote: Conquistas, Objetivos, Coleções, Histórico de batalhas, Besti�
 ### Emerald Royal — peso visual reduzido
 
 A moldura PNG aprovada é preservada. Um derivado em cache comprime as bandas laterais de 5,5% para 3% da largura, superiores de 3,2% para 2% da altura e inferiores de 4,6% para 3,6%; o centro compensa a diferença. O filete superior acompanha a nova geometria. A placa de título e as gemas compartilhadas são discretamente menores. Os PNGs originais, ícones, cards, textos, layout, áreas de toque e Classic não são alterados. Aplicável ao Perfil e às seis telas Royal já migradas. Sem reinstalação de assets. Testes de cache e resolução adicionados; validação em execução pendente.
+
+#### Segunda redução da ornamentação
+
+As bandas da moldura raster passam de 3% para 1,8% da largura por lateral, de 2% para 1,3% da altura no topo e de 3,6% para 2,6% na base (reduções relativas de 40%, 35% e aproximadamente 28% sobre a revisão anterior). Filete superior de 8 para 6 unidades na escala do PNG de referência, placa raster 706 × 132, placa vetorial 706 × 106, louros 706 × 84 e gemas vetoriais 54 × 54. Layout, áreas de toque, ícones, tipografia, cards internos e arquivos PNG originais preservados. Aplicação compartilhada nas telas Royal. Validação visual e testes Godot pendentes.
