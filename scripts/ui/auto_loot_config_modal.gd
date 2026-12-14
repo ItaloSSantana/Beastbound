@@ -80,7 +80,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "LootRulesScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(_scroll)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(_scroll)
 	_rows_root = VBoxContainer.new()
