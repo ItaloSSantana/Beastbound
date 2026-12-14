@@ -1021,21 +1021,26 @@ func _apply_emerald_adventure() -> void:
 	(panel.get_node("Guardiao_da_Floresta") as Label).hide()
 	var map_button := panel.get_node("Botao_Mapa") as TextureRect
 	map_button.show()
-	Emerald.rect(map_button, Rect2(565, 278, 133, 96))
-	map_button.texture = preload("res://ui/emerald/map_button.svg")
+	Emerald.rect(map_button, Rect2(570, 24, 142, 108))
+	map_button.texture = null
+	var action_plate := Design.backdrop(map_button)
+	action_plate.name = "MapActionPlate"
+	action_plate.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
 	map_button.set_meta("emerald_native", true)
 	map_button.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_button.stretch_mode = TextureRect.STRETCH_SCALE
 	for child in map_button.get_children():
+		if child == action_plate:
+			continue
 		if child is Panel or child is NinePatchRect:
 			(child as CanvasItem).hide()
 		elif child is TextureRect:
 			child.show()
-			Emerald.fit(child, Rect2(43, 9, 47, 43))
+			Emerald.fit(child, Rect2(43, 8, 56, 55))
 		elif child is Label:
-			Emerald.rect(child, Rect2(0, 55, 133, 35))
+			Emerald.rect(child, Rect2(0, 66, 142, 36))
 			child.text = "Mapa"
-			Type.label(child, Type.FONT_BODY, 27, Color("#fff1d2"), true)
+			Type.label(child, Type.FONT_SMALL, 28, Type.INK, true)
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	panel.modulate = Color.WHITE
@@ -1075,8 +1080,10 @@ func _apply_emerald_adventure() -> void:
 	var status_label := indicators.get_node("EM_COMBATE") as Label
 	Type.label(status_label, Type.FONT_TITLE, 29, Type.INK, true)
 	var controls := indicators.get_node("Controles") as Control
-	controls.position = Vector2(660, 0)
-	controls.scale = Vector2(0.92, 0.92)
+	Emerald.rect(controls, Rect2(548, 0, 324, 108))
+	controls.scale = Vector2.ONE
+	# Keep the three actions in one row without changing the original map node or navigation.
+	map_button.position.y = indicators.global_position.y - panel.global_position.y
 	for view in _party_slot_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.GOLD.darkened(0.2)))

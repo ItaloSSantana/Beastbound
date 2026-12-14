@@ -31,32 +31,31 @@ func _build() -> void:
 	add_child(shade)
 	var frame := Panel.new()
 	frame.name = "BestiaryFrame"
-	frame.position = Vector2(38, 172)
-	frame.size = Vector2(1004, 1560)
-	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	frame.position = Vector2(28, 122)
+	frame.size = Vector2(1024, 1676)
+	Emerald.secondary_frame(frame, 140)
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(frame)
-	Emerald.frame(frame)
 	var title := Emerald.label(frame, "BESTIÁRIO", Rect2(34, 25, 690, 62), 42, Type.GOLD_INK)
-	title.add_theme_font_override("font", Type.FONT_TITLE)
+	Type.label(title, Type.FONT_DISPLAY, 48, Type.GOLD_INK, true)
 	_summary = Emerald.label(frame, "", Rect2(36, 89, 680, 42), 23, Type.SECONDARY)
-	var close := _button(frame, Rect2(888, 24, 76, 68), "×", func() -> void: close_requested.emit())
+	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseBestiary"
 	close.add_theme_font_size_override("font_size", 48)
 	var filters := HBoxContainer.new()
-	filters.position = Vector2(34, 150)
-	filters.size = Vector2(936, 68)
+	filters.position = Vector2(34, 166)
+	filters.size = Vector2(956, 82)
 	filters.add_theme_constant_override("separation", 10)
 	frame.add_child(filters)
 	for category in CATEGORIES:
 		var button := _button(filters, Rect2(), str(CATEGORY_LABELS[category]), func() -> void: _set_category(category))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 62
+		button.custom_minimum_size.y = 82
 		_filter_buttons[category] = button
 	var scroll := ScrollContainer.new()
 	scroll.name = "BestiaryScroll"
-	scroll.position = Vector2(30, 238)
-	scroll.size = Vector2(944, 1245)
+	scroll.position = Vector2(26, 268)
+	scroll.size = Vector2(972, 1376)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -64,7 +63,7 @@ func _build() -> void:
 	_list = VBoxContainer.new()
 	_list.name = "BestiaryEntries"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 12)
+	_list.add_theme_constant_override("separation", 18)
 	scroll.add_child(_list)
 	_refresh()
 
@@ -73,7 +72,7 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 	button.text = caption
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(100, 64)
-	Emerald.glass_button(button)
+	Emerald.secondary_button(button)
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(callback)
@@ -97,7 +96,7 @@ func _refresh() -> void:
 	for category in CATEGORIES:
 		var button := _filter_buttons.get(category) as Button
 		if button != null:
-			Emerald.glass_button(button, category == _category)
+			Emerald.secondary_button(button, category == _category)
 	var entries: Array[Dictionary] = _manager.call("get_catalog_entries", _category)
 	for entry in entries:
 		_list.add_child(_entry_card(entry))
@@ -108,7 +107,7 @@ func _entry_card(entry: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size.y = 0
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#193638"), Color("#728e7d")))
+	card.add_theme_stylebox_override("panel", Emerald.secondary_style("card", bool(entry.get("discovered", false)) and String(entry.get("role", "")) == "boss"))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)

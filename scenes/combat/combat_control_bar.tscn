@@ -13,7 +13,7 @@ base_font = ExtResource("7_nunito_extra")
 spacing_glyph = 1
 
 [node name="CombatControlBar" type="Control"]
-custom_minimum_size = Vector2(354, 108)
+custom_minimum_size = Vector2(324, 108)
 mouse_filter = 2
 script = ExtResource("1_bar_script")
 
@@ -33,17 +33,17 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 6.0
-offset_right = -8.0
-offset_bottom = -6.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
 [node name="ButtonRow" type="HBoxContainer" parent="ContentMargin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 mouse_filter = 2
 
 [node name="Pausa" type="Button" parent="ContentMargin/ButtonRow"]
@@ -82,7 +82,7 @@ theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="PauseIcon" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
-custom_minimum_size = Vector2(58, 58)
+custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("3_pause_icon")
@@ -146,7 +146,7 @@ theme_override_constants/separation = 2
 mouse_filter = 2
 
 [node name="RepeatIcon" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
-custom_minimum_size = Vector2(58, 58)
+custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("5_repeat_icon")

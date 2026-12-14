@@ -107,3 +107,83 @@ static func add_plate(parent: Control, kind: String, inset: float = 0.0) -> void
 	plate.offset_right = -inset
 	plate.offset_top = inset
 	plate.offset_bottom = -inset
+
+# Opt-in secondary screen family. Existing inventory/adventure skins remain untouched.
+static func secondary_style(kind: String = "card", emphasized: bool = false) -> StyleBoxFlat:
+	var fill := Color("#142f2c")
+	var edge := Color("#45675a")
+	var radius := 18
+	var border := 2
+	match kind:
+		"frame":
+			fill = Color("#102725")
+			edge = Color("#b49a62")
+			radius = 24
+			border = 3
+		"tile":
+			fill = Color("#0e2422")
+			edge = Color("#385b50")
+			radius = 12
+		"button":
+			fill = Color("#20483e") if emphasized else Color("#193b34")
+			edge = Color("#d0af70") if emphasized else Color("#648574")
+			radius = 14
+		"track":
+			fill = Color("#091c1b")
+			edge = Color("#405f51")
+			radius = 12
+		"fill":
+			fill = Color("#82c9a3")
+			edge = Color("#b9e3c4")
+			radius = 12
+	if emphasized and kind == "card":
+		fill = Color("#203c30")
+		edge = Color("#b89b60")
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(border)
+	style.set_corner_radius_all(radius)
+	if kind == "frame" or kind == "card":
+		style.shadow_color = Color(0.0, 0.025, 0.02, 0.55)
+		style.shadow_size = 12 if kind == "frame" else 5
+		style.shadow_offset = Vector2(0, 4)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		style.set_content_margin(side, 0)
+	if kind == "button":
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
+	return style
+
+static func secondary_frame(panel: Panel, rule_y: float = 88.0) -> void:
+	panel.add_theme_stylebox_override("panel", secondary_style("frame"))
+	frame(panel)
+	var rule := TextureRect.new()
+	rule.name = "SecondaryHeaderRule"
+	rule.texture = preload("res://ui/emerald/premium/mission_section_rule.svg")
+	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rule.stretch_mode = TextureRect.STRETCH_SCALE
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(rule)
+	rule.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	rule.offset_left = 30
+	rule.offset_right = -30
+	rule.offset_top = rule_y
+	rule.offset_bottom = rule_y + 8
+
+static func secondary_button(button: Button, primary: bool = false) -> void:
+	button.add_theme_stylebox_override("normal", secondary_style("button", primary))
+	button.add_theme_stylebox_override("hover", secondary_style("button", true))
+	button.add_theme_stylebox_override("pressed", secondary_style("tile"))
+	button.add_theme_stylebox_override("disabled", secondary_style("tile"))
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, Type.GOLD_INK if primary else Type.INK)
+	button.add_theme_color_override("font_disabled_color", Type.SECONDARY.darkened(0.25))
+	button.add_theme_font_override("font", Type.FONT_TITLE)
+
+static func secondary_progress(bar: ProgressBar) -> void:
+	bar.add_theme_stylebox_override("background", secondary_style("track"))
+	bar.add_theme_stylebox_override("fill", secondary_style("fill"))
+	bar.show_percentage = false

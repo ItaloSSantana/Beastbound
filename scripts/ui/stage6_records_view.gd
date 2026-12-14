@@ -38,27 +38,29 @@ func _build() -> void:
 	add_child(shade)
 	var frame := Panel.new()
 	frame.name = "Stage6Frame"
-	frame.position = Vector2(28, 142)
-	frame.size = Vector2(1024, 1628)
-	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	frame.position = Vector2(28, 122)
+	frame.size = Vector2(1024, 1676)
+	Emerald.secondary_frame(frame, 148)
 	add_child(frame)
-	var title := _label(frame, _title(), Rect2(30, 20, 830, 70), 42, Type.GOLD_INK)
-	Type.label(title, Type.FONT_TITLE, 42, Type.GOLD_INK, true)
-	var close := _button(frame, Rect2(920, 18, 72, 68), "×", func() -> void: close_requested.emit())
+	var title := _label(frame, _title(), Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
+	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
-	var head := _label(frame, _subtitle(), Rect2(34, 94, 950, 62), 24, Type.SECONDARY)
+	close.add_theme_font_size_override("font_size", 48)
+	var head := _label(frame, _subtitle(), Rect2(34, 96, 950, 48), 26, Type.SECONDARY)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Stage6Scroll"
-	_scroll.position = Vector2(22, 166)
-	_scroll.size = Vector2(980, 1418)
+	_scroll.position = Vector2(26, 174)
+	_scroll.size = Vector2(972, 1470)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.clip_contents = true
 	frame.add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.name = "Stage6Content"
-	_content.custom_minimum_size.x = 940
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.custom_minimum_size.x = 920
 	_content.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_content)
 	match mode:
@@ -92,8 +94,19 @@ func _build_goal_list() -> void:
 		return
 	var kind := "objective" if mode == &"objectives" else "achievement"
 	var overview: Dictionary = manager.call("get_overview", kind)
-	_add_note("Concluídas: %d de %d • os saves antigos não recebem progresso histórico estimado." % [int(overview.get("completed", 0)), int(overview.get("available", 0))])
-	var category := _option("Categoria", ["Todas", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"])
+	var summary := _card(_content, Vector2.ZERO, true)
+	var completed := int(overview.get("completed", 0))
+	var available := int(overview.get("available", 0))
+	var count := _label(summary, "%d / %d concluídas" % [completed, available], Vector2(0, 58), 43, Type.GOLD_INK)
+	Type.label(count, Type.FONT_NUMERIC, 43, Type.GOLD_INK)
+	var total_bar := ProgressBar.new()
+	total_bar.custom_minimum_size.y = 26
+	total_bar.max_value = maxi(1, available)
+	total_bar.value = completed
+	Emerald.secondary_progress(total_bar)
+	summary.add_child(total_bar)
+	_label(summary, "O progresso histórico indisponível em saves antigos não é estimado.", Vector2.ZERO, 25, Type.SECONDARY)
+	var category := _option("Categoria", ["Todas", "Campanha", "Combate", "Heróis", "Equipamentos", "Ferreiro", "Vínculos", "Coleções"])
 	var selected := StringName(_filters.get("category", &""))
 	var categories := ["", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"]
 	var current_index := maxi(0, categories.find(String(selected)))
@@ -110,43 +123,89 @@ func _build_goal_list() -> void:
 		_add_goal_card(row)
 
 func _add_goal_card(row: Dictionary) -> void:
-	var card := _card(_content, Vector2(0, 0))
 	var done := bool(row.get("complete", false))
+	var card := _card(_content, Vector2.ZERO, done)
 	var heading := HBoxContainer.new()
-	heading.add_theme_constant_override("separation", 12)
+	heading.add_theme_constant_override("separation", 20)
 	card.add_child(heading)
-	var icon := _label(heading, "◆", Vector2(40, 40), 30, Type.GOLD_INK)
-	icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var title := _label(heading, str(row.get("title", "Marco")), Vector2(0, 38), 29, Type.GOLD_INK)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var medal := PanelContainer.new()
+	medal.custom_minimum_size = Vector2(100, 100)
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	medal.add_theme_stylebox_override("panel", Emerald.secondary_style("card", done))
+	heading.add_child(medal)
+	var art := TextureRect.new()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size = Vector2(82, 82)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var category := String(row.get("category", ""))
+	match category:
+		"combat": art.texture = preload("res://ui/emerald/premium/swords.svg")
+		"campaign": art.texture = preload("res://ui/emerald/premium/flag.svg")
+		"forge": art.texture = preload("res://ui/emerald/anvil.svg")
+		"affinity": art.texture = preload("res://ui/emerald/premium/rune.svg")
+		_: art.texture = preload("res://ui/emerald/premium/mission_medallion.svg")
+	art.modulate = Color.WHITE if done else Color("#c9b98c")
+	medal.add_child(art)
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.add_theme_constant_override("separation", 7)
+	heading.add_child(copy)
+	var title := _label(copy, str(row.get("title", "Marco")), Vector2.ZERO, 36, Type.GOLD_INK)
+	Type.label(title, Type.FONT_TITLE, 36, Type.GOLD_INK, true)
+	_label(copy, str(row.get("description", "")), Vector2.ZERO, 28, Type.INK)
 	if done:
-		var status := _label(heading, "CONCLUÍDO", Vector2(155, 38), 20, Color("#a8d6a5"))
-		status.autowrap_mode = TextServer.AUTOWRAP_OFF
-		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		status.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var desc := _label(card, str(row.get("description", "")), Vector2(0, 52), 22, Design.TEXT)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_label(copy, "CONCLUÍDO", Vector2.ZERO, 24, Color("#a8d6a5"))
 	var requirements: Dictionary = row.get("requirements", {})
 	var progress: Dictionary = row.get("progress", {})
 	if requirements.is_empty():
-		_label(card, "Progresso oculto até descobrir este marco.", Vector2(0, 35), 20, Type.SECONDARY)
+		_label(card, "Progresso oculto até descobrir este marco.", Vector2.ZERO, 25, Type.SECONDARY)
 	else:
 		for metric in requirements:
 			var goal := maxi(1, int(requirements[metric]))
 			var value := int(progress.get(metric, 0))
-			_label(card, "%s   %d / %d%s" % [String(metric).replace("_", " ").capitalize(), value, goal, "  ·  CONCLUÍDO" if done else ""], Vector2(0, 38), 22, Design.TEXT)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 16)
+			card.add_child(line)
+			var metric_label := _label(line, _metric_name(String(metric)), Vector2.ZERO, 26, Type.SECONDARY)
+			metric_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var amount := _label(line, "%d / %d" % [value, goal], Vector2.ZERO, 28, Type.GOLD_INK)
+			amount.autowrap_mode = TextServer.AUTOWRAP_OFF
+			Type.label(amount, Type.FONT_NUMERIC, 28, Type.GOLD_INK)
 			var bar := ProgressBar.new()
-			bar.show_percentage = false
-			bar.custom_minimum_size.y = 22
+			bar.custom_minimum_size.y = 24
 			bar.max_value = goal
 			bar.value = value
-			bar.add_theme_stylebox_override("background", Design.surface(Design.BACKGROUND, Design.BORDER))
-			bar.add_theme_stylebox_override("fill", Design.surface(Color("#539d82"), Color("#85d3a2")))
+			Emerald.secondary_progress(bar)
 			card.add_child(bar)
 		var next: Dictionary = row.get("next_milestone", {})
 		if not done and not next.is_empty():
 			var tier := int(row.get("milestone", -1)) + 2
-			_label(card, "Próximo marco %d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2(0, 30), 19, Type.SECONDARY)
+			_label(card, "Marco %d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2.ZERO, 23, Type.SECONDARY)
+
+func _metric_name(key: String) -> String:
+	var names := {
+		"bonds_developed": "Vínculos desenvolvidos",
+		"bosses_defeated": "Chefes derrotados",
+		"phases_won": "Fases vencidas",
+		"difficulties_unlocked": "Dificuldades desbloqueadas",
+		"enemies_defeated": "Inimigos derrotados",
+		"equipment_enhancements": "Aprimoramentos",
+		"equipment_equipped": "Equipamentos utilizados",
+		"equipment_rarity_2": "Equipamentos de raridade 2",
+		"equipment_rarity_4": "Equipamentos de raridade 4",
+		"equipment_rarity_5": "Equipamentos de raridade 5",
+		"forge_operations": "Operações no Ferreiro",
+		"equipment_obtained": "Equipamentos obtidos",
+		"hero_levels": "Níveis de heróis",
+		"heroes_recruited": "Heróis recrutados",
+		"effects_applied": "Efeitos aplicados",
+		"talents_invested": "Talentos investidos",
+		"formations_used": "Formações utilizadas",
+		"bestiary_entries_discovered": "Descobertas no Bestiário",
+		"regions_completed": "Regiões concluídas",
+	}
+	return str(names.get(key, key.replace("_", " ").capitalize()))
 
 func _build_collection_list() -> void:
 	var manager := get_node_or_null("/root/CollectionManager")
@@ -208,8 +267,8 @@ func _add_history_filters() -> void:
 	row.add_theme_constant_override("h_separation", 12)
 	row.add_theme_constant_override("v_separation", 10)
 	_content.add_child(row)
-	_add_filter_option(row, "Dificuldade", "difficulty", ["Todas", "normal", "hard", "extreme"], ["", "normal", "hard", "extreme"])
-	_add_filter_option(row, "Resultado", "result", ["Todos", "victory", "defeat", "abandoned"], ["", "victory", "defeat", "abandoned"])
+	_add_filter_option(row, "Dificuldade", "difficulty", ["Todas", "Normal", "Difícil", "Extremo"], ["", "normal", "hard", "extreme"])
+	_add_filter_option(row, "Resultado", "result", ["Todos", "Vitória", "Derrota", "Abandonada"], ["", "victory", "defeat", "abandoned"])
 	var phase := LineEdit.new()
 	phase.placeholder_text = "Fase (ex. 1-1)"
 	phase.text = str(_filters.get("phase", ""))
@@ -357,7 +416,9 @@ func _option(_caption: String, labels: Array) -> OptionButton:
 	var option := OptionButton.new()
 	for label in labels:
 		option.add_item(str(label).capitalize())
-	option.custom_minimum_size = Vector2(160, 54)
+	option.custom_minimum_size = Vector2(160, 76)
+	Emerald.secondary_button(option)
+	option.add_theme_font_size_override("font_size", 28)
 	return option
 
 func _add_note(text: String) -> void:
@@ -371,21 +432,21 @@ func _section(title: String) -> VBoxContainer:
 	label.custom_minimum_size.y = 38
 	return panel
 
-func _card(parent: Control, minimum: Vector2) -> VBoxContainer:
+func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxContainer:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = minimum
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	frame.add_theme_stylebox_override("panel", Emerald.secondary_style("card", emphasized))
 	parent.add_child(frame)
 	var margins := MarginContainer.new()
-	margins.add_theme_constant_override("margin_left", 18)
-	margins.add_theme_constant_override("margin_right", 18)
-	margins.add_theme_constant_override("margin_top", 12)
-	margins.add_theme_constant_override("margin_bottom", 12)
+	margins.add_theme_constant_override("margin_left", 24)
+	margins.add_theme_constant_override("margin_right", 24)
+	margins.add_theme_constant_override("margin_top", 20)
+	margins.add_theme_constant_override("margin_bottom", 20)
 	frame.add_child(margins)
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 6)
+	content.add_theme_constant_override("separation", 12)
 	margins.add_child(content)
 	return content
 
@@ -407,14 +468,14 @@ func _label(parent: Control, value: String, rect: Variant, size: int, color: Col
 func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = caption
-	Emerald.glass_button(button)
+	Emerald.secondary_button(button)
 	button.add_theme_font_override("font", Type.FONT_TITLE)
 	button.add_theme_font_size_override("font_size", 24)
 	if rect.size != Vector2.ZERO:
 		button.position = rect.position
 		button.size = rect.size
 	else:
-		button.custom_minimum_size.y = 58
+		button.custom_minimum_size.y = 76
 	parent.add_child(button)
 	button.pressed.connect(callback)
 	return button

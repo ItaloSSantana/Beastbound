@@ -36,31 +36,33 @@ func _build() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := Panel.new()
 	frame.name = "SettingsFrame"
-	frame.position = Vector2(24, 372)
-	frame.size = Vector2(1032, 1430)
+	frame.position = Vector2(28, 122)
+	frame.size = Vector2(1024, 1676)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	Emerald.secondary_frame(frame, 184)
 	add_child(frame)
 	var back := Button.new()
 	back.text = "‹   Voltar"
-	back.position = Vector2(30, 400)
-	back.size = Vector2(240, 72)
+	back.position = Vector2(64, 150)
+	back.size = Vector2(240, 76)
 	back.pressed.connect(func() -> void: back_requested.emit())
-	Emerald.glass_button(back)
+	Emerald.secondary_button(back)
+	back.add_theme_font_size_override("font_size", 30)
 	add_child(back)
-	var title := Emerald.label(self, "CONFIGURAÇÕES", Rect2(36, 474, 1008, 62), 42, Type.GOLD_INK)
-	Type.label(title, Type.FONT_TITLE, 42, Type.GOLD_INK, true)
+	var title := Emerald.label(self, "CONFIGURAÇÕES", Rect2(64, 240, 900, 66), 46, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 46, Type.GOLD_INK, true)
 	var scroll := ScrollContainer.new()
 	scroll.name = "SettingsScroll"
-	scroll.position = Vector2(28, 548)
-	scroll.size = Vector2(1024, 1188)
+	scroll.position = Vector2(54, 330)
+	scroll.size = Vector2(972, 1372)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(scroll)
 	var column := VBoxContainer.new()
 	column.name = "SettingsSections"
-	column.custom_minimum_size = Vector2(984, 0)
+	column.custom_minimum_size = Vector2(920, 0)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 22)
 	scroll.add_child(column)
 	_build_audio_section(column)
@@ -70,13 +72,13 @@ func _build() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var footer_panel := Panel.new()
 	footer_panel.name = "SettingsStatusPanel"
-	footer_panel.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Design.BORDER))
-	footer_panel.position = Vector2(26, 1728)
-	footer_panel.size = Vector2(1028, 66)
+	footer_panel.add_theme_stylebox_override("panel", Emerald.secondary_style("card"))
+	footer_panel.position = Vector2(54, 1718)
+	footer_panel.size = Vector2(972, 66)
 	footer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(footer_panel)
-	_status.position = Vector2(46, 1730)
-	_status.size = Vector2(990, 60)
+	_status.position = Vector2(70, 1720)
+	_status.size = Vector2(940, 60)
 	_status.z_index = 2
 	_save_timer = Timer.new()
 	_save_timer.one_shot = true
@@ -167,7 +169,7 @@ func _build_data_section(parent: VBoxContainer) -> void:
 
 func _section(parent: VBoxContainer, heading: String, caption: String) -> VBoxContainer:
 	var container := VBoxContainer.new()
-	container.custom_minimum_size = Vector2(984, 0)
+	container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	container.add_theme_constant_override("separation", 12)
 	parent.add_child(container)
 	var panel := PanelContainer.new()
@@ -207,7 +209,8 @@ func _button(text_value: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.text = text_value
 	button.custom_minimum_size = Vector2(390, 72)
-	Emerald.glass_button(button, primary)
+	Emerald.secondary_button(button, primary)
+	button.add_theme_font_size_override("font_size", 28)
 	return button
 
 func _on_volume_changed(value: float) -> void:

@@ -232,3 +232,8 @@ O shell mantém uma faixa de profundidade para modais acima dos elementos da tel
 A abertura apresenta o nome Beastbound, informações de carregamento e versão de desenvolvimento quando não há versão configurada. Para perfis recorrentes com saves válidos e onboarding concluído, a entrada prossegue automaticamente após carregar.
 
 Validação: execução gráfica em janela de 432 × 768, com viewport lógico 1080 × 1920, conferiu Aventura, Perfil, Configurações, Conquistas e Bestiário. A primeira captura revelou indicador de conclusão estreito e fontes pequenas no Bestiário; ambos foram corrigidos e inspecionados novamente. Regressão headless consolidada em perfis isolados: 81 scripts, 0 falhas, 0 timeouts. Importação headless no Godot 4.7.2 concluiu com código zero e o aviso conhecido do repositório de certificados do Windows. Validação gráfica detalhada das demais telas, resoluções físicas e Android permanece pendente.
+
+
+### Família de telas secundárias — revisão visual
+
+Perfil, Conquistas, Objetivos, Coleções, Histórico, Bestiário e Configurações adotam os helpers opt-in `secondary_style`, `secondary_frame`, `secondary_button` e `secondary_progress` de `emerald_skin.gd`: fundo esmeralda profundo, contorno dourado discreto, superfícies internas de contraste, títulos display e botões maiores. Perfil antecipa atalhos e agrupa métricas em tiles; conquistas usam medalhões por categoria, barra geral e textos de progresso em português. Aventura mantém Pausar, Repetir e Mapa em uma linha, preservando os nós e sinais. Não foram modificadas regras de combate ou economia. Revisão estática feita via GitHub; execução Godot e aprovação visual local pendentes.
