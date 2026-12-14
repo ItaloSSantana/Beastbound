@@ -237,3 +237,11 @@ Validação: execução gráfica em janela de 432 × 768, com viewport lógico 1
 ### Família de telas secundárias — revisão visual
 
 Perfil, Conquistas, Objetivos, Coleções, Histórico, Bestiário e Configurações adotam os helpers opt-in `secondary_style`, `secondary_frame`, `secondary_button` e `secondary_progress` de `emerald_skin.gd`: fundo esmeralda profundo, contorno dourado discreto, superfícies internas de contraste, títulos display e botões maiores. Perfil antecipa atalhos e agrupa métricas em tiles; conquistas usam medalhões por categoria, barra geral e textos de progresso em português. Aventura mantém Pausar, Repetir e Mapa em uma linha, preservando os nós e sinais. Não foram modificadas regras de combate ou economia. Revisão estática feita via GitHub; execução Godot e aprovação visual local pendentes.
+
+## Refinamento de navegação secundária e ações de aventura
+
+O modelo opt-in `secondary_frame`, `secondary_style`, `secondary_button` e `secondary_progress` em `emerald_skin.gd` mantém a paleta Esmeralda e diferencia cabeçalho, moldura, cards, tiles e estados ativos. A revisão acrescenta placa de cabeçalho ornamentada, contraste de superfícies e bordas, divisores e atalhos ilustrados no Perfil, além de hierarquia nas coleções e seções dos relatórios. Conquistas, Objetivos, Coleções, Histórico, Bestiário e Configurações reaproveitam o modelo existente; não há mudança em seus contratos de dados.
+
+Pausar, Repetir e Mapa passam a usar a mesma superfície de ação e alinhamento em uma única linha. O botão de relatório permanece fora da Aventura. O teste `test_combat_control_bar_feedback.gd` verifica os estados visuais por propriedades da superfície e o alinhamento do Mapa sem sobreposição. O texto Loop ativo e os sinais de gameplay são preservados.
+
+Alterações realizadas via GitHub; revisão estática e conferência dos commits remotos, sem execução do Godot nesta sessão. A aprovação visual e os testes focados em execução permanecem pendentes. Nenhuma alteração de fórmulas de combate, economia, progressão, `project.godot` ou balanceamento.
