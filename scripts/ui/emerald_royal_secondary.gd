@@ -12,6 +12,8 @@ const MEDAL_VIOLET = preload("res://ui/emerald/premium/secondary_royal_medal_vio
 const PORTRAIT = preload("res://ui/emerald/premium/secondary_royal_portrait.svg")
 const TILE = preload("res://ui/emerald/premium/secondary_royal_tile.svg")
 const SECTION = preload("res://ui/emerald/premium/secondary_royal_section.svg")
+const SECTION_STATS = preload("res://ui/emerald/premium/secondary_royal_section_stats.svg")
+const SECTION_SHORTCUTS = preload("res://ui/emerald/premium/secondary_royal_section_shortcuts.svg")
 const IDENTITY = preload("res://ui/emerald/premium/secondary_royal_identity.svg")
 const CLOSE = preload("res://ui/emerald/premium/secondary_royal_close.svg")
 const EMBLEM_PLATE = preload("res://ui/emerald/premium/secondary_royal_emblem_plate.svg")
@@ -70,9 +72,14 @@ static func close_button(control: Button) -> void:
 	control.add_theme_stylebox_override("pressed", surface(CLOSE, 0.0, Color("#9abda7")))
 
 static func shortcut(control: Button) -> void:
-	control.add_theme_stylebox_override("normal", surface(SHORTCUT, 24.0))
-	control.add_theme_stylebox_override("hover", surface(SHORTCUT, 24.0, Color("#e0ffcb")))
-	control.add_theme_stylebox_override("pressed", surface(SHORTCUT, 24.0, Color("#8eb8a0")))
+	for state in ["normal", "hover", "pressed"]:
+		var tint := Color("#e0ffcb") if state == "hover" else Color("#8eb8a0") if state == "pressed" else Color.WHITE
+		var style := surface(SHORTCUT, 24.0, tint)
+		style.content_margin_top = 13.0
+		style.content_margin_bottom = 10.0
+		style.content_margin_left = 8.0
+		style.content_margin_right = 8.0
+		control.add_theme_stylebox_override(state, style)
 
 static func status(panel: PanelContainer, active: bool = false) -> void:
 	panel.add_theme_stylebox_override("panel", surface(STATUS, 20.0, Color("#c9ffd0") if active else Color.WHITE))
@@ -140,6 +147,12 @@ static func progress(bar: ProgressBar, purple: bool = false) -> void:
 
 static func icon(key: String) -> Texture2D:
 	var icons := {
+		"party": preload("res://ui/emerald/premium/royal_icon_party.svg"),
+		"pencil": preload("res://ui/emerald/premium/royal_icon_pencil.svg"),
+		"lightning": preload("res://ui/emerald/premium/royal_icon_lightning.svg"),
+		"difficulty_normal": preload("res://ui/emerald/premium/royal_icon_difficulty_normal.svg"),
+		"difficulty_hard": preload("res://ui/emerald/premium/royal_icon_difficulty_hard.svg"),
+		"difficulty_extreme": preload("res://ui/emerald/premium/royal_icon_difficulty_extreme.svg"),
 		"help": preload("res://ui/emerald/premium/royal_icon_help.svg"),
 		"bestiary": preload("res://ui/emerald/premium/royal_icon_bestiary.svg"),
 		"gear": preload("res://ui/emerald/premium/royal_icon_gear.svg"),

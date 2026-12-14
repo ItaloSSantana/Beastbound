@@ -112,6 +112,11 @@ func _run() -> void:
 	_check(shortcuts != null and shortcuts.columns == 4 and shortcuts.get_child_count() == 8, "atalhos mantêm oito ações em duas linhas")
 	await process_frame
 	await process_frame
+	var xp_bar := view.find_child("AccountExperienceBar", true, false) as ProgressBar
+	var xp_value := view.find_child("AccountExperienceValue", true, false) as Label
+	_check(xp_bar != null and xp_value != null, "XP possui barra e contador")
+	if xp_bar != null and xp_value != null:
+		_check(not xp_bar.get_global_rect().intersects(xp_value.get_global_rect()), "contador de XP não fica encoberto pelo preenchimento")
 	var active_value := view.find_child("ProfileActiveTimeValue", true, false) as Label
 	var offline_value := view.find_child("ProfileOfflineTimeValue", true, false) as Label
 	_check(active_value != null and offline_value != null and active_value.autowrap_mode == TextServer.AUTOWRAP_OFF and offline_value.autowrap_mode == TextServer.AUTOWRAP_OFF, "tempos permanecem em linhas horizontais")
