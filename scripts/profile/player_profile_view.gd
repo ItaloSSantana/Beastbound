@@ -340,7 +340,7 @@ func _build_progression(data: Dictionary) -> void:
 		var crest_view := TextureRect.new()
 		crest_view.texture = crest
 		crest_view.custom_minimum_size = Vector2(88, 88)
-	crest_view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		crest_view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		crest_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		crest_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		crest_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
