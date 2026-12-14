@@ -1,6 +1,7 @@
 extends Node
 
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
+signal forge_operation_completed(operation_id: StringName, operation_kind: StringName, affected_items: Array)
 signal wave_summary_ready(summary: Dictionary)
 signal currency_changed(balance: int)
 signal energy_changed(balance: int)
@@ -500,6 +501,7 @@ func register_enemy_defeat(
 	rewards["experience_by_hero"] = experience_awards
 	rewards["items"] = committed_items
 	rewards["accepted"] = true
+	rewards["reward_key"] = reward_key
 	rewards["late_delivery"] = not on_same_open_wave
 	_pending_enemy_rewards.erase(reward_key)
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
@@ -789,6 +791,7 @@ func craft_item(recipe_id: StringName) -> Dictionary:
 	currency_changed.emit(_currency_balance)
 	if mission_changed:
 		missions_changed.emit()
+	forge_operation_completed.emit(result_id, &"craft", [result_id])
 	return {"ok": true, "item_id": result_id, "quantity": 1, "destination": &"inventory" if inventory.has(result_id) else &"reserve"}
 
 func preview_disassembly(item_ids: Array) -> Dictionary:
@@ -871,6 +874,7 @@ func disassemble_items(item_ids: Array) -> Dictionary:
 	_publish_storage_changes(changed_ids, was_inventory_full)
 	if mission_changed:
 		missions_changed.emit()
+	forge_operation_completed.emit(StringName("disassemble:" + ",".join(PackedStringArray(preview["eligible_ids"]))), &"disassemble", preview["eligible_ids"].duplicate())
 	return {"ok": true, "removed": preview["eligible_ids"].duplicate(), "returns": preview["returns"].duplicate(true)}
 
 func get_equipment_owner(item_id: StringName) -> StringName:
@@ -1512,6 +1516,7 @@ func enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
 	currency_changed.emit(_currency_balance)
 	if mission_changed:
 		missions_changed.emit()
+	forge_operation_completed.emit(StringName("enhance:%s:%d" % [String(item_id), int(preview["next"])]), &"enhance", [item_id])
 	return {"ok": true, "item_id": item_id, "enhancement": int(preview["next"])}
 
 # Reforge preview is side-effect free and is revalidated immediately before commit.
@@ -1589,6 +1594,7 @@ func reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
 	currency_changed.emit(_currency_balance)
 	if mission_changed:
 		missions_changed.emit()
+	forge_operation_completed.emit(result_id, &"reforge", [result_id])
 	return {"ok": true, "item_id": result_id, "upgraded": result_rank > rank, "rarity": result_rank}
 
 # Mission rewards and claim markers share the economy save.

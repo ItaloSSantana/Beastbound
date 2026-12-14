@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PermanentGoalDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/permanent_goal_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+goal_id = &"boss_hunter"
+title = "Desafiador de guardiões"
+description = "Derrote chefes de campanha."
+category = &"combat"
+kind = "achievement"
+milestones = Array[Dictionary]([{"bosses_defeated": 1}, {"bosses_defeated": 5}, {"bosses_defeated": 15}])

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PermanentGoalDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/permanent_goal_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+goal_id = &"forge_operations"
+title = "Oficina em movimento"
+description = "Conclua operações aceitas de fabricação, desmontagem ou reforja."
+category = &"forge"
+kind = "objective"
+milestones = Array[Dictionary]([{"forge_operations": 5}, {"forge_operations": 25}, {"forge_operations": 100}])

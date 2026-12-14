@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PermanentGoalDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/permanent_goal_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+goal_id = &"bestiary_collection"
+title = "Arquivo de campo"
+description = "Descubra criaturas registradas no Bestiário."
+category = &"collection"
+kind = "objective"
+milestones = Array[Dictionary]([{"bestiary_entries_discovered": 3}, {"bestiary_entries_discovered": 6}])

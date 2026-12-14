@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PermanentGoalDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/permanent_goal_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+goal_id = &"regions_complete"
+title = "Além da floresta"
+description = "Conclua campanhas em regiões distintas."
+category = &"campaign"
+kind = "objective"
+milestones = Array[Dictionary]([{"regions_completed": 1}, {"regions_completed": 2}, {"regions_completed": 4}])

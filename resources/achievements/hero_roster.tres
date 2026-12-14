@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PermanentGoalDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/permanent_goal_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+goal_id = &"hero_roster"
+title = "Companhia reunida"
+description = "Recrute novos heróis para sua coleção."
+category = &"heroes"
+kind = "achievement"
+milestones = Array[Dictionary]([{"heroes_recruited": 2}, {"heroes_recruited": 4}, {"heroes_recruited": 5}])
