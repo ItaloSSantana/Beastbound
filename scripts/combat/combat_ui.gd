@@ -347,7 +347,7 @@ func _update_enemy_visibility(unit: CombatantData) -> void:
 
 func _stable_body_rect(sprite: TextureRect) -> Rect2:
 	var animated := HeroVisuals.animation(sprite)
-	if animated != null:
+	if animated != null and animated.has_method("get_idle_body_rect"):
 		var body: Rect2 = animated.call("get_idle_body_rect")
 		body.position += sprite.position
 		return body
@@ -1483,6 +1483,12 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	template.get_parent().add_child(actor)
 	actor.hide()
 	var sprite := actor.get_node("placeholder_" + String(template_id)) as TextureRect
+	# duplicate(0) copies child nodes but not their scripts. Never inherit
+	# the template slime animation; configure a fresh instance for this unit.
+	var inherited_animation := sprite.get_node_or_null(HeroVisuals.ANIMATION_NODE)
+	if inherited_animation != null:
+		sprite.remove_child(inherited_animation)
+		inherited_animation.queue_free()
 	if sprite.texture == null and template_id == &"slime":
 		sprite.texture = load("res://characters/placeholder_slime.svg") as Texture2D if ResourceLoader.exists("res://characters/placeholder_slime.svg") else null
 	if not unit.enemy_visual_path.is_empty() and ResourceLoader.exists(unit.enemy_visual_path):
