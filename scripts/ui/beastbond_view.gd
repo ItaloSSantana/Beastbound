@@ -3,6 +3,7 @@ extends Control
 signal close_requested
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Visuals = preload("res://scripts/heroes/hero_visuals.gd")
@@ -68,7 +69,7 @@ func _panel(parent: Control, rect: Rect2, fill: Color = Design.SURFACE, outline:
 	node.position = rect.position
 	node.size = rect.size
 	var surface := Design.backdrop(node, fill, outline)
-	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.BACKGROUND else "panel"))
+	surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile" if fill == Design.BACKGROUND else "card", outline == Design.GOLD))
 	return node
 
 func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, color: Color = Design.TEXT, centered: bool = false, wrapped: bool = false) -> Label:
@@ -98,7 +99,7 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 	button.text = caption
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 30)
-	Emerald.glass_button(button)
+	RoyalArt.adapted_button(button)
 	button.pressed.connect(callback)
 	return button
 
@@ -118,6 +119,7 @@ func _bar(parent: Control, rect: Rect2, bond: Dictionary) -> void:
 	fill.set_corner_radius_all(8)
 	bar.add_theme_stylebox_override("background", track)
 	bar.add_theme_stylebox_override("fill", fill)
+	preload("res://scripts/ui/emerald_royal_secondary.gd").progress(bar, true)
 	parent.add_child(bar)
 	bar.position = rect.position
 	bar.size = rect.size
@@ -135,7 +137,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	ScreenBackdrop.mount(self, ScreenBackdrop.RUNIC, 0.55)
 	var header := _panel(self, Rect2(0, 0, 1004, 94))
-	_label(header, "Vínculos de " + _name(hero_id), Rect2(22, 0, 740, 94), 43)
+	RoyalArt.adapted_heading(header, "Vínculos de " + _name(hero_id), Rect2(14, 8, 748, 78), RoyalArt.icon("chain", BOND_ICON), 40)
 	var back := _button(header, Rect2(790, 8, 196, 78), "‹ Voltar", func() -> void: close_requested.emit())
 	back.name = "BackToHeroes"
 	var map := _panel(self, Rect2(0, 106, 1004, 515))
@@ -164,7 +166,7 @@ func _rebuild() -> void:
 		var card := Button.new()
 		card.name = "Partner_" + String(id)
 		card.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(card, id == partner_id)
+		RoyalArt.adapted_button(card, id == partner_id)
 		map.add_child(card)
 		card.position = at
 		card.size = Vector2(314, 230)

@@ -2,6 +2,7 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
@@ -1538,7 +1539,7 @@ func _show_chest_reward(rewards: Dictionary) -> void:
 	panel.name = "ChestLootPopup"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.z_index = 110
-	var style := _make_reward_panel_style()
+	var style := RoyalArt.adapted_style("card")
 	style.content_margin_left = 24
 	style.content_margin_right = 24
 	style.content_margin_top = 16

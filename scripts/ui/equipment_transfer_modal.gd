@@ -4,6 +4,7 @@ extends Control
 signal closed
 
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
@@ -39,7 +40,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "EquipmentTransferPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.SURFACE, Emerald.GOLD))
+	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	panel.size = Vector2(width, height)
 	panel.position = (viewport - panel.size) * 0.5
 	add_child(panel)
@@ -52,6 +53,7 @@ func _build() -> void:
 	margin.add_child(stack)
 	var item := Catalog.get_item(item_id)
 	var heading := _label("TRANSFERIR EQUIPAMENTO", 36, Type.GOLD_INK)
+	Type.label(heading, Type.FONT_DISPLAY, 36, Type.GOLD_INK, true)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(heading)
 	var item_label := _label("%s · Origem: %s" % [item.display_name if item != null else "Equipamento indisponível", _hero_name(source_hero_id)], 29, Type.INK)
@@ -61,6 +63,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "TransferTargets"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(scroll)
 	var choices := VBoxContainer.new()
@@ -78,7 +81,7 @@ func _build() -> void:
 		button.text = "%s · %s · Nv. %d" % [profile.display_name, profile.hero_class, profile.level]
 		button.add_theme_font_override("font", Type.FONT_BODY)
 		button.add_theme_font_size_override("font_size", 27)
-		Emerald.glass_button(button, profile.id == _destination_id)
+		RoyalArt.adapted_button(button, profile.id == _destination_id)
 		choices.add_child(button)
 		button.pressed.connect(_select_destination.bind(profile.id))
 	_preview_label = _label("Selecione um herói para comparar os atributos.", 25, Type.SECONDARY)
@@ -118,7 +121,7 @@ func _button(value: String) -> Button:
 	button.custom_minimum_size.y = 76
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 25)
-	Emerald.glass_button(button, true)
+	RoyalArt.adapted_button(button, true)
 	return button
 
 func _select_destination(hero_id: StringName) -> void:
@@ -155,7 +158,7 @@ func _build_target_selection_state() -> void:
 		return
 	for button in _target_choices.get_children():
 		if button is Button:
-			Emerald.glass_button(button, StringName(button.name.trim_prefix("Destination_")) == _destination_id)
+			RoyalArt.adapted_button(button, StringName(button.name.trim_prefix("Destination_")) == _destination_id)
 
 func _confirm() -> void:
 	if _busy or _destination_id == &"" or not _rewards.has_method("transfer_equipment"):

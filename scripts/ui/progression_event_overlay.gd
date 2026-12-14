@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Persistent, queued presentation for one-time progression milestones.
 
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 
@@ -52,7 +53,7 @@ func _build_modal() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "MilestonePanel"
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.SURFACE, Emerald.GOLD))
+	_panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.position = Vector2(-430, -270)
 	_panel.size = Vector2(860, 540)
@@ -114,7 +115,7 @@ func _button(value: String) -> Button:
 	button.custom_minimum_size = Vector2(0, 72)
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 25)
-	Emerald.glass_button(button, true)
+	RoyalArt.adapted_button(button, true)
 	return button
 
 func _on_recruitment_unlocked(hero_id: StringName) -> void:

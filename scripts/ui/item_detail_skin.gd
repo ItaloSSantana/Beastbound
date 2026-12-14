@@ -1,5 +1,6 @@
 extends RefCounted
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
@@ -17,14 +18,14 @@ static func sheet_height(item: ItemDefinition, slots: Dictionary, viewport: Vect
 	return minf(1060.0 + float(maxi(0, keys.size() - 1)) * 72.0, viewport.y - 180.0) if item.category == "equipment" else minf(850.0, viewport.y - 180.0)
 
 static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slots: Dictionary, rewards: Node, width: float, height: float) -> void:
-	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#12332f"), Emerald.GOLD))
+	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	panel.clip_contents = true
-	ScreenBackdrop.mount(panel, ScreenBackdrop.RUNIC, 0.59)
 	var data: Dictionary = Catalog.instances.get(item.id, {})
 	var rank := clampi(int(data.get("rarity", 0)), 0, 5)
 	var rarity: Color = COLORS[rank]
-	Premium.text(panel, "Detalhes do item", Rect2(30, 12, width - 130, 66), 42, Type.GOLD_INK, true)
+	RoyalArt.adapted_heading(panel, "Detalhes do item", Rect2(28, 12, width - 142, 66), RoyalArt.icon("armor", preload("res://ui/emerald/premium/royal_icon_armor.svg")), 40)
 	var stage := Premium.plate(panel, Rect2(28, 86, width - 56, 372), "slot")
+	stage.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 	stage.clip_contents = true
 	ScreenBackdrop.mount(stage, ScreenBackdrop.RUNIC, 0.43)
 	Premium.art(stage, "res://ui/emerald/premium/item_altar.svg", Rect2(6, 12, 340, 330))
@@ -49,9 +50,10 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	description.add_theme_color_override("default_color", Type.INK)
 	description.text = item.description
 	stage.add_child(description)
-	Emerald.frame(stage)
+	# The altar remains illustrated; the outer sheet uses the compact Royal skin.
 	var scroll := ScrollContainer.new()
 	scroll.name = "EquipmentComparison"
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	Emerald.rect(scroll, Rect2(28, 474, width - 56, maxf(100.0, height - 594.0)))
@@ -65,6 +67,7 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 		stack.add_child(quantity)
 		return
 	var context := Premium.plate(stack, Rect2(0, 0, width - 86, 142), "panel")
+	context.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 	context.custom_minimum_size = Vector2(width - 86, 142)
 	var current := Catalog.get_item(StringName(slots.get(item.equipment_slot, &"")))
 	if current != null:
@@ -77,6 +80,7 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	stack.add_child(heading)
 	var col_width := (width - 86.0) / 4.0
 	var columns := Premium.plate(stack, Rect2(0, 0, width - 86, 54), "selected")
+	columns.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button", true))
 	columns.custom_minimum_size = Vector2(width - 86, 54)
 	for index in range(4):
 		Premium.text(columns, ["Atributo", "Atual", "Novo", "Diferença"][index], Rect2(10 + index * col_width, 0, col_width - 16, 54), 25, Type.GOLD_INK)
@@ -90,6 +94,7 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 		var new_value := float(item.modifiers.get(key, 0.0))
 		var delta := new_value - old_value
 		var row := Premium.plate(stack, Rect2(0, 0, width - 86, 72), "slot")
+		row.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 		row.custom_minimum_size = Vector2(width - 86, 72)
 		var values := [str(Catalog.STAT_LABELS.get(key, key)), Presentation.stat_value(str(key), old_value), Presentation.stat_value(str(key), new_value), Presentation.stat_value(str(key), delta, true)]
 		for index in range(4):
@@ -110,6 +115,7 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 			visible_count += 1
 			var change := float(final_deltas[key])
 			var final_row := Premium.plate(stack, Rect2(0, 0, width - 86, 62), "slot")
+			final_row.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 			final_row.custom_minimum_size = Vector2(width - 86, 62)
 			var stat_name := str(Catalog.STAT_LABELS.get(key, key))
 			var stat_delta := Presentation.stat_value(key, change, true)

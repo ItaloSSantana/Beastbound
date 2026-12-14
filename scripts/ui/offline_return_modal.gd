@@ -4,6 +4,7 @@ signal resolved
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const COIN_ICON = preload("res://ui/emerald/premium/coin.svg")
 const ENERGY_ICON = preload("res://ui/emerald/premium/energy.svg")
@@ -33,7 +34,7 @@ func _ready() -> void:
 	panel.custom_minimum_size = Vector2(minf(880.0, get_viewport_rect().size.x - 48.0), minf(1400.0, get_viewport_rect().size.y - 120.0))
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Design.SURFACE, Design.GOLD))
+	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 36)
@@ -51,6 +52,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "OfflineSummaryScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
@@ -101,7 +103,7 @@ func _ready() -> void:
 	_button.text = "RESGATAR E CONTINUAR"
 	_button.custom_minimum_size = Vector2(0, 78)
 	_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Emerald.glass_button(_button, true)
+	RoyalArt.adapted_button(_button, true)
 	_button.pressed.connect(_claim)
 	column.add_child(_button)
 	_press_feedback = preload("res://scripts/ui/press_feedback.gd").new()
@@ -129,7 +131,7 @@ func _label(value: String, font_size: int, color: Color, align: HorizontalAlignm
 
 func _add_summary_row(parent: VBoxContainer, icon: Texture2D, heading: String, value: String) -> void:
 	var row := PanelContainer.new()
-	row.add_theme_stylebox_override("panel", Design.action_surface())
+	row.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 	parent.add_child(row)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 18)

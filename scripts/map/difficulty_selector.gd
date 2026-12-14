@@ -2,6 +2,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 signal difficulty_selected(difficulty_id: StringName)
@@ -305,4 +306,4 @@ func _on_viewport_size_changed() -> void:
 func _style_texture_surface(target: TextureRect, fill: Color, outline: Color) -> void:
 	target.self_modulate.a = 0.0
 	var surface := Design.backdrop(target, fill, outline)
-	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.BACKGROUND else "panel"))
+	surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile" if fill == Design.BACKGROUND else "card", outline == Design.GOLD))

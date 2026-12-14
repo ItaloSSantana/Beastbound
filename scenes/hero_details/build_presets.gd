@@ -4,6 +4,7 @@ signal close_requested
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 
@@ -44,7 +45,7 @@ func _build() -> void:
 	frame.offset_top = 150
 	frame.offset_right = -38
 	frame.offset_bottom = -150
-	frame.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+	frame.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	add_child(frame)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
@@ -59,6 +60,7 @@ func _build() -> void:
 	body.add_child(header)
 	var heading := _label(header, "PRESETS DE BUILD", 39, Type.GOLD_INK)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Type.label(heading, Type.FONT_DISPLAY, 39, Type.GOLD_INK, true)
 	var close := _button(header, "×", _close)
 	close.custom_minimum_size = Vector2(72, 66)
 	_label(body, "Até três configurações salvas para este herói. Itens continuam sendo referências aos equipamentos reais; não há cópias nem transferências automáticas.", 22, Type.SECONDARY).custom_minimum_size.y = 66
@@ -75,6 +77,7 @@ func _build() -> void:
 	_button(create_row, "SALVAR ATUAL", _create_current)
 	var scroll := ScrollContainer.new()
 	scroll.name = "BuildPresetListScroll"
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -88,7 +91,7 @@ func _build() -> void:
 	var preview := PanelContainer.new()
 	preview.name = "BuildPresetPreview"
 	preview.custom_minimum_size.y = 290
-	preview.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+	preview.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 	body.add_child(preview)
 	var preview_body := VBoxContainer.new()
 	preview_body.add_theme_constant_override("separation", 7)
@@ -138,7 +141,7 @@ func _refresh() -> void:
 			selection_exists = true
 		var card := PanelContainer.new()
 		card.custom_minimum_size.y = 132
-		card.add_theme_stylebox_override("panel", Emerald.glass_style("button" if id != _selected_id else "selected"))
+		card.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card", id == _selected_id))
 		_list.add_child(card)
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", 4)
@@ -295,7 +298,7 @@ func _button(parent: Control, caption: String, callback: Callable) -> Button:
 	button.custom_minimum_size = Vector2(126, 58)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_NONE
-	Emerald.glass_button(button)
+	RoyalArt.adapted_button(button)
 	button.add_theme_font_override("font", Type.FONT_TITLE)
 	button.add_theme_font_size_override("font_size", 18)
 	parent.add_child(button)

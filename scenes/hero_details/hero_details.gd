@@ -3,6 +3,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
@@ -87,16 +88,16 @@ func _build() -> void:
 	var panel := _texture(self, PANEL, Rect2(32, 95, 1016, 1730))
 	panel.self_modulate.a = 0.0
 	var panel_surface := Design.backdrop(panel)
-	panel_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
-	ScreenBackdrop.mount(panel_surface, ScreenBackdrop.SANCTUARY, 0.57)
+	panel_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	panel_node = panel
 	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
-	_label(panel, "DETALHES DO HERÓI", Rect2(115, 55, 700, 55), 52, TEXT, EXO)
+	RoyalArt.adapted_heading(panel, "DETALHES DO HERÓI", Rect2(115, 54, 740, 62), null, 42)
 	_icon(panel, "icons/heroes_details.svg", Rect2(32, 35, 65, 65))
 	_close_icon(panel, Rect2(918, 29, 62, 62))
 	_button(panel, Rect2(910, 22, 75, 80), "CloseX", _close_modal)
 	var scroll := ScrollContainer.new()
 	scroll.name = "DetailsScroll"
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll_view = scroll
 	scroll.position = Vector2(32, 138)
 	scroll.size = Vector2(952, 1410)
@@ -136,7 +137,7 @@ func _build() -> void:
 		presets_button.position = Vector2(620, 134)
 		presets_button.size = Vector2(270, 38)
 		presets_button.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(presets_button)
+		RoyalArt.adapted_button(presets_button)
 		presets_button.add_theme_font_override("font", Type.FONT_SMALL)
 		presets_button.add_theme_font_size_override("font_size", 18)
 		presets_button.pressed.connect(_open_build_presets)
@@ -200,7 +201,7 @@ func _build() -> void:
 	var close := _block(panel, Vector2(950, 80), false)
 	close.position = Vector2(33, 1600)
 	var footer_surface := Design.backdrop(close)
-	footer_surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected"))
+	footer_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button", true))
 	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.TEXT, NUNITO)
 	close_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(close, Rect2(0, 0, 950, 80), "CloseFooter", _close_modal)
@@ -217,7 +218,7 @@ func _create_popup() -> void:
 	var popup := _texture(self, PANEL, Rect2(97, 580, 886, 760))
 	popup.self_modulate.a = 0.0
 	var popup_surface := Design.backdrop(popup)
-	popup_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
+	popup_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	popup_panel = popup
 	_label(popup, "COMPOSIÇÃO DE ATRIBUTO", Rect2(40, 30, 740, 40), 24, GOLD, NUNITO)
 	_label(popup, "Dano físico", Rect2(40, 74, 700, 60), 48, TEXT, EXO)
@@ -268,6 +269,7 @@ func _close_icon(parent: Control, rect: Rect2) -> void:
 	parent.add_child(frame)
 	var cross := _label(frame, "×", Rect2(Vector2.ZERO, rect.size), 39, TEXT, NUNITO)
 	cross.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	RoyalArt.adapted_close_art(frame)
 
 func _button(parent: Node, rect: Rect2, button_name: String, callback: Callable) -> void:
 	var button := Button.new()
@@ -406,7 +408,7 @@ func _block(parent: Node, dimensions: Vector2, background: bool = true) -> Contr
 	parent.add_child(block)
 	if background:
 		var surface := Design.backdrop(block)
-		surface.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+		surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 	return block
 
 func _texture(parent: Node, texture: Texture2D, rect: Rect2) -> TextureRect:

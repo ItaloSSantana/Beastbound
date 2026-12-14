@@ -3,6 +3,7 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 
@@ -426,7 +427,7 @@ func _native_sheet(target: Control) -> void:
 		sheet_style.border_color = Design.GOLD.darkened(0.35)
 		sheet_style.shadow_color = Color(0.06, 0.04, 0.09, 0.5)
 		sheet_style.shadow_size = 8
-		target.add_theme_stylebox_override("panel", Emerald.glass_style("panel"))
+		target.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	for child in target.get_children():
 		if child is not Control:
 			continue
@@ -435,7 +436,7 @@ func _native_sheet(target: Control) -> void:
 			child.hide()
 		elif role == "atlas-sheet-heading":
 			var surface := Design.backdrop(child, Design.SURFACE, Color.TRANSPARENT)
-			surface.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+			surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 			_native_sheet_heading(child)
 		elif role == "atlas-effects":
 			_native_sheet_row(child, false)
@@ -445,7 +446,7 @@ func _native_sheet(target: Control) -> void:
 					stat_style.set_border_width_all(0)
 					stat_style.border_width_left = 3
 					stat_style.border_color = Design.GOLD.darkened(0.45)
-					tile.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+					tile.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 		elif role == "atlas-requirement" and child is Panel:
 			child.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
 		elif role == "atlas-sheet-actions":
@@ -453,7 +454,7 @@ func _native_sheet(target: Control) -> void:
 			for action in child.get_children():
 				if action is Panel:
 					var primary: bool = str(action.get_meta("figma_name", "")).contains("action-gold")
-					action.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if primary else "button"))
+					action.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button", primary))
 	for label in target.find_children("*", "Label", true, false):
 		var role := str(label.get_parent().get_meta("figma_name", ""))
 		if role == "atlas-sheet-title":
@@ -592,7 +593,7 @@ func _native_screen_surfaces() -> void:
 			item.hide()
 		elif role.begins_with("Perfil e pontos") or role == "Habilidades equipadas":
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Design.surface(Design.SURFACE, Color.TRANSPARENT))
+				item.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 			_hide_section_art(item)
 		elif role.begins_with("Uma árvore,"):
 			if item is Panel:
@@ -600,7 +601,7 @@ func _native_screen_surfaces() -> void:
 			_hide_section_art(item)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+				item.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 			_hide_section_art(item)
 		elif role == "atlas-points" and item is Panel:
 			item.add_theme_stylebox_override("panel", Design.surface(Design.BACKGROUND, Color.TRANSPARENT))
@@ -626,7 +627,7 @@ func _native_screen_surfaces() -> void:
 				quiet.bg_color = quiet.bg_color.darkened(0.15)
 				item.add_theme_stylebox_override("panel", quiet)
 		elif role == "atlas-portrait" and item is Panel:
-			item.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+			item.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 			_hide_section_art(item)
 
 

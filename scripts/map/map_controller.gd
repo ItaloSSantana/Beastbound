@@ -2,6 +2,7 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
@@ -77,7 +78,7 @@ func _ready() -> void:
 	_apply_modern_map()
 	_reflow_modern_map()
 	_confirmation = ConfirmationDialog.new()
-	_confirmation.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
+	_confirmation.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	_confirmation.title = "Iniciar outra fase?"
 	_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar a fase selecionada."
 	_confirmation.ok_button_text = "Substituir batalha"
@@ -87,9 +88,9 @@ func _ready() -> void:
 	dialog_theme.default_font = Type.FONT_BODY
 	dialog_theme.default_font_size = 24
 	dialog_theme.set_color("font_color", "Label", Design.TEXT)
-	dialog_theme.set_stylebox("normal", "Button", Design.action_surface())
-	dialog_theme.set_stylebox("hover", "Button", Design.surface(Design.ELEVATED, Design.GOLD))
-	dialog_theme.set_stylebox("pressed", "Button", Design.surface(Design.BACKGROUND, Design.GOLD))
+	dialog_theme.set_stylebox("normal", "Button", RoyalArt.adapted_style("button"))
+	dialog_theme.set_stylebox("hover", "Button", RoyalArt.adapted_style("button", true))
+	dialog_theme.set_stylebox("pressed", "Button", RoyalArt.adapted_style("button", false, Color("#9ebca8")))
 	_confirmation.theme = dialog_theme
 	_confirmation.confirmed.connect(_confirm_start_phase)
 	_confirmation.canceled.connect(func():
@@ -656,7 +657,7 @@ func _apply_modern_map() -> void:
 		surface.add_theme_stylebox_override("panel", Emerald.glass_style())
 	_panel.get_node("heroes_small_panel").hide()
 	var phase_surface := Design.backdrop(_panel, Design.SURFACE, Design.ACTION_OUTLINE)
-	phase_surface.add_theme_stylebox_override("panel", Emerald.glass_style())
+	phase_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 	Type.label(_panel_type, Type.FONT_BODY, 32, Type.GOLD_INK)
 	_panel_type.size.x = 110
 	Type.label(_panel_id, Type.FONT_NUMERIC, 40, Type.INK, true)

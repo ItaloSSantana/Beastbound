@@ -305,3 +305,81 @@ static func secondary_status(control: PanelContainer, active: bool = false) -> v
 	var raster := texture("action_tile")
 	if raster != null:
 		control.add_theme_stylebox_override("panel", Royal.surface(raster, 16.0, Color("#d4ffcf") if active else Color.WHITE))
+
+
+# Compact Royal family for functional subviews. Preserve each view's existing
+# layout, click targets and rarity/semantic colors. Do not use in TabBar pages.
+# Unlike the full profile frame, the compact style uses a nine-patch panel
+# without large fixed ornaments, so short dialogs and list rows remain light.
+static func adapted_style(kind: String = "card", emphasized: bool = false, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var key := "campaign_tile"
+	var fallback: Texture2D = Royal.CARD
+	var margin := 20.0
+	if kind == "tile":
+		key = "stat_tile"
+		fallback = Royal.TILE
+		margin = 12.0
+	elif kind == "button":
+		key = "action_tile"
+		fallback = Royal.TILE
+		margin = 16.0
+	elif kind == "frame":
+		margin = 24.0
+	var raster := texture(key)
+	var source: Texture2D = raster if raster != null else fallback
+	var safe_margin := minf(margin, maxf(0.0, minf(float(source.get_width()), float(source.get_height())) * 0.5 - 1.0))
+	return Royal.surface(source, safe_margin, tint * (Color("#e3ffdb") if emphasized else Color.WHITE))
+
+static func adapted_button(control: Button, emphasized: bool = false) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var tint := Color.WHITE
+		match state:
+			"hover": tint = Color("#efffdc")
+			"pressed": tint = Color("#9ebca8")
+			"disabled": tint = Color("#7c9589")
+		var style := adapted_style("button", emphasized, tint)
+		style.content_margin_left = 8.0
+		style.content_margin_right = 8.0
+		style.content_margin_top = 4.0
+		style.content_margin_bottom = 4.0
+		control.add_theme_stylebox_override(state, style)
+
+static func adapted_heading(parent: Control, caption: String, bounds: Rect2, emblem: Texture2D = null, font_size: int = 38) -> Label:
+	var plate := Panel.new()
+	plate.name = "RoyalCompactHeading"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.position = bounds.position
+	plate.size = bounds.size
+	plate.add_theme_stylebox_override("panel", adapted_style("button"))
+	parent.add_child(plate)
+	var inset := 16.0
+	if emblem != null:
+		var extent := minf(58.0, bounds.size.y - 12.0)
+		Royal.art(plate, emblem, Rect2(12, (bounds.size.y - extent) * 0.5, extent, extent))
+		inset += extent + 10.0
+	var title := Label.new()
+	title.text = caption
+	title.position = Vector2(inset, 0)
+	title.size = Vector2(maxf(20.0, bounds.size.x - inset - 16.0), bounds.size.y)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	var typography = preload("res://scripts/ui/emerald_typography.gd")
+	typography.label(title, typography.FONT_DISPLAY, font_size, typography.GOLD_INK, true)
+	typography.fit_width(title, title.size.x, font_size, 22)
+	plate.add_child(title)
+	return title
+
+static func adapted_close_art(target: Control) -> void:
+	var raster := texture("close")
+	if raster == null:
+		return
+	# Legacy inventory/hero hit regions are Controls, not Buttons. Change
+	# their appearance without changing the registered pointer target.
+	for child in target.get_children():
+		if child is CanvasItem:
+			child.hide()
+	var visual := Royal.art(target, raster, Rect2(Vector2.ZERO, target.size))
+	visual.name = "RoyalCloseArtwork"

@@ -3,6 +3,7 @@ extends Control
 signal closed
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
@@ -97,7 +98,7 @@ func _panel(parent: Control, rect: Rect2, fill: Color = Design.SURFACE, outline:
 	node.position = rect.position
 	node.size = rect.size
 	var surface := Design.backdrop(node, fill, outline)
-	surface.add_theme_stylebox_override("panel", Emerald.glass_style("selected" if outline == Design.GOLD else "slot" if fill == Design.ELEVATED else "panel"))
+	surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile" if fill == Design.ELEVATED else "card", outline == Design.GOLD))
 	return node
 
 func _label(parent: Control, value: String, rect: Rect2, font_size: int = 30, ink: Color = Design.TEXT, wrap: bool = false) -> Label:
@@ -120,7 +121,7 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable, 
 	button.text = caption
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 30)
-	Emerald.glass_button(button, primary)
+	RoyalArt.adapted_button(button, primary)
 	button.pressed.connect(callback)
 	return button
 
@@ -164,12 +165,16 @@ func _rebuild() -> void:
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
+	panel.name = "RoyalForgePanel"
 	panel.clip_contents = true
-	ScreenBackdrop.mount(panel, ScreenBackdrop.FORGE, 0.51, 1)
-	Emerald.frame(panel)
-	Premium.plate(panel, Rect2(0, 0, 1020, 158), "panel")
-	Premium.art(panel, "res://ui/emerald/anvil.svg", Rect2(24, 12, 76, 70))
-	Premium.text(panel, "Ferreiro", Rect2(112, 12, 650, 74), 48, Type.GOLD_INK, true)
+	var shell := panel.get_child(0) as Panel
+	shell.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
+	var scene := ScreenBackdrop.mount(panel, ScreenBackdrop.FORGE, 0.68, 1)
+	scene.offset_left = 14
+	scene.offset_top = 14
+	scene.offset_right = -14
+	scene.offset_bottom = -14
+	RoyalArt.adapted_heading(panel, "Ferreiro", Rect2(26, 12, 744, 70), RoyalArt.icon("gear", preload("res://ui/emerald/anvil.svg")), 46)
 	Premium.rule(panel, Rect2(26, 154, 968, 2))
 	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
 	back.name = "ReforgeBack"
@@ -208,6 +213,7 @@ func _rebuild() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "ReforgeItems"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	panel.add_child(scroll)
 	scroll.position = Vector2(26, 374)
 	scroll.size = Vector2(968, 527)
@@ -236,7 +242,7 @@ func _rebuild() -> void:
 		row.name = "ReforgeItem_" + String(id)
 		row.custom_minimum_size = Vector2(934, 136)
 		row.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(row, active)
+		RoyalArt.adapted_button(row, active)
 		row.disabled = _confirming or (selected.size() >= 3 and not active)
 		stack.add_child(row)
 		Premium.art(row, item.icon_path, Rect2(16, 18, 100, 100))
@@ -261,7 +267,7 @@ func _rebuild() -> void:
 	choice.name = "GuaranteedAttribute"
 	choice.add_theme_font_override("font", Type.FONT_BODY)
 	choice.add_theme_font_size_override("font_size", 29)
-	choice.add_theme_stylebox_override("normal", Emerald.glass_style("button"))
+	choice.add_theme_stylebox_override("normal", RoyalArt.adapted_style("button"))
 	choice.get_popup().add_theme_font_override("font", Type.FONT_BODY)
 	choice.get_popup().add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
 	choice.get_popup().add_theme_font_size_override("font_size", 30)
@@ -345,6 +351,7 @@ func _build_crafting(panel: Control) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "CraftRecipes"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	panel.add_child(scroll)
 	scroll.position = Vector2(26, 218)
 	scroll.size = Vector2(968, 512)
@@ -361,7 +368,7 @@ func _build_crafting(panel: Control) -> void:
 		row.name = "CraftRecipe_" + String(recipe_id)
 		row.custom_minimum_size = Vector2(934, 142)
 		row.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(row, recipe_id == craft_recipe_id)
+		RoyalArt.adapted_button(row, recipe_id == craft_recipe_id)
 		stack.add_child(row)
 		if output_item != null and ResourceLoader.exists(output_item.icon_path):
 			Premium.art(row, output_item.icon_path, Rect2(12, 14, 104, 104))
@@ -502,7 +509,7 @@ func _build_disassembly(panel: Control) -> void:
 	filter.name = "DisassemblyRarityFilter"
 	filter.add_theme_font_override("font", Type.FONT_BODY)
 	filter.add_theme_font_size_override("font_size", 26)
-	filter.add_theme_stylebox_override("normal", Emerald.glass_style("button"))
+	filter.add_theme_stylebox_override("normal", RoyalArt.adapted_style("button"))
 	filter.get_popup().add_theme_font_override("font", Type.FONT_BODY)
 	filter.get_popup().add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.EDGE))
 	filter.get_popup().add_theme_font_size_override("font_size", 27)
@@ -517,6 +524,7 @@ func _build_disassembly(panel: Control) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "DisassemblyItems"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	panel.add_child(scroll)
 	scroll.position = Vector2(26, 292)
 	scroll.size = Vector2(968, 590)
@@ -550,7 +558,7 @@ func _build_disassembly(panel: Control) -> void:
 		row.name = "DisassemblyItem_" + String(id)
 		row.custom_minimum_size = Vector2(934, 120)
 		row.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(row, active)
+		RoyalArt.adapted_button(row, active)
 		row.disabled = _confirming or not can_select
 		stack.add_child(row)
 		if ResourceLoader.exists(item.icon_path):
@@ -709,6 +717,7 @@ func _build_enhancement(panel: Control) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "EnhancementItems"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	panel.add_child(scroll)
 	scroll.position = Vector2(26, 223)
 	scroll.size = Vector2(374, 550)
@@ -730,7 +739,7 @@ func _build_enhancement(panel: Control) -> void:
 		row.name = "EnhanceItem_" + String(id)
 		row.custom_minimum_size = Vector2(340, 120)
 		row.focus_mode = Control.FOCUS_NONE
-		Emerald.glass_button(row, id == enhancement_id)
+		RoyalArt.adapted_button(row, id == enhancement_id)
 		stack.add_child(row)
 		Premium.art(row, item.icon_path, Rect2(10, 16, 88, 88))
 		Premium.text(row, Presentation.title(item), Rect2(108, 8, 220, 48), 24, RARITY_COLORS[clampi(int(data.get("rarity", 0)), 0, 5)], true)

@@ -4,6 +4,7 @@ extends Control
 signal closed
 
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const RulesScript = preload("res://scripts/rewards/auto_loot_rules.gd")
 
@@ -45,7 +46,7 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "AutoLootRulesPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.SURFACE, Emerald.GOLD))
+	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	panel.position = (viewport - Vector2(width, height)) * 0.5
 	panel.size = Vector2(width, height)
 	add_child(panel)
@@ -57,6 +58,7 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 10)
 	margin.add_child(stack)
 	var title := _label("LOOT AUTOMÁTICO", 39, Type.GOLD_INK)
+	Type.label(title, Type.FONT_DISPLAY, 39, Type.GOLD_INK, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(title)
 	var explanation := _label("As regras são avaliadas por prioridade, da maior para a menor. Sem regra válida, a recompensa vai para a mochila e depois para a Reserva. Nenhum item é destruído por padrão.", 23, Type.SECONDARY)
@@ -78,6 +80,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "LootRulesScroll"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(_scroll)
 	_rows_root = VBoxContainer.new()
@@ -143,7 +146,7 @@ func _make_rule_row(rule: Dictionary, index: int) -> Dictionary:
 	var card := PanelContainer.new()
 	card.name = "LootRule_%s" % str(rule.get("id", index))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel", Emerald.glass_style("slot"))
+	card.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 	_rows_root.add_child(card)
 	var inset := MarginContainer.new()
 	for key in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
@@ -331,7 +334,7 @@ func _button(value: String) -> Button:
 	button.custom_minimum_size.y = 65
 	button.add_theme_font_override("font", Type.FONT_BODY)
 	button.add_theme_font_size_override("font_size", 22)
-	Emerald.glass_button(button, true)
+	RoyalArt.adapted_button(button, true)
 	return button
 
 func _label(value: String, size: int, color: Color) -> Label:

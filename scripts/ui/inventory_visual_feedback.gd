@@ -2,6 +2,7 @@ extends Node
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
@@ -1204,7 +1205,7 @@ func _create_confirmation_overlay() -> void:
 	_confirmation_panel.self_modulate.a = 0.0
 	var confirm_surface: Panel = ModernDesign.rpg_frame(_confirmation_panel, ModernDesign.SURFACE, ModernDesign.DESTRUCTIVE_OUTLINE)
 	if _emerald_enabled:
-		confirm_surface.add_theme_stylebox_override("panel", InventorySkin.plate("panel"))
+		confirm_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 
 	_modal_text("INVENTÁRIO / CONFIRMAÇÃO", Vector2(40, 28), Vector2(panel_size.x - 160, 40), 26, ModernDesign.MUTED, true)
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 49, ModernDesign.TEXT, true)
@@ -1238,7 +1239,7 @@ func _create_confirmation_overlay() -> void:
 		row_box.add_child(row)
 		var row_surface := ModernDesign.backdrop(row_box, ModernDesign.ELEVATED, ModernDesign.BORDER)
 		if _emerald_enabled:
-			row_surface.add_theme_stylebox_override("panel", InventorySkin.plate("slot"))
+			row_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("tile"))
 		row_surface.show_behind_parent = true
 		var name_label := _new_modal_label(String(item["name"]), 30, Color(1, 0.92, 0.94), false)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -1292,6 +1293,8 @@ func _add_confirmation_button(label_text: String, kind: String, button_position:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
 	_confirmation_panel.add_child(button)
+	if label_text == "×" and _emerald_enabled:
+		RoyalArt.adapted_close_art(button)
 	_register_target(button, [button], kind)
 
 
@@ -1849,11 +1852,12 @@ func _open_management_sheet() -> void:
 	var width := minf(viewport_size.x - 48.0, 1032.0)
 	var height := 690.0
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
+	_confirmation_panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame") if _emerald_enabled else ModernDesign.rpg_surface(ModernDesign.SURFACE, ModernDesign.ACTION_OUTLINE))
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
-	_add_bulk_label(_confirmation_panel, "Gerenciar inventário", Vector2(32, 24), Vector2(width - 150, 72), 42, ModernDesign.TEXT, true)
+	RoyalArt.adapted_heading(_confirmation_panel, "Gerenciar inventário", Rect2(32, 24, width - 150, 72), RoyalArt.icon("chest", preload("res://ui/emerald/chest.svg")), 40)
 	var close := _make_bulk_button("Close", "×", Vector2(width - 104, 24), Vector2(72, 72))
 	_confirmation_panel.add_child(close)
+	RoyalArt.adapted_close_art(close)
 	_register_target(close, [close], "modal_cancel")
 	var state: Dictionary = _reward_manager.call("get_storage_state") if preview_mode == 0 else {}
 	var reserve_used := int(state.get("reserve_used", 0))
@@ -1875,7 +1879,8 @@ func _open_management_sheet() -> void:
 		row.size = Vector2(width - 64, 116)
 		row.name = "Management_%s" % String(entries[index][2])
 		_confirmation_panel.add_child(row)
-		_modern_backdrop(row, ModernDesign.ELEVATED if index == 3 else ModernDesign.SURFACE, ModernDesign.GOLD if index == 3 else ModernDesign.BORDER)
+		var row_plate := ModernDesign.backdrop(row)
+		row_plate.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card", index == 3))
 		_add_bulk_label(row, entries[index][0], Vector2(24, 10), Vector2(row.size.x - 48, 48), 34, ModernDesign.TEXT if index == 3 else ModernDesign.MUTED, true)
 		_add_bulk_label(row, entries[index][1], Vector2(24, 57), Vector2(row.size.x - 48, 42), 25, ModernDesign.MUTED, false)
 		var target_kind := String(entries[index][2])
@@ -1907,7 +1912,7 @@ func _open_expansion_confirmation() -> void:
 	var height := 370.0
 	_confirmation_overlay = _mount_modal_overlay("InventoryExpansionConfirmation", 0.78)
 	_confirmation_panel = Panel.new()
-	_confirmation_panel.add_theme_stylebox_override("panel", InventorySkin.plate("panel"))
+	_confirmation_panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	_add_bulk_label(_confirmation_panel, "EXPANDIR INVENTÁRIO", Vector2(26, 28), Vector2(width - 52, 58), 36, ModernDesign.TEXT, true)
 	_add_bulk_label(_confirmation_panel, "Nova capacidade: %d espaços\nCusto provisório: %d moedas" % [int(expansion["capacity"]), int(expansion["cost"])], Vector2(26, 100), Vector2(width - 52, 118), 28, ModernDesign.MUTED, true)
@@ -2106,6 +2111,7 @@ func _open_live_item_details() -> void:
 	ItemDetailSkin.build(_confirmation_panel, item, profile, slots, _reward_manager, width, height)
 	var close_x := _make_bulk_button("CloseX", "×", Vector2(width - 94, 12), Vector2(64, 64))
 	_confirmation_panel.add_child(close_x)
+	RoyalArt.adapted_close_art(close_x)
 	_register_target(close_x, [close_x], "modal_cancel")
 	if item.category == "equipment" and not _is_reserve_view:
 		var reason := EquipmentPresentation.equip_block_reason(item, profile, _reward_manager, slots)
