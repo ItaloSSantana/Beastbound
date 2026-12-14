@@ -70,7 +70,17 @@ func _process(delta: float) -> void:
 	if current_state == WALKING or (current_state == ENCOUNTER and _walk_mix > 0.001):
 		_update_hero_walk_pose()
 	_update_animated_heroes(delta)
+	_update_animated_enemies(delta)
 	_combat_ui.call("layout_actor_overlays")
+
+func _update_animated_enemies(delta: float) -> void:
+	for enemy_id in _enemy_ids:
+		var actor := _actor_root(enemy_id)
+		if actor == null or not actor.visible:
+			continue
+		var animated := HeroVisuals.animation(_actor_sprite(enemy_id))
+		if animated != null:
+			animated.call("advance", delta, current_state, Vector2.ZERO)
 
 func _update_animated_heroes(delta: float) -> void:
 	var manager := get_node("/root/GameManager")
