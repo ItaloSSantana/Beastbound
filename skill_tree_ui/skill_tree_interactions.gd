@@ -3,6 +3,7 @@ extends Node
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 const SkillDefinitions = preload("res://scripts/combat/skill_catalog.gd")
 
@@ -876,11 +877,7 @@ func _open_info(legend: bool) -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(100, 500)
 	panel.size = Vector2(880, 720)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Emerald.DARK
-	panel_style.border_color = Emerald.EDGE
-	panel_style.set_border_width_all(3)
-	panel_style.set_corner_radius_all(18)
+	var panel_style := RoyalArt.adapted_style("frame")
 	panel_style.content_margin_left = 35
 	panel_style.content_margin_right = 35
 	panel_style.content_margin_top = 35
@@ -890,12 +887,13 @@ func _open_info(legend: bool) -> void:
 	panel.pivot_offset = panel.size * 0.5
 	panel.scale = Vector2(0.97, 0.97)
 	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 24)
 	panel.add_child(content)
 	var title := Label.new()
 	title.text = "LEGENDA DE NÓS" if legend else "ÁRVORE DE HABILIDADES"
-	title.add_theme_font_override("font", Type.FONT_TITLE)
-	title.add_theme_color_override("font_color", Color("f5d299"))
-	title.add_theme_font_size_override("font_size", 42)
+	Type.label(title, Type.FONT_DISPLAY, 42, Type.GOLD_INK, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(title)
 	var details := Label.new()
 	details.text = "Dourado: talento aprendido\nÍcone claro: disponível para investir\nÍcone atenuado: bloqueado ou sem pontos\nAs cores distinguem os caminhos." if legend else "Explore os caminhos, aprenda talentos com seus pontos e equipe habilidades ativas. Toque nos nós para consultar requisitos e efeitos do herói selecionado."
@@ -907,7 +905,8 @@ func _open_info(legend: bool) -> void:
 	close.text = "FECHAR"
 	close.add_theme_font_override("font", Type.FONT_BODY)
 	close.add_theme_font_size_override("font_size", 30)
-	Emerald.glass_button(close, true)
+	RoyalArt.adapted_button(close, true)
+	close.custom_minimum_size.y = 68
 	close.pressed.connect(func() -> void:
 		if popup_closing:
 			return

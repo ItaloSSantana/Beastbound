@@ -123,7 +123,7 @@ func _bar(parent: Control, rect: Rect2, bond: Dictionary) -> void:
 	fill.set_corner_radius_all(8)
 	bar.add_theme_stylebox_override("background", track)
 	bar.add_theme_stylebox_override("fill", fill)
-	preload("res://scripts/ui/emerald_royal_secondary.gd").progress(bar, true)
+	preload("res://scripts/ui/emerald_royal_secondary.gd").progress(bar)
 	parent.add_child(bar)
 	bar.position = rect.position
 	bar.size = rect.size

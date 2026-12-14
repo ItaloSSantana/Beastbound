@@ -213,7 +213,7 @@ func _add_goal_card(row: Dictionary) -> void:
 			"equipment": icon_key = "armor"
 			"heroes": icon_key = "person"
 			"collection": icon_key = "cards"
-	var badge_variant := "crimson" if icon_key == "swords" or icon_key == "shield" else "violet" if icon_key == "skull" else "emerald"
+	var badge_variant := "crimson" if icon_key in ["swords", "shield", "skull"] else "emerald"
 	var raster_key := "mission" if icon_key == "flag" else icon_key
 	Royal.badge(heading, Art.icon(raster_key, Royal.icon(icon_key)), 140, done, badge_variant)
 	var copy := VBoxContainer.new()

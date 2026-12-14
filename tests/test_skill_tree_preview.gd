@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Palette = preload("res://skill_tree_ui/royal_atlas_palette.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -11,6 +12,15 @@ func check(condition: bool, message: String) -> void:
 		failures += 1
 
 func run_test() -> void:
+	for sample in ["#15121e", "#251b32", "#443951", "#dfb4ef", "#ceb8d6", "#fae9f0"]:
+		var source := Color(sample)
+		var mapped := Palette.from_legacy(source)
+		check(mapped != source and mapped.h < 0.5 and is_equal_approx(mapped.a, source.a), "paleta antiga substituída: " + sample)
+	for sample in ["#e49a79", "#82c8ed", "#9bd58a", "#e8c58f"]:
+		check(Palette.from_legacy(Color(sample)) == Color(sample), "cor semântica preservada: " + sample)
+	var svg := '<svg><path fill="#251b32" stroke="#dfb4ef"/><path stroke="#e8c58f"/></svg>'
+	var converted := Palette.recolor_svg(svg)
+	check(not converted.contains("#251b32") and not converted.contains("#dfb4ef") and converted.contains("#e8c58f"), "SVG legado convertido sem alterar dourado")
 	preload("res://tests/navigation_fixture.gd").prepare(self)
 	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
 	root.add_child(shell)

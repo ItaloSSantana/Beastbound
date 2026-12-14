@@ -6,6 +6,7 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const AtlasPalette = preload("res://skill_tree_ui/royal_atlas_palette.gd")
 
 @export_enum("Principal", "Atributo", "Passiva", "Ativa equipada", "Ativa não equipada", "Modificador", "Bloqueada", "Suprema", "Substituição", "Redefinição", "Alterações pendentes", "Árvore aproximada") var estado: int = 0:
 	set(value):
@@ -125,7 +126,7 @@ func _add_element(data: Dictionary) -> void:
 			surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			surface.size = rect.size
 			var prominent := asset.ends_with("panel_expanded.svg")
-			surface.add_theme_stylebox_override("panel", Design.surface(Design.ELEVATED if prominent else Design.SURFACE, Design.BORDER))
+			surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame" if prominent else "card"))
 			image.add_child(surface)
 		elif asset.ends_with("atlas_grid.svg"):
 			image.texture = _atlas_ornament()
@@ -141,12 +142,12 @@ func _add_element(data: Dictionary) -> void:
 		if element_name == "bb-screen" or element_name.begins_with("Árvore de habilidades"):
 			panel_style.bg_color = Design.BACKGROUND
 		elif element_name == "atlas-chart":
-			panel_style = Design.surface(Color("#15121e"), Color.TRANSPARENT)
+			panel_style = Design.surface(AtlasPalette.BOARD, Color.TRANSPARENT)
 		elif element_name in ["atlas-offense", "atlas-defense", "atlas-utility"] and rect.size.x > 200:
 			var accent := Design.OFFENSE if element_name == "atlas-offense" else Design.DEFENSE if element_name == "atlas-defense" else Design.UTILITY
 			panel_style = Design.rpg_surface(accent.darkened(0.68), accent, 10)
 		elif element_name in ["Aproximar", "Afastar", "Centralizar", "Legenda de tipos"]:
-			panel_style = Design.surface(Design.ELEVATED, Design.BORDER)
+			panel_style = Design.surface(AtlasPalette.ELEVATED, AtlasPalette.TRIM)
 		elif element_name == "atlas-medal":
 			panel_style.bg_color = Color.TRANSPARENT
 			panel_style.shadow_size = 0
@@ -165,7 +166,7 @@ func _add_element(data: Dictionary) -> void:
 			panel_style.shadow_size = 8
 		# Only broad rectangular surfaces: preserve rarity colors and atlas geometry.
 		if element_name != "atlas-chart" and rect.size.x >= 650 and rect.size.y >= 100 and panel_style.bg_color.a >= 0.95 and panel_style.border_width_top > 0 and panel_style.corner_radius_top_left > 0:
-			panel_style = Design.rpg_surface(Design.SURFACE, panel_style.border_color, panel_style.corner_radius_top_left)
+			panel_style = Design.rpg_surface(AtlasPalette.SURFACE, AtlasPalette.TRIM, panel_style.corner_radius_top_left)
 		if data.get("name") == "atlas-node-fill" and data.get("style", {}).get("borderRadius") == "0px":
 			var fill := Polygon2D.new()
 			fill.color = panel_style.bg_color
@@ -263,7 +264,7 @@ func _color(css: String) -> Color:
 	var parts := color_part.get_slice("(", 1).get_slice(")", 0).split(",")
 	if parts.size() < 3:
 		return Color.TRANSPARENT
-	return Color(float(parts[0]) / 255.0, float(parts[1]) / 255.0, float(parts[2]) / 255.0, float(parts[3]) if parts.size() > 3 else 1.0)
+	return AtlasPalette.from_legacy(Color(float(parts[0]) / 255.0, float(parts[1]) / 255.0, float(parts[2]) / 255.0, float(parts[3]) if parts.size() > 3 else 1.0))
 
 func _rect(value: Dictionary) -> Rect2:
 	return Rect2(float(value.get("x", 0)), float(value.get("y", 0)), float(value.get("width", 0)), float(value.get("height", 0)))
@@ -289,9 +290,13 @@ func _texture(asset: String) -> Texture2D:
 		elif asset.contains("/skill_atlas/frames/"):
 			source = source.replace('stroke-width="2.6"', 'stroke-width="4.2"').replace('stroke-width="1.35"', 'stroke-width="2.2"')
 			if asset.ends_with("/active.svg"):
-				source = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><path d="M48 3 88 25 88 71 48 93 8 71 8 25Z" fill="#191322" stroke="#171120" stroke-width="6"/><path d="M48 5 86 26 86 70 48 91 10 70 10 26Z" fill="none" stroke="#e8c58f" stroke-width="4"/><path d="M48 12 79 30 79 66 48 84 17 66 17 30Z" fill="none" stroke="#b18a55" stroke-width="2"/></svg>'
+				source = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><path d="M48 3 88 25 88 71 48 93 8 71 8 25Z" fill="#092721" stroke="#061b18" stroke-width="6"/><path d="M48 5 86 26 86 70 48 91 10 70 10 26Z" fill="none" stroke="#e8c58f" stroke-width="4"/><path d="M48 12 79 30 79 66 48 84 17 66 17 30Z" fill="none" stroke="#b18a55" stroke-width="2"/></svg>'
 		if asset.contains("/skill_atlas/frames/"):
 			source = _rune_frame(asset.get_file().get_basename(), source)
+		# Exported artwork is scoped to this atlas. Convert UI colors only;
+		# never recolor hero portraits or combat effect artwork.
+		if not asset.contains("/characters/"):
+			source = AtlasPalette.recolor_svg(source)
 		if image.load_svg_from_string(source, 2.0 if asset.contains("/skill_atlas/icons/") else 1.0) == OK:
 			texture = ImageTexture.create_from_image(image)
 	else:
@@ -303,16 +308,16 @@ func _rune_frame(kind: String, fallback: String) -> String:
 	var shape: String
 	match kind:
 		"basic", "passive":
-			shape = '<circle cx="48" cy="48" r="43" fill="url(#stone)" stroke="#80758e" stroke-width="3"/><path d="M18 28 A36 36 0 0 1 78 28" fill="none" stroke="#c9bbda" stroke-width="2" opacity=".55"/>'
+			shape = '<circle cx="48" cy="48" r="43" fill="url(#stone)" stroke="#739b89" stroke-width="3"/><path d="M18 28 A36 36 0 0 1 78 28" fill="none" stroke="#b9d4c1" stroke-width="2" opacity=".55"/>'
 		"active":
 			shape = '<rect x="4" y="4" width="88" height="88" rx="21" fill="url(#stone)" stroke="#d6b77e" stroke-width="3"/><path d="M15 32 V23 Q15 15 23 15 H33 M63 81 H73 Q81 81 81 73 V63" fill="none" stroke="#ffe1a0" stroke-width="3" stroke-linecap="round"/>'
 		"modifier":
-			shape = '<path d="M48 5 91 48 48 91 5 48Z" fill="url(#stone)" stroke="#a698bf" stroke-width="3"/><path d="M48 14 57 23 M14 48 23 39" fill="none" stroke="#e1d4fa" stroke-width="2"/>'
+			shape = '<path d="M48 5 91 48 48 91 5 48Z" fill="url(#stone)" stroke="#bfa36a" stroke-width="3"/><path d="M48 14 57 23 M14 48 23 39" fill="none" stroke="#f2d492" stroke-width="2"/>'
 		"ultimate", "origin":
 			shape = '<rect x="4" y="4" width="88" height="88" rx="26" fill="url(#royal)" stroke="#e8c58f" stroke-width="4"/><path d="M48 7 53 14 48 21 43 14Z M48 75 53 82 48 89 43 82Z" fill="#ffe4ab"/><path d="M15 36 V27 Q15 15 27 15 H36 M60 81 H69 Q81 81 81 69 V60" fill="none" stroke="#e8c58f" stroke-width="2" opacity=".7"/>'
 		_:
 			return fallback
-	var gradients: String = '<defs><linearGradient id="stone" x1="0" y1="0" x2="0%" y2="100%"><stop offset="0" stop-color="#443951"/><stop offset="1" stop-color="#211b2e"/></linearGradient><linearGradient id="royal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59435b"/><stop offset="1" stop-color="#292035"/></linearGradient></defs>'
+	var gradients: String = '<defs><linearGradient id="stone" x1="0" y1="0" x2="0%" y2="100%"><stop offset="0" stop-color="#285345"/><stop offset="1" stop-color="#102a24"/></linearGradient><linearGradient id="royal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34614e"/><stop offset="1" stop-color="#0d3027"/></linearGradient></defs>'
 	return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' + gradients + shape + '</svg>'
 
 # Native atlas artwork, independent of the exported Figma grid.
@@ -374,7 +379,7 @@ func _native_skill_icon(kind: String, fallback: String) -> String:
 			shape = '<path d="M27 2 9 27 H22 L17 46 40 19 H26Z"/><path d="M7 6 12 12 M39 36 44 41" fill="none" stroke="#e9ffcf" stroke-width="3"/>'
 		_:
 			return fallback
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="' + ink + '" stroke="#201725" stroke-width="1.5" stroke-linejoin="round">' + shape + '</g></svg>'
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><g fill="' + ink + '" stroke="#132b25" stroke-width="1.5" stroke-linejoin="round">' + shape + '</g></svg>'
 
 # Native presentation pass. Export metadata remains the interaction/data adapter.
 func _rebuild_native_presentation() -> void:
@@ -426,7 +431,7 @@ func _native_sheet(target: Control) -> void:
 		sheet_style.set_border_width_all(0)
 		sheet_style.border_width_top = 3
 		sheet_style.border_color = Design.GOLD.darkened(0.35)
-		sheet_style.shadow_color = Color(0.06, 0.04, 0.09, 0.5)
+		sheet_style.shadow_color = Color(0.02, 0.07, 0.06, 0.5)
 		sheet_style.shadow_size = 8
 		target.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	for child in target.get_children():
@@ -598,7 +603,7 @@ func _native_screen_surfaces() -> void:
 			_hide_section_art(item)
 		elif role.begins_with("Uma árvore,"):
 			if item is Panel:
-				item.add_theme_stylebox_override("panel", Design.surface(Color(0.05, 0.15, 0.16, 0.60), Color.TRANSPARENT))
+				item.add_theme_stylebox_override("panel", Design.surface(Color(0.025, 0.15, 0.12, 0.78), Color.TRANSPARENT))
 			_hide_section_art(item)
 		elif role.begins_with("Slot 1 ·") or role.begins_with("Slot 2 ·"):
 			if item is Panel:
