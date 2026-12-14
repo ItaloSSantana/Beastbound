@@ -164,20 +164,16 @@ func _rebuild() -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := _panel(self, Rect2(30, 160, 1020, 1510), Design.SURFACE, Design.ACTION_OUTLINE)
+	var bounds := Rect2(28, 116, 1024, 1688)
+	RoyalArt.page_chrome(self, bounds, "FERREIRO", "anvil", preload("res://ui/emerald/anvil.svg"))
+	var panel := Control.new()
 	panel.name = "RoyalForgePanel"
-	panel.clip_contents = true
-	var shell := panel.get_child(0) as Panel
-	shell.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
-	var scene := ScreenBackdrop.mount(panel, ScreenBackdrop.FORGE, 0.68, 1)
-	scene.offset_left = 14
-	scene.offset_top = 14
-	scene.offset_right = -14
-	scene.offset_bottom = -14
-	RoyalArt.adapted_heading(panel, "Ferreiro", Rect2(26, 12, 744, 70), RoyalArt.icon("gear", preload("res://ui/emerald/anvil.svg")), 46)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	panel.position = bounds.position + Vector2(2, 55)
+	panel.size = Vector2(1020, 1510)
 	Premium.rule(panel, Rect2(26, 154, 968, 2))
-	var back := _button(panel, Rect2(796, 12, 198, 76), "‹ Voltar", close)
-	back.name = "ReforgeBack"
+	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), close, "ReforgeBack")
 	var refine_tab := _button(panel, Rect2(26, 92, 236, 60), "Aprimorar", set_mode.bind("enhancement"), mode == "enhancement")
 	refine_tab.name = "EnhancementTab"
 	var reforge_tab := _button(panel, Rect2(270, 92, 236, 60), "Reforjar", set_mode.bind("reforge"), mode == "reforge")

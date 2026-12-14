@@ -46,10 +46,15 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "AutoLootRulesPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	panel.position = (viewport - Vector2(width, height)) * 0.5
 	panel.size = Vector2(width, height)
+	var bounds := Rect2(panel.position, panel.size)
+	RoyalArt.page_chrome(self, bounds, "LOOT AUTOMÁTICO", "gear", preload("res://ui/emerald/premium/royal_icon_gear.svg"))
 	add_child(panel)
+	panel.position = bounds.position + Vector2(0, 132)
+	panel.size = bounds.size - Vector2(0, 184)
+	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), _close)
 	var margin := MarginContainer.new()
 	for key in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(key, 22)
@@ -57,10 +62,6 @@ func _build() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 10)
 	margin.add_child(stack)
-	var title := _label("LOOT AUTOMÁTICO", 39, Type.GOLD_INK)
-	Type.label(title, Type.FONT_DISPLAY, 39, Type.GOLD_INK, true)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(title)
 	var explanation := _label("As regras são avaliadas por prioridade, da maior para a menor. Sem regra válida, a recompensa vai para a mochila e depois para a Reserva. Nenhum item é destruído por padrão.", 23, Type.SECONDARY)
 	explanation.custom_minimum_size.y = 86
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

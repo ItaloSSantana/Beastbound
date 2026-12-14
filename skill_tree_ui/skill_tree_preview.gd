@@ -381,6 +381,7 @@ func _rebuild_native_presentation() -> void:
 	_native_screen_surfaces()
 	_native_screen_geometry()
 	_native_content_typography()
+	_apply_royal_page_chrome()
 	for item: Control in elements.values():
 		var role := str(item.get_meta("figma_name", ""))
 		if role == "atlas-branches":
@@ -637,6 +638,27 @@ func _hide_section_art(section: Control) -> void:
 			child.hide()
 
 # Reclaim vertical space from the profile and loadout without changing atlas topology.
+func _apply_royal_page_chrome() -> void:
+	var page: Control
+	var header: Control
+	for item: Control in elements.values():
+		var role := str(item.get_meta("figma_name", ""))
+		if role.begins_with("Árvore de habilidades"):
+			page = item
+		elif role == "atlas-header":
+			header = item
+	if page == null or header == null:
+		return
+	var frame := RoyalArt.page_chrome(page, Rect2(12, 10, 1056, 1900), "HABILIDADES", "swords", preload("res://ui/emerald/premium/royal_icon_swords.svg"), false, 108.0)
+	# The atlas keeps its left back and right info controls, including all
+	# interaction metadata and original hit regions. Only its old text hides.
+	for child in header.get_children():
+		if child is Control and str(child.get_meta("figma_name", "")) == "div":
+			for label in child.find_children("*", "Label", true, false):
+				label.hide()
+	# Keep the original back/info buttons unobscured by decorative art.
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 # Apply to every exported state, including dialogs, before interaction binding.
 func _native_screen_geometry() -> void:
 	var profile: Control

@@ -15,16 +15,16 @@ static func sheet_height(item: ItemDefinition, slots: Dictionary, viewport: Vect
 	for key in Presentation.displaced_modifiers(item, slots):
 		if not keys.has(key):
 			keys.append(key)
-	return minf(1060.0 + float(maxi(0, keys.size() - 1)) * 72.0, viewport.y - 180.0) if item.category == "equipment" else minf(850.0, viewport.y - 180.0)
+	return minf(1340.0 + float(maxi(0, keys.size() - 1)) * 72.0, viewport.y - 180.0) if item.category == "equipment" else minf(980.0, viewport.y - 180.0)
 
 static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slots: Dictionary, rewards: Node, width: float, height: float) -> void:
-	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
-	panel.clip_contents = true
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.clip_contents = false
+	RoyalArt.page_chrome(panel, Rect2(0, 0, width, height), "DETALHES DO ITEM", "armor", preload("res://ui/emerald/premium/royal_icon_armor.svg"))
 	var data: Dictionary = Catalog.instances.get(item.id, {})
 	var rank := clampi(int(data.get("rarity", 0)), 0, 5)
 	var rarity: Color = COLORS[rank]
-	RoyalArt.adapted_heading(panel, "Detalhes do item", Rect2(28, 12, width - 142, 66), RoyalArt.icon("armor", preload("res://ui/emerald/premium/royal_icon_armor.svg")), 40)
-	var stage := Premium.plate(panel, Rect2(28, 86, width - 56, 372), "slot")
+	var stage := Premium.plate(panel, Rect2(28, 142, width - 56, 372), "slot")
 	stage.add_theme_stylebox_override("panel", RoyalArt.adapted_style("card"))
 	stage.clip_contents = true
 	ScreenBackdrop.mount(stage, ScreenBackdrop.RUNIC, 0.43)
@@ -50,13 +50,13 @@ static func build(panel: Panel, item: ItemDefinition, profile: HeroProfile, slot
 	description.add_theme_color_override("default_color", Type.INK)
 	description.text = item.description
 	stage.add_child(description)
-	# The altar remains illustrated; the outer sheet uses the compact Royal skin.
+	# The altar remains illustrated inside the full Royal page frame.
 	var scroll := ScrollContainer.new()
 	scroll.name = "EquipmentComparison"
 	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
-	Emerald.rect(scroll, Rect2(28, 474, width - 56, maxf(100.0, height - 594.0)))
+	Emerald.rect(scroll, Rect2(28, 530, width - 56, maxf(100.0, height - 700.0)))
 	var stack := VBoxContainer.new()
 	stack.custom_minimum_size.x = width - 86
 	stack.add_theme_constant_override("separation", 10)

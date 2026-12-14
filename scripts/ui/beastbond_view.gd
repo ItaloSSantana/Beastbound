@@ -135,12 +135,10 @@ func _rebuild() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	ScreenBackdrop.mount(self, ScreenBackdrop.RUNIC, 0.55)
-	var header := _panel(self, Rect2(0, 0, 1004, 94))
-	RoyalArt.adapted_heading(header, "Vínculos de " + _name(hero_id), Rect2(14, 8, 748, 78), RoyalArt.icon("chain", BOND_ICON), 40)
-	var back := _button(header, Rect2(790, 8, 196, 78), "‹ Voltar", func() -> void: close_requested.emit())
-	back.name = "BackToHeroes"
-	var map := _panel(self, Rect2(0, 106, 1004, 515))
+	var bounds := Rect2(0, 0, 1004, 1240)
+	RoyalArt.page_chrome(self, bounds, "VÍNCULOS DE " + _name(hero_id).to_upper(), "chain", BOND_ICON)
+	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), func() -> void: close_requested.emit(), "BackToHeroes")
+	var map := _panel(self, Rect2(0, 130, 1004, 515))
 	map.name = "BondMap"
 	ScreenBackdrop.mount(map, ScreenBackdrop.RUNIC, 0.54, 1)
 	var positions := [Vector2(18, 18), Vector2(672, 18), Vector2(18, 267), Vector2(672, 267)]
@@ -184,7 +182,7 @@ func _rebuild() -> void:
 	var bond: Dictionary = _manager.call("describe", hero_id, partner_id)
 	if bond.is_empty():
 		return
-	var details := _panel(self, Rect2(0, 633, 1004, 415), Design.SURFACE, Design.ACTION_OUTLINE)
+	var details := _panel(self, Rect2(0, 657, 1004, 415), Design.SURFACE, Design.ACTION_OUTLINE)
 	details.name = "BondDetails"
 	_portrait(details, hero_id, Rect2(16, 15, 99, 99))
 	var icon := TextureRect.new()
@@ -205,7 +203,7 @@ func _rebuild() -> void:
 	for i in range(5):
 		var step := _panel(details, Rect2(24 + i * 193, 341, 184, 58), Design.ELEVATED, Design.GOLD if i + 1 == level else Design.BORDER)
 		_label(step, "%d · +%s" % [i + 1, _percent(float(bond["max"]) * float(i) / 4.0)], Rect2(0, 0, 184, 58), 25, Design.MODAL_GOLD if i + 1 <= level else Design.MUTED, true)
-	var footer := _panel(self, Rect2(0, 1060, 1004, 110))
+	var footer := _panel(self, Rect2(0, 1084, 1004, 110))
 	var names: PackedStringArray = []
 	for id in team:
 		names.append(_name(StringName(id)))

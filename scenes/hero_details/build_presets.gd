@@ -38,15 +38,15 @@ func _build() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
+	var bounds := Rect2(28, 76, 1024, 1768)
+	RoyalArt.page_chrome(self, bounds, "PRESETS DE BUILD", "cards", preload("res://ui/emerald/premium/royal_icon_cards.svg"))
 	var frame := PanelContainer.new()
 	frame.name = "BuildPresetsFrame"
-	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	frame.offset_left = 38
-	frame.offset_top = 150
-	frame.offset_right = -38
-	frame.offset_bottom = -150
-	frame.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
+	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(frame)
+	frame.position = bounds.position + Vector2(26, 140)
+	frame.size = bounds.size - Vector2(52, 214)
+	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), _close, "ClosePresets")
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
 	margin.add_theme_constant_override("margin_right", 24)
@@ -56,13 +56,6 @@ func _build() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	margin.add_child(body)
-	var header := HBoxContainer.new()
-	body.add_child(header)
-	var heading := _label(header, "PRESETS DE BUILD", 39, Type.GOLD_INK)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Type.label(heading, Type.FONT_DISPLAY, 39, Type.GOLD_INK, true)
-	var close := _button(header, "×", _close)
-	close.custom_minimum_size = Vector2(72, 66)
 	_label(body, "Até três configurações salvas para este herói. Itens continuam sendo referências aos equipamentos reais; não há cópias nem transferências automáticas.", 22, Type.SECONDARY).custom_minimum_size.y = 66
 	var create_row := HBoxContainer.new()
 	create_row.add_theme_constant_override("separation", 10)

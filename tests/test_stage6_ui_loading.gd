@@ -51,6 +51,7 @@ func _run() -> void:
 	root.add_child(presets)
 	await process_frame
 	_check(presets.get_node_or_null("BuildPresetsFrame") != null, "modal de presets abre para o herói selecionado")
+	_check(presets.get_node_or_null("RoyalPageChrome/RoyalTitlePlate") != null and presets.get_node_or_null("RoyalPageChrome/RoyalBottomGem") != null and presets.get_node_or_null("ClosePresets") != null, "presets usam a moldura Royal completa")
 	_check(presets.find_child("BuildPresetListScroll", true, false) != null, "lista de presets é rolável")
 	_check(presets.find_child("BuildPresetPreview", true, false) != null, "prévia de atributos e restrições está disponível")
 	_check(presets.find_child("ApplyPresetDialog", true, false) != null or _has_confirmation(presets), "aplicar preset exige confirmação")

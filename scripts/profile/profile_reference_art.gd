@@ -383,3 +383,57 @@ static func adapted_close_art(target: Control) -> void:
 			child.hide()
 	var visual := Royal.art(target, raster, Rect2(Vector2.ZERO, target.size))
 	visual.name = "RoyalCloseArtwork"
+
+
+# Full Royal chrome for navigable subpages, independent of the body layout.
+# Use a 1024-unit reference width so every page reuses the Profile artwork
+# with the same proportions; only the height of the outer frame varies.
+# Decorative nodes never consume pointer input.
+static func page_chrome(parent: Control, bounds: Rect2, caption: String, emblem_key: String, fallback: Texture2D, show_emblem: bool = true, rule_y: float = 118.0) -> Panel:
+	var frame := Panel.new()
+	frame.name = "RoyalPageChrome"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var factor := bounds.size.x / 1024.0
+	parent.add_child(frame)
+	parent.move_child(frame, 0)
+	frame.position = bounds.position
+	frame.size = Vector2(1024, bounds.size.y / factor)
+	frame.scale = Vector2.ONE * factor
+	secondary_header(frame, emblem_key, fallback, rule_y)
+	var title := Label.new()
+	title.name = "RoyalPageTitle"
+	title.text = caption
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.clip_text = true
+	frame.add_child(title)
+	var area := secondary_title_rect()
+	title.position = area.position
+	title.size = area.size
+	var typography = preload("res://scripts/ui/emerald_typography.gd")
+	typography.label(title, typography.FONT_DISPLAY, 48, typography.GOLD_INK, true)
+	typography.fit_width(title, area.size.x - 50.0, 48, 28)
+	if not show_emblem:
+		frame.get_node("RoyalEmblemPlate").hide()
+	return frame
+
+static func page_close(parent: Control, bounds: Rect2, callback: Callable, node_name: String = "RoyalPageClose") -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.focus_mode = Control.FOCUS_NONE
+	Royal.close_button(button)
+	close_button(button)
+	# Preserve the reference-size touch area and scale the entire button.
+	var factor := bounds.size.x / 92.0
+	parent.add_child(button)
+	button.position = bounds.position
+	button.size = Vector2(92, 92)
+	button.scale = Vector2.ONE * factor
+	button.pressed.connect(callback)
+	return button
+
+static func page_close_rect(bounds: Rect2) -> Rect2:
+	var factor := bounds.size.x / 1024.0
+	return Rect2(bounds.position + Vector2(909, 12) * factor, Vector2(92, 92) * factor)

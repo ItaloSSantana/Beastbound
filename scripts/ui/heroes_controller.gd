@@ -3,6 +3,7 @@ extends Node
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const EmeraldHeroes = preload("res://scripts/ui/emerald_heroes_skin.gd")
@@ -995,9 +996,10 @@ func _open_live_equipment_details(item_id: StringName) -> void:
 	close.text = "Fechar"
 	close.add_theme_font_override("font", Type.FONT_BODY)
 	close.add_theme_font_size_override("font_size", 32)
-	Emerald.glass_button(close, true)
+	RoyalArt.adapted_button(close, true)
 	panel.add_child(close)
-	Emerald.rect(close, Rect2(30, height - 90, width - 60, 64))
+	Emerald.rect(close, Rect2(30, height - 134, width - 60, 64))
+	RoyalArt.page_close(panel, RoyalArt.page_close_rect(Rect2(0, 0, width, height)), func() -> void: overlay.call("dismiss"), "CloseX")
 	close.pressed.connect(func() -> void: overlay.call("dismiss"))
 	overlay.call("enter_sheet", panel)
 
@@ -1044,7 +1046,7 @@ func _open_bonds() -> void:
 	_bond_screen = BondScreen.new()
 	_bond_screen.name = "BeastbondView"
 	_bond_screen.position = Vector2(37.8, _scroll_container.position.y if _emerald_enabled else SCROLL_TOP)
-	_bond_screen.size = Vector2(PANEL_WIDTH, 1185)
+	_bond_screen.size = Vector2(PANEL_WIDTH, 1240)
 	_bond_screen.connect("close_requested", close_bonds)
 	get_node("../Conteudo").add_child(_bond_screen)
 	if _emerald_enabled:
@@ -1725,7 +1727,7 @@ func apply_emerald_layout(top: float, bottom: float) -> void:
 func _fit_emerald_bonds() -> void:
 	if not is_instance_valid(_bond_screen):
 		return
-	var factor := minf(1.0, _scroll_container.size.y / 1185.0)
+	var factor := minf(1.0, _scroll_container.size.y / 1240.0)
 	_bond_screen.scale = Vector2.ONE * factor
 	_bond_screen.position = Vector2((1080.0 - PANEL_WIDTH * factor) * 0.5, _scroll_container.position.y)
 

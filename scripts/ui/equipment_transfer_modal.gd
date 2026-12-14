@@ -40,10 +40,15 @@ func _build() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "EquipmentTransferPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	panel.size = Vector2(width, height)
 	panel.position = (viewport - panel.size) * 0.5
+	var bounds := Rect2(panel.position, panel.size)
+	RoyalArt.page_chrome(self, bounds, "TRANSFERIR EQUIPAMENTO", "armor", preload("res://ui/emerald/premium/royal_icon_armor.svg"))
 	add_child(panel)
+	panel.position = bounds.position + Vector2(0, 132)
+	panel.size = bounds.size - Vector2(0, 184)
+	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), _close)
 	var margin := MarginContainer.new()
 	for key in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
 		margin.add_theme_constant_override(key, 26)
@@ -52,10 +57,6 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	margin.add_child(stack)
 	var item := Catalog.get_item(item_id)
-	var heading := _label("TRANSFERIR EQUIPAMENTO", 36, Type.GOLD_INK)
-	Type.label(heading, Type.FONT_DISPLAY, 36, Type.GOLD_INK, true)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(heading)
 	var item_label := _label("%s · Origem: %s" % [item.display_name if item != null else "Equipamento indisponível", _hero_name(source_hero_id)], 29, Type.INK)
 	item_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -619,8 +619,17 @@ func _apply_modern_map() -> void:
 	background.self_modulate.a = 0.0
 	var page := Design.backdrop(_content, Design.BACKGROUND, Design.BACKGROUND)
 	page.name = "ModernMapSurface"
-	page.add_theme_stylebox_override("panel", Emerald.panel_style(Emerald.DARK, Emerald.DARK))
-	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.47)
+	page.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var chrome := RoyalArt.page_chrome(page, Rect2(14, 0, 1052, 1576), "", "target", preload("res://ui/emerald/map_button.svg"), false, 100.0)
+	# The map retains its navigation buttons and landscape rather than
+	# placing an opaque full-width title over the active phase shortcut.
+	chrome.get_node("RoyalTitlePlate").hide()
+	chrome.get_node("RoyalPageTitle").hide()
+	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.54, 1)
+	_region_backdrop.offset_left = 27
+	_region_backdrop.offset_right = -27
+	_region_backdrop.offset_top = 16
+	_region_backdrop.offset_bottom = -42
 	var root_bg := get_parent().get_node_or_null("Fundo_Base") as ColorRect
 	if root_bg != null:
 		root_bg.color = Emerald.DARK
@@ -628,13 +637,17 @@ func _apply_modern_map() -> void:
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.INK, true)
 	title.clip_text = true
 	title.size.x = minf(title.size.x, 330.0)
+	title.hide()
+	var old_icon := _content.get_node("Titulo/button_map") as Control
+	old_icon.hide()
+	RoyalArt.adapted_heading(_content.get_node("Titulo") as Control, "MAPA", Rect2(0, 0, 390, 76), RoyalArt.icon("target", preload("res://ui/emerald/map_button.svg")), 46)
 	_current_phase_button = Control.new()
 	_current_phase_button.name = "CurrentPhaseShortcut"
 	_current_phase_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.get_node("Titulo").add_child(_current_phase_button)
 	Emerald.rect(_current_phase_button, Rect2(410, 5, 248, 68))
 	var shortcut_surface := Design.backdrop(_current_phase_button)
-	shortcut_surface.add_theme_stylebox_override("panel", Emerald.glass_style("button"))
+	shortcut_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button"))
 	var shortcut_text := Emerald.label(_current_phase_button, "Fase ativa", Rect2(6, 0, 236, 68), 28, Type.GOLD_INK)
 	shortcut_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_back_combat_button = Control.new()

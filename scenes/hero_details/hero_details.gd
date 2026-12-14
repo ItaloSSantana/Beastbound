@@ -87,20 +87,16 @@ func _build() -> void:
 	veil_node = veil
 	var panel := _texture(self, PANEL, Rect2(32, 95, 1016, 1730))
 	panel.self_modulate.a = 0.0
-	var panel_surface := Design.backdrop(panel)
-	panel_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("frame"))
 	panel_node = panel
-	_label(panel, "HERÓIS / FICHA DO PERSONAGEM", Rect2(115, 25, 700, 30), 23, GOLD, NUNITO)
-	RoyalArt.adapted_heading(panel, "DETALHES DO HERÓI", Rect2(115, 54, 740, 62), null, 42)
-	_icon(panel, "icons/heroes_details.svg", Rect2(32, 35, 65, 65))
-	_close_icon(panel, Rect2(918, 29, 62, 62))
-	_button(panel, Rect2(910, 22, 75, 80), "CloseX", _close_modal)
+	var bounds := Rect2(Vector2.ZERO, panel.size)
+	RoyalArt.page_chrome(panel, bounds, "DETALHES DO HERÓI", "party", preload("res://icons/heroes_details.svg"))
+	RoyalArt.page_close(panel, RoyalArt.page_close_rect(bounds), _close_modal, "CloseX")
 	var scroll := ScrollContainer.new()
 	scroll.name = "DetailsScroll"
 	preload("res://scripts/ui/emerald_royal_secondary.gd").scroll_skin(scroll)
 	scroll_view = scroll
-	scroll.position = Vector2(32, 138)
-	scroll.size = Vector2(952, 1410)
+	scroll.position = Vector2(32, 142)
+	scroll.size = Vector2(952, 1396)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	if interactive_mode:
@@ -199,7 +195,7 @@ func _build() -> void:
 	if interactive_mode and selected != null:
 		_build_bonds_section(stack, selected)
 	var close := _block(panel, Vector2(950, 80), false)
-	close.position = Vector2(33, 1600)
+	close.position = Vector2(33, 1580)
 	var footer_surface := Design.backdrop(close)
 	footer_surface.add_theme_stylebox_override("panel", RoyalArt.adapted_style("button", true))
 	var close_label := _label(close, "FECHAR", Rect2(0, 0, 950, 80), 32, Design.TEXT, NUNITO)

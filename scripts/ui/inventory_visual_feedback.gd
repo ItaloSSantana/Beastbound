@@ -2109,14 +2109,15 @@ func _open_live_item_details() -> void:
 	_confirmation_panel = Panel.new()
 	_confirmation_overlay.call("mount_panel", _confirmation_panel, Vector2(width, height), viewport_size, true)
 	ItemDetailSkin.build(_confirmation_panel, item, profile, slots, _reward_manager, width, height)
-	var close_x := _make_bulk_button("CloseX", "×", Vector2(width - 94, 12), Vector2(64, 64))
+	var close_bounds := RoyalArt.page_close_rect(Rect2(0, 0, width, height))
+	var close_x := _make_bulk_button("CloseX", "×", close_bounds.position, close_bounds.size)
 	_confirmation_panel.add_child(close_x)
 	RoyalArt.adapted_close_art(close_x)
 	_register_target(close_x, [close_x], "modal_cancel")
 	if item.category == "equipment" and not _is_reserve_view:
 		var reason := EquipmentPresentation.equip_block_reason(item, profile, _reward_manager, slots)
 		var equipped: bool = StringName(slots.get(item.equipment_slot, &"")) == item.id
-		var action := _make_bulk_button("EquipFromDetails", "Desequipar" if equipped else "Equipar", Vector2(28, height - 96), Vector2((width - 76) * 0.55, 72))
+		var action := _make_bulk_button("EquipFromDetails", "Desequipar" if equipped else "Equipar", Vector2(28, height - 142), Vector2((width - 76) * 0.55, 72))
 		_confirmation_panel.add_child(action)
 		for child in action.get_children():
 			if child is Panel:
@@ -2127,14 +2128,14 @@ func _open_live_item_details() -> void:
 			_register_target(action, [action], "modal_item_equip")
 		else:
 			action.modulate.a = 0.45
-		var forge := _make_bulk_button("ForgeFromDetails", "Aprimorar", Vector2(44 + (width - 76) * 0.55, height - 96), Vector2((width - 76) * 0.45, 72))
+		var forge := _make_bulk_button("ForgeFromDetails", "Aprimorar", Vector2(44 + (width - 76) * 0.55, height - 142), Vector2((width - 76) * 0.45, 72))
 		_confirmation_panel.add_child(forge)
 		if bool(_reward_manager.call("enhancement_eligible", item.id)):
 			_register_target(forge, [forge], "modal_item_forge")
 		else:
 			forge.modulate.a = 0.45
 	else:
-		var close := _make_bulk_button("Close", "Fechar", Vector2(28, height - 96), Vector2(width - 56, 72))
+		var close := _make_bulk_button("Close", "Fechar", Vector2(28, height - 142), Vector2(width - 56, 72))
 		_confirmation_panel.add_child(close)
 		_register_target(close, [close], "modal_cancel")
 	_confirmation_overlay.call("enter_sheet", _confirmation_panel)
