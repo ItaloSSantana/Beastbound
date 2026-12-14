@@ -110,6 +110,10 @@ func _run() -> void:
 		_check(reference.slim_frame_texture(original) == slim, "moldura fina usa cache compartilhado")
 		var rail := view.get_node_or_null("ProfileFrame/ReferenceTopRail") as TextureRect
 		_check(rail != null and rail.texture is AtlasTexture, "moldura PNG possui continuidade superior")
+	var bottom_gem := view.get_node_or_null("ProfileFrame/RoyalBottomGem") as TextureRect
+	_check(bottom_gem != null and bottom_gem.visible and bottom_gem.texture == reference.matching_gem_texture(), "gema inferior usa a mesma pintura do título")
+	if bottom_gem != null:
+		_check(absf(bottom_gem.position.x + bottom_gem.size.x * 0.5 - 512.0) < 1.0, "gema inferior centralizada")
 	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer
 	var edit := view.find_child("EditIdentity", true, false) as Button
 	_check(editor != null and not editor.visible and edit != null, "editor de identidade inicia recolhido")

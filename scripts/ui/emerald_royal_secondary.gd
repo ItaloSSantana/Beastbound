@@ -48,8 +48,10 @@ static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement
 	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
 	if achievement:
 		art(frame, LAURELS, Rect2(160, 8, 706, 84))
-	art(frame, GEM, Rect2(486, -26, 54, 54))
-	art(frame, GEM, Rect2(486, frame.size.y - 30, 54, 54))
+	var top_gem := art(frame, GEM, Rect2(485, -26, 54, 54))
+	top_gem.name = "RoyalTopGem"
+	var bottom_gem := art(frame, GEM, Rect2(485, frame.size.y - 53, 54, 54))
+	bottom_gem.name = "RoyalBottomGem"
 	var emblem_plate := art(frame, EMBLEM_PLATE, Rect2(36, 15, 86, 86))
 	emblem_plate.name = "RoyalEmblemPlate"
 	# An opaque socket keeps frame flourishes behind the symbol, not across it.

@@ -8,6 +8,9 @@ const EXPECTED_KEYS := ["action_tile", "campaign_tile", "close", "emblem", "fram
 static var _cache: Dictionary = {}
 static var _icon_cache: Dictionary = {}
 static var _slim_frame: Texture2D
+static var _blank_title: Texture2D
+static var _matching_gem: Texture2D
+const TITLE_RECT := Rect2(142, -10, 706, 132)
 
 static func texture(key: String) -> Texture2D:
 	if _cache.has(key):
@@ -65,6 +68,83 @@ static func panel(control: Control, key: String, margin: float = 0.0) -> void:
 # Retain the painted PNG, but compress only the decorated edge bands.
 # The center expands to compensate. This leaves the layout and hit areas intact.
 # Cached once, without overwriting the original reference art.
+static func _rgba_copy(raster: Texture2D) -> Image:
+	if raster == null:
+		return null
+	var pixels := raster.get_image()
+	if pixels == null or pixels.is_empty():
+		return null
+	if pixels.is_compressed() and pixels.decompress() != OK:
+		return null
+	pixels.convert(Image.FORMAT_RGBA8)
+	return pixels
+
+# The installed title PNG contains its own painted crystal. Extract that
+# same crystal for the lower edge instead of squeezing the one in frame.png.
+static func matching_gem_texture() -> Texture2D:
+	if _matching_gem != null:
+		return _matching_gem
+	var source := _rgba_copy(texture("title"))
+	if source == null:
+		return Royal.GEM
+	var w := source.get_width()
+	var h := source.get_height()
+	if w < 100 or h < 40:
+		return Royal.GEM
+	var bounds := Rect2i(roundi(w * 299.0 / 635.0), 0, roundi(w * 67.0 / 635.0), roundi(h * 61.0 / 128.0))
+	var gem := source.get_region(bounds)
+	for y in range(gem.get_height()):
+		for x in range(gem.get_width()):
+			var u := absf((float(x) + 0.5) / float(gem.get_width()) * 2.0 - 1.0)
+			var v := absf((float(y) + 0.5) / float(gem.get_height()) * 2.0 - 1.0)
+			var pixel := gem.get_pixel(x, y)
+			pixel.a *= clampf((1.035 - u - v) * 28.0, 0.0, 1.0)
+			gem.set_pixel(x, y, pixel)
+	_matching_gem = ImageTexture.create_from_image(gem)
+	return _matching_gem
+
+# The original title is painted with "PERFIL DO JOGADOR". For other
+# screens remove only that lettering, keeping its plate, inlays and gem.
+static func blank_title_texture() -> Texture2D:
+	if _blank_title != null:
+		return _blank_title
+	var source := _rgba_copy(texture("title"))
+	if source == null:
+		return null
+	var w := source.get_width()
+	var h := source.get_height()
+	if w < 100 or h < 40:
+		return null
+	var left := roundi(w * 94.0 / 635.0)
+	var right := roundi(w * 544.0 / 635.0)
+	var top := roundi(h * 62.0 / 128.0)
+	var bottom := roundi(h * 102.0 / 128.0)
+	for y in range(top + 1, bottom):
+		var weight := float(y - top) / float(bottom - top)
+		for x in range(left, right):
+			var upper := source.get_pixel(x, top)
+			var lower := source.get_pixel(x, bottom)
+			source.set_pixel(x, y, upper.lerp(lower, weight))
+	_blank_title = ImageTexture.create_from_image(source)
+	return _blank_title
+
+static func secondary_title_rect() -> Rect2:
+	return Rect2(160, 37, 704, 72) if blank_title_texture() != null else Rect2(160, 9, 704, 94)
+
+static func _remove_baked_bottom_gem(source: Image) -> void:
+	# Remove the old central gem before edge compression; the two golden
+	# flourishes stay in the artwork and the new gem is drawn independently.
+	var w := source.get_width()
+	var h := source.get_height()
+	var left := roundi(w * 397.0 / 879.0)
+	var right := roundi(w * 481.0 / 879.0)
+	var top := roundi(h * 1451.0 / 1522.0)
+	for y in range(top, h):
+		var a := source.get_pixel(left - 1, y)
+		var b := source.get_pixel(right, y)
+		for x in range(left, right):
+			source.set_pixel(x, y, a.lerp(b, float(x - left + 1) / float(right - left + 1)))
+
 static func slim_frame_texture(raster: Texture2D) -> Texture2D:
 	if _slim_frame != null:
 		return _slim_frame
@@ -78,6 +158,7 @@ static func slim_frame_texture(raster: Texture2D) -> Texture2D:
 	var h := source.get_height()
 	if w < 160 or h < 200:
 		return raster
+	_remove_baked_bottom_gem(source)
 	var sx := [0, roundi(w * 0.055), w - roundi(w * 0.055), w]
 	var sy := [0, roundi(h * 0.032), h - roundi(h * 0.046), h]
 	var dx := [0, roundi(w * 0.018), w - roundi(w * 0.018), w]
@@ -92,23 +173,37 @@ static func slim_frame_texture(raster: Texture2D) -> Texture2D:
 	_slim_frame = ImageTexture.create_from_image(result)
 	return _slim_frame
 
-static func header(frame: Panel) -> void:
+static func _apply_shared_frame(frame: Panel, raster_title: Texture2D) -> void:
 	var raster_frame := texture("frame")
-	var raster_title := texture("title")
 	if raster_frame != null:
 		frame.add_theme_stylebox_override("panel", Royal.surface(slim_frame_texture(raster_frame), 0.0))
 		_restore_top_rail(frame, raster_frame)
 	var title := frame.get_node_or_null("RoyalTitlePlate") as TextureRect
 	if raster_title != null and title != null:
 		title.texture = raster_title
-		title.position = Vector2(160, -10)
-		title.size = Vector2(706, 132)
-	for child in frame.get_children():
-		if child is TextureRect and child.texture == Royal.GEM:
-			if (child.position.y < 0.0 and raster_title != null) or (child.position.y > 100.0 and raster_frame != null):
+		title.position = TITLE_RECT.position
+		title.size = TITLE_RECT.size
+		var top_gem := frame.get_node_or_null("RoyalTopGem") as TextureRect
+		if top_gem != null:
+			top_gem.hide()
+	var bottom_gem := frame.get_node_or_null("RoyalBottomGem") as TextureRect
+	if bottom_gem != null:
+		bottom_gem.texture = matching_gem_texture()
+		var extent := Vector2(54, 54)
+		if bottom_gem.texture != Royal.GEM:
+			extent = Vector2(TITLE_RECT.size.x * 67.0 / 635.0, TITLE_RECT.size.y * 61.0 / 128.0)
+		bottom_gem.stretch_mode = TextureRect.STRETCH_SCALE
+		bottom_gem.size = extent
+		bottom_gem.position = Vector2((frame.size.x - extent.x) * 0.5, frame.size.y - 26.0 - extent.y * 0.5)
+		bottom_gem.show()
+
+static func header(frame: Panel) -> void:
+	var raster_title := texture("title")
+	_apply_shared_frame(frame, raster_title)
+	if raster_title != null:
+		for child in frame.get_children():
+			if child is ColorRect:
 				child.hide()
-		if child is ColorRect and raster_title != null:
-			child.hide()
 	var emblem := frame.get_node_or_null("RoyalEmblemPlate") as TextureRect
 	var raster_emblem := texture("emblem")
 	if emblem != null and raster_emblem != null:
@@ -178,13 +273,7 @@ static func shortcut(control: Button, key: String) -> void:
 # are baked into their PNGs, so other screens must never reuse those.
 static func secondary_header(frame: Panel, emblem_key: String, fallback: Texture2D, rule_y: float = 158.0) -> void:
 	Royal.decorate(frame, rule_y, icon(emblem_key, fallback))
-	var raster := texture("frame")
-	if raster != null:
-		frame.add_theme_stylebox_override("panel", Royal.surface(slim_frame_texture(raster), 0.0))
-		_restore_top_rail(frame, raster)
-		for child in frame.get_children():
-			if child is TextureRect and child.texture == Royal.GEM and child.position.y > 100.0:
-				child.hide()
+	_apply_shared_frame(frame, blank_title_texture())
 
 static func secondary_card(control: PanelContainer, emphasized: bool = false) -> void:
 	Royal.card(control, emphasized)

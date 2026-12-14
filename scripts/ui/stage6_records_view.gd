@@ -40,8 +40,8 @@ func _build() -> void:
 	add_child(shade)
 	var frame := Panel.new()
 	frame.name = "Stage6Frame"
-	frame.position = Vector2(28, 122)
-	frame.size = Vector2(1024, 1676)
+	frame.position = Vector2(28, 76)
+	frame.size = Vector2(1024, 1768)
 	var emblem_key := "trophy"
 	match mode:
 		&"objectives": emblem_key = "target"
@@ -49,7 +49,7 @@ func _build() -> void:
 		&"history": emblem_key = "swords"
 	Art.secondary_header(frame, emblem_key, Royal.icon(emblem_key))
 	add_child(frame)
-	var title := _label(frame, _title(), Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	var title := _label(frame, _title(), Art.secondary_title_rect(), 48, Type.GOLD_INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	Type.label(title, Type.FONT_DISPLAY, 58 if mode == &"achievements" else 48, Type.GOLD_INK, true)
@@ -66,7 +66,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Stage6Scroll"
 	_scroll.position = Vector2(34, 180)
-	_scroll.size = Vector2(956, 1428)
+	_scroll.size = Vector2(956, 1520)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.clip_contents = true

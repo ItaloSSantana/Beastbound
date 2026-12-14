@@ -33,12 +33,12 @@ func _build() -> void:
 	add_child(shade)
 	var frame := Panel.new()
 	frame.name = "BestiaryFrame"
-	frame.position = Vector2(28, 122)
-	frame.size = Vector2(1024, 1676)
+	frame.position = Vector2(28, 76)
+	frame.size = Vector2(1024, 1768)
 	Art.secondary_header(frame, "bestiary", Royal.icon("bestiary"), 150)
 	frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(frame)
-	var title := Emerald.label(frame, "BESTIÁRIO", Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	var title := Emerald.label(frame, "BESTIÁRIO", Art.secondary_title_rect(), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary = Emerald.label(frame, "", Rect2(40, 110, 944, 38), 26, Type.SECONDARY)
@@ -61,7 +61,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.name = "BestiaryScroll"
 	scroll.position = Vector2(34, 268)
-	scroll.size = Vector2(956, 1340)
+	scroll.size = Vector2(956, 1432)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP

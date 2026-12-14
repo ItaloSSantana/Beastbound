@@ -2,6 +2,7 @@ extends SceneTree
 
 const RecordsScene = preload("res://scenes/profile/Stage6Records.tscn")
 const PresetsScene = preload("res://scenes/hero_details/BuildPresets.tscn")
+const Art = preload("res://scripts/profile/profile_reference_art.gd")
 
 var _checks := 0
 var _failures := 0
@@ -34,6 +35,8 @@ func _run() -> void:
 			var emblem_plate := view.get_node_or_null("Stage6Frame/RoyalEmblemPlate") as Control
 			var title_plate := view.get_node_or_null("Stage6Frame/RoyalTitlePlate") as Control
 			var close_button := view.get_node_or_null("Stage6Frame/CloseStage6") as Control
+			var bottom_gem := view.get_node_or_null("Stage6Frame/RoyalBottomGem") as TextureRect
+			_check(bottom_gem != null and bottom_gem.visible and bottom_gem.texture == Art.matching_gem_texture(), "registros usam a mesma gema inferior do Perfil")
 			_check(emblem_plate != null and title_plate != null and close_button != null, "conquistas possuem placas independentes no cabeçalho")
 			if emblem_plate != null and title_plate != null and close_button != null:
 				_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "ornamentos e fechamento não invadem placas vizinhas")

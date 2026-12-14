@@ -38,8 +38,8 @@ func _build() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var frame := Panel.new()
 	frame.name = "SettingsFrame"
-	frame.position = Vector2(28, 122)
-	frame.size = Vector2(1024, 1676)
+	frame.position = Vector2(28, 76)
+	frame.size = Vector2(1024, 1768)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Art.secondary_header(frame, "gear", Royal.icon("gear"), 158)
 	add_child(frame)
@@ -52,15 +52,15 @@ func _build() -> void:
 	Royal.close_button(back)
 	Art.close_button(back)
 	frame.add_child(back)
-	var title := Emerald.label(frame, "CONFIGURAÇÕES", Rect2(150, 9, 710, 94), 48, Type.GOLD_INK)
+	var title := Emerald.label(frame, "CONFIGURAÇÕES", Art.secondary_title_rect(), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var subtitle := Emerald.label(frame, "Personalize sua jornada", Rect2(40, 112, 944, 42), 26, Type.SECONDARY)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	scroll.name = "SettingsScroll"
-	scroll.position = Vector2(62, 302)
-	scroll.size = Vector2(956, 1320)
+	scroll.position = Vector2(62, 256)
+	scroll.size = Vector2(956, 1412)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -81,11 +81,11 @@ func _build() -> void:
 	footer_panel.name = "SettingsStatusPanel"
 	footer_panel.add_theme_stylebox_override("panel", Royal.surface(Royal.TILE, 20.0))
 	Art.panel(footer_panel, "stat_tile", 15.0)
-	footer_panel.position = Vector2(62, 1650)
+	footer_panel.position = Vector2(62, 1696)
 	footer_panel.size = Vector2(956, 80)
 	footer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(footer_panel)
-	_status.position = Vector2(78, 1658)
+	_status.position = Vector2(78, 1704)
 	_status.size = Vector2(924, 64)
 	_status.z_index = 2
 	_save_timer = Timer.new()

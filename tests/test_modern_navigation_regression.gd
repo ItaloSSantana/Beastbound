@@ -118,6 +118,19 @@ func _run() -> void:
 			shell.call(secondary[2])
 			await process_frame
 			_check(profile.visible, "retorno restaura o Perfil: %s" % secondary[1])
+		for method in ["_open_help_index", "_show_game_info"]:
+			shell.call(method)
+			await process_frame
+			var help := shell.get_node_or_null("ContextHelpOverlay") as Control
+			_check(help != null and help.visible and not profile.visible, "Ajuda/Sobre substitui o Perfil")
+			if help != null:
+				var header_title := help.find_child("HelpHeaderTitle", true, false) as Label
+				var topics := help.find_child("HelpTopics", true, false) as OptionButton
+				_check(header_title != null and header_title.text == ("SOBRE O JOGO" if method == "_show_game_info" else "AJUDA"), "título corresponde à subtela")
+				_check(topics != null and topics.visible == (method == "_open_help_index"), "seletor aparece apenas na Ajuda")
+				help.call("close")
+				await process_frame
+				_check(profile.visible and not help.visible, "fechar Ajuda/Sobre restaura Perfil")
 		shell.call("_close_profile")
 		await process_frame
 	shell.queue_free()

@@ -54,6 +54,7 @@ var _profile_overlay: Control
 var _bestiary_overlay: Control
 var _settings_overlay: Control
 var _help_overlay: Control
+var _help_from_profile := false
 var _tutorial_overlay: Control
 var _stage6_overlay: Control
 var _goal_toast: Control
@@ -388,6 +389,7 @@ func _close_profile() -> void:
 	if is_instance_valid(_settings_overlay):
 		_settings_overlay.queue_free()
 		_settings_overlay = null
+	_help_from_profile = false
 	if is_instance_valid(_help_overlay):
 		_help_overlay.hide()
 	if is_instance_valid(_profile_overlay):
@@ -419,7 +421,16 @@ func _close_settings() -> void:
 func _open_help_index() -> void:
 	var panel := _ensure_help_panel()
 	if panel != null:
+		_help_from_profile = is_instance_valid(_profile_overlay) and _profile_overlay.visible
 		panel.call("open_index")
+		if _help_from_profile:
+			_profile_overlay.hide()
+
+func _on_help_visibility_changed() -> void:
+	if is_instance_valid(_help_overlay) and not _help_overlay.visible and _help_from_profile:
+		_help_from_profile = false
+		if is_instance_valid(_profile_overlay):
+			_profile_overlay.show()
 
 func _ensure_help_panel() -> Control:
 	if is_instance_valid(_help_overlay):
@@ -429,15 +440,16 @@ func _ensure_help_panel() -> Control:
 	_help_overlay.set_script(preload("res://scripts/tutorial/context_help_panel.gd"))
 	_help_overlay.z_index = OVERLAY_Z_BASE + 90
 	add_child(_help_overlay)
+	_help_overlay.visibility_changed.connect(_on_help_visibility_changed)
 	return _help_overlay
 
 func _show_game_info() -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "Sobre o Beastbound"
-	dialog.dialog_text = "Beastbound — Experimental\nVersão %s\nPerfil local e sistemas de campanha disponíveis neste dispositivo." % str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
-	dialog.confirmed.connect(func() -> void: _close_profile())
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(760, 280))
+	var panel := _ensure_help_panel()
+	if panel != null:
+		_help_from_profile = is_instance_valid(_profile_overlay) and _profile_overlay.visible
+		panel.call("open_about")
+		if _help_from_profile:
+			_profile_overlay.hide()
 
 func _setup_tutorial() -> void:
 	var tutorial := get_node_or_null("/root/TutorialManager")
