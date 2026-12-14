@@ -43,6 +43,7 @@ var press_tweens: Dictionary = {}
 var closing := false
 var selected_profile: HeroProfile
 var bonds_expanded := false
+var _build_presets_overlay: Control
 const BondCatalog = preload("res://scripts/heroes/bond_catalog.gd")
 const STAT_KEYS := [
 	["physical", "magic", "speed", "crit", "crit_damage", "physical_pen", "magic_pen", "accuracy"],
@@ -128,6 +129,18 @@ func _build() -> void:
 	_label(profile, selected.display_name.to_upper() if selected != null else "MAERON", Rect2(180, 32, 340, 65), 57, GOLD, EXO)
 	_label(profile, "%s  ◆  Nível %d" % [selected.hero_class, selected.level] if selected != null else "Cavaleiro  ◆  Nível 12", Rect2(180, 100, 420, 40), 29, TEXT, NUNITO)
 	_label(profile, "PODER DE COMBATE\n%s" % str(CombatAttributes.combat_power(actual_stats)) if selected != null else "PODER DE COMBATE\n1.480", Rect2(620, 38, 270, 90), 26, GOLD, EXO)
+	if interactive_mode and selected != null:
+		var presets_button := Button.new()
+		presets_button.name = "OpenBuildPresets"
+		presets_button.text = "PRESETS DE BUILD"
+		presets_button.position = Vector2(620, 134)
+		presets_button.size = Vector2(270, 38)
+		presets_button.focus_mode = Control.FOCUS_NONE
+		Emerald.glass_button(presets_button)
+		presets_button.add_theme_font_override("font", Type.FONT_SMALL)
+		presets_button.add_theme_font_size_override("font_size", 18)
+		presets_button.pressed.connect(_open_build_presets)
+		profile.add_child(presets_button)
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 12)
 	stack.add_child(stats)
@@ -223,6 +236,20 @@ func _create_popup() -> void:
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(popup, Rect2(780, 20, 80, 80), "PopupCloseX", _close_popup)
 	_button(popup, Rect2(40, 660, 806, 65), "PopupClose", _close_popup)
+
+func _open_build_presets() -> void:
+	if not interactive_mode or selected_profile == null or is_instance_valid(_build_presets_overlay):
+		return
+	var packed := load("res://scenes/hero_details/BuildPresets.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível abrir os presets de build.")
+		return
+	_build_presets_overlay = packed.instantiate() as Control
+	_build_presets_overlay.name = "HeroBuildPresets"
+	_build_presets_overlay.z_index = 140
+	_build_presets_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_presets_overlay.call("setup", selected_profile.id)
+	add_child(_build_presets_overlay)
 
 func _stat_number(value: float) -> String:
 	return str(roundi(value)) if is_equal_approx(value, roundf(value)) else ("%.2f" % value).replace(".", ",")
