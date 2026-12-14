@@ -4,6 +4,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+const SlimeAnimation = preload("res://scripts/combat/slime_animation.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 
@@ -205,7 +206,7 @@ func update_unit(unit: CombatantData) -> void:
 		if not unit.is_alive():
 			_kill_tween(_sprite_tweens, sprite)
 			sprite.scale = _base_sprite_scales[unit.id]
-			sprite.modulate = DEFEATED_TINT
+			sprite.modulate = Color.WHITE if animated is SlimeAnimation else DEFEATED_TINT
 		elif unit.current_hp == unit.max_hp:
 			_kill_tween(_sprite_tweens, sprite)
 			sprite.scale = _base_sprite_scales[unit.id]
@@ -294,7 +295,7 @@ func restore_unit(unit: CombatantData) -> void:
 	if sprite != null:
 		_kill_tween(_sprite_tweens, sprite)
 		sprite.scale = _base_sprite_scales.get(unit.id, Vector2.ONE)
-		sprite.modulate = Color.WHITE if unit.is_alive() else DEFEATED_TINT
+		sprite.modulate = Color.WHITE if unit.is_alive() or HeroVisuals.animation(sprite) is SlimeAnimation else DEFEATED_TINT
 		var animated := HeroVisuals.animation(sprite)
 		if animated != null:
 			animated.call("set_alive", unit.is_alive())
@@ -338,7 +339,7 @@ func _update_enemy_visibility(unit: CombatantData) -> void:
 	if actor == null or sprite == null or health == null:
 		return
 	# Keep the root for reward popups and wave exit; a defeated body no longer blocks the lane.
-	sprite.visible = unit.is_alive()
+	sprite.visible = unit.is_alive() or HeroVisuals.animation(sprite) is SlimeAnimation
 	health.visible = unit.is_alive()
 	var shadow := actor.get_node_or_null("sprite_shadow") as Control
 	if shadow != null:
@@ -623,7 +624,11 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 		return
 	var target_sprite := _sprites.get(target_id) as TextureRect
 	if target_sprite != null:
-		_animate_sprite(target_sprite, true)
+		var animated := HeroVisuals.animation(target_sprite)
+		if animated is SlimeAnimation:
+			animated.call("hit")
+		else:
+			_animate_sprite(target_sprite, true)
 
 func show_battle_end(victory: bool, _wave_number: int) -> void:
 	# Compatibility for terminal states (for example, an empty party).
@@ -1453,6 +1458,14 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 		var custom_texture := load(unit.enemy_visual_path) as Texture2D
 		if custom_texture != null:
 			sprite.texture = custom_texture
+	if unit.species_id == &"slime" and unit.enemy_rank not in [&"elite", &"boss"] and ResourceLoader.exists(SlimeAnimation.SHEET, "Texture2D"):
+		var sheet := load(SlimeAnimation.SHEET) as Texture2D
+		if sheet != null and sheet.get_size() == Vector2(1536, 800):
+			var animated := SlimeAnimation.new()
+			animated.name = HeroVisuals.ANIMATION_NODE
+			sprite.add_child(animated)
+			animated.setup(sheet, sprite.size)
+			sprite.texture = null
 	_unit_views[unit.id] = {"root": actor, "track": actor.get_node("Barra_HP_Inimigo/bar_enemy_track"), "fill": actor.get_node("Barra_HP_Inimigo/bar_enemy_fill"), "body_rect": _stable_body_rect(sprite)}
 	_sprites[unit.id] = sprite
 	_base_sprite_scales[unit.id] = sprite.scale
