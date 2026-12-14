@@ -1,6 +1,8 @@
 extends AnimatedSprite2D
 # Presentation-only animation; combat manager still owns damage and timing.
 const FPS := 12.0
+const DEATH_DURATION := 0.60
+const DEATH_FADE_START := 0.32
 const CELL := Vector2i(128, 160)
 const SHEET := "res://characters/slime/slime.png"
 var _elapsed := 0.0
@@ -39,6 +41,7 @@ func get_idle_body_rect() -> Rect2:
 func reset_pose() -> void:
 	_elapsed = 0.0
 	_action = &""
+	modulate.a = 1.0 if _alive else 0.0
 	_show(&"idle", 0)
 
 func set_alive(alive: bool) -> void:
@@ -48,6 +51,7 @@ func set_alive(alive: bool) -> void:
 	if alive:
 		reset_pose()
 	else:
+		modulate.a = 1.0
 		_begin(&"die")
 
 func impact(_interval: float) -> void:
@@ -68,10 +72,16 @@ func advance(delta: float, state: StringName, _timing: Vector2) -> void:
 		return
 	if not _action.is_empty():
 		_elapsed += delta
-		var duration := 0.60 if _action == &"die" else 1.0
+		var duration := DEATH_DURATION if _action == &"die" else 1.0
 		var index := mini(11, int(_elapsed * 12.0 / duration))
 		_show(_action, index)
-		if _elapsed >= duration and _action != &"die":
+		if _action == &"die":
+			modulate.a = 1.0 - smoothstep(DEATH_FADE_START, DEATH_DURATION, _elapsed)
+			if _elapsed >= duration:
+				modulate.a = 0.0
+				_action = &""
+			return
+		if _elapsed >= duration:
 			_action = &""
 			_elapsed = 0.0
 		return
