@@ -43,6 +43,12 @@ Para a integração de Inventário, os testes mais relevantes são `test_invento
 
 Para executar os testes persistentes sem tocar no save real do usuário, a validação deve iniciar Godot com a variável de processo `APPDATA` apontada a uma pasta temporária, por exemplo `$env:APPDATA = Join-Path $env:TEMP 'beastbound-tests'` no PowerShell. O ponto de entrada também deve ser executado após importação headless com o mesmo isolamento. Esse isolamento é essencial porque o modo `--script` usa `user://` do projeto.
 
+## Etapa 5 — conteúdo de inimigos e Bestiário
+
+`test_stage5_content.gd` cobre 47 verificações: seis inimigos de produção, regiões/cenários, recompensas e XP preservados, igualdade das composições em 40 fases e todas as suas ondas, parâmetros dos chefes, encontro elite isolado, habilidade e passiva com efeitos reais, fase/escudo/imunidade, persistência/idempotência do Bestiário e tela/atalho do Perfil. Nesta etapa também passaram `test_rewards.gd`, `test_campaign_reward_integration.gd`, `test_campaign_ui_integration.gd`, `test_player_profile.gd`, `test_player_settings.gd`, `test_tutorial_manager.gd` e `test_persistent_shell.gd`, em processos Godot 4.7.2 separados. Importação do editor e inicialização headless passaram.
+
+Use `APPDATA` temporário para preservar o save pessoal. O Windows pode imprimir a falha ambiental de leitura do root certificate store; o teste de perfil intencionalmente tenta carregar um arquivo corrompido e valida que ele não é sobrescrito. A rodada não incluiu a suíte completa, Balance Lab, simulações, Android ou aprovação visual manual.
+
 ## Etapa 2 — Inventário e Ferreiro (2026-12-12)
 
 Godot 4.7.2: regressão completa dos 68 scripts `tests/test_*.gd`, com 1.961 verificações e zero falhas. Inclui Reserva/expansão, Forge, regras e UI de Loot, comparação, transações, modal de transferência, integração do Inventário, combate e navegação. A importação headless do editor e a inicialização do projeto também terminaram com código 0 e sem erros de script. A mensagem do Windows sobre leitura do repositório de certificados permanece ambiental; não houve simulação de balanceamento, execução do Balance Lab ou exportação Android.

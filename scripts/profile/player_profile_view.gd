@@ -4,6 +4,7 @@ signal close_requested
 signal settings_requested
 signal help_requested
 signal game_info_requested
+signal bestiary_requested
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
@@ -244,6 +245,7 @@ func _build_actions() -> void:
 	var actions: Array[Dictionary] = [
 		{"caption": "CONFIGURAÇÕES", "callback": func() -> void: settings_requested.emit()},
 		{"caption": "AJUDA", "callback": func() -> void: help_requested.emit()},
+		{"caption": "BESTIÁRIO", "callback": func() -> void: bestiary_requested.emit()},
 		{"caption": "SOBRE O JOGO", "callback": func() -> void: game_info_requested.emit()},
 	]
 	for action in actions:

@@ -16,6 +16,22 @@ var skill_modes: Dictionary = {}
 var skill_cooldowns: Dictionary = {}
 var regeneration_remainder := 0.0
 var regeneration_rate := 0.0
+var enemy_rank: StringName = &""
+var enemy_family: StringName = &""
+var enemy_region_ids: Array[int] = []
+var enemy_reward_id: StringName = &""
+var enemy_visual_key: StringName = &""
+var enemy_visual_path := ""
+var enemy_area_attack_interval := 0
+var enemy_abilities: Array[EnemyAbilityDefinition] = []
+var boss_phases: Array[Resource] = []
+var boss_phase_index := -1
+var boss_shield := 0.0
+var boss_immunity_remaining := 0.0
+var boss_attack_multiplier := 1.0
+var boss_defense_multiplier := 1.0
+var shield_absorbed_last_hit := 0.0
+var enemy_definition: EnemyDefinition
 
 # Opt-in only for the isolated Balance Lab. Public callers still receive
 # independent dictionaries; mutable inputs are checked against deep snapshots.
@@ -152,6 +168,7 @@ func apply_skill_guard(amount: float, duration: float) -> void:
 
 func advance_skill_cooldowns(delta: float) -> void:
 	guard_remaining = maxf(0.0, guard_remaining - delta)
+	boss_immunity_remaining = maxf(0.0, boss_immunity_remaining - delta)
 	if lab_fast_ticks and delta >= 0.0:
 		# Values may be updated while iterating; no keys are added or erased.
 		for id in skill_cooldowns:
@@ -163,11 +180,36 @@ func advance_skill_cooldowns(delta: float) -> void:
 		skill_cooldowns[id] = maxf(0.0, float(skill_cooldowns[id]) - delta)
 
 func receive_damage(amount: int) -> int:
-	if not is_alive() or amount <= 0:
+	shield_absorbed_last_hit = 0.0
+	if not is_alive() or amount <= 0 or boss_immunity_remaining > 0.0:
 		return 0
-	var applied_damage := mini(current_hp, maxi(1, amount))
+	var remaining := float(maxi(1, amount))
+	if boss_shield > 0.0:
+		shield_absorbed_last_hit = minf(boss_shield, remaining)
+		boss_shield -= shield_absorbed_last_hit
+		remaining -= shield_absorbed_last_hit
+	var applied_damage := mini(current_hp, maxi(0, roundi(remaining)))
 	current_hp -= applied_damage
 	return applied_damage
+
+func activate_boss_phase(phase_index: int) -> Resource:
+	if phase_index <= boss_phase_index or phase_index < 0 or phase_index >= boss_phases.size():
+		return null
+	var phase := boss_phases[phase_index] as BossPhaseDefinition
+	if phase == null:
+		return null
+	boss_phase_index = phase_index
+	boss_attack_multiplier = phase.attack_multiplier
+	boss_defense_multiplier = phase.defense_multiplier
+	boss_shield += phase.shield_amount
+	boss_immunity_remaining = maxf(boss_immunity_remaining, phase.immunity_seconds)
+	return phase
+
+func apply_enemy_ability(ability: EnemyAbilityDefinition) -> void:
+	if ability == null:
+		return
+	boss_shield += ability.shield_amount
+	boss_immunity_remaining = maxf(boss_immunity_remaining, ability.immunity_seconds)
 
 func receive_healing(amount: float, source_efficiency: float = 1.0) -> int:
 	if not is_alive() or amount <= 0.0:

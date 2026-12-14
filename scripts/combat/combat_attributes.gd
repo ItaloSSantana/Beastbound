@@ -21,10 +21,6 @@ static func base_values(id: StringName, hp: int, attack: int, defense: int, spee
 			s["crit"] = 0.10
 		&"tigran":
 			s["crit"] = 0.05
-		&"phoenix":
-			s["resist_fire"] = 0.25
-		&"glacial_guardian":
-			s["resist_ice"] = 0.25
 	return s
 
 static func resolve(base: Dictionary, modifiers: Dictionary) -> Dictionary:

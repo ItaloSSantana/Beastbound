@@ -572,6 +572,16 @@ func show_battle_end(victory: bool, _wave_number: int) -> void:
 	else:
 		_show_combat_notice("EQUIPE DERROTADA", Design.DESTRUCTIVE_SURFACE, Design.DESTRUCTIVE_OUTLINE, Design.DESTRUCTIVE_TEXT)
 
+func show_enemy_ability_feedback(_enemy_id: StringName, ability_id: StringName, _duration: float) -> void:
+	var content := preload("res://scripts/combat/enemy_content_catalog.gd")
+	var ability := content.get_ability(ability_id)
+	var caption := ability.display_name if ability != null else String(ability_id).replace("_", " ").capitalize()
+	_show_combat_notice("HABILIDADE INIMIGA\n%s" % caption, Color("#48351f"), Color("#d1aa66"), Color("#ffe0a2"))
+
+func show_boss_phase_feedback(_enemy_id: StringName, phase_id: StringName, _duration: float) -> void:
+	var caption := String(phase_id).replace("_", " ").capitalize()
+	_show_combat_notice("NOVA FASE DO CHEFE\n%s" % caption, Color("#48351f"), Color("#d1aa66"), Color("#ffe0a2"))
+
 func reset_for_new_battle() -> void:
 	prepare_enemy_views([])
 	_clear_wave_summary()
@@ -1357,17 +1367,23 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	template.get_parent().add_child(actor)
 	actor.hide()
 	var sprite := actor.get_node("placeholder_" + String(template_id)) as TextureRect
+	if not unit.enemy_visual_path.is_empty() and ResourceLoader.exists(unit.enemy_visual_path):
+		var custom_texture := load(unit.enemy_visual_path) as Texture2D
+		if custom_texture != null:
+			sprite.texture = custom_texture
 	_unit_views[unit.id] = {"root": actor, "track": actor.get_node("Barra_HP_Inimigo/bar_enemy_track"), "fill": actor.get_node("Barra_HP_Inimigo/bar_enemy_fill"), "body_rect": _stable_body_rect(sprite)}
 	_sprites[unit.id] = sprite
 	_base_sprite_scales[unit.id] = sprite.scale
 	sprite.modulate = Color.WHITE
 	sprite.show()
 	(actor.get_node("Barra_HP_Inimigo") as Control).show()
-	if unit.species_id not in [&"slime", &"mushroom"]:
+	if unit.species_id not in [&"slime", &"mushroom"] or unit.enemy_rank in [&"elite", &"boss"]:
 		var label := Label.new()
-		label.text = unit.display_name
+		label.text = ("◆ %s" % unit.display_name) if unit.enemy_rank == &"elite" else unit.display_name
 		label.position = Vector2(0, -32)
 		label.add_theme_font_size_override("font_size", 20)
+		if unit.enemy_rank == &"elite":
+			label.add_theme_color_override("font_color", Type.GOLD_INK)
 		actor.add_child(label)
 
 func prepare_enemy_views(enemies: Array) -> void:

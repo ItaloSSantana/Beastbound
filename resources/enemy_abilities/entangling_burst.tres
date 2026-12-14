@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyAbilityDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ability_id = &"entangling_burst"
+display_name = "Explosão Enredante"
+trigger = &"attack_interval"
+attack_interval = 4
+cooldown = 8.0
+damage_multiplier = 0.8
+area = true
+effect_id = &"slow"
+effect_chance = 0.5
+effect_duration = 2.5
+effect_potency = 0.18

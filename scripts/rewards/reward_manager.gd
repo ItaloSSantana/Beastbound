@@ -38,6 +38,7 @@ const INVENTORY_CAPACITY := InventoryExpansionCatalogScript.CAPACITY
 const RESERVE_CAPACITY := 40
 @export_range(1, 100000, 1) var configured_reserve_capacity := RESERVE_CAPACITY
 const EnemyRewardCatalogScript = preload("res://scripts/rewards/enemy_reward_catalog.gd")
+const EnemyContentCatalogScript = preload("res://scripts/combat/enemy_content_catalog.gd")
 const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 const CampaignRewardCatalogScript = preload("res://scripts/rewards/campaign_reward_catalog.gd")
 const ForgeCatalogScript = preload("res://scripts/ui/forge_catalog.gd")
@@ -537,17 +538,20 @@ func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items:
 	if saver == null or not saver.has_method("transaction"):
 		if not _save_economy():
 			return false
-		return _record_enemy_account_event(reward_key, enemy_id, items)
+		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
 	var economy_path := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
 	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var bestiary := get_node_or_null("/root/BestiaryManager")
+	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else "user://bestiary_state.cfg"
 	var paths := PackedStringArray([economy_path])
 	if profile != null:
 		paths.append(profile_path)
+	paths.append(bestiary_path)
 	var transaction_id := "enemy_reward:%s" % reward_key
 	var result: Dictionary = saver.call("transaction", transaction_id, paths, func() -> bool:
 		if not _save_economy():
 			return false
-		return _record_enemy_account_event(reward_key, enemy_id, items)
+		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
 	)
 	if not bool(result.get("ok", false)) and profile != null and profile.has_method("_load_profile"):
 		profile.call("_load_profile")
@@ -557,8 +561,7 @@ func _record_enemy_account_event(reward_key: String, enemy_id: StringName, items
 	var profile := get_node_or_null("/root/PlayerProfile")
 	if profile == null or not profile.has_method("record_gameplay_event"):
 		return true
-	var boss_ids: Array[StringName] = [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]
-	var is_boss := boss_ids.has(enemy_id)
+	var is_boss := EnemyRewardCatalogScript.is_boss(enemy_id)
 	var equipment_count := 0
 	for reward in items:
 		var definition := ItemCatalogScript.get_item(StringName(reward.get("item_id", &"")))
@@ -575,6 +578,14 @@ func _record_enemy_account_event(reward_key: String, enemy_id: StringName, items
 		push_warning("Recompensa de combate salva, mas o evento do perfil não pôde ser registrado: %s" % str(result.get("reason", "unknown")))
 		return true
 	return true
+
+func _record_bestiary_defeat(enemy_id: StringName, event_id: String) -> bool:
+	var bestiary := get_node_or_null("/root/BestiaryManager")
+	if bestiary == null or not bestiary.has_method("record_defeated"):
+		return true
+	var definition := EnemyContentCatalogScript.get_enemy(enemy_id)
+	var region_id := int(definition.region_ids[0]) if definition != null and not definition.region_ids.is_empty() else 0
+	return bool(bestiary.call("record_defeated", enemy_id, event_id, region_id))
 
 func _record_player_gameplay_event(event_id: String, source: StringName, xp: int, metrics: Dictionary) -> void:
 	var profile := get_node_or_null("/root/PlayerProfile")

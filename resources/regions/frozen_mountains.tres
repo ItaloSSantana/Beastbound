@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+region_id = 4
+display_name = "Montanhas Congeladas"
+description = "Território glacial protegido pelo Guardião Glacial."
+backdrop_path = "res://map_assets/biomes/frozen_mountains.svg"
+enemy_ids = Array[StringName]([&"slime", &"mushroom", &"glacial_guardian"])
+material_ids = Array[StringName]([&"slime_jelly", &"mushroom_spore"])
+boss_id = &"glacial_guardian"
+environment_effect_ids = Array[StringName]([&"cold_ambient"])
+visual_identity = &"frozen_mountains"

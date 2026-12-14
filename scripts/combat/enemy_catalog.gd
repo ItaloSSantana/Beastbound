@@ -2,6 +2,7 @@ class_name EnemyCatalog
 extends RefCounted
 
 const Balance = preload("res://scripts/combat/combat_balance.gd")
+const Content = preload("res://scripts/combat/enemy_content_catalog.gd")
 const BASE_STATS := {
 	&"emerald_guardian": {"name": "Guardião Esmeralda", "hp": 8000, "attack": 155, "defense": 30, "attack_speed": 0.65},
 	&"crystal_guardian": {"name": "Guardião de Cristal", "hp": 7600, "attack": 150, "defense": 35, "attack_speed": 0.60},
@@ -25,7 +26,8 @@ const BASE_STATS := {
 
 static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> Array[CombatantData]:
 	var enemies: Array[CombatantData] = []
-	for id in Balance.composition(chapter, phase, wave_number):
+	var default_ids: Array[StringName] = Balance.composition(chapter, phase, wave_number)
+	for id in Content.compose(chapter, phase, wave_number, difficulty, default_ids):
 		var enemy := create_enemy(id, wave_number, chapter, phase, difficulty)
 		for existing in enemies:
 			if existing.id == enemy.id:
@@ -35,7 +37,10 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 	return enemies
 
 static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
+	var definition := Content.get_enemy(enemy_id)
 	var base: Dictionary = BASE_STATS.get(enemy_id, BASE_STATS[&"slime"])
+	if definition != null:
+		base = {"name": definition.display_name, "hp": definition.base_hp, "attack": definition.base_attack, "defense": definition.base_defense, "attack_speed": definition.base_attack_speed}
 	# Bosses have dedicated base stats and do not depend on old wave-20 scaling.
 	var wave_level := 1 if phase == 10 else maxi(1, wave_number)
 	var scale := Balance.scales(chapter, phase, wave_level, difficulty)
@@ -43,11 +48,12 @@ static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 
 	var scaled_attack := roundi(float(base["attack"]) * float(scale["attack"]))
 	var scaled_defense := roundi(float(base["defense"]) * float(scale["defense"]))
 	var scaled_speed := float(base["attack_speed"]) * float(scale["speed"])
-	if enemy_id == &"crystal_guardian":
-		scaled_defense = roundi(scaled_defense * 1.5)
-	if enemy_id == &"phoenix":
-		scaled_speed *= 1.5
-	return CombatantData.new(
+	var stat_multipliers: Dictionary = definition.stat_multipliers if definition != null else {"hp": 1.0, "attack": 1.0, "defense": 1.5 if enemy_id == &"crystal_guardian" else 1.0, "speed": 1.5 if enemy_id == &"phoenix" else 1.0}
+	scaled_hp = roundi(float(scaled_hp) * float(stat_multipliers.get("hp", 1.0)))
+	scaled_attack = roundi(float(scaled_attack) * float(stat_multipliers.get("attack", 1.0)))
+	scaled_defense = roundi(float(scaled_defense) * float(stat_multipliers.get("defense", 1.0)))
+	scaled_speed *= float(stat_multipliers.get("speed", 1.0))
+	var enemy := CombatantData.new(
 		enemy_id,
 		str(base["name"]),
 		true,
@@ -57,3 +63,37 @@ static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 
 		scaled_speed,
 		wave_level
 	)
+	if definition != null:
+		enemy.enemy_definition = definition
+		enemy.enemy_rank = definition.role
+		enemy.enemy_family = definition.family_id
+		enemy.enemy_region_ids = definition.region_ids.duplicate()
+		enemy.enemy_reward_id = definition.reward_id if not definition.reward_id.is_empty() else definition.enemy_id
+		enemy.enemy_visual_key = definition.visual_key
+		enemy.enemy_visual_path = definition.visual_path
+		enemy.enemy_area_attack_interval = definition.area_attack_interval
+		enemy.boss_phases = definition.boss_phases.duplicate()
+		var skill_modifiers := definition.resistances.duplicate(true)
+		for weak_key in definition.weaknesses:
+			skill_modifiers[weak_key] = -absf(float(definition.weaknesses[weak_key]))
+		var passive_percentages: Dictionary = skill_modifiers.get("percent", {})
+		for passive_id in definition.passive_ids:
+			var passive := Content.get_passive(passive_id)
+			if passive == null:
+				continue
+			for modifier_key in passive.stat_modifiers:
+				if modifier_key == "percent":
+					var percentages: Dictionary = passive.stat_modifiers[modifier_key]
+					for stat in percentages:
+						passive_percentages[stat] = float(passive_percentages.get(stat, 0.0)) + float(percentages[stat])
+				else:
+					skill_modifiers[modifier_key] = float(skill_modifiers.get(modifier_key, 0.0)) + float(passive.stat_modifiers[modifier_key])
+		if not passive_percentages.is_empty():
+			skill_modifiers["percent"] = passive_percentages
+		if not skill_modifiers.is_empty():
+			enemy.attribute_modifiers["skills"] = skill_modifiers
+		for ability_id in definition.ability_ids:
+			var ability := Content.get_ability(ability_id)
+			if ability != null:
+				enemy.enemy_abilities.append(ability)
+	return enemy

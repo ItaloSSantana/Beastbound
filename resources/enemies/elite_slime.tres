@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemy_abilities/entangling_burst.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/enemy_passives/iron_hide.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"elite_slime"
+display_name = "Slime Ancião"
+description = "Variante de elite demonstrativa. Não faz parte da composição de campanha."
+role = &"elite"
+development_only = true
+family_id = &"gelatinous"
+region_ids = Array[int]([1])
+base_hp = 540
+base_attack = 78
+base_defense = 18
+base_attack_speed = 0.75
+ability_ids = Array[StringName]([&"entangling_burst"])
+passive_ids = Array[StringName]([&"iron_hide"])
+reward_id = &"elite_slime"
+visual_key = &"slime"
+visual_path = "res://characters/placeholder_slime.svg"
+stat_multipliers = {"hp": 1.65, "attack": 1.2, "defense": 1.2, "speed": 1.0}

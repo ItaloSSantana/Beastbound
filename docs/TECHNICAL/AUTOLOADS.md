@@ -10,6 +10,7 @@
 | `MapProgression` | `scripts/map/map_progression.gd` | Campanhas independentes por dificuldade, marcos pendentes e migração v1/v2; lê/grava `user://map_progression.cfg`. |
 | `GameManager` | `scripts/combat/combat_manager.gd` | Autoridade única da batalha, ondas, timers, pausa/repetição e estado usado pela apresentação. |
 | `OfflineProgression` | `scripts/progression/offline_progression_manager.gd` | Checkpoint do ciclo mobile, histórico, estimativa offline, resgate idempotente e restauração segura da fase/onda. |
+| `BestiaryManager` | `scripts/bestiary/bestiary_manager.gd` | Descoberta/região e contagem de derrotas idempotente; lê/grava `user://bestiary_state.cfg`. |
 
 `Main.tscn` contém também `ProgressionEventOverlay`, responsável apenas por apresentar eventos enviados pelos autoloads. Não é autoload: acompanha a vida do shell visual e não possui regras de recompensa ou elegibilidade.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 — Etapa 5: conteúdo extensível de inimigos e Bestiário
+- Catálogos data-driven de inimigos, habilidades, recompensas, encontros, fases de chefe e regiões usando Resources; instâncias continuam sendo `CombatantData`.
+- `CombatBalance` continua como fallback da campanha e as composições atuais foram comparadas sem divergências. Elite e encontro de exemplo permanecem fora da campanha pública.
+- Habilidades/telegraph e componentes de escudo, imunidade e fase de chefe são acionados pelo motor existente; dados dos quatro chefes preservados.
+- Bestiário integrado como overlay do Perfil, sem nova aba; descoberta e derrota persistem, com derrota integrada à transação do RewardManager.
+- Godot 4.7.2: 46 checks de conteúdo e regressões focadas de recompensas, campanha, perfil, configurações, tutorial e shell passaram; importação e boot headless passaram.
+
 ## 2026-12-09 — Diagnóstico de ataques em combate
 - Avisos explícitos para atlas de ataque ausente, não importado ou incompatível; caminhada válida preservada.
 - Recuperação visual mantém o intervalo da unidade quando o timer não está disponível, sem alterar dano ou cadência.

@@ -19,6 +19,8 @@ func _ready() -> void:
 	_connect_manager_signal(&"repeat_changed", Callable(self, "_on_repeat_changed"))
 	_connect_manager_signal(&"automatic_restart_started", Callable(self, "_on_automatic_restart_started"))
 	_connect_manager_signal(&"phase_completed_notice", Callable(self, "_on_phase_completed_notice"))
+	_connect_manager_signal(&"enemy_ability_telegraph", Callable(self, "_on_enemy_ability_telegraph"))
+	_connect_manager_signal(&"boss_phase_changed", Callable(self, "_on_boss_phase_changed"))
 	if not bool(_manager.call("apply_pending_team_formation")):
 		_synchronize_from_manager()
 
@@ -125,6 +127,12 @@ func _on_battle_status_changed(status: StringName) -> void:
 
 func _on_battle_ended(victory: bool, wave_number: int) -> void:
 	_combat_ui.call("show_battle_end", victory, wave_number)
+
+func _on_enemy_ability_telegraph(enemy_id: StringName, ability_id: StringName, duration: float) -> void:
+	_combat_ui.call("show_enemy_ability_feedback", enemy_id, ability_id, duration)
+
+func _on_boss_phase_changed(enemy_id: StringName, phase_id: StringName, duration: float) -> void:
+	_combat_ui.call("show_boss_phase_feedback", enemy_id, phase_id, duration)
 
 func _on_pause_changed(is_paused: bool) -> void:
 	_combat_ui.call("set_global_control_state", is_paused, bool(_manager.call("is_repeat_enabled")))

@@ -49,6 +49,7 @@ var _safe_bottom := 0.0
 var _safe_top := 0.0
 var _avatar_button: Button
 var _profile_overlay: Control
+var _bestiary_overlay: Control
 var _settings_overlay: Control
 var _help_overlay: Control
 var _tutorial_overlay: Control
@@ -172,7 +173,7 @@ func _update_selected() -> void:
 		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
 func navigation_blocked() -> bool:
-	if is_instance_valid(_profile_overlay) or is_instance_valid(_settings_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
+	if is_instance_valid(_profile_overlay) or is_instance_valid(_settings_overlay) or is_instance_valid(_bestiary_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
 		return true
 	if is_instance_valid(get_node_or_null("OfflineReturnModal")):
 		return true
@@ -280,9 +281,30 @@ func _open_player_profile() -> void:
 	_profile_overlay.close_requested.connect(_close_profile)
 	_profile_overlay.settings_requested.connect(_open_settings)
 	_profile_overlay.help_requested.connect(_open_help_index)
+	_profile_overlay.bestiary_requested.connect(_open_bestiary)
 	_profile_overlay.game_info_requested.connect(_show_game_info)
 
+func _open_bestiary() -> void:
+	if is_instance_valid(_bestiary_overlay):
+		return
+	var packed := load("res://scenes/bestiary/Bestiary.tscn") as PackedScene
+	if packed == null:
+		push_error("Não foi possível abrir o Bestiário.")
+		return
+	_bestiary_overlay = packed.instantiate() as Control
+	_bestiary_overlay.name = "BestiaryOverlay"
+	_bestiary_overlay.z_index = 82
+	_bestiary_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_bestiary_overlay)
+	_bestiary_overlay.close_requested.connect(_close_bestiary)
+
+func _close_bestiary() -> void:
+	if is_instance_valid(_bestiary_overlay):
+		_bestiary_overlay.queue_free()
+		_bestiary_overlay = null
+
 func _close_profile() -> void:
+	_close_bestiary()
 	if is_instance_valid(_settings_overlay):
 		_settings_overlay.queue_free()
 		_settings_overlay = null

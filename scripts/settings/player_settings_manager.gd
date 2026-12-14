@@ -17,6 +17,7 @@ const DOMAIN_PATHS := [
 	"user://offline_progression.cfg",
 	"user://player_profile.cfg",
 	"user://tutorial_state.cfg",
+	"user://bestiary_state.cfg",
 	"user://player_settings.cfg",
 ]
 const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 0]

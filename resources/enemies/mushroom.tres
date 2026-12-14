@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"mushroom"
+display_name = "Cogumelo"
+description = "Um cogumelo resistente que protege as cavernas e bosques."
+role = &"common"
+family_id = &"fungal"
+region_ids = Array[int]([1, 2, 3])
+base_hp = 630
+base_attack = 92
+base_defense = 28
+base_attack_speed = 0.65
+reward_id = &"mushroom"
+visual_key = &"mushroom"
+visual_path = "res://characters/placeholder_mushroom.svg"

@@ -30,6 +30,7 @@ OfflineProgression="*res://scripts/progression/offline_progression_manager.gd"
 PlayerProfile="*res://scripts/profile/player_profile_manager.gd"
 SettingsManager="*res://scripts/settings/player_settings_manager.gd"
 TutorialManager="*res://scripts/tutorial/tutorial_manager.gd"
+BestiaryManager="*res://scripts/bestiary/bestiary_manager.gd"
 
 [display]
 

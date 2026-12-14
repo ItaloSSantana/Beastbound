@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"crystal_guardian"
+display_name = "Guardião de Cristal"
+description = "Guardião resistente das Cavernas de Cristal."
+role = &"boss"
+family_id = &"guardian"
+region_ids = Array[int]([2])
+base_hp = 7600
+base_attack = 150
+base_defense = 35
+base_attack_speed = 0.60
+reward_id = &"crystal_guardian"
+visual_key = &"mushroom"
+visual_path = "res://characters/placeholder_mushroom.svg"
+resistances = {"resist_ice": 0.25}
+stat_multipliers = {"hp": 1.0, "attack": 1.0, "defense": 1.5, "speed": 1.0}

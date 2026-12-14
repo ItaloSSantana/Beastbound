@@ -5,6 +5,7 @@ const COIN_BONUS_EVERY_WAVES := 10
 const COIN_BONUS_PER_STEP := 1
 # Prior phase 10: 19 paired slime/mushroom waves plus six alternating extras = 264 hero XP.
 const REMOVED_BOSS_PHASE_XP := 264
+const Content = preload("res://scripts/combat/enemy_content_catalog.gd")
 
 const REWARDS := {
 	&"emerald_guardian": {"coins_min": 20, "coins_max": 30, "experience": 30 + REMOVED_BOSS_PHASE_XP, "drops": []},
@@ -48,7 +49,16 @@ const REWARDS := {
 }
 
 static func get_reward_definition(enemy_id: StringName) -> Dictionary:
+	var resource := Content.get_reward(enemy_id)
+	if resource != null:
+		return resource.to_dictionary()
 	return REWARDS.get(enemy_id, {}).duplicate(true)
 
 static func has_enemy(enemy_id: StringName) -> bool:
-	return REWARDS.has(enemy_id)
+	return REWARDS.has(enemy_id) or Content.get_reward(enemy_id) != null
+
+static func is_boss(enemy_id: StringName) -> bool:
+	var definition := Content.get_enemy(enemy_id)
+	if definition != null:
+		return definition.role == &"boss"
+	return enemy_id in [&"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]

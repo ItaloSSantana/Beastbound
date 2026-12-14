@@ -15,8 +15,11 @@
 | `PlayerProfile` | Perfil local, identidade, nível/XP de conta, estatísticas com eventos idempotentes e tempo ativo/offline. |
 | `SettingsManager` | Preferências aplicáveis ao projeto e exportação/restauração validada de backup local. |
 | `TutorialManager` | Onboarding retomável por eventos, progresso persistente e encaminhamento de ajuda contextual. |
+| `BestiaryManager` | Descobertas e derrotas por ID estável; grava `user://bestiary_state.cfg`. |
 
 `GameManager` é a autoridade única da batalha. `WaveManager` agenda ondas; `CombatBalance` calcula composições/atributos; `EnemyCatalog` cria unidades; `CombatantData` contém atributos e regras de dano/efeitos.
+
+Conteúdo extensível vive como Resources em `resources/enemies`, `enemy_abilities`, `boss_phases`, `regions`, `encounters` e `enemy_rewards`. `EnemyContentCatalog` resolve esses dados; a campanha continua usando `CombatBalance.composition()` como fallback, sem overrides de produção. O Bestiário consulta o mesmo catálogo e oculta os detalhes até a descoberta.
 
 ## Fluxo de início e apresentação
 

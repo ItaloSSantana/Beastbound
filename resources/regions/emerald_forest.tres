@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RegionDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/region_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+region_id = 1
+display_name = "Floresta Esmeralda"
+description = "Bosques e clareiras da primeira região da campanha."
+backdrop_path = "res://map_assets/biomes/forest_terrain.svg"
+enemy_ids = Array[StringName]([&"slime", &"mushroom", &"emerald_guardian"])
+material_ids = Array[StringName]([&"slime_jelly", &"mushroom_spore"])
+boss_id = &"emerald_guardian"
+visual_identity = &"emerald_forest"

@@ -13,6 +13,8 @@ signal wave_started(wave_number: int, total_waves: int, enemies: Array)
 signal wave_completed(wave_number: int, summary: Dictionary, enemy_ids: Array)
 signal pause_changed(is_paused: bool)
 signal repeat_changed(is_enabled: bool)
+signal enemy_ability_telegraph(enemy_id: StringName, ability_id: StringName, duration: float)
+signal boss_phase_changed(enemy_id: StringName, phase_id: StringName, telegraph_seconds: float)
 signal team_formation_pending_changed(is_pending: bool)
 signal automatic_restart_started(reason: StringName)
 signal phase_completed_notice(completed_id: StringName, next_id: StringName, reason: StringName, first_clear: bool)
@@ -26,6 +28,7 @@ const ENCOUNTER_BRAKE_TIME := 0.52
 const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
+const ContentCatalogScript = preload("res://scripts/combat/enemy_content_catalog.gd")
 
 var _bond_manager: Node
 var _hero_roster: Node
@@ -71,6 +74,7 @@ var _battle_generation := 0
 var _active_phase_id: StringName = &"1-1"
 var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
+var _pending_enemy_abilities: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -359,6 +363,11 @@ func set_paused(paused: bool) -> void:
 		var timer = timer_variant
 		if is_instance_valid(timer):
 			timer.paused = paused
+	for pending_variant in _pending_enemy_abilities.values():
+		var pending: Dictionary = pending_variant
+		var ability_timer := pending.get("timer") as Timer
+		if is_instance_valid(ability_timer):
+			ability_timer.paused = paused
 	if is_instance_valid(_wave_manager):
 		_wave_manager.call("set_paused", paused)
 	pause_changed.emit(_is_paused)
@@ -510,6 +519,9 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 			continue
 		_enemies.append(enemy)
 		_units_by_id[enemy.id] = enemy
+		var bestiary := get_node_or_null("/root/BestiaryManager")
+		if bestiary != null and bestiary.has_method("record_encountered"):
+			bestiary.call("record_encountered", enemy.species_id, _active_region_id())
 		unit_updated.emit(enemy)
 	wave_changed.emit(wave_number, total_waves)
 	_reward_manager.call("begin_wave", wave_number, _unit_ids(_party))
@@ -809,6 +821,119 @@ func _stop_attack_timer(unit_id: StringName) -> void:
 func _stop_all_attack_timers() -> void:
 	for unit_id in _attack_timers.keys():
 		_stop_attack_timer(StringName(unit_id))
+	for enemy_id_variant in _pending_enemy_abilities.keys():
+		_cancel_pending_enemy_ability(StringName(enemy_id_variant))
+
+func _try_enemy_ability(attacker: CombatantData, target: CombatantData) -> bool:
+	if not attacker.is_enemy or attacker.enemy_abilities.is_empty() or _pending_enemy_abilities.has(attacker.id):
+		return false
+	var next_attack := attacker.attacks_performed + 1
+	var hp_ratio := float(attacker.current_hp) / float(maxi(1, attacker.max_hp))
+	for ability in attacker.enemy_abilities:
+		if ability == null or float(attacker.skill_cooldowns.get(ability.ability_id, 0.0)) > 0.0:
+			continue
+		var triggered := ability.trigger == &"attack_interval" and ability.attack_interval > 0 and next_attack % ability.attack_interval == 0
+		triggered = triggered or (ability.trigger == &"hp_threshold" and hp_ratio <= ability.hp_threshold)
+		if triggered:
+			_queue_enemy_ability(attacker, target, ability)
+			return true
+	return false
+
+func _queue_enemy_ability(attacker: CombatantData, _target: CombatantData, ability: EnemyAbilityDefinition) -> void:
+	if ability == null or _pending_enemy_abilities.has(attacker.id):
+		return
+	attacker.attacks_performed += 1
+	attacker.skill_cooldowns[ability.ability_id] = ability.cooldown
+	skill_used.emit(attacker.id, ability.ability_id)
+	enemy_ability_telegraph.emit(attacker.id, ability.ability_id, ability.telegraph_seconds)
+	if ability.telegraph_seconds <= 0.0:
+		_resolve_enemy_ability(attacker.id, ability)
+		return
+	var timer := Timer.new()
+	timer.name = "EnemyAbility_%s" % String(attacker.id)
+	timer.one_shot = true
+	timer.wait_time = ability.telegraph_seconds
+	add_child(timer)
+	_pending_enemy_abilities[attacker.id] = {"timer": timer, "ability": ability}
+	timer.timeout.connect(_on_enemy_ability_telegraph_finished.bind(attacker.id))
+	timer.start()
+	timer.paused = _is_paused
+
+func _on_enemy_ability_telegraph_finished(enemy_id: StringName) -> void:
+	var pending: Dictionary = _pending_enemy_abilities.get(enemy_id, {})
+	_pending_enemy_abilities.erase(enemy_id)
+	var ability := pending.get("ability") as EnemyAbilityDefinition
+	if ability != null:
+		_resolve_enemy_ability(enemy_id, ability)
+	var timer := pending.get("timer") as Timer
+	if is_instance_valid(timer):
+		timer.queue_free()
+
+func _resolve_enemy_ability(enemy_id: StringName, ability: EnemyAbilityDefinition) -> void:
+	var attacker := _units_by_id.get(enemy_id) as CombatantData
+	if attacker == null or not attacker.is_alive() or not _battle_active or _is_paused or _battle_status != &"combat":
+		return
+	attacker.apply_enemy_ability(ability)
+	unit_updated.emit(attacker)
+	var targets: Array[CombatantData] = []
+	if ability.area:
+		targets.assign(_party)
+	else:
+		var chosen := _choose_target(attacker)
+		if chosen != null:
+			targets.append(chosen)
+	for victim in targets:
+		if not victim.is_alive() or ability.damage_multiplier <= 0.0:
+			continue
+		var result := _resolve_bond_hit(attacker, victim, ability.damage_multiplier)
+		var amount := victim.receive_damage(int(result["damage"]))
+		result["damage"] = amount
+		unit_updated.emit(victim)
+		attack_details.emit(attacker.id, victim.id, result)
+		if amount <= 0:
+			continue
+		attack_resolved.emit(attacker.id, victim.id, amount, not victim.is_alive())
+		if not victim.is_alive():
+			_handle_unit_defeat(victim)
+		elif not ability.effect_id.is_empty() and randf() < ability.effect_chance:
+			victim.status_effects.apply(ability.effect_id, ability.effect_duration, ability.effect_potency, attacker.id, float(victim.attributes().get("resist_" + String(ability.effect_id), 0.0)), randf())
+			unit_updated.emit(victim)
+	if ability.area and _are_all_defeated(_party):
+		_handle_party_defeat()
+	_register_support_hit(attacker)
+
+func _cancel_pending_enemy_ability(enemy_id: StringName) -> void:
+	var pending: Dictionary = _pending_enemy_abilities.get(enemy_id, {})
+	_pending_enemy_abilities.erase(enemy_id)
+	var timer := pending.get("timer") as Timer
+	if is_instance_valid(timer):
+		timer.stop()
+		timer.queue_free()
+
+func _activate_boss_phases(unit: CombatantData) -> void:
+	if not unit.is_enemy or unit.boss_phases.is_empty() or not unit.is_alive():
+		return
+	var next_index := unit.boss_phase_index + 1
+	if next_index >= unit.boss_phases.size():
+		return
+	var phase := unit.boss_phases[next_index] as BossPhaseDefinition
+	if phase == null or float(unit.current_hp) / float(maxi(1, unit.max_hp)) > phase.enter_at_hp_ratio:
+		return
+	var activated := unit.activate_boss_phase(next_index)
+	if activated == null:
+		return
+	boss_phase_changed.emit(unit.id, activated.phase_id, activated.telegraph_seconds)
+	unit_updated.emit(unit)
+	if not activated.ability_id.is_empty():
+		unit.skill_cooldowns[activated.ability_id] = 0.0
+		var ability := ContentCatalogScript.get_ability(activated.ability_id)
+		var target := _choose_target(unit)
+		if ability != null and target != null:
+			_queue_enemy_ability(unit, target, ability)
+
+func _active_region_id() -> int:
+	var parts := String(_active_phase_id).split("-")
+	return int(parts[0]) if not parts.is_empty() and parts[0].is_valid_int() else 1
 
 func _refresh_living_allies() -> void:
 	var alive := 0
@@ -823,7 +948,10 @@ func _refresh_living_allies() -> void:
 
 func _resolve_bond_hit(attacker: CombatantData, target: CombatantData, multiplier: float = 1.0) -> Dictionary:
 	var defense_scale: float = _bond_manager.call("defense_scale", _party, attacker, target)
-	var result := attacker.resolve_against(target, multiplier, defense_scale)
+	if target.is_enemy:
+		defense_scale *= target.boss_defense_multiplier
+	var attack_multiplier := multiplier * attacker.boss_attack_multiplier if attacker.is_enemy else multiplier
+	var result := attacker.resolve_against(target, attack_multiplier, defense_scale)
 	return _bond_manager.call("modify_hit", _party, attacker, target, result)
 
 func _on_attack_timer_timeout(unit_id: StringName) -> void:
@@ -854,12 +982,14 @@ func _resolve_attack_timeout(unit_id: StringName) -> void:
 		target = _choose_target(attacker)
 	if target == null:
 		return
+	if attacker.is_enemy and _try_enemy_ability(attacker, target):
+		return
 	if not attacker.status_effects.has(&"silence"):
 		for skill_id in attacker.equipped_skills:
 			if bool(attacker.skill_modes.get(skill_id, true)) and _execute_skill(attacker, target, skill_id):
 				return
 	attacker.attacks_performed += 1
-	var area_interval := 4 if attacker.species_id == &"emerald_guardian" else (3 if attacker.species_id == &"glacial_guardian" else 0)
+	var area_interval := attacker.enemy_area_attack_interval if attacker.is_enemy else 0
 	if attacker.is_enemy and area_interval > 0 and attacker.attacks_performed % area_interval == 0:
 		for hero in _party:
 			if not attacker.is_alive() or _battle_status != &"combat":
@@ -869,6 +999,7 @@ func _resolve_attack_timeout(unit_id: StringName) -> void:
 			var area_result := _resolve_bond_hit(attacker, hero)
 			var area_damage := hero.receive_damage(int(area_result["damage"]))
 			area_result["damage"] = area_damage
+			_activate_boss_phases(hero)
 			attack_details.emit(attacker.id, hero.id, area_result)
 			if area_damage > 0:
 				_apply_lifesteal(attacker, area_damage)
@@ -884,6 +1015,7 @@ func _resolve_attack_timeout(unit_id: StringName) -> void:
 	var result := _resolve_bond_hit(attacker, target)
 	var applied_damage := target.receive_damage(int(result["damage"]))
 	result["damage"] = applied_damage
+	_activate_boss_phases(target)
 	attack_details.emit(attacker.id, target.id, result)
 	if applied_damage <= 0:
 		return
@@ -997,6 +1129,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 		var result := _resolve_bond_hit(attacker, victim, float(definition["multiplier"]))
 		var applied := victim.receive_damage(int(result["damage"]))
 		result["damage"] = applied
+		_activate_boss_phases(victim)
 		attack_details.emit(attacker.id, victim.id, result)
 		if applied <= 0:
 			continue
@@ -1026,6 +1159,7 @@ func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
 
 func _handle_unit_defeat(target: CombatantData) -> void:
 	_stop_attack_timer(target.id)
+	_cancel_pending_enemy_ability(target.id)
 	_refresh_living_allies()
 	if not target.is_enemy:
 		_bond_manager.call("clear_combat")
@@ -1035,7 +1169,8 @@ func _handle_unit_defeat(target: CombatantData) -> void:
 				_stop_attack_timer(hero.id)
 		_enemy_reward_serial += 1
 		var reward_key := "%d:%d:%d:%s" % [_battle_generation, get_current_wave(), _enemy_reward_serial, String(target.id)]
-		_reward_manager.call("register_enemy_defeat", target.species_id, get_current_wave(), reward_key, _unit_ids(_party), null, target.id)
+		var reward_id := target.enemy_reward_id if not target.enemy_reward_id.is_empty() else target.species_id
+		_reward_manager.call("register_enemy_defeat", reward_id, get_current_wave(), reward_key, _unit_ids(_party), null, target.id)
 		if _are_all_defeated(_enemies):
 			_begin_victory_exit()
 	elif _are_all_defeated(_party):

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="EnemyPassiveDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_passive_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_id = &"iron_hide"
+display_name = "Couro resistente"
+description = "Aumenta em 20% as defesas física e mágica."
+stat_modifiers = {"percent": {"armor": 0.2, "magic_defense": 0.2}}

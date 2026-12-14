@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/boss_phases/resonant_shield.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"practice_warden"
+display_name = "Sentinela de Treino"
+description = "Chefe isolado para validar componentes reutilizáveis de fases."
+role = &"boss"
+development_only = true
+family_id = &"guardian"
+region_ids = Array[int]([0])
+base_hp = 5000
+base_attack = 100
+base_defense = 20
+base_attack_speed = 0.5
+ability_ids = Array[StringName]([&"shield_pulse"])
+reward_id = &"practice_warden"
+visual_key = &"mushroom"
+visual_path = "res://characters/placeholder_mushroom.svg"
+boss_phases = Array[Resource]([ExtResource("2")])

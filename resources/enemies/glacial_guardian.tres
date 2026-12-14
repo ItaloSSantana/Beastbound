@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"glacial_guardian"
+display_name = "Guardião Glacial"
+description = "O guardião das Montanhas Congeladas."
+role = &"boss"
+family_id = &"guardian"
+region_ids = Array[int]([4])
+base_hp = 10000
+base_attack = 150
+base_defense = 35
+base_attack_speed = 0.60
+reward_id = &"glacial_guardian"
+visual_key = &"mushroom"
+visual_path = "res://characters/placeholder_mushroom.svg"
+area_attack_interval = 3
+resistances = {"resist_ice": 0.25}

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"emerald_guardian"
+display_name = "Guardião Esmeralda"
+description = "Guardião da primeira região."
+role = &"boss"
+family_id = &"guardian"
+region_ids = Array[int]([1])
+base_hp = 8000
+base_attack = 155
+base_defense = 30
+base_attack_speed = 0.65
+reward_id = &"emerald_guardian"
+visual_key = &"slime"
+visual_path = "res://characters/placeholder_slime.svg"
+area_attack_interval = 4

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EncounterRule" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/encounter_rule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+rule_id = &"demo_elite_wave"
+chapter_id = 0
+phase_id = 1
+difficulty_id = &"demo"
+wave_number = 1
+enemy_ids = Array[StringName]([&"elite_slime"])
