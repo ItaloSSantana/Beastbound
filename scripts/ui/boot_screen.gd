@@ -24,36 +24,23 @@ func _ready() -> void:
 	if profile != null:
 		var data: Dictionary = profile.call("get_profile")
 		_status_label.text = "Perfil de %s carregado." % str(data.get("display_name", "Aventureiro"))
-	var request_error := ResourceLoader.load_threaded_request(MAIN_SCENE_PATH, "PackedScene", false)
-	if request_error != OK:
-		_load_failed = true
-		_error_label.text = "Não foi possível iniciar a tela principal (%s)." % error_string(request_error)
-		_start_button.text = "TENTAR NOVAMENTE"
-		_start_button.disabled = false
-		return
-	_status_label.text = "Preparando o jogo…"
-	_start_button.disabled = true
-	set_process(true)
+	_load_main_scene()
 
-func _process(_delta: float) -> void:
-	if _loaded_scene != null or _load_failed:
+func _load_main_scene() -> void:
+	# Main.tscn has script preloads of imported SVG/font resources. Loading it
+	# threaded can fail to resolve those dependencies during first startup in
+	# Godot 4.7.2; load it on the main resource thread before enabling Play.
+	_start_button.disabled = true
+	_start_button.text = "CARREGANDO"
+	_status_label.text = "Preparando o jogo…"
+	_loaded_scene = load(MAIN_SCENE_PATH) as PackedScene
+	if _loaded_scene == null:
+		_fail_load("A tela principal não pôde ser validada.")
 		return
-	var progress_values: Array = []
-	var status := ResourceLoader.load_threaded_get_status(MAIN_SCENE_PATH, progress_values)
-	if not progress_values.is_empty():
-		_progress.value = clampf(float(progress_values[0]) * 100.0, 0.0, 100.0)
-	match status:
-		ResourceLoader.THREAD_LOAD_LOADED:
-			_loaded_scene = ResourceLoader.load_threaded_get(MAIN_SCENE_PATH) as PackedScene
-			if _loaded_scene == null:
-				_fail_load("A tela principal não pôde ser validada.")
-			else:
-				_status_label.text = "Pronto para continuar."
-				_progress.value = 100.0
-				_start_button.disabled = false
-				_start_button.text = "CONTINUAR"
-		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_fail_load("Falha ao carregar os recursos. Tente novamente.")
+	_status_label.text = "Pronto para continuar."
+	_progress.value = 100.0
+	_start_button.disabled = false
+	_start_button.text = "CONTINUAR"
 
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -148,14 +135,7 @@ func _on_start_pressed() -> void:
 		_load_failed = false
 		_loaded_scene = null
 		_error_label.text = ""
-		_start_button.disabled = true
-		_start_button.text = "CARREGANDO"
-		_status_label.text = "Tentando novamente…"
-		var error := ResourceLoader.load_threaded_request(MAIN_SCENE_PATH, "PackedScene", false)
-		if error != OK:
-			_fail_load("Não foi possível carregar a tela principal.")
-		else:
-			set_process(true)
+		_load_main_scene()
 		return
 	if _loaded_scene != null:
 		get_tree().change_scene_to_packed(_loaded_scene)
