@@ -7,6 +7,8 @@ const CARD = preload("res://ui/emerald/premium/secondary_royal_card.svg")
 const TITLE = preload("res://ui/emerald/premium/secondary_royal_title.svg")
 const GEM = preload("res://ui/emerald/premium/secondary_royal_gem.svg")
 const MEDAL = preload("res://ui/emerald/premium/secondary_royal_medal.svg")
+const MEDAL_CRIMSON = preload("res://ui/emerald/premium/secondary_royal_medal_crimson.svg")
+const MEDAL_VIOLET = preload("res://ui/emerald/premium/secondary_royal_medal_violet.svg")
 const PORTRAIT = preload("res://ui/emerald/premium/secondary_royal_portrait.svg")
 const TILE = preload("res://ui/emerald/premium/secondary_royal_tile.svg")
 const SECTION = preload("res://ui/emerald/premium/secondary_royal_section.svg")
@@ -92,24 +94,29 @@ static func card(panel: PanelContainer, emphasized: bool = false) -> void:
 	panel.add_theme_stylebox_override("panel", surface(CARD, 30.0, Color("#e2ffd7") if emphasized else Color.WHITE))
 
 static func button(control: Button, highlighted: bool = false) -> void:
-	control.add_theme_stylebox_override("normal", surface(CARD, 22.0, Color("#e3ffda") if highlighted else Color.WHITE))
-	control.add_theme_stylebox_override("hover", surface(CARD, 22.0, Color("#d6ffce")))
-	control.add_theme_stylebox_override("pressed", surface(CARD, 22.0, Color("#a4cbb7")))
-	control.add_theme_stylebox_override("disabled", surface(CARD, 22.0, Color("#7c9285")))
+	control.add_theme_stylebox_override("normal", surface(TILE, 20.0, Color("#e3ffda") if highlighted else Color.WHITE))
+	control.add_theme_stylebox_override("hover", surface(TILE, 20.0, Color("#d6ffce")))
+	control.add_theme_stylebox_override("pressed", surface(TILE, 20.0, Color("#a4cbb7")))
+	control.add_theme_stylebox_override("disabled", surface(TILE, 20.0, Color("#7c9285")))
 	control.add_theme_font_override("font", Type.FONT_TITLE)
 	control.add_theme_color_override("font_color", Type.INK)
 	control.add_theme_color_override("font_hover_color", Type.GOLD_INK)
 
-static func badge(parent: Control, icon: Texture2D, extent: float = 126.0, active: bool = true) -> Control:
+static func badge(parent: Control, icon: Texture2D, extent: float = 126.0, active: bool = true, variant: String = "emerald") -> Control:
 	var box := Control.new()
 	box.custom_minimum_size = Vector2(extent, extent)
 	box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(box)
-	art(box, MEDAL, Rect2(0, 0, extent, extent))
+	var medal: Texture2D = MEDAL
+	if variant == "crimson":
+		medal = MEDAL_CRIMSON
+	elif variant == "violet":
+		medal = MEDAL_VIOLET
+	art(box, medal, Rect2(0, 0, extent, extent))
 	var symbol := art(box, icon, Rect2(extent * 0.19, extent * 0.16, extent * 0.62, extent * 0.62))
-	symbol.modulate = Color.WHITE if active else Color("#d1bd8e")
+	symbol.modulate = Color.WHITE if active else Color("#e8e2cd")
 	return box
 
 static func progress(bar: ProgressBar, purple: bool = false) -> void:
@@ -127,6 +134,12 @@ static func progress(bar: ProgressBar, purple: bool = false) -> void:
 
 static func icon(key: String) -> Texture2D:
 	var icons := {
+		"help": preload("res://ui/emerald/premium/royal_icon_help.svg"),
+		"bestiary": preload("res://ui/emerald/premium/royal_icon_bestiary.svg"),
+		"gear": preload("res://ui/emerald/premium/royal_icon_gear.svg"),
+		"scroll": preload("res://ui/emerald/premium/royal_icon_scroll.svg"),
+		"stats": preload("res://ui/emerald/premium/royal_icon_stats.svg"),
+		"compass": preload("res://ui/emerald/premium/royal_icon_compass.svg"),
 		"trophy": preload("res://ui/emerald/premium/royal_icon_trophy.svg"),
 		"chain": preload("res://ui/emerald/premium/royal_icon_chain.svg"),
 		"shield": preload("res://ui/emerald/premium/royal_icon_shield.svg"),

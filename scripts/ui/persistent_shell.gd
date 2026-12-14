@@ -316,11 +316,16 @@ func _open_stage6_view(view_mode: StringName) -> void:
 	_stage6_overlay.call("setup", view_mode)
 	add_child(_stage6_overlay)
 	_stage6_overlay.close_requested.connect(_close_stage6_view)
+	if is_instance_valid(_profile_overlay):
+		_profile_overlay.hide()
 
 func _close_stage6_view() -> void:
 	if is_instance_valid(_stage6_overlay):
+		_stage6_overlay.hide()
 		_stage6_overlay.queue_free()
 		_stage6_overlay = null
+		if is_instance_valid(_profile_overlay):
+			_profile_overlay.show()
 
 func _on_goal_milestone_completed(goal_id: StringName, milestone_index: int, _completed_at: int) -> void:
 	if is_instance_valid(_goal_toast):

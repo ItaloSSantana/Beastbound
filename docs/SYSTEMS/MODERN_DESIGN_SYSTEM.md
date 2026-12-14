@@ -257,3 +257,7 @@ A partir das capturas reais, a identidade passou a ser uma composição própria
 ### Terceira revisão de Perfil e Conquistas
 
 A partir da captura real, os valores de duração passam a utilizar largura reservada e quebra de linha desativada, impedindo a expansão vertical dos tiles e o deslocamento dos atalhos. Perfil usa moldura de altura ampliada, XP com contador sobre a barra, dificuldade em linha horizontal e atalhos em duas linhas. O modelo real recebe moldura vetorial de proporção vertical, cantos folhados, encraves, gemas facetadas, placa de título, lauréis, fechar octogonal, botões ilustrados e preenchimentos de progresso. Conquistas preserva categorias e dados, compacta cards e usa indicador horizontal de marco. A paleta segue a Aventura (petróleo/esmeralda escuros, dourado e creme). Testes de layout adicionados ao teste do Perfil; execução Godot e revisão gráfica pendentes.
+
+### Refinamento de moldura e iconografia
+
+O shell esconde a instância existente do Perfil durante a exibição de registros e a restaura ao fechar, evitando a moldura fantasma sob o overlay sem reconstruir dados ou perder posição de rolagem. Moldura com filetes mais finos, ornamentos integrados, cards sem grandes cunhas douradas, medalhões com bases esmeralda/carmesim/violeta e ícones de ajuda, bestiário, configurações, pergaminho, estatísticas e bússola distintos. A identidade recebe uma paisagem vetorial escura com castelo. Layout compacto e funções existentes preservados. Testes de navegação e descoberta de filtro aninhado atualizados; execução do Godot pendente.

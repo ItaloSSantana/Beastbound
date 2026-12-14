@@ -16,9 +16,7 @@ func _run() -> void:
 		await process_frame
 		var content := view.get_node("Stage6Frame/Stage6Scroll/Stage6Content")
 		if mode != &"history":
-			var found := false
-			for child in content.get_children():
-				found = found or child is OptionButton
+			var found: bool = not content.find_children("*", "OptionButton", true, false).is_empty()
 			_check(found, "%s exibe filtro" % mode)
 		for child in content.get_children():
 			if not child is PanelContainer:

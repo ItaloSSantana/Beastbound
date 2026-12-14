@@ -33,7 +33,7 @@ func _build() -> void:
 		child.queue_free()
 	var shade := ColorRect.new()
 	shade.color = Color("#071313")
-	shade.modulate.a = 0.84 if mode == &"achievements" else 0.92
+	shade.modulate.a = 0.90 if mode == &"achievements" else 0.92
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -189,7 +189,9 @@ func _add_goal_card(row: Dictionary) -> void:
 	var requirements: Dictionary = row.get("requirements", {})
 	var category := String(row.get("category", ""))
 	var icon_key := "trophy"
-	if requirements.has("bosses_defeated"):
+	if requirements.has("equipment_enhanced") or requirements.has("equipment_upgrades") or requirements.has("equipment_enhancements") or requirements.has("enhancements_completed"):
+		icon_key = "hammer"
+	elif requirements.has("bosses_defeated"):
 		icon_key = "shield"
 	elif requirements.has("enemies_defeated"):
 		icon_key = "skull"
@@ -208,7 +210,8 @@ func _add_goal_card(row: Dictionary) -> void:
 			"equipment": icon_key = "armor"
 			"heroes": icon_key = "person"
 			"collection": icon_key = "cards"
-	Royal.badge(heading, Royal.icon(icon_key), 140, done)
+	var badge_variant := "crimson" if icon_key == "swords" or icon_key == "shield" else "violet" if icon_key == "skull" else "emerald"
+	Royal.badge(heading, Royal.icon(icon_key), 140, done, badge_variant)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation", 5)

@@ -96,6 +96,22 @@ func _run() -> void:
 	shell.call("apply_navigation_safe_inset", 1765.0 - base_navigation.y)
 	_check(header.position.is_equal_approx(base_header), "Header inset not restored")
 	_check(navigation.position.is_equal_approx(base_navigation), "Navigation inset not restored")
+	shell.call("_open_player_profile")
+	await process_frame
+	var profile := shell.get_node_or_null("PlayerProfileOverlay") as Control
+	_check(profile != null and profile.visible, "Perfil abre visível")
+	if profile != null:
+		for records_mode in [&"achievements", &"objectives", &"collections", &"history"]:
+			shell.call("_open_stage6_view", records_mode)
+			await process_frame
+			var records := shell.get_node_or_null("Stage6RecordsOverlay") as Control
+			_check(records != null and records.visible and not profile.visible, "Registro substitui visualmente o Perfil: %s" % records_mode)
+			_check(bool(shell.call("navigation_blocked")), "Modal de registros bloqueia navegação")
+			shell.call("_close_stage6_view")
+			await process_frame
+			_check(profile.visible and shell.get_node_or_null("Stage6RecordsOverlay") == null, "Fechar registro restaura o mesmo Perfil")
+		shell.call("_close_profile")
+		await process_frame
 	shell.queue_free()
 	await process_frame
 	print("Navigation regression failures: ", failures)

@@ -260,7 +260,8 @@ func _build_progression(data: Dictionary) -> void:
 			crest = Royal.icon("swords")
 		elif difficulty == &"extreme":
 			crest = Royal.icon("trophy")
-		Royal.badge(line, crest, 80, bool(summary.get("unlocked", false)))
+		var badge_variant := "emerald" if difficulty == &"normal" else "crimson" if difficulty == &"hard" else "violet"
+		Royal.badge(line, crest, 80, bool(summary.get("unlocked", false)), badge_variant)
 		var difficulty_name := {&"normal": "Normal", &"hard": "Difícil", &"extreme": "Extremo"}.get(difficulty, String(difficulty)) as String
 		var ink := Color("#a8eaa7") if difficulty == &"normal" else Color("#edd39c") if difficulty == &"hard" else Color("#dab4f7")
 		var heading := _label(line, difficulty_name, Vector2(164, 0), 32, ink)
@@ -364,14 +365,14 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 func _build_actions() -> void:
 	var card := _section("ATALHOS")
 	var actions: Array[Dictionary] = [
-		{"caption": "CONFIGURAÇÕES", "icon": preload("res://ui/emerald/options.svg"), "callback": func() -> void: settings_requested.emit()},
-		{"caption": "AJUDA", "icon": Royal.icon("book"), "callback": func() -> void: help_requested.emit()},
-		{"caption": "BESTIÁRIO", "icon": Royal.icon("book"), "callback": func() -> void: bestiary_requested.emit()},
+		{"caption": "CONFIGURAÇÕES", "icon": Royal.icon("gear"), "callback": func() -> void: settings_requested.emit()},
+		{"caption": "AJUDA", "icon": Royal.icon("help"), "callback": func() -> void: help_requested.emit()},
+		{"caption": "BESTIÁRIO", "icon": Royal.icon("bestiary"), "callback": func() -> void: bestiary_requested.emit()},
 		{"caption": "CONQUISTAS", "icon": Royal.icon("trophy"), "callback": func() -> void: achievements_requested.emit()},
 		{"caption": "OBJETIVOS", "icon": Royal.icon("target"), "callback": func() -> void: objectives_requested.emit()},
 		{"caption": "COLEÇÕES", "icon": Royal.icon("cards"), "callback": func() -> void: collections_requested.emit()},
 		{"caption": "BATALHAS", "icon": Royal.icon("swords"), "callback": func() -> void: battle_history_requested.emit()},
-		{"caption": "SOBRE O JOGO", "icon": Royal.icon("info"), "callback": func() -> void: game_info_requested.emit()},
+		{"caption": "SOBRE O JOGO", "icon": Royal.icon("scroll"), "callback": func() -> void: game_info_requested.emit()},
 	]
 	var grid := GridContainer.new()
 	grid.name = "ProfileShortcutGrid"
@@ -390,7 +391,7 @@ func _build_actions() -> void:
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.add_theme_constant_override("icon_max_width", 82)
+		button.add_theme_constant_override("icon_max_width", 86)
 		button.clip_text = true
 		button.add_theme_constant_override("h_separation", 4)
 		button.add_theme_constant_override("outline_size", 1)
@@ -417,7 +418,9 @@ func _section(title: String) -> VBoxContainer:
 	var heading := _label(heading_plate, title, Vector2.ZERO, 33, Type.GOLD_INK)
 	Type.label(heading, Type.FONT_DISPLAY, 33, Type.GOLD_INK, true)
 	heading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	heading.offset_left = 34
+	var section_icon := "swords" if title == "PROGRESSÃO DA CAMPANHA" else "stats" if title == "ESTATÍSTICAS" else "compass"
+	Royal.art(heading_plate, Royal.icon(section_icon), Rect2(28, 10, 34, 34))
+	heading.offset_left = 72
 	heading.offset_right = -20
 	return body
 
