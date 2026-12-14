@@ -137,3 +137,32 @@ O iniciador tools/diagnostico_manual.ps1 utiliza uma pasta APPDATA própria por 
 - powershell -ExecutionPolicy Bypass -File tools/diagnostico_manual.ps1 -Cenario vinculos
 
 Os perfis persistem separadamente entre execuções. Novo inicia conta isolada; ferreiro ativa os modos existentes de talentos e aprimoramento; vínculos ativa o modo demonstrativo existente. O iniciador é ferramenta de desenvolvimento e não integra a cena principal. Ainda faltam cenários preparados para campanha avançada, dificuldades, inventário cheio, reserva, recompensas offline, backup e registros; esses itens não foram validados manualmente nesta etapa.
+
+## Perfis para validação manual — 2026-12-14
+
+No PowerShell, a partir da pasta do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/diagnostico_manual.ps1 -Cenario completo
+powershell -ExecutionPolicy Bypass -File tools/diagnostico_manual.ps1 -Cenario offline
+powershell -ExecutionPolicy Bypass -File tools/diagnostico_manual.ps1 -Cenario backup
+```
+
+Outros valores aceitos: novo, recrutamento, campanha, dificil, extremo, inventario, reserva, loot, ferreiro e vinculos. Cada valor usa APPDATA separado em LOCALAPPDATA/BeastboundDiagnostic, persistente entre execuções e independente do save principal. A preparação inicial ocorre uma vez por perfil. Para recriar um cenário, mova ou renomeie a respectiva pasta de diagnóstico com o jogo fechado e inicie novamente. O preparador recusa execução fora de build de depuração e sem o ambiente isolado. O modo ferreiro e vínculos usa as flags de teste existentes.
+
+O cenário completo prepara progresso nas três dificuldades, moedas, materiais, equipamentos com raridades variadas, reserva, heróis, talentos, vínculo, perfil, entradas de objetivos, bestiário, histórico e um preset. Alguns registros são demonstrativos e refletem eventos de diagnóstico. O cenário offline cria uma amostra de desempenho demonstrativa e calcula o relatório pelo sistema de produção. O cenário backup cria um snapshot e corrompe a economia desse perfil isolado para que o carregamento seguinte execute a recuperação. Os arquivos permanecem fora do save principal.
+
+Checklist de validação manual:
+
+- [ ] Conta nova: iniciar tutorial, avançar e fechar.
+- [ ] Recrutamento e dificuldades: concluir a próxima fase, verificar desbloqueio e persistência.
+- [ ] Completo: consultar equipe, atributos, talentos, habilidades e vínculos.
+- [ ] Inventário e reserva: consultar raridades, comparar, transferir e testar loot automático.
+- [ ] Ferreiro: fabricar, desmontar, aprimorar e reforjar quando elegível.
+- [ ] Offline: abrir o relatório, conferir recursos e resgatar uma vez.
+- [ ] Backup: abrir o perfil e conferir a recuperação e o carregamento da economia.
+- [ ] Completo: consultar perfil, configurações, bestiário, conquistas e coleções.
+- [ ] Completo: consultar histórico, estatísticas e aplicar ou pré-visualizar preset.
+- [ ] Navegar entre telas durante combate e conferir continuidade, fechar e abrir o perfil novamente.
+
+Preparação e leitura em processos headless separados passaram para completo, offline e backup. Os demais perfis preparados passaram na execução headless do preparador. Isso não substitui a validação visual manual. O ambiente emitiu o aviso de certificados do Windows. O projeto original segue com a alteração preexistente em project.godot e arquivos locais não relacionados.
