@@ -14,7 +14,7 @@ const FEEDBACK_TITLE_FONT: Font = preload("res://fonts/emerald/heading.tres")
 const BAR_TWEEN_DURATION := 0.18
 const HIT_TINT := Color(1.0, 0.62, 0.58, 1.0)
 const DEFEATED_TINT := Color(0.42, 0.35, 0.48, 1.0)
-const HERO_HEALTH_SCALE := 0.88
+const HERO_HEALTH_SCALE := 1.0
 const HEALTH_GAP := 8.0
 const HEALTH_TOP_LIMIT := 145.0
 
@@ -158,9 +158,9 @@ func configure_party(party: Array) -> void:
 
 		var name_label := view["name_label"] as Label
 		name_label.text = unit.display_name
-		name_label.add_theme_font_size_override("font_size", 30 if unit.display_name.length() <= 6 else 25)
+		Type.fit_width(name_label, name_label.size.x - 4.0, 33, 23)
 		(view["level_label"] as Label).text = str(unit.level)
-		var hp_font_size := 18 if unit.max_hp >= 1000 or unit.current_hp >= 1000 else 23
+		var hp_font_size := 24
 		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
 		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", hp_font_size)
 		view["body_rect"] = _stable_body_rect(sprite)
@@ -187,12 +187,12 @@ func update_unit(unit: CombatantData) -> void:
 	var level_label := view.get("level_label") as Label
 	if current_label != null:
 		current_label.text = str(unit.current_hp)
-		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 21, 13)
+		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 24, 17)
 		var hp_ratio := float(unit.current_hp) / float(maxi(1, unit.max_hp))
 		current_label.add_theme_color_override("font_color", Color("#ffb7be") if hp_ratio <= 0.25 else Type.INK)
 	if maximum_label != null:
 		maximum_label.text = str(unit.max_hp)
-		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 21, 13)
+		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 24, 17)
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_animate_health_bar(view, unit.current_hp, unit.max_hp)
@@ -280,12 +280,12 @@ func restore_unit(unit: CombatantData) -> void:
 	var level_label := view.get("level_label") as Label
 	if current_label != null:
 		current_label.text = str(unit.current_hp)
-		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 21, 13)
+		Type.fit_width(current_label, maxf(1.0, current_label.size.x - 2.0), 24, 17)
 		var hp_ratio := float(unit.current_hp) / float(maxi(1, unit.max_hp))
 		current_label.add_theme_color_override("font_color", Color("#ffb7be") if hp_ratio <= 0.25 else Type.INK)
 	if maximum_label != null:
 		maximum_label.text = str(unit.max_hp)
-		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 21, 13)
+		Type.fit_width(maximum_label, maxf(1.0, maximum_label.size.x - 2.0), 24, 17)
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
@@ -934,7 +934,7 @@ func _apply_modern_adventure_surfaces() -> void:
 	map_surface.add_theme_stylebox_override("panel", Design.fantasy_action_surface())
 	var map_icon := TextureRect.new()
 	map_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	map_icon.texture = preload("res://ui/adventure_map_icon.svg")
+	map_icon.texture = preload("res://ui/emerald/adventure_icons/map.png")
 	map_button.add_child(map_icon)
 	Design.center_ink(map_icon, Rect2((map_button.size.x - 76.0) * 0.5, 8.0, 76.0, 53.0))
 	var map_caption := Design.make_label("Mapa", Design.FONT_EMPHASIS, 26, Design.TEXT)
@@ -992,13 +992,13 @@ func _apply_emerald_adventure() -> void:
 	emblem.texture = Emerald.art("forest_emblem", emblem.texture)
 	Emerald.fit(emblem, Rect2(8, 13, 34, 36))
 	_chapter_label.hide()
-	Type.label(_region_heading, Type.FONT_BODY, 32, Type.INK, true)
+	Type.label(_region_heading, Type.FONT_BODY, 35, Type.GOLD_INK, true)
 	_region_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_region_heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_region_heading.clip_text = true
 	Emerald.rect(_region_heading, Rect2(43, 6, 309, 52))
 	_phase_label.name = "PhaseWaveText"
-	Type.label(_phase_label, Type.FONT_BODY, 29, Type.SECONDARY)
+	Type.label(_phase_label, Type.FONT_BODY, 31, Type.INK)
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phase_label.clip_text = true
 	Emerald.rect(_phase_label, Rect2(0, 60, 360, 38))
@@ -1038,6 +1038,7 @@ func _apply_emerald_adventure() -> void:
 		elif child is TextureRect:
 			child.show()
 			Emerald.fit(child, Rect2(50, 8, 56, 55))
+			child.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		elif child is Label:
 			Emerald.rect(child, Rect2(0, 66, 156, 36))
 			child.text = "Mapa"
@@ -1090,13 +1091,13 @@ func _apply_emerald_adventure() -> void:
 		Emerald.restyle(health, Emerald.panel_style(Color("#12302f"), Emerald.GOLD.darkened(0.2)))
 		Emerald.add_plate(health, "teal", 2)
 		Type.label(view["name_label"] as Label, Type.FONT_TITLE, 29, Type.INK, true)
-		Type.label(view["level_label"] as Label, Type.FONT_SMALL, 22, Type.SECONDARY)
-		Type.label(view["current_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
-		Type.label(view["maximum_hp_label"] as Label, Type.FONT_NUMERIC, 21, Type.INK)
-		for suffix_name in ["Rotulo", "HP"]:
+		Type.label(view["level_label"] as Label, Type.FONT_SMALL, 24, Type.INK)
+		Type.label(view["current_hp_label"] as Label, Type.FONT_NUMERIC, 24, Type.INK)
+		Type.label(view["maximum_hp_label"] as Label, Type.FONT_NUMERIC, 24, Type.INK)
+		for suffix_name in ["Rotulo", "HP", "NV"]:
 			var suffix := health.get_node_or_null(suffix_name) as Label
 			if suffix != null:
-				Type.label(suffix, Type.FONT_SMALL, 21, Type.SECONDARY)
+				Type.label(suffix, Type.FONT_SMALL, 22, Type.INK)
 		var fill := view["fill"] as TextureRect
 		fill.texture = preload("res://ui/emerald/hp_fill.svg")
 		fill.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -1204,9 +1205,9 @@ func _apply_emerald_adventure() -> void:
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
-	Type.fit_width(_region_heading, 305.0, 32, 20)
+	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)
-	Type.fit_width(_phase_label, 356.0, 29, 21)
+	Type.fit_width(_phase_label, 356.0, 31, 24)
 	_phase_label.size = Vector2(360, 38)
 
 
@@ -1239,10 +1240,10 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		Type.label(empty, Type.FONT_SMALL, 23, Type.SECONDARY)
+		Type.label(empty, Type.FONT_BODY, 25, Type.SECONDARY)
 		group.add_child(empty)
 		Emerald.rect(empty, Rect2(15, 48, 350, 105))
-	empty.visible = unit.equipped_skills.is_empty()
+	var has_visible_skill := false
 	var slot_index := 0
 	for child in group.get_children():
 		if String(child.name).begins_with("Habilidade_"):
@@ -1251,6 +1252,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 			var definition := SkillCatalogScript.get_skill(skill_id, unit.species_id, unit.talent_ranks)
 			holder.visible = not definition.is_empty()
 			if not definition.is_empty():
+				has_visible_skill = true
 				var area := holder.get_node("Espaco_da_Habilidade") as Control
 				for artwork in area.get_children():
 					if artwork is TextureRect and String(artwork.name).begins_with("icon_skill_"):
@@ -1289,6 +1291,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 				button.pressed.connect(_activate_manual_skill.bind(unit.id, skill_id))
 				holder.add_child(button)
 			slot_index += 1
+	empty.visible = not has_visible_skill
 
 func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
 	get_node("/root/GameManager").call("use_manual_skill", hero_id, skill_id)

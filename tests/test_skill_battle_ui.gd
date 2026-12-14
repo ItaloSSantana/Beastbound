@@ -33,7 +33,24 @@ func _run() -> void:
 	if enemy.current_hp >= before:
 		_fail("toque na habilidade manual")
 		return
-	print("PASS: slot real e ativação manual por botão")
+	hero.equipped_skills = []
+	screen.get_node("CombatRuntime/CombatUI").call("configure_party", party)
+	var group := slot.get_parent() as Control
+	var empty := group.get_node_or_null("EmptySkills") as Label
+	if empty == null or not empty.visible or slot.visible:
+		_fail("estado vazio sem habilidades equipadas")
+		return
+	hero.equipped_skills = [&""]
+	screen.get_node("CombatRuntime/CombatUI").call("configure_party", party)
+	if not empty.visible or slot.visible:
+		_fail("estado vazio com slot sem habilidade válida")
+		return
+	hero.equipped_skills = [&"brutal"]
+	screen.get_node("CombatRuntime/CombatUI").call("configure_party", party)
+	if empty.visible or not slot.visible:
+		_fail("retorno ao estado com habilidade equipada")
+		return
+	print("PASS: slot real, ativação manual e estados vazios")
 	quit(0)
 
 func _fail(message: String) -> void:

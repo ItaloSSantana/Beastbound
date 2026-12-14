@@ -678,18 +678,18 @@ func _capture_emerald_shell() -> void:
 		chip.add_theme_stylebox_override("panel", style)
 		_emerald_header_extras.append(chip)
 	for i in range(4):
-		var names := ["events", "options", "ranking", "mail"]
 		var captions := ["Eventos", "Opções", "Ranking", "Correio"]
-		var shortcuts := ["res://ui/emerald/events.svg", "res://ui/emerald/options.svg", "res://ui/emerald/ranking.svg", "res://ui/emerald/mail.svg"]
+		var shortcuts := ["res://ui/emerald/adventure_icons/quests.png", "res://ui/emerald/adventure_icons/settings.png", "res://ui/emerald/adventure_icons/trophy.png", "res://ui/emerald/adventure_icons/mail.png"]
 		var holder := Control.new()
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		global_header.add_child(holder)
 		Emerald.rect(holder, Rect2(660 + i * 100, 22, 96, 106))
 		var icon := TextureRect.new()
-		icon.texture = Emerald.art(names[i], load(shortcuts[i]) as Texture2D)
+		icon.texture = load(shortcuts[i]) as Texture2D
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(icon)
 		Emerald.fit(icon, Rect2(16, 0, 64, 64))
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var caption := Emerald.label(holder, captions[i], Rect2(0, 63, 96, 39), 25, Type.SECONDARY)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		holder.modulate.a = 1.0
@@ -886,9 +886,10 @@ func _apply_compact_adventure_header() -> void:
 			child.hide()
 		elif not child is TextureRect and not child is Panel:
 			var index := _emerald_header_extras.find(child) - 4
-			Emerald.rect(child, Rect2(767 + index * 75, 13, 68, 68))
+			Emerald.rect(child, Rect2(755 + index * 77, 13, 68, 68))
 			var icon := child.get_child(0) as TextureRect
-			Emerald.fit(icon, Rect2(5, 0, 56, 56))
+			Emerald.fit(icon, Rect2(2, 0, 64, 64))
+			icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			(child.get_child(1) as Label).hide()
 	var avatar := global_header.get_node("Avatar") as TextureRect
 	Emerald.fit(avatar, Rect2(22, 21, 108, 108))
@@ -945,10 +946,10 @@ func _build_shared_stage() -> void:
 	_shared_stage.add_child(_shared_stage_emblem)
 	Emerald.fit(_shared_stage_emblem, Rect2(8, 13, 34, 36))
 	_shared_stage_title = Emerald.label(_shared_stage, "", Rect2(43, 6, 309, 52), 32)
-	Type.label(_shared_stage_title, Type.FONT_BODY, 32, Type.INK, true)
+	Type.label(_shared_stage_title, Type.FONT_BODY, 35, Type.GOLD_INK, true)
 	_shared_stage_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shared_stage_title.clip_text = true
-	_shared_wave_label = Emerald.label(_shared_stage, "", Rect2(0, 60, 360, 38), 29, Type.SECONDARY)
+	_shared_wave_label = Emerald.label(_shared_stage, "", Rect2(0, 60, 360, 38), 31, Type.INK)
 	_shared_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shared_wave_bar = preload("res://scripts/ui/emerald_wave_bar.gd").new()
 	_shared_stage.add_child(_shared_wave_bar)
@@ -975,7 +976,7 @@ func _refresh_shared_stage(current: int, total: int) -> void:
 			if ResourceLoader.exists(emblem_path, "Texture2D"):
 				_shared_stage_emblem.texture = Emerald.art("forest_emblem" if int(chapter.chapter_id) == 1 else "", load(emblem_path) as Texture2D)
 	_shared_stage_title.text = "%s · %s" % [region_name, str(phase_id)]
-	Type.fit_width(_shared_stage_title, 305.0, 32, 20)
+	Type.fit_width(_shared_stage_title, 305.0, 35, 21)
 	_shared_wave_label.text = "Onda %d/%d" % [current, total]
 	_shared_wave_bar.call("set_wave", current, total)
 

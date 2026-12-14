@@ -4,8 +4,9 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 
-const PAUSE_ICON: Texture2D = preload("res://controls/button_pause.svg")
-const RESUME_ICON: Texture2D = preload("res://controls/icon_resume.svg")
+const PAUSE_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/pause.png")
+const RESUME_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/resume.png")
+const REPEAT_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/repeat.png")
 const ACTIVE_COLOR := Color(1.0, 0.84, 0.57, 1.0)
 const BUTTON_PRESS_SCALE := Design.PRESS_SCALE
 const PRESS_DURATION := Design.PRESS_DURATION
@@ -29,6 +30,8 @@ var _pending_paused := false
 var _pending_repeat := false
 
 func _ready() -> void:
+	_pause_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_repeat_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var panel := $Panel as TextureRect
 	panel.hide()
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
@@ -105,16 +108,16 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if visual_state == _last_visual_state:
 		return
 	_last_visual_state = visual_state
-	_pause_icon.texture = RESUME_ICON if is_paused else Emerald.art("pause", PAUSE_ICON)
-	_repeat_icon.texture = Emerald.art("repeat", _repeat_icon.texture)
-	_pause_icon.modulate = ACTIVE_COLOR if is_paused else Design.GOLD
+	_pause_icon.texture = RESUME_ICON if is_paused else PAUSE_ICON
+	_repeat_icon.texture = REPEAT_ICON
+	_pause_icon.modulate = Color.WHITE
 	_pause_selected_chip.hide()
 	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", is_paused))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
 	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", repeat_enabled))
-	_repeat_icon.modulate = ACTIVE_COLOR if repeat_enabled else Design.GOLD
+	_repeat_icon.modulate = Color.WHITE
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
