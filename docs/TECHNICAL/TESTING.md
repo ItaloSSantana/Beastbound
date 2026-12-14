@@ -100,3 +100,25 @@ Executar `tests/test_battlefield_depth.gd`, os testes de ataque real, `test_emer
 Godot 4.7.2: regressão completa de `tests/test_*.gd` executada em perfis `APPDATA` separados: **69 scripts, 0 falhas**. O teste novo `test_idle_progression_persistence.gd` cobre salvamento atômico/journal e recuperação, elegibilidade de farm, histórico real de vitórias e derrotas, assinatura de equipe/equipamentos/talentos, Wilson, ausência de recompensas fictícias, energia, teto de 8 h, retorno/idempotência, modal bloqueante e tempo de cálculo (1 h e teto de 8 h). Importação headless do editor e inicialização do projeto também concluíram sem erros de script. A mensagem ambiental do Windows sobre root certificate store pode aparecer no Godot headless.
 
 O teste de progressão usa dados isolados. Não foram executadas simulações massivas, Balance Lab/Optimizer, exportação ou validação em dispositivo Android. A homologação visual/touch e Android permanece manual.
+
+## Etapa 6 — sistemas complementares (2026-12-13)
+
+Validação focal em Godot 4.7.2, com `APPDATA` temporário para não tocar nos dados do jogador:
+
+| Teste | Resultado |
+| --- | ---: |
+| `test_permanent_goals.gd` | 53 checks, 0 falhas |
+| `test_collections_stage6.gd` | 23 checks, 0 falhas |
+| `test_build_presets_core.gd` | 19 checks, 0 falhas |
+| `test_stage6_battle_history.gd` | 14 checks, 0 falhas |
+| `test_stage6_event_integration.gd` | 4 checks, 0 falhas |
+| `test_stage6_ui_loading.gd` | 17 checks, 0 falhas |
+| `test_combat_control_bar_feedback.gd` | 0 falhas após correção da largura mínima do rótulo |
+
+O teste do histórico inclui um microbenchmark: 10.000 agregações incrementais de tempo para seis combatentes concluíram em 190,38 ms nesta máquina (0,019 ms por frame simulado), abaixo do limite de 3 s definido no teste. A verificação de RNG confirma que a telemetria não consome números aleatórios. Esse resultado mede o agregador, não é benchmark de FPS em dispositivo.
+
+Importação headless do editor (`--editor --import`) e inicialização padrão (`--quit-after 10`) passaram. O Windows emitiu `ERROR: Failed to read the root certificate store.` em processos headless; é um aviso ambiental. O teste de UI passou, mas o encerramento reportou RIDs/objetos em uso no teardown; não houve falha de execução.
+
+Regressão completa sequencial, com 80 processos e perfil `APPDATA` independente por teste: 67 passaram, 5 falharam e 8 excederam o timeout de 60 s. A falha de overflow da barra de combate não ocorreu nesta rodada após a correção. `test_campaign_ui_integration` e `test_persistent_shell` passaram em execuções isoladas com perfil inicializado, mas um falhou e outro expirou sob perfis novos no lote sequencial, mostrando uma pré-condição de fixture ainda não resolvida. Falhas observadas: `test_campaign_ui_integration` (navegação ao herói no perfil novo), `test_global_combat` (expectativas de não conceder moedas/itens diretamente), `test_inventory_forge_transactions` (quatro verificações do roteamento de loot), `test_rewards_integration` (expectativa de não conceder moedas) e `test_screen_lifecycle` (espera remoção imediata dos presenters, incompatível com a cena persistente). Timeouts: `test_equipment_finish` (legado), `test_hero_details_modal`, `test_modern_navigation_regression`, `test_persistent_shell`, `test_shell_pending`, `test_skill_mode_ui`, `test_skill_tree_loadout` e `test_skill_tree_preview` (testes com caminhos/fluxos antigos ou fixture incompleta). `test_inventory_forge_transactions` repetido sem o autoload `Stage6EventBridge` falhou nas mesmas quatro verificações, indicando que a ponte Stage 6 não as causou. Esses resultados não são declarados aprovados nem mascarados; a regressão completa permanece pendente antes de tratar o projeto todo como verde.
+
+Não foram executadas simulações massivas, Balance Lab, exportação Android ou testes em aparelho. Validação visual manual permanece pendente.
