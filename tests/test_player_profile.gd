@@ -102,6 +102,16 @@ func _run() -> void:
 		_check(not editor.visible, "ação de edição recolhe os campos")
 	var shortcuts := view.find_child("ProfileShortcutGrid", true, false) as GridContainer
 	_check(shortcuts != null and shortcuts.columns == 4 and shortcuts.get_child_count() == 8, "atalhos mantêm oito ações em duas linhas")
+	await process_frame
+	await process_frame
+	var active_value := view.find_child("ProfileActiveTimeValue", true, false) as Label
+	var offline_value := view.find_child("ProfileOfflineTimeValue", true, false) as Label
+	_check(active_value != null and offline_value != null and active_value.autowrap_mode == TextServer.AUTOWRAP_OFF and offline_value.autowrap_mode == TextServer.AUTOWRAP_OFF, "tempos permanecem em linhas horizontais")
+	if active_value != null and offline_value != null:
+		_check(active_value.size.y <= 64 and offline_value.size.y <= 64, "valores de tempo não expandem a altura das linhas")
+	var profile_scroll := view.get_node_or_null("ProfileFrame/ProfileScroll") as ScrollContainer
+	if profile_scroll != null and shortcuts != null:
+		_check(shortcuts.get_global_rect().end.y <= profile_scroll.get_global_rect().end.y + 2.0, "oito atalhos cabem no perfil fechado sem rolagem")
 	var welcome := WelcomeGuide.new() as Control
 	welcome.call("setup", null, &"first_access", {"id": "welcome", "title": "Boas-vindas", "body": "Comece sua aventura."}, view)
 	root.add_child(welcome)

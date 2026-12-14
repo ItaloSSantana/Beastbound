@@ -11,6 +11,10 @@ const PORTRAIT = preload("res://ui/emerald/premium/secondary_royal_portrait.svg"
 const TILE = preload("res://ui/emerald/premium/secondary_royal_tile.svg")
 const SECTION = preload("res://ui/emerald/premium/secondary_royal_section.svg")
 const IDENTITY = preload("res://ui/emerald/premium/secondary_royal_identity.svg")
+const CLOSE = preload("res://ui/emerald/premium/secondary_royal_close.svg")
+const SHORTCUT = preload("res://ui/emerald/premium/secondary_royal_shortcut.svg")
+const STATUS = preload("res://ui/emerald/premium/secondary_royal_status.svg")
+const LAURELS = preload("res://ui/emerald/premium/secondary_royal_laurels.svg")
 
 static func surface(texture: Texture2D, margin: float = 24.0, tint: Color = Color.WHITE) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
@@ -32,19 +36,57 @@ static func art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect
 	image.size = rect.size
 	return image
 
-static func decorate(frame: Panel, rule_y: float, emblem: Texture2D) -> void:
-	frame.add_theme_stylebox_override("panel", surface(FRAME, 56.0))
-	var title_plate := art(frame, TITLE, Rect2(102, 8, 804, 104))
+static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement: bool = false) -> void:
+	frame.add_theme_stylebox_override("panel", surface(FRAME, 0.0))
+	var title_plate := art(frame, TITLE, Rect2(80, -6, 850, 124))
 	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
-	art(frame, GEM, Rect2(484, -22, 56, 56))
-	art(frame, GEM, Rect2(484, 1640, 56, 56))
-	art(frame, emblem, Rect2(42, 27, 72, 72))
+	if achievement:
+		art(frame, LAURELS, Rect2(80, 5, 850, 100))
+	art(frame, GEM, Rect2(474, -39, 76, 76))
+	art(frame, GEM, Rect2(476, frame.size.y - 40, 72, 72))
+	art(frame, emblem, Rect2(43, 26, 66, 66))
 	var rule := ColorRect.new()
 	rule.color = Color("#a48650")
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(rule)
-	rule.position = Vector2(36, rule_y)
-	rule.size = Vector2(952, 2)
+	rule.position = Vector2(40, rule_y)
+	rule.size = Vector2(944, 2)
+
+static func close_button(control: Button) -> void:
+	control.text = ""
+	control.tooltip_text = "Fechar"
+	control.custom_minimum_size = Vector2(92, 92)
+	control.size = Vector2(92, 92)
+	control.add_theme_stylebox_override("normal", surface(CLOSE, 0.0))
+	control.add_theme_stylebox_override("hover", surface(CLOSE, 0.0, Color("#e3ffdc")))
+	control.add_theme_stylebox_override("pressed", surface(CLOSE, 0.0, Color("#9abda7")))
+
+static func shortcut(control: Button) -> void:
+	control.add_theme_stylebox_override("normal", surface(SHORTCUT, 24.0))
+	control.add_theme_stylebox_override("hover", surface(SHORTCUT, 24.0, Color("#e0ffcb")))
+	control.add_theme_stylebox_override("pressed", surface(SHORTCUT, 24.0, Color("#8eb8a0")))
+
+static func status(panel: PanelContainer, active: bool = false) -> void:
+	panel.add_theme_stylebox_override("panel", surface(STATUS, 20.0, Color("#c9ffd0") if active else Color.WHITE))
+
+static func scroll_skin(scroll: ScrollContainer) -> void:
+	var vertical := scroll.get_v_scroll_bar()
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#0b302c")
+	track.set_corner_radius_all(6)
+	track.content_margin_left = 5
+	track.content_margin_right = 5
+	var grabber := StyleBoxFlat.new()
+	grabber.bg_color = Color("#d4ac66")
+	grabber.border_color = Color("#f3dca0")
+	grabber.set_border_width_all(1)
+	grabber.set_corner_radius_all(5)
+	grabber.content_margin_left = 5
+	grabber.content_margin_right = 5
+	vertical.add_theme_stylebox_override("scroll", track)
+	vertical.add_theme_stylebox_override("grabber", grabber)
+	vertical.add_theme_stylebox_override("grabber_highlight", grabber)
+	vertical.add_theme_stylebox_override("grabber_pressed", grabber)
 
 static func card(panel: PanelContainer, emphasized: bool = false) -> void:
 	panel.add_theme_stylebox_override("panel", surface(CARD, 30.0, Color("#e2ffd7") if emphasized else Color.WHITE))
@@ -76,16 +118,11 @@ static func progress(bar: ProgressBar, purple: bool = false) -> void:
 	track.border_color = Color("#8eab8e")
 	track.set_border_width_all(2)
 	track.set_corner_radius_all(12)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#af66ef") if purple else Color("#64d78d")
-	fill.border_color = Color("#e5c4ff") if purple else Color("#bbffd0")
-	fill.set_border_width_all(2)
-	fill.set_corner_radius_all(12)
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		track.set_content_margin(side, 0.0)
-		fill.set_content_margin(side, 0.0)
+	var texture: Texture2D = preload("res://ui/emerald/premium/secondary_royal_fill_purple.svg") if purple else preload("res://ui/emerald/premium/secondary_royal_fill_green.svg")
 	bar.add_theme_stylebox_override("background", track)
-	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("fill", surface(texture, 0.0))
 	bar.show_percentage = false
 
 static func icon(key: String) -> Texture2D:

@@ -253,3 +253,7 @@ Alterações realizadas via GitHub; revisão estática e conferência dos commit
 ### Segunda revisão visual de Perfil e Conquistas
 
 A partir das capturas reais, a identidade passou a ser uma composição própria (sem título de seção), com retrato ampliado, paisagem vetorial discreta e recrutamento junto à conta. Campanha, estatísticas e atalhos utilizam placas de seção e superfícies menos repetitivas; as métricas de tempo continuam reais. Conquistas receberam ícones simbólicos distintos, medalhão maior, filtro identificado, percentual em placa e status com margem interna. Recursos SVG `royal_icon_*`, `secondary_royal_tile`, `secondary_royal_identity` e `secondary_royal_section` são restritos a essas interfaces. Validação visual em Godot ainda pendente.
+
+### Terceira revisão de Perfil e Conquistas
+
+A partir da captura real, os valores de duração passam a utilizar largura reservada e quebra de linha desativada, impedindo a expansão vertical dos tiles e o deslocamento dos atalhos. Perfil usa moldura de altura ampliada, XP com contador sobre a barra, dificuldade em linha horizontal e atalhos em duas linhas. O modelo real recebe moldura vetorial de proporção vertical, cantos folhados, encraves, gemas facetadas, placa de título, lauréis, fechar octogonal, botões ilustrados e preenchimentos de progresso. Conquistas preserva categorias e dados, compacta cards e usa indicador horizontal de marco. A paleta segue a Aventura (petróleo/esmeralda escuros, dourado e creme). Testes de layout adicionados ao teste do Perfil; execução Godot e revisão gráfica pendentes.

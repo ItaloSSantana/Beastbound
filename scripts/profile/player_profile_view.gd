@@ -66,41 +66,44 @@ func build() -> void:
 	if _manager == null:
 		return
 	var background := ColorRect.new()
-	background.color = Color("#09181b")
-	background.modulate.a = 0.93
+	background.color = Color("#061917")
+	background.modulate.a = 0.84
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 	var frame := Panel.new()
 	frame.name = "ProfileFrame"
-	frame.position = Vector2(28, 122)
-	frame.size = Vector2(1024, 1676)
-	Royal.decorate(frame, 116, Royal.icon("person"))
+	frame.position = Vector2(28, 76)
+	frame.size = Vector2(1024, 1768)
+	Royal.decorate(frame, 148, Royal.icon("person"))
 	add_child(frame)
 	var title := _label(frame, "PERFIL DO JOGADOR", Vector2(770, 72), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
-	title.position = Vector2(130, 16)
-	title.size = Vector2(750, 88)
+	title.position = Vector2(130, 11)
+	title.size = Vector2(750, 92)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.name = "ProfileTitle"
-	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
+	var close := _button(frame, Rect2(909, 12, 92, 92), "×", func() -> void: close_requested.emit())
 	close.name = "CloseProfile"
-	close.custom_minimum_size = Vector2(76, 76)
-	close.size = Vector2(76, 76)
-	close.add_theme_font_size_override("font_size", 52)
+	Royal.close_button(close)
+	var subtitle := _label(frame, "◆  SUA JORNADA EM BEASTBOUND  ◆", Vector2.ZERO, 24, Type.SECONDARY)
+	subtitle.position = Vector2(90, 108)
+	subtitle.size = Vector2(844, 34)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	scroll.name = "ProfileScroll"
-	scroll.position = Vector2(26, 132)
-	scroll.size = Vector2(972, 1512)
+	scroll.position = Vector2(28, 160)
+	scroll.size = Vector2(968, 1570)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.clip_contents = true
 	frame.add_child(scroll)
+	Royal.scroll_skin(scroll)
 	_scroll_content = VBoxContainer.new()
 	_scroll_content.name = "ProfileSections"
 	_scroll_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll_content.custom_minimum_size.x = 920
-	_scroll_content.add_theme_constant_override("separation", 12)
+	_scroll_content.custom_minimum_size.x = 0
+	_scroll_content.add_theme_constant_override("separation", 10)
 	scroll.add_child(_scroll_content)
 	var data: Dictionary = _manager.call("get_overview")
 	_build_identity(data)
@@ -140,29 +143,33 @@ func _build_identity(data: Dictionary) -> void:
 	_portrait.size = Vector2(198, 198)
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity.add_theme_constant_override("separation", 7)
+	identity.add_theme_constant_override("separation", 4)
 	top.add_child(identity)
 	_identity_name_label = _label(identity, str(data.get("display_name", "Aventureiro")), Vector2(0, 60), 52, Type.GOLD_INK)
 	Type.label(_identity_name_label, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
 	_account_level_label = _label(identity, "Nível da conta  %d" % int(data.get("level", 1)), Vector2(0, 36), 32, Type.INK)
 	var xp := int(data.get("experience", 0))
 	var needed := maxi(1, int(data.get("experience_required", 1)))
-	_account_xp_label = _label(identity, "%d / %d XP" % [xp, needed], Vector2(0, 34), 28, Type.GOLD_INK)
 	_account_xp_bar = ProgressBar.new()
 	_account_xp_bar.name = "AccountExperienceBar"
-	_account_xp_bar.custom_minimum_size.y = 32
+	_account_xp_bar.custom_minimum_size.y = 42
 	_account_xp_bar.max_value = needed
 	_account_xp_bar.value = xp
 	Royal.progress(_account_xp_bar, true)
 	identity.add_child(_account_xp_bar)
+	_account_xp_label = _label(_account_xp_bar, "%d / %d XP" % [xp, needed], Vector2.ZERO, 25, Type.INK)
+	_account_xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_account_xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_account_xp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_account_xp_label.add_theme_constant_override("outline_size", 3)
 	var edit := _button(identity, Rect2(), "EDITAR PERFIL / AVATAR", func() -> void: _identity_editor.visible = not _identity_editor.visible)
 	edit.name = "EditIdentity"
-	edit.custom_minimum_size.y = 58
+	edit.custom_minimum_size = Vector2(0, 54)
 	edit.icon = Royal.icon("person")
 	edit.expand_icon = true
 	edit.add_theme_constant_override("icon_max_width", 34)
-	_recruited_label = _label(card, "Heróis recrutados  %d / %d" % [int(data.get("heroes_recruited", 0)), int(data.get("heroes_available", 0))], Vector2(0, 34), 28, Type.GOLD_INK)
-	_recruited_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_recruited_label = _label(identity, "Heróis recrutados  %d / %d" % [int(data.get("heroes_recruited", 0)), int(data.get("heroes_available", 0))], Vector2(0, 34), 28, Type.GOLD_INK)
+	_recruited_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_identity_editor = VBoxContainer.new()
 	_identity_editor.name = "IdentityEditor"
 	_identity_editor.add_theme_constant_override("separation", 10)
@@ -243,7 +250,7 @@ func _build_progression(data: Dictionary) -> void:
 		card.add_child(tile)
 		var margin := MarginContainer.new()
 		for side in ["left", "right", "top", "bottom"]:
-			margin.add_theme_constant_override("margin_" + side, 8)
+			margin.add_theme_constant_override("margin_" + side, 6)
 		tile.add_child(margin)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
@@ -253,28 +260,31 @@ func _build_progression(data: Dictionary) -> void:
 			crest = Royal.icon("swords")
 		elif difficulty == &"extreme":
 			crest = Royal.icon("trophy")
-		Royal.badge(line, crest, 82, bool(summary.get("unlocked", false)))
-		var column := VBoxContainer.new()
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.add_theme_constant_override("separation", 3)
-		line.add_child(column)
-		var title_row := HBoxContainer.new()
-		column.add_child(title_row)
+		Royal.badge(line, crest, 80, bool(summary.get("unlocked", false)))
 		var difficulty_name := {&"normal": "Normal", &"hard": "Difícil", &"extreme": "Extremo"}.get(difficulty, String(difficulty)) as String
 		var ink := Color("#a8eaa7") if difficulty == &"normal" else Color("#edd39c") if difficulty == &"hard" else Color("#dab4f7")
-		var heading := _label(title_row, difficulty_name, Vector2(0, 36), 32, ink)
+		var heading := _label(line, difficulty_name, Vector2(164, 0), 32, ink)
+		heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+		heading.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		Type.label(heading, Type.FONT_DISPLAY, 32, ink)
-		var state := _label(title_row, "", Vector2(165, 36), 26, Type.GOLD_INK)
-		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		state.size_flags_horizontal = Control.SIZE_SHRINK_END
-		_campaign_states[difficulty] = state
-		var info := _label(column, "", Vector2(0, 30), 25, Type.INK)
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation", 5)
+		column.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(column)
+		var info := _label(column, "", Vector2(0, 34), 28, Type.INK)
+		info.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_campaign_labels[difficulty] = info
 		var progress := ProgressBar.new()
 		progress.custom_minimum_size.y = 22
 		Royal.progress(progress)
 		column.add_child(progress)
 		_campaign_bars[difficulty] = progress
+		var state := _label(line, "", Vector2(142, 0), 25, Type.GOLD_INK)
+		state.autowrap_mode = TextServer.AUTOWRAP_OFF
+		state.size_flags_horizontal = Control.SIZE_SHRINK_END
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_campaign_states[difficulty] = state
 		_update_campaign_row(difficulty, summary)
 
 func _update_campaign_row(difficulty: StringName, summary: Dictionary) -> void:
@@ -293,7 +303,7 @@ func _build_statistics(data: Dictionary) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 9)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
 	card.add_child(grid)
 	var icons := {
 		"enemies_defeated": Royal.icon("swords"),
@@ -306,20 +316,25 @@ func _build_statistics(data: Dictionary) -> void:
 	}
 	for key in STAT_LABELS:
 		var line := _stat_tile(grid, str(STAT_LABELS[key]), icons[key])
-		var label := _label(line, _format_count(int(stats.get(key, 0))), Vector2(0, 36), 30, Type.GOLD_INK)
-		label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		label.size_flags_horizontal = Control.SIZE_SHRINK_END
-		Type.label(label, Type.FONT_NUMERIC, 30, Type.GOLD_INK)
+		var label := _metric_value(line, _format_count(int(stats.get(key, 0))), 74)
 		_stat_labels[String(key)] = label
 	var active := int(data.get("time_active_seconds", 0))
 	var offline := int(data.get("time_offline_seconds", 0))
 	var time_row := _stat_tile(grid, "Tempo ativo", Royal.icon("hourglass"))
-	_active_time_label = _label(time_row, _format_duration(active), Vector2(0, 38), 28, Type.GOLD_INK)
-	_active_time_label.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_active_time_label = _metric_value(time_row, _format_duration(active), 146)
+	_active_time_label.name = "ProfileActiveTimeValue"
 	var offline_row := _stat_tile(card, "Tempo offline contabilizado", Royal.icon("hourglass"))
-	_offline_time_label = _label(offline_row, _format_duration(offline), Vector2(0, 38), 28, Type.GOLD_INK)
-	_offline_time_label.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_offline_time_label = _metric_value(offline_row, _format_duration(offline), 146)
+	_offline_time_label.name = "ProfileOfflineTimeValue"
 	_label(card, "Estatísticas históricas indisponíveis não são estimadas.", Vector2.ZERO, 21, Type.SECONDARY)
+
+func _metric_value(parent: Control, caption: String, reserved_width: float) -> Label:
+	var value := _label(parent, caption, Vector2(reserved_width, 42), 28, Type.GOLD_INK)
+	value.autowrap_mode = TextServer.AUTOWRAP_OFF
+	value.size_flags_horizontal = Control.SIZE_SHRINK_END
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Type.label(value, Type.FONT_NUMERIC, 28, Type.GOLD_INK)
+	return value
 
 func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxContainer:
 	var tile := PanelContainer.new()
@@ -328,7 +343,7 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 	parent.add_child(tile)
 	var inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		inset.add_theme_constant_override("margin_" + side, 8)
+		inset.add_theme_constant_override("margin_" + side, 6)
 	tile.add_child(inset)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 7)
@@ -340,7 +355,10 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 	icon.texture = texture
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
-	_label(row, caption, Vector2(0, 42), 27, Type.INK)
+	var metric_name := _label(row, caption, Vector2(0, 42), 26, Type.INK)
+	metric_name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	metric_name.clip_text = true
+	metric_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return row
 
 func _build_actions() -> void:
@@ -364,14 +382,16 @@ func _build_actions() -> void:
 	for action in actions:
 		var button := _button(grid, Rect2(), str(action["caption"]), action["callback"])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(0, 128)
+		button.custom_minimum_size = Vector2(0, 132)
+		Royal.shortcut(button)
 		button.add_theme_font_size_override("font_size", 24)
 		button.add_theme_font_override("font", Type.FONT_TITLE)
 		button.icon = action["icon"] as Texture2D
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.add_theme_constant_override("icon_max_width", 76)
+		button.add_theme_constant_override("icon_max_width", 82)
+		button.clip_text = true
 		button.add_theme_constant_override("h_separation", 4)
 		button.add_theme_constant_override("outline_size", 1)
 
@@ -389,7 +409,7 @@ func _section(title: String) -> VBoxContainer:
 	body.add_theme_constant_override("separation", 8)
 	margin.add_child(body)
 	var heading_plate := Control.new()
-	heading_plate.custom_minimum_size.y = 58
+	heading_plate.custom_minimum_size.y = 54
 	body.add_child(heading_plate)
 	var plate := Royal.art(heading_plate, Royal.SECTION, Rect2())
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

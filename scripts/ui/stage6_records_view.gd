@@ -33,7 +33,7 @@ func _build() -> void:
 		child.queue_free()
 	var shade := ColorRect.new()
 	shade.color = Color("#071313")
-	shade.modulate.a = 0.92
+	shade.modulate.a = 0.84 if mode == &"achievements" else 0.92
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -42,34 +42,39 @@ func _build() -> void:
 	frame.position = Vector2(28, 122)
 	frame.size = Vector2(1024, 1676)
 	if mode == &"achievements":
-		Royal.decorate(frame, 148, Royal.icon("trophy"))
+		Royal.decorate(frame, 158, Royal.icon("trophy"), true)
 	else:
 		Emerald.secondary_frame(frame, 148)
 	add_child(frame)
-	var title := _label(frame, _title(), Rect2(130, 12, 750, 92) if mode == &"achievements" else Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
+	var title := _label(frame, _title(), Rect2(150, 9, 710, 94) if mode == &"achievements" else Rect2(34, 20, 830, 76), 44, Type.GOLD_INK)
 	if mode == &"achievements":
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	Type.label(title, Type.FONT_DISPLAY, 56 if mode == &"achievements" else 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
+	Type.label(title, Type.FONT_DISPLAY, 62 if mode == &"achievements" else 42 if mode == &"objectives" or mode == &"history" else 48, Type.GOLD_INK, true)
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
 	close.add_theme_font_size_override("font_size", 48)
-	var head := _label(frame, _subtitle(), Rect2(34, 96, 950, 48), 26, Type.SECONDARY)
+	if mode == &"achievements":
+		close.position = Vector2(909, 12)
+		Royal.close_button(close)
+	var head := _label(frame, _subtitle(), Rect2(34, 115 if mode == &"achievements" else 96, 950, 40), 28 if mode == &"achievements" else 26, Type.SECONDARY)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if mode == &"achievements":
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Stage6Scroll"
-	_scroll.position = Vector2(26, 174)
-	_scroll.size = Vector2(972, 1470)
+	_scroll.position = Vector2(28, 180 if mode == &"achievements" else 174)
+	_scroll.size = Vector2(968, 1464 if mode == &"achievements" else 1470)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_scroll.clip_contents = true
 	frame.add_child(_scroll)
+	if mode == &"achievements":
+		Royal.scroll_skin(_scroll)
 	_content = VBoxContainer.new()
 	_content.name = "Stage6Content"
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.custom_minimum_size.x = 920
-	_content.add_theme_constant_override("separation", 14)
+	_content.custom_minimum_size.x = 0 if mode == &"achievements" else 920
+	_content.add_theme_constant_override("separation", 12 if mode == &"achievements" else 14)
 	_scroll.add_child(_content)
 	match mode:
 		&"achievements", &"objectives":
@@ -127,7 +132,7 @@ func _build_goal_list() -> void:
 		var percent_frame := PanelContainer.new()
 		percent_frame.custom_minimum_size = Vector2(145, 90)
 		percent_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		Royal.card(percent_frame, true)
+		Royal.status(percent_frame, true)
 		summary_row.add_child(percent_frame)
 		var percentage := _label(percent_frame, "%d%%" % roundi(float(completed) * 100.0 / maxi(1, available)), Vector2(0, 76), 48, Type.GOLD_INK)
 		percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -144,7 +149,7 @@ func _build_goal_list() -> void:
 		Emerald.secondary_progress(total_bar)
 		summary.add_child(total_bar)
 		_label(summary, "O progresso histórico indisponível em saves antigos não é estimado.", Vector2.ZERO, 25, Type.SECONDARY)
-	var category := _option("Categoria", ["Todas", "Campanha", "Combate", "Heróis", "Equipamentos", "Ferreiro", "Vínculos", "Coleções"])
+	var category := _option("Categoria", ["Todas as conquistas" if mode == &"achievements" else "Todas", "Campanha", "Combate", "Heróis", "Equipamentos", "Ferreiro", "Vínculos", "Coleções"])
 	var selected := StringName(_filters.get("category", &""))
 	var categories := ["", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"]
 	var current_index := maxi(0, categories.find(String(selected)))
@@ -156,6 +161,9 @@ func _build_goal_list() -> void:
 		category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		Royal.button(category)
 		filter_row.add_child(category)
+		var counter := _label(filter_row, "%d / %d" % [completed, available], Vector2(116, 60), 28, Type.GOLD_INK)
+		counter.autowrap_mode = TextServer.AUTOWRAP_OFF
+		counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	else:
 		_content.add_child(category)
 	category.select(current_index)
@@ -174,7 +182,7 @@ func _add_goal_card(row: Dictionary) -> void:
 		_add_standard_goal_card(row)
 		return
 	var done := bool(row.get("complete", false))
-	var card := _card(_content, Vector2(0, 176), done)
+	var card := _card(_content, Vector2(0, 154), done)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 16)
 	card.add_child(heading)
@@ -200,7 +208,7 @@ func _add_goal_card(row: Dictionary) -> void:
 			"equipment": icon_key = "armor"
 			"heroes": icon_key = "person"
 			"collection": icon_key = "cards"
-	Royal.badge(heading, Royal.icon(icon_key), 146, done)
+	Royal.badge(heading, Royal.icon(icon_key), 140, done)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation", 5)
@@ -230,40 +238,47 @@ func _add_goal_card(row: Dictionary) -> void:
 			bar.value = value
 			Royal.progress(bar)
 			line.add_child(bar)
-			var amount := _label(line, "%d/%d" % [value, goal], Vector2.ZERO, 27, Type.INK)
+			var amount := _label(line, "%d / %d" % [value, goal], Vector2.ZERO, 27, Type.INK)
 			amount.autowrap_mode = TextServer.AUTOWRAP_OFF
 			Type.label(amount, Type.FONT_NUMERIC, 27, Type.INK)
 	var status := PanelContainer.new()
 	status.name = "AchievementStatus"
-	status.custom_minimum_size = Vector2(192, 104)
+	status.custom_minimum_size = Vector2(222, 92)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Royal.card(status, done or started)
+	Royal.status(status, done or started)
 	heading.add_child(status)
 	var status_inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		status_inset.add_theme_constant_override("margin_" + side, 9)
 	status.add_child(status_inset)
-	var status_box := VBoxContainer.new()
-	status_box.add_theme_constant_override("separation", 5)
-	status_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	status_inset.add_child(status_box)
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 8)
+	status_inset.add_child(status_row)
 	var status_icon := TextureRect.new()
-	status_icon.custom_minimum_size = Vector2(38, 38)
+	status_icon.custom_minimum_size = Vector2(40, 40)
+	status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	status_icon.texture = Royal.icon("check" if done else "target" if started else "hourglass")
 	status_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status_box.add_child(status_icon)
+	status_row.add_child(status_icon)
+	var status_box := VBoxContainer.new()
+	status_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_box.add_theme_constant_override("separation", 2)
+	status_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	status_row.add_child(status_box)
 	var status_text := "Concluída" if done else "Em progresso" if started else "Próximo marco"
 	if requirements.is_empty() and not done:
 		status_text = "Secreta"
-	var state := _label(status_box, status_text, Vector2(0, 32), 26, Color("#b8ffb9") if done else Type.GOLD_INK)
+	var state := _label(status_box, status_text, Vector2.ZERO, 24, Color("#b8ffb9") if done else Type.GOLD_INK)
 	state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	state.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var next: Dictionary = row.get("next_milestone", {})
 	if not done and not next.is_empty() and not requirements.is_empty():
 		var tier := int(row.get("milestone", -1)) + 2
-		var marker := _label(status_box, "%d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2(0, 30), 24, Type.INK)
+		var marker := _label(status_box, "%d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2.ZERO, 23, Type.INK)
 		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marker.autowrap_mode = TextServer.AUTOWRAP_OFF
 
 func _add_standard_goal_card(row: Dictionary) -> void:
 	var done := bool(row.get("complete", false))
@@ -587,8 +602,8 @@ func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxC
 	var margins := MarginContainer.new()
 	margins.add_theme_constant_override("margin_left", 24)
 	margins.add_theme_constant_override("margin_right", 24)
-	margins.add_theme_constant_override("margin_top", 20)
-	margins.add_theme_constant_override("margin_bottom", 20)
+	margins.add_theme_constant_override("margin_top", 12 if mode == &"achievements" else 20)
+	margins.add_theme_constant_override("margin_bottom", 12 if mode == &"achievements" else 20)
 	frame.add_child(margins)
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
