@@ -14,6 +14,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
+const ReferenceArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const DIFFICULTY_ORDER := [&"normal", &"hard", &"extreme"]
 const STAT_LABELS := {
@@ -77,6 +78,7 @@ func build() -> void:
 	frame.position = Vector2(28, 76)
 	frame.size = Vector2(1024, 1768)
 	Royal.decorate(frame, 148, Royal.icon("person"))
+	ReferenceArt.header(frame)
 	add_child(frame)
 	var title := _label(frame, "PERFIL DO JOGADOR", Vector2(770, 72), 48, Type.GOLD_INK)
 	Type.label(title, Type.FONT_DISPLAY, 52, Type.GOLD_INK, true)
@@ -84,19 +86,22 @@ func build() -> void:
 	title.size = Vector2(750, 92)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.name = "ProfileTitle"
+	title.visible = ReferenceArt.texture("title") == null
 	var close := _button(frame, Rect2(909, 12, 92, 92), "×", func() -> void: close_requested.emit())
 	close.name = "CloseProfile"
 	Royal.close_button(close)
+	ReferenceArt.close_button(close)
 	var subtitle := _label(frame, "S U A   J O R N A D A   E M   B E A S T B O U N D", Vector2(0, 32), 24, Type.SECONDARY)
 	subtitle.name = "ProfileSubtitle"
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_OFF
 	subtitle.position = Vector2(90, 108)
 	subtitle.size = Vector2(844, 34)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.visible = ReferenceArt.texture("title") == null
 	var scroll := ScrollContainer.new()
 	scroll.name = "ProfileScroll"
-	scroll.position = Vector2(28, 160)
-	scroll.size = Vector2(968, 1570)
+	scroll.position = Vector2(34, 150)
+	scroll.size = Vector2(956, 1568)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.clip_contents = true
@@ -120,10 +125,11 @@ func build() -> void:
 func _build_identity(data: Dictionary) -> void:
 	var identity_panel := PanelContainer.new()
 	identity_panel.add_theme_stylebox_override("panel", Royal.surface(Royal.IDENTITY, 30.0))
+	ReferenceArt.panel(identity_panel, "identity")
 	_scroll_content.add_child(identity_panel)
 	var identity_inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		identity_inset.add_theme_constant_override("margin_" + side, 12)
+		identity_inset.add_theme_constant_override("margin_" + side, 20 if side == "left" or side == "right" else 16)
 	identity_panel.add_child(identity_inset)
 	var card := VBoxContainer.new()
 	card.add_theme_constant_override("separation", 6)
@@ -189,21 +195,25 @@ func _build_identity(data: Dictionary) -> void:
 	_account_xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	Type.label(_account_xp_label, Type.FONT_NUMERIC, 28, Type.INK, true)
 	var identity_actions := HBoxContainer.new()
-	identity_actions.add_theme_constant_override("separation", 8)
+	identity_actions.add_theme_constant_override("separation", 14)
+	identity_actions.name = "ProfileIdentityActions"
 	identity.add_child(identity_actions)
 	var recruited_tile := PanelContainer.new()
 	recruited_tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Royal.tile(recruited_tile)
+	ReferenceArt.panel(recruited_tile, "action_tile", 16.0)
 	identity_actions.add_child(recruited_tile)
 	var recruited_inset := MarginContainer.new()
-	recruited_inset.add_theme_constant_override("margin_left", 8)
-	recruited_inset.add_theme_constant_override("margin_right", 8)
+	recruited_inset.add_theme_constant_override("margin_left", 12)
+	recruited_inset.add_theme_constant_override("margin_right", 12)
+	recruited_inset.add_theme_constant_override("margin_top", 5)
+	recruited_inset.add_theme_constant_override("margin_bottom", 5)
 	recruited_tile.add_child(recruited_inset)
 	var recruited_row := HBoxContainer.new()
 	recruited_row.add_theme_constant_override("separation", 7)
 	recruited_inset.add_child(recruited_row)
 	var recruited_icon := TextureRect.new()
-	recruited_icon.texture = Royal.icon("party")
+	recruited_icon.texture = ReferenceArt.icon("party", Royal.icon("party"))
 	recruited_icon.custom_minimum_size = Vector2(36, 36)
 	recruited_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	recruited_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -216,7 +226,8 @@ func _build_identity(data: Dictionary) -> void:
 	edit.name = "EditIdentity"
 	edit.tooltip_text = "Editar nome e avatar"
 	edit.custom_minimum_size = Vector2(240, 62)
-	edit.icon = Royal.icon("pencil")
+	ReferenceArt.action_button(edit)
+	edit.icon = ReferenceArt.icon("pencil", Royal.icon("pencil"))
 	edit.expand_icon = true
 	edit.add_theme_constant_override("icon_max_width", 36)
 	edit.add_theme_constant_override("h_separation", 8)
@@ -297,6 +308,7 @@ func _build_progression(data: Dictionary) -> void:
 		var summary: Dictionary = indexed.get(difficulty, {})
 		var tile := PanelContainer.new()
 		Royal.tile(tile)
+		ReferenceArt.panel(tile, "campaign_tile", 20.0)
 		card.add_child(tile)
 		var margin := MarginContainer.new()
 		for side in ["left", "right", "top", "bottom"]:
@@ -305,11 +317,11 @@ func _build_progression(data: Dictionary) -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 12)
 		margin.add_child(line)
-		var crest: Texture2D = Royal.icon("difficulty_normal")
+		var crest: Texture2D = ReferenceArt.icon("normal", Royal.icon("difficulty_normal"))
 		if difficulty == &"hard":
-			crest = Royal.icon("difficulty_hard")
+			crest = ReferenceArt.icon("hard", Royal.icon("difficulty_hard"))
 		elif difficulty == &"extreme":
-			crest = Royal.icon("difficulty_extreme")
+			crest = ReferenceArt.icon("extreme", Royal.icon("difficulty_extreme"))
 		var crest_view := TextureRect.new()
 		crest_view.texture = crest
 		crest_view.custom_minimum_size = Vector2(90, 90)
@@ -388,13 +400,13 @@ func _build_statistics(data: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	card.add_child(grid)
 	var icons := {
-		"enemies_defeated": Royal.icon("swords"),
-		"bosses_defeated": Royal.icon("skull"),
-		"phases_won": Royal.icon("trophy"),
-		"equipment_obtained": Royal.icon("armor"),
-		"chests_opened": preload("res://ui/emerald/chest.svg"),
-		"missions_completed": Royal.icon("flag"),
-		"bonds_developed": Royal.icon("chain"),
+		"enemies_defeated": ReferenceArt.icon("swords", Royal.icon("swords")),
+		"bosses_defeated": ReferenceArt.icon("skull", Royal.icon("skull")),
+		"phases_won": ReferenceArt.icon("trophy", Royal.icon("trophy")),
+		"equipment_obtained": ReferenceArt.icon("armor", Royal.icon("armor")),
+		"chests_opened": ReferenceArt.icon("chest", preload("res://ui/emerald/chest.svg")),
+		"missions_completed": ReferenceArt.icon("mission", Royal.icon("flag")),
+		"bonds_developed": ReferenceArt.icon("chain", Royal.icon("chain")),
 	}
 	for key in STAT_LABELS:
 		var line := _stat_tile(grid, str(STAT_LABELS[key]), icons[key])
@@ -402,10 +414,10 @@ func _build_statistics(data: Dictionary) -> void:
 		_stat_labels[String(key)] = label
 	var active := int(data.get("time_active_seconds", 0))
 	var offline := int(data.get("time_offline_seconds", 0))
-	var time_row := _stat_tile(grid, "Tempo ativo", Royal.icon("hourglass"))
+	var time_row := _stat_tile(grid, "Tempo ativo", ReferenceArt.icon("hourglass", Royal.icon("hourglass")))
 	_active_time_label = _metric_value(time_row, _format_duration(active), 146)
 	_active_time_label.name = "ProfileActiveTimeValue"
-	var offline_row := _stat_tile(card, "Tempo offline contabilizado", Royal.icon("lightning"))
+	var offline_row := _stat_tile(card, "Tempo offline contabilizado", ReferenceArt.icon("lightning", Royal.icon("lightning")))
 	_offline_time_label = _metric_value(offline_row, _format_duration(offline), 146)
 	_offline_time_label.name = "ProfileOfflineTimeValue"
 	_label(card, "Estatísticas históricas indisponíveis não são estimadas.", Vector2.ZERO, 21, Type.SECONDARY)
@@ -422,6 +434,7 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Royal.tile(tile)
+	ReferenceArt.panel(tile, "stat_tile", 15.0)
 	parent.add_child(tile)
 	var inset := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -446,20 +459,20 @@ func _stat_tile(parent: Control, caption: String, texture: Texture2D) -> HBoxCon
 func _build_actions() -> void:
 	var card := _section("ATALHOS")
 	var actions: Array[Dictionary] = [
-		{"caption": "CONFIGURAÇÕES", "icon": Royal.icon("gear"), "callback": func() -> void: settings_requested.emit()},
-		{"caption": "AJUDA", "icon": Royal.icon("help"), "callback": func() -> void: help_requested.emit()},
-		{"caption": "BESTIÁRIO", "icon": Royal.icon("bestiary"), "callback": func() -> void: bestiary_requested.emit()},
-		{"caption": "CONQUISTAS", "icon": Royal.icon("trophy"), "callback": func() -> void: achievements_requested.emit()},
-		{"caption": "OBJETIVOS", "icon": Royal.icon("target"), "callback": func() -> void: objectives_requested.emit()},
-		{"caption": "COLEÇÕES", "icon": Royal.icon("cards"), "callback": func() -> void: collections_requested.emit()},
-		{"caption": "BATALHAS", "icon": Royal.icon("swords"), "callback": func() -> void: battle_history_requested.emit()},
-		{"caption": "SOBRE O JOGO", "icon": Royal.icon("scroll"), "callback": func() -> void: game_info_requested.emit()},
+		{"caption": "CONFIGURAÇÕES", "art": "gear", "icon": Royal.icon("gear"), "callback": func() -> void: settings_requested.emit()},
+		{"caption": "AJUDA", "art": "help", "icon": Royal.icon("help"), "callback": func() -> void: help_requested.emit()},
+		{"caption": "BESTIÁRIO", "art": "bestiary", "icon": Royal.icon("bestiary"), "callback": func() -> void: bestiary_requested.emit()},
+		{"caption": "CONQUISTAS", "art": "trophy", "icon": ReferenceArt.icon("trophy", Royal.icon("trophy")), "callback": func() -> void: achievements_requested.emit()},
+		{"caption": "OBJETIVOS", "art": "target", "icon": Royal.icon("target"), "callback": func() -> void: objectives_requested.emit()},
+		{"caption": "COLEÇÕES", "art": "cards", "icon": Royal.icon("cards"), "callback": func() -> void: collections_requested.emit()},
+		{"caption": "BATALHAS", "art": "swords", "icon": ReferenceArt.icon("swords", Royal.icon("swords")), "callback": func() -> void: battle_history_requested.emit()},
+		{"caption": "SOBRE O JOGO", "art": "scroll", "icon": Royal.icon("scroll"), "callback": func() -> void: game_info_requested.emit()},
 	]
 	var grid := GridContainer.new()
 	grid.name = "ProfileShortcutGrid"
 	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
 	card.add_child(grid)
 	for action in actions:
 		var button := _button(grid, Rect2(), str(action["caption"]), action["callback"])
@@ -476,6 +489,8 @@ func _build_actions() -> void:
 		button.clip_text = true
 		button.add_theme_constant_override("h_separation", 4)
 		button.add_theme_constant_override("outline_size", 1)
+		button.icon = ReferenceArt.icon(str(action["art"]), action["icon"] as Texture2D)
+		ReferenceArt.shortcut(button, str(action["art"]))
 
 func _section(title: String) -> VBoxContainer:
 	var card := PanelContainer.new()
@@ -494,10 +509,16 @@ func _section(title: String) -> VBoxContainer:
 	heading_plate.custom_minimum_size.y = 54
 	body.add_child(heading_plate)
 	var section_texture: Texture2D = Royal.SECTION
+	var raster_key := "section_campaign"
 	if title == "ESTATÍSTICAS":
 		section_texture = Royal.SECTION_STATS
+		raster_key = "section_stats"
 	elif title == "ATALHOS":
 		section_texture = Royal.SECTION_SHORTCUTS
+		raster_key = "section_shortcuts"
+	var raster_section := ReferenceArt.texture(raster_key)
+	if raster_section != null:
+		section_texture = raster_section
 	var plate := Royal.art(heading_plate, section_texture, Rect2())
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	plate.stretch_mode = TextureRect.STRETCH_SCALE
@@ -505,7 +526,10 @@ func _section(title: String) -> VBoxContainer:
 	Type.label(heading, Type.FONT_DISPLAY, 33, Type.GOLD_INK, true)
 	heading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var section_icon := "swords" if title == "PROGRESSÃO DA CAMPANHA" else "stats" if title == "ESTATÍSTICAS" else "compass"
-	Royal.art(heading_plate, Royal.icon(section_icon), Rect2(28, 10, 34, 34))
+	if raster_section == null:
+		Royal.art(heading_plate, Royal.icon(section_icon), Rect2(28, 10, 34, 34))
+	else:
+		heading.hide()
 	heading.offset_left = 72
 	heading.offset_right = -20
 	return body

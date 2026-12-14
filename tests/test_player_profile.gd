@@ -100,6 +100,8 @@ func _run() -> void:
 		var emblem := emblem_plate.get_node_or_null("RoyalEmblem") as Control
 		_check(emblem != null and emblem_plate.get_global_rect().encloses(emblem.get_global_rect()), "ícone fica dentro de sua placa")
 		_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "placas do cabeçalho não se sobrepõem")
+	var identity_actions := view.find_child("ProfileIdentityActions", true, false) as HBoxContainer
+	_check(identity_actions != null and identity_actions.get_theme_constant("separation") >= 14, "ações do perfil têm espaçamento interno")
 	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer
 	var edit := view.find_child("EditIdentity", true, false) as Button
 	_check(editor != null and not editor.visible and edit != null, "editor de identidade inicia recolhido")

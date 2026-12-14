@@ -267,3 +267,7 @@ O cabeçalho Royal passa a separar o emblema em encaixe opaco próprio, a placa 
 ### Polimento do Perfil
 
 O contador de XP passa a uma coluna separada, o nível ganha uma placa própria, e recrutamento e edição dividem uma linha de ações. Brasões exclusivos de Normal/Difícil/Extremo substituem os medalhões genéricos, com cadeado explícito nas dificuldades bloqueadas. Títulos de seções proporcionais, retrato lapidado, atalhos com margem interna e estatísticas com mais respiro aproveitam o espaço livre inferior, mantendo as oito ações no mesmo grid. Teste de geometria do contador de XP incluído. Validação no Godot pendente.
+
+### Referência raster aprovada do Perfil
+
+O Perfil aceita os PNGs recortados do conceito aprovado em `ui/emerald/profile_reference/` através de `scripts/profile/profile_reference_art.gd`. As imagens estáticas de moldura, título, botões, títulos de seção e ícones são independentes dos dados reais. O avatar, nome, nível, XP, dificuldades, estatísticas e navegação continuam dinâmicos. Se o pacote externo de PNGs não estiver presente ou importado, a tela usa a arte Royal vetorial anterior; os espaçamentos corrigidos são aplicados em ambos os casos. Não alterar as telas de registros nesta rodada. Validação visual e importação Godot pendentes.
