@@ -14,6 +14,7 @@ const TILE = preload("res://ui/emerald/premium/secondary_royal_tile.svg")
 const SECTION = preload("res://ui/emerald/premium/secondary_royal_section.svg")
 const IDENTITY = preload("res://ui/emerald/premium/secondary_royal_identity.svg")
 const CLOSE = preload("res://ui/emerald/premium/secondary_royal_close.svg")
+const EMBLEM_PLATE = preload("res://ui/emerald/premium/secondary_royal_emblem_plate.svg")
 const SHORTCUT = preload("res://ui/emerald/premium/secondary_royal_shortcut.svg")
 const STATUS = preload("res://ui/emerald/premium/secondary_royal_status.svg")
 const LAURELS = preload("res://ui/emerald/premium/secondary_royal_laurels.svg")
@@ -40,13 +41,18 @@ static func art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect
 
 static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement: bool = false) -> void:
 	frame.add_theme_stylebox_override("panel", surface(FRAME, 0.0))
-	var title_plate := art(frame, TITLE, Rect2(80, -6, 850, 124))
+	var title_plate := art(frame, TITLE, Rect2(124, -6, 778, 124))
+	title_plate.name = "RoyalTitlePlate"
 	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
 	if achievement:
-		art(frame, LAURELS, Rect2(80, 5, 850, 100))
+		art(frame, LAURELS, Rect2(124, 5, 778, 100))
 	art(frame, GEM, Rect2(474, -39, 76, 76))
 	art(frame, GEM, Rect2(476, frame.size.y - 40, 72, 72))
-	art(frame, emblem, Rect2(43, 26, 66, 66))
+	var emblem_plate := art(frame, EMBLEM_PLATE, Rect2(36, 15, 86, 86))
+	emblem_plate.name = "RoyalEmblemPlate"
+	# An opaque socket keeps frame flourishes behind the symbol, not across it.
+	var symbol := art(emblem_plate, emblem, Rect2(15, 15, 56, 56))
+	symbol.name = "RoyalEmblem"
 	var rule := ColorRect.new()
 	rule.color = Color("#a48650")
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE

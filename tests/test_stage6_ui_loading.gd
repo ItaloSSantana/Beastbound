@@ -30,6 +30,13 @@ func _run() -> void:
 		await process_frame
 		_check(view.get_node_or_null("Stage6Frame/Stage6Scroll/Stage6Content") != null, "%s renderiza a estrutura principal" % String(mode))
 		_check(view.get_node_or_null("Stage6Frame/CloseStage6") != null, "%s disponibiliza fechamento" % String(mode))
+		if mode == &"achievements":
+			var emblem_plate := view.get_node_or_null("Stage6Frame/RoyalEmblemPlate") as Control
+			var title_plate := view.get_node_or_null("Stage6Frame/RoyalTitlePlate") as Control
+			var close_button := view.get_node_or_null("Stage6Frame/CloseStage6") as Control
+			_check(emblem_plate != null and title_plate != null and close_button != null, "conquistas possuem placas independentes no cabeçalho")
+			if emblem_plate != null and title_plate != null and close_button != null:
+				_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "ornamentos e fechamento não invadem placas vizinhas")
 		if mode == &"achievements" and root.get_node_or_null("PermanentProgressManager") != null:
 			_check(view.find_child("AchievementOverview", true, false) != null, "conquistas exibem resumo real de progresso")
 		if mode == &"objectives":

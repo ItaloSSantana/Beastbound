@@ -92,6 +92,14 @@ func _run() -> void:
 	_check(view.find_child("StatisticsSection", true, false) != null, "cena mostra estatísticas registradas")
 	_check(view.has_signal("close_requested") and view.has_signal("settings_requested") and view.has_signal("help_requested"), "cena expõe integração ao shell")
 	_check(view.get_node_or_null("ProfileFrame/ProfileScroll") is ScrollContainer, "tela acomoda conteúdo em rolagem interna")
+	var emblem_plate := view.get_node_or_null("ProfileFrame/RoyalEmblemPlate") as Control
+	var title_plate := view.get_node_or_null("ProfileFrame/RoyalTitlePlate") as Control
+	var close_button := view.get_node_or_null("ProfileFrame/CloseProfile") as Control
+	_check(emblem_plate != null and title_plate != null and close_button != null, "cabeçalho separa ícone, título e fechamento")
+	if emblem_plate != null and title_plate != null and close_button != null:
+		var emblem := emblem_plate.get_node_or_null("RoyalEmblem") as Control
+		_check(emblem != null and emblem_plate.get_global_rect().encloses(emblem.get_global_rect()), "ícone fica dentro de sua placa")
+		_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "placas do cabeçalho não se sobrepõem")
 	var editor := view.find_child("IdentityEditor", true, false) as VBoxContainer
 	var edit := view.find_child("EditIdentity", true, false) as Button
 	_check(editor != null and not editor.visible and edit != null, "editor de identidade inicia recolhido")

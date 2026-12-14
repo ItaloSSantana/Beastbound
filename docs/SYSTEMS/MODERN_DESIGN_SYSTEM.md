@@ -261,3 +261,5 @@ A partir da captura real, os valores de duração passam a utilizar largura rese
 ### Refinamento de moldura e iconografia
 
 O shell esconde a instância existente do Perfil durante a exibição de registros e a restaura ao fechar, evitando a moldura fantasma sob o overlay sem reconstruir dados ou perder posição de rolagem. Moldura com filetes mais finos, ornamentos integrados, cards sem grandes cunhas douradas, medalhões com bases esmeralda/carmesim/violeta e ícones de ajuda, bestiário, configurações, pergaminho, estatísticas e bússola distintos. A identidade recebe uma paisagem vetorial escura com castelo. Layout compacto e funções existentes preservados. Testes de navegação e descoberta de filtro aninhado atualizados; execução do Godot pendente.
+
+O cabeçalho Royal passa a separar o emblema em encaixe opaco próprio, a placa de título e o fechamento, com áreas não sobrepostas. Os ornamentos superiores da moldura ficam restritos à borda externa; os inferiores permanecem inalterados. Testes de geometria adicionados ao Perfil e às Conquistas, execução Godot pendente.
