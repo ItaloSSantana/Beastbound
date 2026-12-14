@@ -24,6 +24,8 @@ const PARALLAX_GROUND_ART := "res://scenario/emerald_forest/ground_parallax.webp
 # Normalized contact line of the painted dirt track, measured from the top.
 const PARALLAX_GROUND_CONTACT := 0.48
 const PARALLAX_SUBSOIL_EXTENSION := 80.0
+const LEAF_LITTER_SPEED := 36.0
+const LEAF_LITTER_START := 0.68
 const FOREST_CAMERA_FACTOR := 0.32
 const HERO_BOB_HEIGHT := 2.0
 const HERO_BOB_SPEED := 5.0
@@ -57,6 +59,7 @@ func _ready() -> void:
 	var illustrated := _prepare_illustrated_background()
 	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
 	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
+	_setup_background_layer("background_leaf_litter", "background_leaf_litter_repeat", LEAF_LITTER_SPEED, true)
 	_cache_actor_anchors()
 	set_process(true)
 
@@ -336,9 +339,52 @@ func _prepare_illustrated_background() -> bool:
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	terrain_rect.position = Vector2(0.0, terrain_bottom - terrain_height)
 	terrain_rect.size = Vector2(terrain_width, terrain_height)
+	if independent:
+		_create_leaf_litter(terrain, terrain_rect, area_size)
 	if independent and OS.is_debug_build():
 		print("Beastbound: parallax independente da Floresta Esmeralda ativo.")
 	return true
+
+func _create_leaf_litter(terrain: Texture2D, ground: TextureRect, area_size: Vector2) -> void:
+	# Reuse the painted foliage above the path, rather than the rocky underside.
+	var crop := AtlasTexture.new()
+	crop.atlas = terrain
+	crop.region = Rect2(0.0, terrain.get_height() * 0.08, float(terrain.get_width()), terrain.get_height() * 0.22)
+	crop.filter_clip = true
+	var layer := TextureRect.new()
+	layer.name = "background_leaf_litter"
+	layer.texture = crop
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	layer.stretch_mode = TextureRect.STRETCH_SCALE
+	layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var top := minf(ground.position.y + ground.size.y * LEAF_LITTER_START, area_size.y - 48.0)
+	var height := area_size.y - top
+	var width := maxf(area_size.x, height * crop.get_width() / float(crop.get_height()))
+	var shader := Shader.new()
+	shader.code = """shader_type canvas_item;
+void fragment() {
+	vec4 foliage = texture(TEXTURE, UV);
+	foliage.a *= smoothstep(0.0, 0.16, UV.y);
+	COLOR = foliage;
+}
+"""
+	# Atlas UVs are atlas-relative in CanvasItem shaders; use a baked crop
+	# so the fade is measured within this strip rather than the full texture.
+	var source := terrain.get_image()
+	if source != null and not source.is_empty():
+		var strip := source.get_region(Rect2i(crop.region))
+		layer.texture = ImageTexture.create_from_image(strip)
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		layer.material = material
+	_combat_area.add_child(layer)
+	_combat_area.move_child(layer, ground.get_index() + 1)
+	layer.position = Vector2(0.0, top)
+	layer.size = Vector2(width, height)
+
+func _layer_uses_forest_motion(key: StringName) -> bool:
+	return key == &"background_forest" or key == &"background_leaf_litter"
 
 func _setup_background_layer(node_name: String, repeat_name: String, speed: float, mirrored: bool = false) -> void:
 	var original := _combat_area.get_node_or_null(node_name) as TextureRect
@@ -363,7 +409,7 @@ func _setup_background_layer(node_name: String, repeat_name: String, speed: floa
 
 func _apply_background_offsets(forest_offset: float, decoration_offset: float) -> void:
 	for layer in _background_layers:
-		var offset := forest_offset if layer["key"] == &"background_forest" else decoration_offset
+		var offset := forest_offset if _layer_uses_forest_motion(layer["key"]) else decoration_offset
 		_set_layer_offset(layer, offset)
 
 func _set_layer_offset(layer: Dictionary, offset: float) -> void:
@@ -375,7 +421,7 @@ func _set_layer_offset(layer: Dictionary, offset: float) -> void:
 	layer["offset"] = offset
 	# Alternate the two tiles over a full two-width period. For the new art the
 	# second tile is mirrored, so adjacent edges share the exact same pixels.
-	var camera_factor := FOREST_CAMERA_FACTOR if layer["key"] == &"background_forest" else 1.0
+	var camera_factor := FOREST_CAMERA_FACTOR if _layer_uses_forest_motion(layer["key"]) else 1.0
 	var wrapped := fposmod(offset + float(layer["phase"]) + _camera_offset * camera_factor, width * 2.0)
 	var start_x := float(layer["start_x"])
 	if wrapped < width:
@@ -400,7 +446,7 @@ func _sync_global_motion() -> void:
 	_camera_offset = float(motion["camera_offset"])
 	var travel := float(motion["camera_travel"])
 	for layer in _background_layers:
-		var factor := FOREST_CAMERA_FACTOR if layer["key"] == &"background_forest" else 1.0
+		var factor := FOREST_CAMERA_FACTOR if _layer_uses_forest_motion(layer["key"]) else 1.0
 		_set_layer_offset(layer, _walk_progress * float(layer["speed"]) + travel * factor)
 	_apply_hero_positions()
 	if current_state == COMBAT:
