@@ -285,7 +285,7 @@ func _prepare_illustrated_background() -> bool:
 	var terrain_rect := _combat_area.get_node_or_null("background_decorations") as TextureRect
 	if forest == null or terrain == null or forest_rect == null or terrain_rect == null:
 		return false
-	if forest.get_width() != terrain.get_width() or forest.get_height() <= 0 or terrain.get_height() >= forest.get_height():
+	if forest.get_width() <= 0 or forest.get_height() <= 0 or terrain.get_width() <= 0 or terrain.get_height() <= 0:
 		return false
 	var area_size := _combat_area.size
 	if area_size.x <= 0.0 or area_size.y <= 0.0:
@@ -294,7 +294,8 @@ func _prepare_illustrated_background() -> bool:
 	var tile_width := area_size.y * float(forest.get_width()) / float(forest.get_height())
 	if tile_width < area_size.x:
 		return false
-	var terrain_height := area_size.y * float(terrain.get_height()) / float(forest.get_height())
+	var terrain_height := area_size.y * 0.36
+	var terrain_width := maxf(area_size.x, terrain_height * float(terrain.get_width()) / float(terrain.get_height()))
 	forest_rect.texture = forest
 	forest_rect.flip_h = true
 	forest_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -311,7 +312,14 @@ func _prepare_illustrated_background() -> bool:
 	terrain_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	terrain_rect.position = Vector2(0.0, area_size.y - terrain_height)
-	terrain_rect.size = Vector2(tile_width, terrain_height)
+	terrain_rect.size = Vector2(terrain_width, terrain_height)
+	# Hide the panorama below the ground boundary, even when the terrain has transparent edges.
+	var forest_clip := Shader.new()
+	forest_clip.code = "shader_type canvas_item; uniform float ground_cutoff = 1.0; void fragment() { if (UV.y > ground_cutoff) { COLOR.a = 0.0; } }"
+	var forest_material := ShaderMaterial.new()
+	forest_material.shader = forest_clip
+	forest_material.set_shader_parameter("ground_cutoff", (area_size.y + canopy_height - terrain_height) / (area_size.y + canopy_height))
+	forest_rect.material = forest_material
 	return true
 
 func _setup_background_layer(node_name: String, repeat_name: String, speed: float, mirrored: bool = false) -> void:
