@@ -17,12 +17,14 @@ var _base_offset := Vector2(-64, -147)
 func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0, visual_scale: float = 1.0) -> void:
 	_hover_height = maxf(0.0, hover_height)
 	_hover_amplitude = maxf(0.0, hover_amplitude)
+	var wide_atlas := sheet.get_size() == Vector2(2304, 960)
+	_base_offset = Vector2(-96, -179) if wide_atlas else Vector2(-64, -147)
 	sprite_frames = _frames_for(sheet)
 	centered = false
 	offset = _base_offset
 	position = Vector2(area.x * 0.5, area.y * 0.96)
 	var factor := minf(area.x / 108.0, area.y / 88.0)
-	scale = Vector2.ONE * factor * visual_scale
+	scale = Vector2.ONE * factor * visual_scale * (0.74 if wide_atlas else 1.0)
 	# Keep the ground contact and horizontal center stable while enlarging art.
 	position.y -= 13.0 * factor * (visual_scale - 1.0)
 	_body_size = Vector2(100, 80) * factor * visual_scale
@@ -33,6 +35,7 @@ static func _frames_for(sheet: Texture2D) -> SpriteFrames:
 	var cache_key := sheet.get_instance_id()
 	if _frame_cache.has(cache_key):
 		return _frame_cache[cache_key] as SpriteFrames
+	var cell := Vector2i(192, 192) if sheet.get_size() == Vector2(2304, 960) else CELL
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	var keys := [&"idle", &"walk", &"attack", &"hit", &"die"]
@@ -44,7 +47,7 @@ static func _frames_for(sheet: Texture2D) -> SpriteFrames:
 		for column in range(12):
 			var tile := AtlasTexture.new()
 			tile.atlas = sheet
-			tile.region = Rect2(Vector2(column * CELL.x, row * CELL.y), Vector2(CELL))
+			tile.region = Rect2(Vector2(column * cell.x, row * cell.y), Vector2(cell))
 			tile.filter_clip = true
 			frames.add_frame(key, tile)
 	_frame_cache[cache_key] = frames
