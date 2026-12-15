@@ -3,14 +3,14 @@ extends RefCounted
 # Provisional first set of atlas talents with real combat consumers.
 # Other atlas nodes remain previews until their mechanics are implemented.
 const DEFINITIONS := {
-	"force": {"max": 5, "requires": "", "percent": {"physical": 0.02, "magic": 0.02}},
-	"edge": {"max": 5, "requires": "force", "flat": {"crit": 0.02}},
-	"vigor": {"max": 5, "requires": "", "percent": {"hp": 0.03}},
-	"armor": {"max": 5, "requires": "vigor", "percent": {"armor": 0.03, "magic_defense": 0.03}},
-	"balance": {"max": 5, "requires": "armor", "flat": {"block": 0.02}},
+	"force": {"max": 10, "requires": "", "percent": {"physical": 0.02, "magic": 0.02}},
+	"edge": {"max": 10, "requires": "force", "flat": {"crit": 0.02}},
+	"vigor": {"max": 10, "requires": "", "percent": {"hp": 0.03}},
+	"armor": {"max": 10, "requires": "vigor", "percent": {"armor": 0.03, "magic_defense": 0.03}},
+	"balance": {"max": 10, "requires": "armor", "flat": {"block": 0.02}},
 	"skin": {"max": 1, "requires": "armor", "flat": {"reduction": 0.03}},
 	"step": {"max": 1, "requires": "", "percent": {"speed": 0.03}},
-	"breath": {"max": 5, "requires": "step", "flat": {"cooldown": 0.02}},
+	"breath": {"max": 10, "requires": "step", "flat": {"cooldown": 0.02}},
 	"focus": {"max": 1, "requires": "edge", "flat": {"crit_damage": 0.10}},
 	"guard": {"max": 1, "requires": "skin", "flat": {"block_efficiency": 0.05}},
 	"bastion": {"max": 5, "requires": "guard"},
@@ -18,7 +18,7 @@ const DEFINITIONS := {
 	"roots": {"max": 5, "requires": "trail"},
 	"wild": {"max": 1, "requires": "roots", "flat": {"healing_done": 0.10}},
 	"wall": {"max": 1, "requires": "bastion", "percent": {"hp": 0.08}},
-	"energy": {"max":5,"requires":"step","flat":{"cooldown":0.01}},
+	"energy": {"max":10,"requires":"step","flat":{"cooldown":0.01}},
 	"duelist": {"max":1,"requires":"blood","flat":{"physical_pen":0.08,"magic_pen":0.08}},
 	"king": {"max":1,"requires":"duelist","percent":{"physical":0.1,"magic":0.1}},
 	"brutal": {"max":4,"requires":"edge"},
@@ -46,7 +46,7 @@ const DEFINITIONS := {
 }
 
 # Level-based progression. Stable IDs retain existing allocations and combat effects.
-const TIERS := [[1,["force","vigor","step","armor"],["brutal","quake","rush"]],[10,["edge","balance","breath","energy","steel","brutal-force"],[]],[20,["skin","focus","guard","trail","rhythm","area","quick"],["blood"]],[30,["frenzy","last","hunt","double","bleed","stun","break"],["bastion"]],[40,["wild","wall","duelist","accord","long-bleed","bastion-strength","bastion-duration"],["roots"]],[50,["king","roots-power","roots-quick"],[]]]
+const TIERS := [[1,["force","vigor"],["brutal"]],[10,["step","armor"],["quake"]],[20,["edge","breath"],["rush"]],[30,["balance","skin"],[]],[40,["focus","guard"],["blood"]],[50,["trail","energy"],[]],[60,["frenzy","last"],["bastion"]],[70,["hunt","steel"],[]],[80,["rhythm","accord"],["roots"]],[90,["wild","wall"],[]],[100,["duelist","king"],[]]]
 
 static func required_level(id: String) -> int:
 	for tier in TIERS:
@@ -61,7 +61,7 @@ static func spent(ranks: Dictionary) -> int:
 	return total
 
 static func can_invest(ranks: Dictionary, id: String, level: int) -> bool:
-	if not DEFINITIONS.has(id) or spent(ranks) >= maxi(0, level - 1):
+	if not DEFINITIONS.has(id) or required_level(id) == 999999 or spent(ranks) >= maxi(0, level - 1):
 		return false
 	var definition: Dictionary = DEFINITIONS[id]
 	return level >= required_level(id) and int(ranks.get(id, 0)) < int(definition["max"])
@@ -74,6 +74,8 @@ static func sanitize(raw: Variant, level: int) -> Dictionary:
 	while changed:
 		changed = false
 		for id in DEFINITIONS:
+			if required_level(id) == 999999:
+				continue
 			var rank: Variant = raw.get(id, 0)
 			if not rank is int:
 				continue
