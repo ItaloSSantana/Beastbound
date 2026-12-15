@@ -31,7 +31,7 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 	for id in Content.compose(chapter, phase, wave_number, difficulty, default_ids):
 		var variant := id
 		if chapter == 1 and id == &"mushroom":
-			variant = &"mushroom_red" if (phase + wave_number + mushroom_index) % 2 == 0 else &"mushroom_green"
+			variant = chapter_one_mushroom_variant(phase, wave_number, mushroom_index)
 			mushroom_index += 1
 		var enemy := create_enemy(variant, wave_number, chapter, phase, difficulty)
 		for existing in enemies:
@@ -40,6 +40,10 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 				break
 		enemies.append(enemy)
 	return enemies
+
+# Deterministic visual variety; no RNG consumption or changes to combat stats.
+static func chapter_one_mushroom_variant(phase: int, wave: int, index: int = 0) -> StringName:
+	return &"mushroom_red" if (phase + wave + index) % 2 == 0 else &"mushroom_green"
 
 static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 1, phase: int = 1, difficulty: StringName = &"normal") -> CombatantData:
 	var variant := enemy_id
