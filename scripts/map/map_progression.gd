@@ -100,6 +100,22 @@ func get_current_phase_id_for(difficulty_id: StringName) -> StringName:
 	var state := _get_campaign(difficulty_id)
 	return StringName(state.get("current_phase", &""))
 
+# Sequential play follows the active battle, not the campaign frontier.
+func get_next_playable_phase_id(phase_id: StringName, difficulty_id: StringName) -> StringName:
+	var phase: Variant = get_phase(phase_id)
+	if phase == null or not can_start_phase(phase_id, difficulty_id):
+		return &""
+	var chapter: Variant = get_chapter(int(phase.chapter_id))
+	var next_number := int(phase.phase_number) + 1
+	var candidate := &""
+	if next_number <= chapter.phases.size():
+		candidate = _phase_id_for(int(phase.chapter_id), next_number)
+	else:
+		var next_chapter := _next_chapter_id(int(phase.chapter_id))
+		if next_chapter > 0:
+			candidate = _phase_id_for(next_chapter, 1)
+	return candidate if not candidate.is_empty() and can_start_phase(candidate, difficulty_id) else &""
+
 func get_last_completed_phase_id(difficulty_id: StringName) -> StringName:
 	var latest := &""
 	for chapter_id in get_chapter_ids():
