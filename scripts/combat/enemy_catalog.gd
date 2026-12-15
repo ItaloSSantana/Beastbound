@@ -41,7 +41,7 @@ static func create_wave(wave_number: int, chapter: int = 1, phase: int = 1, diff
 		enemies.append(enemy)
 	return enemies
 
-# Deterministic visual variety; no RNG consumption or changes to combat stats.
+# Deterministic mushroom variety; each variant has its own combat mechanic.
 static func chapter_one_mushroom_variant(phase: int, wave: int, index: int = 0) -> StringName:
 	return &"mushroom_red" if (phase + wave + index) % 2 == 0 else &"mushroom_green"
 
@@ -111,4 +111,17 @@ static func create_enemy(enemy_id: StringName, wave_number: int, chapter: int = 
 	if variant in [&"mushroom_green", &"mushroom_red"]:
 		enemy.enemy_visual_key = variant
 		enemy.display_name = "Cogumelo Vermelho" if variant == &"mushroom_red" else "Cogumelo Verde"
+		if variant == &"mushroom_green":
+			var modifiers: Dictionary = enemy.attribute_modifiers.get("skills", {})
+			modifiers["regen"] = float(scaled_hp) * 0.008
+			enemy.attribute_modifiers["skills"] = modifiers
+		else:
+			var venom := Content.get_ability(&"mushroom_venom")
+			if venom != null:
+				enemy.enemy_abilities.append(venom)
+				# Scale periodic damage with the enemy attack budget, without mutating the shared resource.
+				var personal_venom := venom.duplicate() as EnemyAbilityDefinition
+				personal_venom.effect_potency = float(scaled_attack) * 0.12
+				enemy.enemy_abilities[enemy.enemy_abilities.size() - 1] = personal_venom
+	enemy.refresh_max_hp()
 	return enemy
