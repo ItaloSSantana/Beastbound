@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+enemy_id = &"forest_spirit"
+display_name = "Espírito Silvestre"
+description = "Uma pequena manifestação da energia ancestral da Floresta Esmeralda."
+role = &"common"
+family_id = &"spirit"
+region_ids = Array[int]([1])
+base_hp = 540
+base_attack = 78
+base_defense = 18
+base_attack_speed = 0.75
+reward_id = &"slime"
+visual_key = &"forest_spirit"
+visual_path = "res://characters/forest_spirit/placeholder.svg"
+animation_sheet_path = "res://characters/forest_spirit/forest_spirit.png"
