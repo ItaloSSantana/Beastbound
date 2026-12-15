@@ -7,6 +7,9 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const PASSIVE_FRAME = preload("res://ui/emerald/premium/talent_royal_passive.svg")
+const ACTIVE_FRAME = preload("res://ui/emerald/premium/talent_royal_active.svg")
+const LEVEL_FRAME = preload("res://ui/emerald/premium/talent_royal_marker.svg")
 var _detail_icon: TextureRect
 const Backdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 var _loadout: HBoxContainer
@@ -29,9 +32,9 @@ func _ready() -> void:
 	_profile = _roster.call("get_profile", preview_hero_id) as HeroProfile
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#101f1a"), Color("#36594a")))
+	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#051c17"), Color("#36594a")))
 	add_child(bg)
-	Backdrop.mount(self, Backdrop.RUNIC, 0.92, 1)
+	Backdrop.mount(self, Backdrop.RUNIC, 0.96, 1)
 	var frame := Panel.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_theme_stylebox_override("panel", Royal.surface(Royal.FRAME, 0.0))
@@ -53,11 +56,11 @@ func _ready() -> void:
 	top.add_child(gap)
 	_button(top, "↻ Redefinir", _ask_reset)
 	var identity := HBoxContainer.new()
-	identity.custom_minimum_size.y = 246
+	identity.custom_minimum_size.y = 260
 	identity.add_theme_constant_override("separation", 16)
 	page.add_child(identity)
 	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(256, 246)
+	portrait.custom_minimum_size = Vector2(270, 260)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture = HeroVisuals.portrait(preview_hero_id)
@@ -66,7 +69,7 @@ func _ready() -> void:
 	identity_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity_text.alignment = BoxContainer.ALIGNMENT_CENTER
 	identity.add_child(identity_text)
-	var hero_heading := _label(identity_text, _profile.display_name if _profile != null else "Herói", 52)
+	var hero_heading := _label(identity_text, _profile.display_name if _profile != null else "Herói", 60)
 	hero_heading.add_theme_font_override("font", Type.FONT_TITLE)
 	hero_heading.add_theme_color_override("font_color", Color("#f0d69d"))
 	_label(identity_text, _profile.hero_class if _profile != null else "", 30)
@@ -91,7 +94,7 @@ func _ready() -> void:
 	_loadout.add_theme_constant_override("separation", 12)
 	loadout_body.add_child(_loadout)
 	var title_panel := PanelContainer.new()
-	title_panel.custom_minimum_size.y = 78
+	title_panel.custom_minimum_size.y = 86
 	title_panel.add_theme_stylebox_override("panel", Royal.surface(Royal.TITLE, 22.0))
 	page.add_child(title_panel)
 	var title_label := _label(title_panel, "PROGRESSÃO ANCESTRAL", 36)
@@ -121,10 +124,11 @@ func _ready() -> void:
 		detail_margin.add_theme_constant_override("margin_" + side, 14)
 	detail_panel.add_child(detail_margin)
 	var detail_row := HBoxContainer.new()
+	detail_row.add_theme_constant_override("separation", 24)
 	detail_margin.add_child(detail_row)
 	var detail_socket := PanelContainer.new()
 	detail_socket.custom_minimum_size = Vector2(152, 152)
-	Royal.tile(detail_socket)
+	detail_socket.add_theme_stylebox_override("panel", Royal.surface(PASSIVE_FRAME, 24.0))
 	detail_row.add_child(detail_socket)
 	_detail_icon = TextureRect.new()
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -135,6 +139,7 @@ func _ready() -> void:
 	detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_row.add_child(detail_content)
 	_detail_heading = _label(detail_content, "DETALHES DO TALENTO", 28)
+	_detail_heading.add_theme_font_override("font", Type.FONT_TITLE)
 	_detail_heading.add_theme_color_override("font_color", Color("#ebce94"))
 	_detail = _label(detail_content, "Selecione um talento para ver seus efeitos.", 26)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -160,12 +165,13 @@ func _label(parent: Control, value: String, font_size: int) -> Label:
 func _button(parent: Control, value: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = value
-	button.custom_minimum_size = Vector2(120, 64)
+	button.custom_minimum_size = Vector2(160, 72)
 	button.add_theme_font_override("font", Design.FONT_EMPHASIS)
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#214638"), Color("#59816a")))
 	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#325b46"), Color("#d4ad67")))
 	Royal.button(button)
+	Royal.shortcut(button)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
@@ -192,16 +198,24 @@ func _refresh() -> void:
 	for tier in Talents.TIERS:
 		var level := int(tier[0])
 		var row := HBoxContainer.new()
-		row.custom_minimum_size.y = 126
+		row.custom_minimum_size.y = 128
 		row.add_theme_constant_override("separation", 8)
 		_rows.add_child(row)
-		var marker := CenterContainer.new()
-		marker.custom_minimum_size.x = 110
+		var marker := Control.new()
+		marker.custom_minimum_size = Vector2(110, 128)
 		row.add_child(marker)
+		var rail := ColorRect.new()
+		rail.color = Color("#d6b56c") if _profile.level >= level else Color("#496655")
+		rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marker.add_child(rail)
+		rail.position = Vector2(53, -3)
+		rail.size = Vector2(4, 138)
 		var medal := PanelContainer.new()
 		medal.custom_minimum_size = Vector2(82, 82)
-		medal.add_theme_stylebox_override("panel", Royal.surface(Royal.MEDAL, 0.0, Color.WHITE if _profile.level >= level else Color("#758b79")))
+		medal.add_theme_stylebox_override("panel", Royal.surface(LEVEL_FRAME, 0.0, Color.WHITE if _profile.level >= level else Color("#758b79")))
 		marker.add_child(medal)
+		medal.position = Vector2(14, 20)
+		medal.size = Vector2(82, 82)
 		var level_label := _column_heading(medal, str(level), 0)
 		level_label.add_theme_font_size_override("font_size", 35)
 		level_label.add_theme_color_override("font_color", Color("#dec18b") if _profile.level >= level else Color("#65766c"))
@@ -240,7 +254,7 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var center := CenterContainer.new()
 	cell.add_child(center)
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(104, 104)
+	button.custom_minimum_size = Vector2(112, 112)
 	button.tooltip_text = _name_for(id)
 	var border := Color("#c7a46a") if active else Color("#628b76")
 	if rank >= Talents.display_max(id) or id == _selected:
@@ -250,14 +264,15 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#483823") if active else Color("#234737"), border))
 	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#375b48"), Color("#f3d59b")))
 	button.add_theme_stylebox_override("pressed", Emerald.panel_style(Color("#172c24"), Color("#f3d59b")))
-	var tint := Color("#e8bf79") if active else Color.WHITE
+	var frame_texture := ACTIVE_FRAME if active else PASSIVE_FRAME
+	var tint := Color.WHITE
 	if locked:
 		tint = Color("#758b79")
 	elif id == _selected or rank >= Talents.display_max(id):
 		tint = Color("#fff0b7")
-	button.add_theme_stylebox_override("normal", Royal.surface(Royal.TILE, 0.0, tint))
-	button.add_theme_stylebox_override("hover", Royal.surface(Royal.TILE, 0.0, Color("#e3ffda")))
-	button.add_theme_stylebox_override("pressed", Royal.surface(Royal.TILE, 0.0, Color("#a4cbb7")))
+	button.add_theme_stylebox_override("normal", Royal.surface(frame_texture, 0.0, tint))
+	button.add_theme_stylebox_override("hover", Royal.surface(frame_texture, 0.0, Color("#e3ffda")))
+	button.add_theme_stylebox_override("pressed", Royal.surface(frame_texture, 0.0, Color("#a4cbb7")))
 	button.pressed.connect(_select.bind(id))
 	center.add_child(button)
 	var texture := _talent_texture(id)
@@ -282,7 +297,7 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var status := "%d/%d" % [rank, Talents.display_max(id)]
 	if locked:
 		status = "NV. %d" % Talents.required_level(id)
-		Royal.art(button, Royal.icon("lock"), Rect2(72, 72, 30, 30))
+		Royal.art(button, Royal.icon("lock"), Rect2(80, 80, 30, 30))
 	elif rank >= Talents.display_max(id):
 		status = "MÁX."
 	elif StringName(id) in _profile.equipped_skills:
@@ -326,6 +341,8 @@ func _refresh_loadout() -> void:
 		var slot := Button.new()
 		slot.custom_minimum_size = Vector2(112, 112)
 		Royal.button(slot)
+		slot.add_theme_stylebox_override("normal", Royal.surface(ACTIVE_FRAME, 0.0))
+		slot.add_theme_stylebox_override("disabled", Royal.surface(PASSIVE_FRAME, 0.0, Color("#82978a")))
 		cell.add_child(slot)
 		if index < _profile.equipped_skills.size():
 			var id := String(_profile.equipped_skills[index])
