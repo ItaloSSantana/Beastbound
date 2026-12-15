@@ -4,6 +4,10 @@ const Talents = preload("res://scripts/heroes/talent_catalog.gd")
 const Skills = preload("res://scripts/combat/skill_catalog.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
+const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+const Backdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
+var _loadout: HBoxContainer
+var _detail_heading: Label
 var preview_hero_id: StringName = &""
 var read_only_preview := false
 const ICONS := {"force":"Components/beastbound/skill_atlas/icons/fist.svg","edge":"Components/beastbound/skill_atlas/icons/blade.svg","brutal":"Components/beastbound/skill_atlas/icons/brutal.svg","focus":"Components/beastbound/skill_atlas/icons/target.svg","frenzy":"Components/beastbound/skill_atlas/icons/flare.svg","blood":"Components/beastbound/skill_atlas/icons/blood.svg","duelist":"Components/beastbound/skill_atlas/icons/blade.svg","king":"Components/beastbound/skill_atlas/icons/crown.svg","vigor":"Components/beastbound/skill_atlas/icons/heart.svg","armor":"Components/beastbound/skill_atlas/icons/shield.svg","balance":"Components/beastbound/skill_atlas/icons/rock.svg","skin":"Components/beastbound/skill_atlas/icons/rock.svg","quake":"Components/beastbound/skill_atlas/icons/quake.svg","guard":"Components/beastbound/skill_atlas/icons/shield.svg","last":"Components/beastbound/skill_atlas/icons/fort.svg","bastion":"Components/beastbound/skill_atlas/icons/shield.svg","wall":"Components/beastbound/skill_atlas/icons/fort.svg","step":"Components/beastbound/skill_atlas/icons/wind.svg","energy":"Components/beastbound/skill_atlas/icons/spark.svg","rush":"Components/beastbound/skill_atlas/icons/rush.svg","breath":"Components/beastbound/skill_atlas/icons/leaf.svg","trail":"Components/beastbound/skill_atlas/icons/wind.svg","hunt":"Components/beastbound/skill_atlas/icons/eye.svg","roots":"Components/beastbound/skill_atlas/icons/wild.svg","wild":"Components/beastbound/skill_atlas/icons/wild.svg","steel":"Components/beastbound/skill_atlas/icons/link.svg","rhythm":"Components/beastbound/skill_atlas/icons/link.svg","accord":"Components/beastbound/skill_atlas/icons/link.svg"}
@@ -24,6 +28,7 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#101f1a"), Color("#36594a")))
 	add_child(bg)
+	Backdrop.mount(self, Backdrop.RUNIC, 0.82, 1)
 	var page := VBoxContainer.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.offset_left = 32
@@ -38,10 +43,30 @@ func _ready() -> void:
 	_summary = _label(top, "", 30)
 	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(top, "Redefinir", _ask_reset)
-	var hero_heading := _label(page, _profile.display_name if _profile != null else "Herói", 40)
+	var identity := HBoxContainer.new()
+	identity.add_theme_constant_override("separation", 18)
+	page.add_child(identity)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size = Vector2(116, 116)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture = HeroVisuals.portrait(preview_hero_id)
+	identity.add_child(portrait)
+	var identity_text := VBoxContainer.new()
+	identity_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	identity.add_child(identity_text)
+	var hero_heading := _label(identity_text, _profile.display_name if _profile != null else "Herói", 40)
 	hero_heading.add_theme_font_override("font", Design.FONT_DISPLAY_FIXED)
 	hero_heading.add_theme_color_override("font_color", Color("#f0d69d"))
-	_label(page, "HABILIDADES  ·  PROGRESSÃO ANCESTRAL", 24)
+	_label(identity_text, _profile.hero_class if _profile != null else "", 26)
+	var loadout_panel := PanelContainer.new()
+	loadout_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#18352d"), Color("#967747")))
+	page.add_child(loadout_panel)
+	_loadout = HBoxContainer.new()
+	_loadout.add_theme_constant_override("separation", 14)
+	loadout_panel.add_child(_loadout)
+	_label(page, "PROGRESSÃO ANCESTRAL", 26)
 	var headings := HBoxContainer.new()
 	page.add_child(headings)
 	_column_heading(headings, "NV.", 110)
@@ -55,11 +80,22 @@ func _ready() -> void:
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", 5)
 	_scroll.add_child(_rows)
-	_detail = _label(page, "Selecione um talento para ver seus efeitos.", 26)
+	var detail_panel := PanelContainer.new()
+	detail_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#142d25"), Color("#9d8050")))
+	page.add_child(detail_panel)
+	var detail_margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		detail_margin.add_theme_constant_override("margin_" + side, 14)
+	detail_panel.add_child(detail_margin)
+	var detail_content := VBoxContainer.new()
+	detail_margin.add_child(detail_content)
+	_detail_heading = _label(detail_content, "DETALHES DO TALENTO", 28)
+	_detail_heading.add_theme_color_override("font_color", Color("#ebce94"))
+	_detail = _label(detail_content, "Selecione um talento para ver seus efeitos.", 26)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.custom_minimum_size.y = 88
 	_actions = HBoxContainer.new()
-	page.add_child(_actions)
+	detail_content.add_child(_actions)
 	_reset = ConfirmationDialog.new()
 	_reset.title = "Redefinir talentos"
 	_reset.dialog_text = "Devolver todos os pontos e limpar os slots por 500 moedas?"
@@ -104,11 +140,13 @@ func _refresh() -> void:
 		return
 	var old_scroll := _scroll.scroll_vertical
 	_summary.text = "Nv. %d  •  %d pontos" % [_profile.level, _profile.talent_points()]
+	_summary.add_theme_color_override("font_color", Color("#f4d28b"))
+	_refresh_loadout()
 	_clear(_rows)
 	for tier in Talents.TIERS:
 		var level := int(tier[0])
 		var row := HBoxContainer.new()
-		row.custom_minimum_size.y = 136
+		row.custom_minimum_size.y = 152
 		row.add_theme_constant_override("separation", 8)
 		_rows.add_child(row)
 		var level_label := _column_heading(row, str(level), 110)
@@ -149,10 +187,10 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var center := CenterContainer.new()
 	cell.add_child(center)
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(96, 96)
+	button.custom_minimum_size = Vector2(114, 114)
 	button.tooltip_text = _name_for(id)
 	var border := Color("#c7a46a") if active else Color("#628b76")
-	if id == _selected:
+	if rank >= Talents.display_max(id) or id == _selected:
 		border = Color("#ffe0a0")
 	if locked:
 		border = Color("#46574d")
@@ -161,10 +199,10 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	button.add_theme_stylebox_override("pressed", Emerald.panel_style(Color("#172c24"), Color("#f3d59b")))
 	button.pressed.connect(_select.bind(id))
 	center.add_child(button)
-	var asset := "res://skill_tree_ui/figma/" + str(ICONS.get(id, ""))
-	if ResourceLoader.exists(asset):
+	var texture := _talent_texture(id)
+	if texture != null:
 		var artwork := TextureRect.new()
-		artwork.texture = load(asset) as Texture2D
+		artwork.texture = texture
 		artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -176,16 +214,66 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 		artwork.offset_bottom = -12
 		if locked:
 			artwork.modulate = Color(0.48, 0.53, 0.50)
+		elif not active:
+			artwork.modulate = _talent_color(id)
 	else:
 		button.text = _name_for(id).left(2).to_upper()
 	var status := "%d/%d" % [rank, Talents.display_max(id)]
 	if locked:
-		status = "Bloq."
+		status = "NV. %d" % Talents.required_level(id)
+		var lock := _label(button, "×", 26)
+		lock.position = Vector2(82, 1)
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	elif rank >= Talents.display_max(id):
+		status = "MÁX."
 	elif StringName(id) in _profile.equipped_skills:
 		status += "  •"
 	var rank_label := _label(cell, status, 22)
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rank_label.add_theme_color_override("font_color", Color("#77877b") if locked else Color("#dfc899"))
+
+func _talent_color(id: String) -> Color:
+	if id in ["force", "edge", "focus", "frenzy", "hunt", "duelist", "king"]:
+		return Color("#f1b66e")
+	if id in ["vigor", "armor", "balance", "skin", "guard", "last", "wall"]:
+		return Color("#98d6bb")
+	if id in ["step", "trail", "breath", "energy", "rhythm"]:
+		return Color("#9ac9ee")
+	return Color("#d1b4ec")
+
+func _talent_texture(id: String) -> Texture2D:
+	var asset := "res://skill_tree_ui/figma/" + str(ICONS.get(id, ""))
+	var fallback: Texture2D
+	if ResourceLoader.exists(asset):
+		fallback = load(asset) as Texture2D
+	if id not in Talents.STARTER_ACTIVES and id not in Talents.ADVANCED_ACTIVES:
+		return fallback
+	var reference := ""
+	if preview_hero_id == &"tigran":
+		reference = {"rush":"rush", "brutal":"brutal", "roots":"wild"}.get(id, "")
+	elif preview_hero_id == &"luma":
+		reference = {"roots":"wild", "blood":"heal"}.get(id, "")
+	elif preview_hero_id == &"niko" and id in ["brutal", "quake", "rush"]:
+		var path := "res://ui/emerald/dastan_%s.svg" % id
+		if ResourceLoader.exists(path):
+			fallback = load(path) as Texture2D
+	return Emerald.art(reference, fallback)
+
+func _refresh_loadout() -> void:
+	_clear(_loadout)
+	var heading := _label(_loadout, "EQUIPADAS", 22)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for index in range(2):
+		if index >= _profile.equipped_skills.size():
+			var empty := _label(_loadout, "Slot %d  —" % (index + 1), 22)
+			empty.custom_minimum_size = Vector2(190, 70)
+			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			continue
+		var id := String(_profile.equipped_skills[index])
+		var slot := _button(_loadout, "Auto" if bool(_profile.skill_modes.get(StringName(id), true)) else "Manual", _select.bind(id))
+		slot.icon = _talent_texture(id)
+		slot.expand_icon = true
+		slot.custom_minimum_size = Vector2(190, 70)
 
 func _select(id: String) -> void:
 	_selected = id
@@ -196,6 +284,7 @@ func _refresh_detail() -> void:
 	if _selected.is_empty():
 		return
 	var id := _selected
+	_detail_heading.text = _name_for(id)
 	_detail.text = "%s  ·  Nv. %d  ·  %d/%d\n%s" % [_name_for(id), Talents.required_level(id), Talents.display_rank(_profile.talent_ranks, id), Talents.display_max(id), Talents.get_effect(preview_hero_id, id)]
 	var invest := _button(_actions, "+ Investir", _invest)
 	invest.disabled = read_only_preview or not Talents.can_invest(_profile.talent_ranks, id, _profile.talent_budget_level())
