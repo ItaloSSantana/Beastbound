@@ -773,6 +773,8 @@ func _advance_unit_effects(unit: CombatantData, delta: float) -> void:
 			continue
 		if tick["kind"] == &"burn":
 			amount *= 1.0 - clampf(float(unit.attributes()["resist_fire"]), -0.75, 0.9)
+		elif tick["kind"] == &"poison":
+			amount *= 1.0 - clampf(float(unit.attributes()["resist_poison"]), -0.75, 0.9)
 		else:
 			amount = maxf(1.0, amount - maxf(0.0, float(unit.attributes()["armor"])))
 		var periodic_damage := maxi(1, roundi(amount))
