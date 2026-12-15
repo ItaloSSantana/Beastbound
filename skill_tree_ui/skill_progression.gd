@@ -62,6 +62,7 @@ func _ready() -> void:
 func _label(parent: Control, value: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = value
+	label.add_theme_font_override("font", Design.FONT_EMPHASIS)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", Color("#e4e8d9"))
 	parent.add_child(label)
@@ -71,6 +72,7 @@ func _button(parent: Control, value: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size = Vector2(120, 64)
+	button.add_theme_font_override("font", Design.FONT_EMPHASIS)
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#214638"), Color("#59816a")))
 	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#325b46"), Color("#d4ad67")))
@@ -130,13 +132,13 @@ func _refresh() -> void:
 
 func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var rank := Talents.display_rank(_profile.talent_ranks, id)
-	var title := _name_for(id)
+	var talent_name := _name_for(id)
 	var state := "%d/%d" % [rank, Talents.display_max(id)]
 	if _profile.level < Talents.required_level(id) and rank == 0:
 		state = "Bloqueado"
 	elif StringName(id) in _profile.equipped_skills:
 		state += " · Equipado"
-	var button := _button(parent, title + "\n" + state, _select.bind(id))
+	var button := _button(parent, talent_name + "\n" + state, _select.bind(id))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 98
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
