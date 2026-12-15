@@ -9,11 +9,17 @@ var _elapsed := 0.0
 var _alive := true
 var _body_size := Vector2.ZERO
 var _action: StringName = &""
+var _hover_height := 0.0
+var _hover_amplitude := 0.0
+var _hover_time := 0.0
+var _base_offset := Vector2(-64, -147)
 
-func setup(sheet: Texture2D, area: Vector2) -> void:
+func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0) -> void:
+	_hover_height = maxf(0.0, hover_height)
+	_hover_amplitude = maxf(0.0, hover_amplitude)
 	sprite_frames = _frames_for(sheet)
 	centered = false
-	offset = Vector2(-64, -147)
+	offset = _base_offset
 	position = Vector2(area.x * 0.5, area.y * 0.96)
 	var factor := minf(area.x / 108.0, area.y / 88.0)
 	scale = Vector2.ONE * factor
@@ -46,6 +52,8 @@ func get_idle_body_rect() -> Rect2:
 	return Rect2(position - Vector2(_body_size.x * 0.5, _body_size.y), _body_size)
 
 func reset_pose() -> void:
+	_hover_time = 0.0
+	_update_hover(0.0)
 	_elapsed = 0.0
 	_action = &""
 	modulate.a = 1.0 if _alive else 0.0
@@ -77,6 +85,7 @@ func _begin(key: StringName) -> void:
 func advance(delta: float, state: StringName, _timing: Vector2) -> void:
 	if not _alive and _action != &"die":
 		return
+	_update_hover(delta)
 	if not _action.is_empty():
 		_elapsed += delta
 		var duration := DEATH_DURATION if _action == &"die" else 1.0
@@ -97,6 +106,14 @@ func advance(delta: float, state: StringName, _timing: Vector2) -> void:
 		_elapsed = 0.0
 	_elapsed += delta
 	_show(key, int(_elapsed * FPS) % 12)
+
+# Only the rendered texture moves; actor position, shadow and hitbox stay grounded.
+func _update_hover(delta: float) -> void:
+	if _hover_height <= 0.0 and _hover_amplitude <= 0.0:
+		return
+	_hover_time = fposmod(_hover_time + delta, 2.0)
+	var lift := _hover_height + sin(_hover_time * TAU / 2.0) * _hover_amplitude
+	offset = _base_offset - Vector2(0.0, lift / maxf(scale.y, 0.001))
 
 func _show(key: StringName, index: int) -> void:
 	if animation != key:
