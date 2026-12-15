@@ -1537,7 +1537,8 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	sprite.modulate = Color.WHITE
 	sprite.show()
 	(actor.get_node("Barra_HP_Inimigo") as Control).show()
-	if unit.species_id not in [&"slime", &"mushroom"] or unit.enemy_rank in [&"elite", &"boss"]:
+	# Common enemies use their silhouette, not a floating name label.
+	if unit.enemy_rank in [&"elite", &"boss"]:
 		var label := Label.new()
 		label.text = ("◆ %s" % unit.display_name) if unit.enemy_rank == &"elite" else unit.display_name
 		label.position = Vector2(0, -32)
