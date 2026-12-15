@@ -14,7 +14,7 @@ var _hover_amplitude := 0.0
 var _hover_time := 0.0
 var _base_offset := Vector2(-64, -147)
 
-func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0) -> void:
+func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0, visual_scale: float = 1.0) -> void:
 	_hover_height = maxf(0.0, hover_height)
 	_hover_amplitude = maxf(0.0, hover_amplitude)
 	sprite_frames = _frames_for(sheet)
@@ -22,8 +22,10 @@ func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amp
 	offset = _base_offset
 	position = Vector2(area.x * 0.5, area.y * 0.96)
 	var factor := minf(area.x / 108.0, area.y / 88.0)
-	scale = Vector2.ONE * factor
-	_body_size = Vector2(100, 80) * factor
+	scale = Vector2.ONE * factor * visual_scale
+	# Keep the ground contact and horizontal center stable while enlarging art.
+	position.y -= 13.0 * factor * (visual_scale - 1.0)
+	_body_size = Vector2(100, 80) * factor * visual_scale
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_pose()
 
