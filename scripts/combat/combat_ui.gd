@@ -1496,7 +1496,7 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	var hover_amplitude := 9.0 if unit.species_id == &"forest_spirit" else 0.0
 	var visual_scale := 1.25 if unit.species_id == &"wandering_root" else 1.0
 	if unit.species_id == &"ancient_treant":
-		visual_scale = 1.75
+		visual_scale = 2.35
 	animated.setup(sheet, sprite.size, hover_height, hover_amplitude, visual_scale)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
