@@ -21,6 +21,7 @@ extends Resource
 @export var reward_id: StringName = &""
 @export var visual_key: StringName = &""
 @export_file("*.svg", "*.png", "*.webp") var visual_path := ""
+@export_file("*.png", "*.webp") var animation_sheet_path := ""
 @export var area_attack_interval := 0
 @export var boss_phases: Array[Resource] = []
 @export var stat_multipliers: Dictionary = {"hp": 1.0, "attack": 1.0, "defense": 1.0, "speed": 1.0}
