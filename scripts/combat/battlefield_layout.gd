@@ -3,7 +3,7 @@ extends RefCounted
 ## Coordinates represent feet/ground contact, not the top-left of a sprite.
 const HERO_FORMATION := [Vector2(340.0, 744.0), Vector2(155.0, 696.0)]
 const MIN_MELEE_HORIZONTAL_GAP := 82.0
-const ENEMY_FEET := {&"slime": Vector2(690.0, 720.0), &"mushroom": Vector2(845.0, 720.0), &"emerald_guardian": Vector2(790.0, 720.0)}
+const ENEMY_FEET := {&"slime": Vector2(690.0, 720.0), &"mushroom": Vector2(845.0, 720.0), &"emerald_guardian": Vector2(735.0, 720.0)}
 const MELEE_RANGE := {&"tigran": 175.0, &"brutus": 125.0, &"niko": 95.0}
 const MELEE_SPEED := {&"tigran": 640.0, &"brutus": 540.0, &"niko": 760.0}
 const IMPACT_INDEX := {&"tigran": 7, &"brutus": 7, &"niko": 5}
