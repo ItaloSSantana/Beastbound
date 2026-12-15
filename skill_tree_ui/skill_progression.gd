@@ -5,6 +5,9 @@ const Skills = preload("res://scripts/combat/skill_catalog.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
+const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
+const Type = preload("res://scripts/ui/emerald_typography.gd")
+var _detail_icon: TextureRect
 const Backdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 var _loadout: HBoxContainer
 var _detail_heading: Label
@@ -28,7 +31,12 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#101f1a"), Color("#36594a")))
 	add_child(bg)
-	Backdrop.mount(self, Backdrop.RUNIC, 0.82, 1)
+	Backdrop.mount(self, Backdrop.RUNIC, 0.92, 1)
+	var frame := Panel.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", Royal.surface(Royal.FRAME, 0.0))
+	add_child(frame)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var page := VBoxContainer.new()
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.offset_left = 32
@@ -40,14 +48,16 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	page.add_child(top)
 	_button(top, "‹ Voltar", queue_free)
-	_summary = _label(top, "", 30)
-	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(top, "Redefinir", _ask_reset)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(gap)
+	_button(top, "↻ Redefinir", _ask_reset)
 	var identity := HBoxContainer.new()
-	identity.add_theme_constant_override("separation", 18)
+	identity.custom_minimum_size.y = 246
+	identity.add_theme_constant_override("separation", 16)
 	page.add_child(identity)
 	var portrait := TextureRect.new()
-	portrait.custom_minimum_size = Vector2(116, 116)
+	portrait.custom_minimum_size = Vector2(256, 246)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.texture = HeroVisuals.portrait(preview_hero_id)
@@ -56,39 +66,74 @@ func _ready() -> void:
 	identity_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity_text.alignment = BoxContainer.ALIGNMENT_CENTER
 	identity.add_child(identity_text)
-	var hero_heading := _label(identity_text, _profile.display_name if _profile != null else "Herói", 40)
-	hero_heading.add_theme_font_override("font", Design.FONT_DISPLAY_FIXED)
+	var hero_heading := _label(identity_text, _profile.display_name if _profile != null else "Herói", 52)
+	hero_heading.add_theme_font_override("font", Type.FONT_TITLE)
 	hero_heading.add_theme_color_override("font_color", Color("#f0d69d"))
-	_label(identity_text, _profile.hero_class if _profile != null else "", 26)
+	_label(identity_text, _profile.hero_class if _profile != null else "", 30)
+	var points := PanelContainer.new()
+	points.add_theme_stylebox_override("panel", Royal.surface(Royal.STATUS, 16.0))
+	identity_text.add_child(points)
+	_summary = _label(points, "", 25)
+	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary.custom_minimum_size.y = 56
 	var loadout_panel := PanelContainer.new()
-	loadout_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#18352d"), Color("#967747")))
-	page.add_child(loadout_panel)
+	loadout_panel.custom_minimum_size.x = 302
+	Royal.card(loadout_panel)
+	identity.add_child(loadout_panel)
+	var loadout_body := VBoxContainer.new()
+	loadout_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	loadout_panel.add_child(loadout_body)
+	var loadout_title := _label(loadout_body, "EQUIPADAS", 26)
+	loadout_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loadout_title.add_theme_color_override("font_color", Color("#f0d69d"))
 	_loadout = HBoxContainer.new()
-	_loadout.add_theme_constant_override("separation", 14)
-	loadout_panel.add_child(_loadout)
-	_label(page, "PROGRESSÃO ANCESTRAL", 26)
+	_loadout.alignment = BoxContainer.ALIGNMENT_CENTER
+	_loadout.add_theme_constant_override("separation", 12)
+	loadout_body.add_child(_loadout)
+	var title_panel := PanelContainer.new()
+	title_panel.custom_minimum_size.y = 78
+	title_panel.add_theme_stylebox_override("panel", Royal.surface(Royal.TITLE, 22.0))
+	page.add_child(title_panel)
+	var title_label := _label(title_panel, "PROGRESSÃO ANCESTRAL", 36)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_override("font", Type.FONT_TITLE)
+	title_label.add_theme_color_override("font_color", Color("#f4d28b"))
 	var headings := HBoxContainer.new()
 	page.add_child(headings)
 	_column_heading(headings, "NV.", 110)
-	_column_heading(headings, "PASSIVAS", 0, 2)
+	_column_heading(headings, "PASSIVAS", 0, 1)
+	_column_heading(headings, "PASSIVAS", 0, 1)
 	_column_heading(headings, "ATIVA", 0, 1)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(_scroll)
+	Royal.scroll_skin(_scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_theme_constant_override("separation", 5)
 	_scroll.add_child(_rows)
 	var detail_panel := PanelContainer.new()
-	detail_panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#142d25"), Color("#9d8050")))
+	Royal.card(detail_panel)
 	page.add_child(detail_panel)
 	var detail_margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
 		detail_margin.add_theme_constant_override("margin_" + side, 14)
 	detail_panel.add_child(detail_margin)
+	var detail_row := HBoxContainer.new()
+	detail_margin.add_child(detail_row)
+	var detail_socket := PanelContainer.new()
+	detail_socket.custom_minimum_size = Vector2(152, 152)
+	Royal.tile(detail_socket)
+	detail_row.add_child(detail_socket)
+	_detail_icon = TextureRect.new()
+	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_detail_icon.texture = Royal.GEM
+	detail_socket.add_child(_detail_icon)
 	var detail_content := VBoxContainer.new()
-	detail_margin.add_child(detail_content)
+	detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_row.add_child(detail_content)
 	_detail_heading = _label(detail_content, "DETALHES DO TALENTO", 28)
 	_detail_heading.add_theme_color_override("font_color", Color("#ebce94"))
 	_detail = _label(detail_content, "Selecione um talento para ver seus efeitos.", 26)
@@ -120,6 +165,7 @@ func _button(parent: Control, value: String, action: Callable) -> Button:
 	button.add_theme_font_size_override("font_size", 25)
 	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#214638"), Color("#59816a")))
 	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#325b46"), Color("#d4ad67")))
+	Royal.button(button)
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
@@ -146,10 +192,17 @@ func _refresh() -> void:
 	for tier in Talents.TIERS:
 		var level := int(tier[0])
 		var row := HBoxContainer.new()
-		row.custom_minimum_size.y = 152
+		row.custom_minimum_size.y = 126
 		row.add_theme_constant_override("separation", 8)
 		_rows.add_child(row)
-		var level_label := _column_heading(row, str(level), 110)
+		var marker := CenterContainer.new()
+		marker.custom_minimum_size.x = 110
+		row.add_child(marker)
+		var medal := PanelContainer.new()
+		medal.custom_minimum_size = Vector2(82, 82)
+		medal.add_theme_stylebox_override("panel", Royal.surface(Royal.MEDAL, 0.0, Color.WHITE if _profile.level >= level else Color("#758b79")))
+		marker.add_child(medal)
+		var level_label := _column_heading(medal, str(level), 0)
 		level_label.add_theme_font_size_override("font_size", 35)
 		level_label.add_theme_color_override("font_color", Color("#dec18b") if _profile.level >= level else Color("#65766c"))
 		for id in tier[1]:
@@ -187,7 +240,7 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var center := CenterContainer.new()
 	cell.add_child(center)
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(114, 114)
+	button.custom_minimum_size = Vector2(104, 104)
 	button.tooltip_text = _name_for(id)
 	var border := Color("#c7a46a") if active else Color("#628b76")
 	if rank >= Talents.display_max(id) or id == _selected:
@@ -197,6 +250,14 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#483823") if active else Color("#234737"), border))
 	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#375b48"), Color("#f3d59b")))
 	button.add_theme_stylebox_override("pressed", Emerald.panel_style(Color("#172c24"), Color("#f3d59b")))
+	var tint := Color("#e8bf79") if active else Color.WHITE
+	if locked:
+		tint = Color("#758b79")
+	elif id == _selected or rank >= Talents.display_max(id):
+		tint = Color("#fff0b7")
+	button.add_theme_stylebox_override("normal", Royal.surface(Royal.TILE, 0.0, tint))
+	button.add_theme_stylebox_override("hover", Royal.surface(Royal.TILE, 0.0, Color("#e3ffda")))
+	button.add_theme_stylebox_override("pressed", Royal.surface(Royal.TILE, 0.0, Color("#a4cbb7")))
 	button.pressed.connect(_select.bind(id))
 	center.add_child(button)
 	var texture := _talent_texture(id)
@@ -221,9 +282,7 @@ func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var status := "%d/%d" % [rank, Talents.display_max(id)]
 	if locked:
 		status = "NV. %d" % Talents.required_level(id)
-		var lock := _label(button, "×", 26)
-		lock.position = Vector2(82, 1)
-		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		Royal.art(button, Royal.icon("lock"), Rect2(72, 72, 30, 30))
 	elif rank >= Talents.display_max(id):
 		status = "MÁX."
 	elif StringName(id) in _profile.equipped_skills:
@@ -261,19 +320,23 @@ func _talent_texture(id: String) -> Texture2D:
 
 func _refresh_loadout() -> void:
 	_clear(_loadout)
-	var heading := _label(_loadout, "EQUIPADAS", 22)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for index in range(2):
-		if index >= _profile.equipped_skills.size():
-			var empty := _label(_loadout, "Slot %d  —" % (index + 1), 22)
-			empty.custom_minimum_size = Vector2(190, 70)
-			empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			continue
-		var id := String(_profile.equipped_skills[index])
-		var slot := _button(_loadout, "Auto" if bool(_profile.skill_modes.get(StringName(id), true)) else "Manual", _select.bind(id))
-		slot.icon = _talent_texture(id)
-		slot.expand_icon = true
-		slot.custom_minimum_size = Vector2(190, 70)
+		var cell := VBoxContainer.new()
+		_loadout.add_child(cell)
+		var slot := Button.new()
+		slot.custom_minimum_size = Vector2(112, 112)
+		Royal.button(slot)
+		cell.add_child(slot)
+		if index < _profile.equipped_skills.size():
+			var id := String(_profile.equipped_skills[index])
+			Royal.art(slot, _talent_texture(id), Rect2(12, 12, 88, 88))
+			slot.pressed.connect(_select.bind(id))
+		else:
+			slot.text = "+"
+			slot.add_theme_font_size_override("font_size", 52)
+			slot.disabled = true
+		var caption := _label(cell, "Slot %d" % (index + 1), 22)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _select(id: String) -> void:
 	_selected = id
@@ -284,6 +347,7 @@ func _refresh_detail() -> void:
 	if _selected.is_empty():
 		return
 	var id := _selected
+	_detail_icon.texture = _talent_texture(id)
 	_detail_heading.text = _name_for(id)
 	_detail.text = "%s  ·  Nv. %d  ·  %d/%d\n%s" % [_name_for(id), Talents.required_level(id), Talents.display_rank(_profile.talent_ranks, id), Talents.display_max(id), Talents.get_effect(preview_hero_id, id)]
 	var invest := _button(_actions, "+ Investir", _invest)
