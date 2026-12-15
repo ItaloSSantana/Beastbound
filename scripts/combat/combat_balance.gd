@@ -66,4 +66,7 @@ static func composition(chapter: int, phase: int, wave: int) -> Array[StringName
 		var root_slot := result.find(&"mushroom")
 		if root_slot >= 0:
 			result[root_slot] = &"wandering_root"
+	# A standalone elite encounter avoids stacking its area attack with other mobs.
+	if chapter == 1 and phase >= 8 and phase <= 9 and wave == wave_count(phase):
+		result.assign([&"ancient_treant"])
 	return result
