@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnemyRewardDefinition" load_steps=5 format=3]
+[ext_resource type="Script" path="res://scripts/rewards/enemy_reward_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/enemy_rewards/mushroom_spore.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/enemy_rewards/mushroom_sword.tres" id="3"]
+[ext_resource type="Resource" path="res://resources/enemy_rewards/mushroom_armor.tres" id="4"]
+[resource]
+script = ExtResource("1")
+enemy_id = &"wandering_root"
+coins_min = 3
+coins_max = 5
+experience = 7
+drops = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
