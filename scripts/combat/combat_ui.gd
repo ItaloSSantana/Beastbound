@@ -5,6 +5,7 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const SlimeAnimation = preload("res://scripts/combat/slime_animation.gd")
+const EnemyCatalogVisuals = preload("res://scripts/combat/enemy_catalog.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
 
@@ -1466,7 +1467,7 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 						break
 					if enemy.species_id == &"mushroom":
 						index += 1
-				variant = &"mushroom_red" if (phase + wave + index) % 2 == 0 else &"mushroom_green"
+				variant = EnemyCatalogVisuals.chapter_one_mushroom_variant(phase, wave, index)
 		path = "res://characters/mushroom/%s.png" % String(variant)
 	var previous := HeroVisuals.animation(sprite)
 	if previous is SlimeAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
