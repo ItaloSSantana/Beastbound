@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"wandering_root"
+display_name = "Raiz Errante"
+description = "Raízes vivas que protegem a Floresta Esmeralda com sua casca resistente."
+role = &"common"
+family_id = &"plant"
+region_ids = Array[int]([1])
+base_hp = 690
+base_attack = 82
+base_defense = 34
+base_attack_speed = 0.60
+reward_id = &"wandering_root"
+visual_key = &"wandering_root"
+visual_path = "res://characters/wandering_root/placeholder.svg"
+animation_sheet_path = "res://characters/wandering_root/wandering_root.png"
