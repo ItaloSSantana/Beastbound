@@ -36,13 +36,13 @@ func _check(value: bool, message: String) -> void:
 
 func _test_data_catalogs_and_production_parity() -> void:
 	var ids := Content.get_enemy_ids()
-	_check(ids.size() == 8, "catálogo público inclui os novos inimigos da floresta e oculta fixtures")
+	_check(ids.size() == 9, "catálogo público inclui os novos inimigos da floresta e oculta fixtures")
 	var region_ids := Content.get_region_ids()
 	_check(region_ids == [1, 2, 3, 4], "catálogo regional cobre os quatro capítulos existentes")
 	for region_id in region_ids:
 		var region := Content.get_region(region_id)
 		_check(region != null and ResourceLoader.exists(region.backdrop_path), "região %d aponta para cenário existente" % region_id)
-	for enemy_id in [&"slime", &"mushroom", &"forest_spirit", &"wandering_root", &"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]:
+	for enemy_id in [&"slime", &"mushroom", &"forest_spirit", &"wandering_root", &"ancient_treant", &"emerald_guardian", &"crystal_guardian", &"phoenix", &"glacial_guardian"]:
 		var definition := Content.get_enemy(enemy_id)
 		_check(definition != null and definition.enemy_id == enemy_id, "definição de inimigo carregada: %s" % enemy_id)
 		_check(Rewards.has_enemy(enemy_id), "recompensa existe para %s" % enemy_id)
