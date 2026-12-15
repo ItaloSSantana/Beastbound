@@ -1486,8 +1486,8 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 			push_warning("Beastbound: spritesheet ausente ou não importado: " + path)
 		return previous != null
 	var sheet := load(path) as Texture2D
-	if sheet == null or sheet.get_size() != Vector2(1536, 800):
-		push_warning("Beastbound: spritesheet deve medir 1536 x 800: " + path)
+	if sheet == null or sheet.get_size() not in [Vector2(1536, 800), Vector2(2304, 960)]:
+		push_warning("Beastbound: spritesheet deve medir 1536 x 800 ou 2304 x 960: " + path)
 		return previous != null
 	var animated := EnemySpriteAnimation.new()
 	animated.name = HeroVisuals.ANIMATION_NODE
