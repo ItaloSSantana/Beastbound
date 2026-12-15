@@ -1417,7 +1417,7 @@ func _advance_after_chest() -> void:
 	if not balance_lab_quiet:
 		print("Battle result: victory, phase=%s, difficulty=%s, next_unlocked=%s, repeat=%s" % [completed_id, _active_difficulty_id, _map_progression.call("get_current_phase_id_for", _active_difficulty_id), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)
-	var next_id := StringName(_map_progression.call("get_current_phase_id_for", _active_difficulty_id))
+	var next_id := StringName(_map_progression.call("get_next_playable_phase_id", completed_id, _active_difficulty_id))
 	var has_next_phase := not next_id.is_empty() and bool(_map_progression.call("can_start_phase", next_id, _active_difficulty_id))
 	var reason := &"campaign"
 	if not _repeat_enabled and has_next_phase:
