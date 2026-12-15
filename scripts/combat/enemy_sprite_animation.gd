@@ -14,7 +14,7 @@ var _hover_amplitude := 0.0
 var _hover_time := 0.0
 var _base_offset := Vector2(-64, -147)
 
-func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0, visual_scale: float = 1.0) -> void:
+func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amplitude: float = 0.0, visual_scale: float = 1.0, max_cell_width: float = 0.0) -> void:
 	_hover_height = maxf(0.0, hover_height)
 	_hover_amplitude = maxf(0.0, hover_amplitude)
 	var wide_atlas := sheet.get_size() == Vector2(2304, 960)
@@ -28,6 +28,12 @@ func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amp
 	# Keep the ground contact and horizontal center stable while enlarging art.
 	position.y -= 13.0 * factor * (visual_scale - 1.0)
 	_body_size = Vector2(100, 80) * factor * visual_scale
+	if max_cell_width > 0.0:
+		var cell_width := 192.0 if wide_atlas else 128.0
+		var fitted := minf(scale.x, max_cell_width / cell_width)
+		scale = Vector2.ONE * fitted
+		position.y = area.y * 0.96 - 13.0 * factor
+		_body_size = Vector2(176, 166) * fitted
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_pose()
 
