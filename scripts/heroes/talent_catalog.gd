@@ -45,6 +45,15 @@ const DEFINITIONS := {
 	"roots-quick": {"max": 1, "requires": "roots"},
 }
 
+# Level-based progression. Stable IDs retain existing allocations and combat effects.
+const TIERS := [[1,["force","vigor","step","armor"],["brutal","quake","rush"]],[10,["edge","balance","breath","energy","steel","brutal-force"],[]],[20,["skin","focus","guard","trail","rhythm","area","quick"],["blood"]],[30,["frenzy","last","hunt","double","bleed","stun","break"],["bastion"]],[40,["wild","wall","duelist","accord","long-bleed","bastion-strength","bastion-duration"],["roots"]],[50,["king","roots-power","roots-quick"],[]]]
+
+static func required_level(id: String) -> int:
+	for tier in TIERS:
+		if id in tier[1] or id in tier[2]:
+			return int(tier[0])
+	return 999999
+
 static func spent(ranks: Dictionary) -> int:
 	var total := 0
 	for rank in ranks.values():
@@ -55,8 +64,7 @@ static func can_invest(ranks: Dictionary, id: String, level: int) -> bool:
 	if not DEFINITIONS.has(id) or spent(ranks) >= maxi(0, level - 1):
 		return false
 	var definition: Dictionary = DEFINITIONS[id]
-	var prerequisite := str(definition["requires"])
-	return int(ranks.get(id, 0)) < int(definition["max"]) and (prerequisite.is_empty() or int(ranks.get(prerequisite, 0)) > 0 or prerequisite in STARTER_ACTIVES)
+	return level >= required_level(id) and int(ranks.get(id, 0)) < int(definition["max"])
 
 static func sanitize(raw: Variant, level: int) -> Dictionary:
 	var result := {}
@@ -69,7 +77,7 @@ static func sanitize(raw: Variant, level: int) -> Dictionary:
 			var rank: Variant = raw.get(id, 0)
 			if not rank is int:
 				continue
-			if int(result.get(id, 0)) < clampi(rank, 0, int(DEFINITIONS[id]["max"])) and can_invest(result, id, level):
+			if int(result.get(id, 0)) < clampi(rank, 0, int(DEFINITIONS[id]["max"])) and spent(result) < maxi(0, level - 1):
 				result[id] = int(result.get(id, 0)) + 1
 				changed = true
 	return result
