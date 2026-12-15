@@ -1499,8 +1499,8 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 		visual_scale = 2.35
 	var max_cell_width := 0.0
 	if unit.species_id == &"emerald_guardian":
-		visual_scale = 3.8
-		max_cell_width = 430.0
+		visual_scale = 5.4
+		max_cell_width = 610.0
 	animated.setup(sheet, sprite.size, hover_height, hover_amplitude, visual_scale, max_cell_width)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
