@@ -17,3 +17,4 @@ base_attack_speed = 0.65
 reward_id = &"mushroom"
 visual_key = &"mushroom"
 visual_path = "res://characters/placeholder_mushroom.svg"
+animation_sheet_path = "res://characters/mushroom/mushroom_green.png"
