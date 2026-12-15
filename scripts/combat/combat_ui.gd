@@ -4,7 +4,7 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
-const SlimeAnimation = preload("res://scripts/combat/slime_animation.gd")
+const EnemySpriteAnimation = preload("res://scripts/combat/enemy_sprite_animation.gd")
 const EnemyCatalogVisuals = preload("res://scripts/combat/enemy_catalog.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 
@@ -207,7 +207,7 @@ func update_unit(unit: CombatantData) -> void:
 		if not unit.is_alive():
 			_kill_tween(_sprite_tweens, sprite)
 			sprite.scale = _base_sprite_scales[unit.id]
-			sprite.modulate = Color.WHITE if animated is SlimeAnimation else DEFEATED_TINT
+			sprite.modulate = Color.WHITE if animated is EnemySpriteAnimation else DEFEATED_TINT
 		elif unit.current_hp == unit.max_hp:
 			_kill_tween(_sprite_tweens, sprite)
 			sprite.scale = _base_sprite_scales[unit.id]
@@ -296,7 +296,7 @@ func restore_unit(unit: CombatantData) -> void:
 	if sprite != null:
 		_kill_tween(_sprite_tweens, sprite)
 		sprite.scale = _base_sprite_scales.get(unit.id, Vector2.ONE)
-		sprite.modulate = Color.WHITE if unit.is_alive() or HeroVisuals.animation(sprite) is SlimeAnimation else DEFEATED_TINT
+		sprite.modulate = Color.WHITE if unit.is_alive() or HeroVisuals.animation(sprite) is EnemySpriteAnimation else DEFEATED_TINT
 		var animated := HeroVisuals.animation(sprite)
 		if animated != null:
 			animated.call("set_alive", unit.is_alive())
@@ -340,7 +340,7 @@ func _update_enemy_visibility(unit: CombatantData) -> void:
 	if actor == null or sprite == null or health == null:
 		return
 	# Keep the root for reward popups and wave exit; a defeated body no longer blocks the lane.
-	sprite.visible = unit.is_alive() or HeroVisuals.animation(sprite) is SlimeAnimation
+	sprite.visible = unit.is_alive() or HeroVisuals.animation(sprite) is EnemySpriteAnimation
 	health.visible = unit.is_alive()
 	var shadow := actor.get_node_or_null("sprite_shadow") as Control
 	if shadow != null:
@@ -626,7 +626,7 @@ func show_attack_feedback(attacker_id: StringName, target_id: StringName, _damag
 	var target_sprite := _sprites.get(target_id) as TextureRect
 	if target_sprite != null:
 		var animated := HeroVisuals.animation(target_sprite)
-		if animated is SlimeAnimation:
+		if animated is EnemySpriteAnimation:
 			animated.call("hit")
 		else:
 			_animate_sprite(target_sprite, true)
@@ -1446,11 +1446,11 @@ func _show_combat_notice(message: String, fill: Color, outline: Color, ink: Colo
 	tween.tween_callback(panel.queue_free)
 
 func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
-	if sprite == null or unit.enemy_rank in [&"elite", &"boss"]:
+	if sprite == null:
 		return false
-	var path := ""
-	if unit.species_id == &"slime":
-		path = SlimeAnimation.SHEET
+	var path := unit.enemy_definition.animation_sheet_path if unit.enemy_definition != null else ""
+	if unit.species_id == &"slime" and path.is_empty():
+		path = "res://characters/slime/slime.png"
 	elif unit.species_id == &"mushroom":
 		# Legacy and restored mushrooms also use the illustrated art.
 		var variant := &"mushroom_red" if unit.enemy_visual_key == &"mushroom_red" else &"mushroom_green"
@@ -1470,9 +1470,9 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 				variant = EnemyCatalogVisuals.chapter_one_mushroom_variant(phase, wave, index)
 		path = "res://characters/mushroom/%s.png" % String(variant)
 	var previous := HeroVisuals.animation(sprite)
-	if previous is SlimeAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
+	if previous is EnemySpriteAnimation and String(sprite.get_meta("enemy_animation_path", "")) == path:
 		return false
-	if previous is SlimeAnimation:
+	if previous is EnemySpriteAnimation:
 		sprite.remove_child(previous)
 		previous.queue_free()
 		sprite.remove_meta("enemy_animation_path")
@@ -1489,7 +1489,7 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	if sheet == null or sheet.get_size() != Vector2(1536, 800):
 		push_warning("Beastbound: spritesheet deve medir 1536 x 800: " + path)
 		return previous != null
-	var animated := SlimeAnimation.new()
+	var animated := EnemySpriteAnimation.new()
 	animated.name = HeroVisuals.ANIMATION_NODE
 	sprite.add_child(animated)
 	animated.setup(sheet, sprite.size)
