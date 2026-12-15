@@ -3,7 +3,7 @@ extends RefCounted
 ## Coordinates represent feet/ground contact, not the top-left of a sprite.
 const HERO_FORMATION := [Vector2(340.0, 744.0), Vector2(155.0, 696.0)]
 const MIN_MELEE_HORIZONTAL_GAP := 82.0
-const ENEMY_FEET := {&"slime": Vector2(690.0, 720.0), &"mushroom": Vector2(845.0, 720.0), &"emerald_guardian": Vector2(735.0, 720.0)}
+const ENEMY_FEET := {&"slime": Vector2(690.0, 720.0), &"mushroom": Vector2(845.0, 720.0), &"emerald_guardian": Vector2(725.0, 720.0)}
 const MELEE_RANGE := {&"tigran": 175.0, &"brutus": 125.0, &"niko": 95.0}
 const MELEE_SPEED := {&"tigran": 640.0, &"brutus": 540.0, &"niko": 760.0}
 const IMPACT_INDEX := {&"tigran": 7, &"brutus": 7, &"niko": 5}
@@ -31,7 +31,8 @@ static func melee_goal(hero_id: StringName, slot: int, target_id: StringName, pa
 		var partner_reach := float(MELEE_RANGE[partner_id])
 		if reach > partner_reach:
 			reach = maxf(reach, partner_reach + MIN_MELEE_HORIZONTAL_GAP)
-	return Vector2(target.x - reach, formation(slot).y)
+	var body_clearance := 200.0 if target_id == &"emerald_guardian" else 0.0
+	return Vector2(target.x - reach - body_clearance, formation(slot).y)
 
 static func recovery_duration(hero_id: StringName, attacks_per_second: float) -> float:
 	var duration := minf(16.0 / 12.0, maxf(0.1, 1.0 / maxf(0.1, attacks_per_second)))
