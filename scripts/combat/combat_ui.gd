@@ -1497,7 +1497,11 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	var visual_scale := 1.25 if unit.species_id == &"wandering_root" else 1.0
 	if unit.species_id == &"ancient_treant":
 		visual_scale = 2.35
-	animated.setup(sheet, sprite.size, hover_height, hover_amplitude, visual_scale)
+	var max_cell_width := 0.0
+	if unit.species_id == &"emerald_guardian":
+		visual_scale = 3.8
+		max_cell_width = 430.0
+	animated.setup(sheet, sprite.size, hover_height, hover_amplitude, visual_scale, max_cell_width)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
 	print("Beastbound: inimigo ilustrado ativo: ", unit.id, " | ", path)
