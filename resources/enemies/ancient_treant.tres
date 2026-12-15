@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/combat/enemy_definition.gd" id="1"]
+[resource]
+script = ExtResource("1")
+enemy_id = &"ancient_treant"
+display_name = "Treant Ancestral"
+description = "Guardião antigo de casca espessa que protege o coração da floresta."
+role = &"elite"
+family_id = &"plant"
+region_ids = Array[int]([1])
+base_hp = 1350
+base_attack = 112
+base_defense = 45
+base_attack_speed = 0.55
+resistances = {"resist_nature": 0.15}
+weaknesses = {"resist_fire": 0.10}
+ability_ids = Array[StringName]([&"treant_root_sweep"])
+reward_id = &"ancient_treant"
+visual_key = &"ancient_treant"
+visual_path = "res://characters/wandering_root/placeholder.svg"
+animation_sheet_path = "res://characters/ancient_treant/ancient_treant.png"
