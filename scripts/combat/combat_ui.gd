@@ -1492,7 +1492,9 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	var animated := EnemySpriteAnimation.new()
 	animated.name = HeroVisuals.ANIMATION_NODE
 	sprite.add_child(animated)
-	animated.setup(sheet, sprite.size)
+	var hover_height := 48.0 if unit.species_id == &"forest_spirit" else 0.0
+	var hover_amplitude := 9.0 if unit.species_id == &"forest_spirit" else 0.0
+	animated.setup(sheet, sprite.size, hover_height, hover_amplitude)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
 	print("Beastbound: inimigo ilustrado ativo: ", unit.id, " | ", path)
