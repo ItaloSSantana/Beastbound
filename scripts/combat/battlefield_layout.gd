@@ -31,8 +31,14 @@ static func melee_goal(hero_id: StringName, slot: int, target_id: StringName, pa
 		var partner_reach := float(MELEE_RANGE[partner_id])
 		if reach > partner_reach:
 			reach = maxf(reach, partner_reach + MIN_MELEE_HORIZONTAL_GAP)
-	var body_clearance := 200.0 if target_id == &"emerald_guardian" else 0.0
-	return Vector2(target.x - reach - body_clearance, formation(slot).y)
+	if target_id == &"emerald_guardian":
+		# Align the melee fighter with the boss on the same ground lane.
+		# A second melee fighter retains a small depth stagger for readability.
+		var lane_y := target.y
+		if is_melee(partner_id) and partner_id != hero_id and reach > float(MELEE_RANGE[partner_id]):
+			lane_y += 24.0
+		return Vector2(target.x - reach - 250.0, lane_y)
+	return Vector2(target.x - reach, formation(slot).y)
 
 static func recovery_duration(hero_id: StringName, attacks_per_second: float) -> float:
 	var duration := minf(16.0 / 12.0, maxf(0.1, 1.0 / maxf(0.1, attacks_per_second)))
