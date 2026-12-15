@@ -56,4 +56,9 @@ static func composition(chapter: int, phase: int, wave: int) -> Array[StringName
 		result.assign([&"slime", &"mushroom"])
 	if (phase >= 4 or chapter >= 2) and wave % 3 == 0:
 		result.append(&"slime" if wave % 2 == 0 else &"mushroom")
+	# Introduce one spirit in selected existing slime slots, starting in 1-3.
+	if chapter == 1 and phase >= 3 and phase <= 9 and wave % 3 == 1:
+		var slot := result.find(&"slime")
+		if slot >= 0:
+			result[slot] = &"forest_spirit"
 	return result
