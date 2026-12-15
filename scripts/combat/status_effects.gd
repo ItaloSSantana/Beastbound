@@ -1,7 +1,7 @@
 class_name StatusEffects
 extends RefCounted
 
-const VALID := [&"stun", &"freeze", &"silence", &"slow", &"bleed", &"burn", &"root", &"blind", &"curse"]
+const VALID := [&"stun", &"freeze", &"silence", &"slow", &"bleed", &"burn", &"poison", &"root", &"blind", &"curse"]
 const MAX_DURATION := 10.0
 const MAX_STACKS := 3
 var effects: Dictionary = {}
@@ -21,7 +21,7 @@ func advance(delta: float) -> Array[Dictionary]:
 		return ticks
 	for kind in effects.keys():
 		var effect: Dictionary = effects[kind]
-		if kind in [&"bleed", &"burn"]:
+		if kind in [&"bleed", &"burn", &"poison"]:
 			var elapsed := float(effect.get("elapsed", 0.0)) + minf(delta, float(effect["remaining"]))
 			var count := floori(elapsed)
 			effect["elapsed"] = elapsed - count
@@ -44,7 +44,7 @@ func lab_quiet_horizon(limit: int, delta: float) -> int:
 		var effect: Dictionary = effects[kind]
 		var remaining := float(effect["remaining"])
 		var elapsed := float(effect.get("elapsed", 0.0))
-		var periodic: bool = kind in [&"bleed", &"burn"]
+		var periodic: bool = kind in [&"bleed", &"burn", &"poison"]
 		var count := 0
 		while count < safe:
 			if periodic:
