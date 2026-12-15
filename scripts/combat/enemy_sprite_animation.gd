@@ -32,7 +32,7 @@ func setup(sheet: Texture2D, area: Vector2, hover_height: float = 0.0, hover_amp
 		var cell_width := 192.0 if wide_atlas else 128.0
 		var fitted := minf(scale.x, max_cell_width / cell_width)
 		scale = Vector2.ONE * fitted
-		position.y = area.y * 0.96 - 13.0 * factor
+		position.y = area.y * 0.96 - 13.0 * (fitted - factor)
 		_body_size = Vector2(176, 166) * fitted
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_pose()
