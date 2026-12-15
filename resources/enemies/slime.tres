@@ -17,3 +17,4 @@ base_attack_speed = 0.75
 reward_id = &"slime"
 visual_key = &"slime"
 visual_path = "res://characters/placeholder_slime.svg"
+animation_sheet_path = "res://characters/slime/slime.png"
