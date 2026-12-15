@@ -341,7 +341,9 @@ func _update_enemy_visibility(unit: CombatantData) -> void:
 		return
 	# Keep the root for reward popups and wave exit; a defeated body no longer blocks the lane.
 	sprite.visible = unit.is_alive() or HeroVisuals.animation(sprite) is EnemySpriteAnimation
-	health.visible = unit.is_alive()
+	health.visible = unit.is_alive() and unit.enemy_rank != &"boss"
+	if unit.enemy_rank == &"boss":
+		_update_boss_hud(unit)
 	var shadow := actor.get_node_or_null("sprite_shadow") as Control
 	if shadow != null:
 		shadow.visible = unit.is_alive()
@@ -1499,8 +1501,8 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 		visual_scale = 2.35
 	var max_cell_width := 0.0
 	if unit.species_id == &"emerald_guardian":
-		visual_scale = 5.4
-		max_cell_width = 610.0
+		visual_scale = 6.2
+		max_cell_width = 690.0
 	animated.setup(sheet, sprite.size, hover_height, hover_amplitude, visual_scale, max_cell_width)
 	sprite.texture = null
 	sprite.set_meta("enemy_animation_path", path)
@@ -1544,7 +1546,7 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 	sprite.show()
 	(actor.get_node("Barra_HP_Inimigo") as Control).show()
 	# Common enemies use their silhouette, not a floating name label.
-	if unit.enemy_rank in [&"elite", &"boss"]:
+	if unit.enemy_rank == &"elite":
 		var label := Label.new()
 		label.text = ("◆ %s" % unit.display_name) if unit.enemy_rank == &"elite" else unit.display_name
 		label.position = Vector2(0, -32)
@@ -1554,16 +1556,73 @@ func _ensure_enemy_view(unit: CombatantData) -> void:
 		actor.add_child(label)
 
 func prepare_enemy_views(enemies: Array) -> void:
+	if is_instance_valid(_boss_hud):
+		_boss_hud.hide()
 	var active: Array[StringName] = []
 	for unit in enemies:
 		_ensure_enemy_view(unit)
 		active.append(unit.id)
+		if unit.enemy_rank == &"boss":
+			_update_boss_hud(unit)
 	for id in _unit_views.keys():
 		if id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"] or id in active:
 			continue
 		var actor := get_actor_root(id)
 		if actor != null:
 			actor.hide()
+
+var _boss_hud: Panel
+var _boss_title: Label
+var _boss_hp: ProgressBar
+var _boss_value: Label
+
+func _update_boss_hud(unit: CombatantData) -> void:
+	var area := _root.get_node("Combate") as Control
+	if not is_instance_valid(_boss_hud):
+		_boss_hud = Panel.new()
+		_boss_hud.name = "BossHealthHUD"
+		_boss_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_hud.z_index = 95
+		_boss_hud.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#193b39"), Color("#d5ad65")))
+		area.add_child(_boss_hud)
+		_boss_title = Label.new()
+		_boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss_title.add_theme_font_size_override("font_size", 26)
+		_boss_title.add_theme_color_override("font_color", Color("#f5d99b"))
+		_boss_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_hud.add_child(_boss_title)
+		_boss_hp = ProgressBar.new()
+		_boss_hp.show_percentage = false
+		_boss_hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var fill_style := StyleBoxFlat.new()
+		fill_style.bg_color = Color("#bd535b")
+		_boss_hp.add_theme_stylebox_override("fill", fill_style)
+		var track_style := StyleBoxFlat.new()
+		track_style.bg_color = Color("#302a35")
+		_boss_hp.add_theme_stylebox_override("background", track_style)
+		_boss_hud.add_child(_boss_hp)
+		_boss_value = Label.new()
+		_boss_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss_value.add_theme_font_size_override("font_size", 20)
+		_boss_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_hud.add_child(_boss_value)
+	var width := minf(760.0, area.size.x - 48.0)
+	_boss_hud.position = Vector2((area.size.x - width) * 0.5, 48.0)
+	_boss_hud.size = Vector2(width, 100.0)
+	_boss_title.position = Vector2(12, 4)
+	_boss_title.size = Vector2(width - 24, 34)
+	_boss_hp.position = Vector2(18, 40)
+	_boss_hp.size = Vector2(width - 36, 24)
+	_boss_value.position = Vector2(12, 66)
+	_boss_value.size = Vector2(width - 24, 28)
+	_boss_title.text = unit.display_name
+	_boss_hp.max_value = maxi(1, unit.max_hp)
+	_boss_hp.value = unit.current_hp
+	_boss_value.text = "%d / %d HP" % [unit.current_hp, unit.max_hp]
+	_boss_hud.visible = unit.is_alive()
+	var health := get_actor_health(unit.id)
+	if health != null:
+		health.hide()
 
 var _chest_panel: VBoxContainer
 var _final_chest_button: Button
