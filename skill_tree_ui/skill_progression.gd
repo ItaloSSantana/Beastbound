@@ -6,6 +6,7 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
 var preview_hero_id: StringName = &""
 var read_only_preview := false
+const ICONS := {"force":"Components/beastbound/skill_atlas/icons/fist.svg","edge":"Components/beastbound/skill_atlas/icons/blade.svg","brutal":"Components/beastbound/skill_atlas/icons/brutal.svg","focus":"Components/beastbound/skill_atlas/icons/target.svg","frenzy":"Components/beastbound/skill_atlas/icons/flare.svg","blood":"Components/beastbound/skill_atlas/icons/blood.svg","duelist":"Components/beastbound/skill_atlas/icons/blade.svg","king":"Components/beastbound/skill_atlas/icons/crown.svg","vigor":"Components/beastbound/skill_atlas/icons/heart.svg","armor":"Components/beastbound/skill_atlas/icons/shield.svg","balance":"Components/beastbound/skill_atlas/icons/rock.svg","skin":"Components/beastbound/skill_atlas/icons/rock.svg","quake":"Components/beastbound/skill_atlas/icons/quake.svg","guard":"Components/beastbound/skill_atlas/icons/shield.svg","last":"Components/beastbound/skill_atlas/icons/fort.svg","bastion":"Components/beastbound/skill_atlas/icons/shield.svg","wall":"Components/beastbound/skill_atlas/icons/fort.svg","step":"Components/beastbound/skill_atlas/icons/wind.svg","energy":"Components/beastbound/skill_atlas/icons/spark.svg","rush":"Components/beastbound/skill_atlas/icons/rush.svg","breath":"Components/beastbound/skill_atlas/icons/leaf.svg","trail":"Components/beastbound/skill_atlas/icons/wind.svg","hunt":"Components/beastbound/skill_atlas/icons/eye.svg","roots":"Components/beastbound/skill_atlas/icons/wild.svg","wild":"Components/beastbound/skill_atlas/icons/wild.svg","steel":"Components/beastbound/skill_atlas/icons/link.svg","rhythm":"Components/beastbound/skill_atlas/icons/link.svg","accord":"Components/beastbound/skill_atlas/icons/link.svg"}
 var _roster: Node
 var _profile: HeroProfile
 var _scroll: ScrollContainer
@@ -29,7 +30,7 @@ func _ready() -> void:
 	page.offset_right = -32
 	page.offset_top = 54
 	page.offset_bottom = -48
-	page.add_theme_constant_override("separation", 16)
+	page.add_theme_constant_override("separation", 10)
 	add_child(page)
 	var top := HBoxContainer.new()
 	page.add_child(top)
@@ -37,19 +38,26 @@ func _ready() -> void:
 	_summary = _label(top, "", 30)
 	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(top, "Redefinir", _ask_reset)
-	_label(page, "HABILIDADES  ·  PROGRESSÃO", 36)
-	_label(page, "Invista livremente nos talentos liberados pelo nível.", 24)
+	var hero_heading := _label(page, _profile.display_name if _profile != null else "Herói", 40)
+	hero_heading.add_theme_font_override("font", Design.FONT_DISPLAY_FIXED)
+	hero_heading.add_theme_color_override("font_color", Color("#f0d69d"))
+	_label(page, "HABILIDADES  ·  PROGRESSÃO ANCESTRAL", 24)
+	var headings := HBoxContainer.new()
+	page.add_child(headings)
+	_column_heading(headings, "NV.", 110)
+	_column_heading(headings, "PASSIVAS", 0, 2)
+	_column_heading(headings, "ATIVA", 0, 1)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(_scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rows.add_theme_constant_override("separation", 14)
+	_rows.add_theme_constant_override("separation", 5)
 	_scroll.add_child(_rows)
 	_detail = _label(page, "Selecione um talento para ver seus efeitos.", 26)
 	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.custom_minimum_size.y = 96
+	_detail.custom_minimum_size.y = 88
 	_actions = HBoxContainer.new()
 	page.add_child(_actions)
 	_reset = ConfirmationDialog.new()
@@ -99,56 +107,89 @@ func _refresh() -> void:
 	_clear(_rows)
 	for tier in Talents.TIERS:
 		var level := int(tier[0])
-		var panel := PanelContainer.new()
-		panel.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#182f26"), Color("#997744") if _profile.level >= level else Color("#3e5048")))
-		_rows.add_child(panel)
-		var margin := MarginContainer.new()
-		for side in ["left", "right", "top", "bottom"]:
-			margin.add_theme_constant_override("margin_" + side, 14)
-		panel.add_child(margin)
-		var group := VBoxContainer.new()
-		group.add_theme_constant_override("separation", 10)
-		margin.add_child(group)
-		_label(group, "NÍVEL %d%s" % [level, "" if _profile.level >= level else "  ·  Bloqueado"], 28)
-		var columns := HBoxContainer.new()
-		columns.add_theme_constant_override("separation", 12)
-		group.add_child(columns)
-		var passives := GridContainer.new()
-		passives.columns = 2
-		passives.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		passives.add_theme_constant_override("h_separation", 10)
-		passives.add_theme_constant_override("v_separation", 10)
-		columns.add_child(passives)
+		var row := HBoxContainer.new()
+		row.custom_minimum_size.y = 136
+		row.add_theme_constant_override("separation", 8)
+		_rows.add_child(row)
+		var level_label := _column_heading(row, str(level), 110)
+		level_label.add_theme_font_size_override("font_size", 35)
+		level_label.add_theme_color_override("font_color", Color("#dec18b") if _profile.level >= level else Color("#65766c"))
 		for id in tier[1]:
-			_talent_button(passives, str(id), false)
-		var actives := VBoxContainer.new()
-		actives.custom_minimum_size.x = 290
-		actives.add_theme_constant_override("separation", 10)
-		columns.add_child(actives)
-		for id in tier[2]:
-			_talent_button(actives, str(id), true)
+			_talent_button(row, str(id), false)
+		if tier[2].is_empty():
+			var empty := Control.new()
+			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(empty)
+		else:
+			_talent_button(row, str(tier[2][0]), true)
+		var separator := HSeparator.new()
+		separator.modulate = Color("#42604d")
+		_rows.add_child(separator)
 	_scroll.set_deferred("scroll_vertical", old_scroll)
 	_refresh_detail()
 
+func _column_heading(parent: Control, value: String, width: float, stretch: float = 0.0) -> Label:
+	var label := _label(parent, value, 22)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.custom_minimum_size.x = width
+	if stretch > 0.0:
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.size_flags_stretch_ratio = stretch
+	return label
+
 func _talent_button(parent: Control, id: String, active: bool) -> void:
 	var rank := Talents.display_rank(_profile.talent_ranks, id)
-	var talent_name := _name_for(id)
-	var state := "%d/%d" % [rank, Talents.display_max(id)]
-	if _profile.level < Talents.required_level(id) and rank == 0:
-		state = "Bloqueado"
+	var locked := _profile.level < Talents.required_level(id) and rank == 0
+	var cell := VBoxContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.alignment = BoxContainer.ALIGNMENT_CENTER
+	cell.add_theme_constant_override("separation", 2)
+	parent.add_child(cell)
+	var center := CenterContainer.new()
+	cell.add_child(center)
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(96, 96)
+	button.tooltip_text = _name_for(id)
+	var border := Color("#c7a46a") if active else Color("#628b76")
+	if id == _selected:
+		border = Color("#ffe0a0")
+	if locked:
+		border = Color("#46574d")
+	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#483823") if active else Color("#234737"), border))
+	button.add_theme_stylebox_override("hover", Emerald.panel_style(Color("#375b48"), Color("#f3d59b")))
+	button.add_theme_stylebox_override("pressed", Emerald.panel_style(Color("#172c24"), Color("#f3d59b")))
+	button.pressed.connect(_select.bind(id))
+	center.add_child(button)
+	var asset := "res://skill_tree_ui/figma/" + str(ICONS.get(id, ""))
+	if ResourceLoader.exists(asset):
+		var artwork := TextureRect.new()
+		artwork.texture = load(asset) as Texture2D
+		artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		artwork.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(artwork)
+		artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		artwork.offset_left = 12
+		artwork.offset_top = 12
+		artwork.offset_right = -12
+		artwork.offset_bottom = -12
+		if locked:
+			artwork.modulate = Color(0.48, 0.53, 0.50)
+	else:
+		button.text = _name_for(id).left(2).to_upper()
+	var status := "%d/%d" % [rank, Talents.display_max(id)]
+	if locked:
+		status = "Bloq."
 	elif StringName(id) in _profile.equipped_skills:
-		state += " · Equipado"
-	var button := _button(parent, talent_name + "\n" + state, _select.bind(id))
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 98
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.add_theme_stylebox_override("normal", Emerald.panel_style(Color("#403824") if active else Color("#214638"), Color("#e5c078") if id == _selected else Color("#8d7748") if active else Color("#507361")))
-	if _profile.level < Talents.required_level(id) and rank == 0:
-		button.modulate = Color(0.65, 0.72, 0.68)
+		status += "  •"
+	var rank_label := _label(cell, status, 22)
+	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rank_label.add_theme_color_override("font_color", Color("#77877b") if locked else Color("#dfc899"))
 
 func _select(id: String) -> void:
 	_selected = id
-	_refresh_detail()
+	_refresh()
 
 func _refresh_detail() -> void:
 	_clear(_actions)
