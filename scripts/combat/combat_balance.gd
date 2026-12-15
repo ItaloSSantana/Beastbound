@@ -61,4 +61,9 @@ static func composition(chapter: int, phase: int, wave: int) -> Array[StringName
 		var slot := result.find(&"slime")
 		if slot >= 0:
 			result[slot] = &"forest_spirit"
+	# Keep at least some mushrooms in the phase and avoid adding combatants.
+	if chapter == 1 and phase >= 5 and phase <= 9 and wave % 3 == 2:
+		var root_slot := result.find(&"mushroom")
+		if root_slot >= 0:
+			result[root_slot] = &"wandering_root"
 	return result
