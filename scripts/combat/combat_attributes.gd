@@ -12,8 +12,13 @@ static func base_values(id: StringName, hp: int, attack: int, defense: int, spee
 	for effect in EFFECTS:
 		s["resist_" + effect] = 0.0
 	match id:
-		&"fyra", &"luma", &"forest_spirit":
+		&"fyra", &"luma":
 			s["magic"] = float(attack)
+			s["physical"] = 0.0
+		&"forest_spirit":
+			# Convert part of the existing attack budget, rather than adding damage.
+			s["magic"] = float(attack) * 0.90
+			s["damage_nature"] = float(attack) * 0.10
 			s["physical"] = 0.0
 		&"brutus":
 			s["block"] = 0.15
