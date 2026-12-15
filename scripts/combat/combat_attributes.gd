@@ -12,7 +12,7 @@ static func base_values(id: StringName, hp: int, attack: int, defense: int, spee
 	for effect in EFFECTS:
 		s["resist_" + effect] = 0.0
 	match id:
-		&"fyra", &"luma":
+		&"fyra", &"luma", &"forest_spirit":
 			s["magic"] = float(attack)
 			s["physical"] = 0.0
 		&"brutus":
