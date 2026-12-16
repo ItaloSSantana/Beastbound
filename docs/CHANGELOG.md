@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 2: moedas)
+
+### Alterado
+- Equipment.tscn e scenes/map/Map.tscn referenciam resources/icon_gold.svg; mantido o UID canônico uid://ckhrmy2r5i24c.
+
+### Removido
+- Cinco cópias SVG idênticas do ícone de ouro e seus cinco metadados .import (7947 bytes).
+
+### Validação e pendências
+- Seis importações comparadas: parâmetros iguais, diferenças apenas de UID e caminhos. Busca direcionada em 15 consumidores prioritários; duas referências diretas corrigidas, sem UID removido encontrado nesse conjunto. Auditoria global e teste Godot ainda pendentes. 194 duplicatas gráficas restantes. Nenhuma alteração intencional no visual, gameplay ou saves.
+
 ## 2026-12-16 — Saneamento gráfico (lote 1)
 
 ### Removido

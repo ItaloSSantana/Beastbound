@@ -177,3 +177,15 @@ Lote 1: exclusão de 157 cópias do export expandido, preservando o ZIP e imagen
 | `Beastbound_UI_Export/Components/beastbound/ui/wave_segment_complete.svg` | `map_assets/ui/wave_segment_complete.svg` |
 | `Beastbound_UI_Export/Components/beastbound/ui/wave_segment_empty.svg` | `map_assets/ui/wave_segment_empty.svg` |
 | `Beastbound_UI_Export/Components/beastbound/ui/wave_track.svg` | `ui/wave_track.svg` |
+
+### Lote 2 — moeda
+
+Canônico: `resources/icon_gold.svg` (`uid://ckhrmy2r5i24c`). Parâmetros de importação idênticos entre seis cópias. Referências corrigidas em Equipment.tscn e scenes/map/Map.tscn. Removidos SVGs e respectivos `.import`:
+
+- `equipment_ui_assets/equipment_screen/icons/icon_gold.svg`
+- `equipment_ui_assets/icons/icon_gold.svg`
+- `inventory_ui/Components/beastbound/resources/icon_gold.svg`
+- `map_assets/resources/icon_gold.svg`
+- `skill_tree_ui/figma/Components/beastbound/resources/icon_gold.svg`
+
+Inspeção de 15 consumidores prioritários; não constitui auditoria integral de dependências. Godot pendente.
