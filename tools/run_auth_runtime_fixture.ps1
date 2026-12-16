@@ -22,15 +22,30 @@ foreach ($stage in $stages) {
         if (-not $process.Start()) { throw "Godot failed to start" }
         $out = $process.StandardOutput.ReadToEndAsync()
         $err = $process.StandardError.ReadToEndAsync()
-        if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-            $process.Kill()
-            $process.WaitForExit()
-            throw "Auth fixture timed out"
-        }
+        $timedOut = -not $process.WaitForExit($TimeoutSeconds * 1000)
+        if ($timedOut -and -not $process.HasExited) { $process.Kill() }
+        $process.WaitForExit()
         $log = $out.GetAwaiter().GetResult() + "`n" + $err.GetAwaiter().GetResult()
+        $logPath = Join-Path ([System.IO.Path]::GetTempPath()) "beastbound-auth-$token-$stage.log"
+        [System.IO.File]::WriteAllText($logPath, $log, [System.Text.Encoding]::UTF8)
         Write-Host $log
+        Write-Host "Log: $logPath"
+        if ($timedOut) { throw "Auth fixture timed out: $stage (see log above)" }
         if ($process.ExitCode -ne 0 -or $log -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\s)') {
             throw "Auth fixture failed: $stage"
+        }
+        if ($LiveSwitch -and $log -notmatch '(?m)^Live account switch A/B/A passed\s*
+    } finally {
+        $process.Dispose()
+    }
+}
+if ($LiveSwitch) {
+    Write-Host "Live account switch A/B/A passed. Fixture retained for diagnosis: $token"
+} else {
+    Write-Host "Four isolated account runtime stages passed. Fixture retained for diagnosis: $token"
+}
+) {
+            throw "Live switch exited without completing all assertions"
         }
     } finally {
         $process.Dispose()

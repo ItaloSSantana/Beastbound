@@ -16,12 +16,20 @@ func _run() -> void:
 	if not _check(bool(bootstrap.call("live_switch_enabled")) and OS.get_cmdline_user_args().any(func(arg): return str(arg).begins_with("--auth-fixture=")), "isolated live switch mode"):
 		tree.quit(1)
 		return
-	# Move the runner out of current_scene ownership before real logout.
-	tree.current_scene = null
+	# Runner is a root sibling of the disposable launch scene.
+	if not _check(tree.current_scene != self and get_parent() == tree.root, "runner independent from current scene"):
+		tree.quit(1)
+		return
+	var watchdog := tree.create_timer(30.0, true, false, true)
+	watchdog.timeout.connect(func():
+		push_error("Live switch fixture watchdog: did not finish all stages")
+		tree.quit(1)
+	)
 	var service: RefCounted = bootstrap.get("auth")
 	var a_id := ""
 	var a_path := ""
 	for stage in ["a", "b", "a"]:
+		print("TRACE live switch stage ", stage)
 		var email := str(stage) + "@example.invalid"
 		var response: Dictionary
 		if stage == "a" and not a_id.is_empty():
@@ -36,11 +44,18 @@ func _run() -> void:
 			return
 		await tree.process_frame
 		await tree.process_frame
+		print("TRACE managers initialized; opening gameplay")
 		# Exercise real shell creation and destruction rather than only services.
 		if not _check(tree.change_scene_to_file("res://Main.tscn") == OK, "open gameplay shell"):
 			tree.quit(1)
 			return
-		await tree.process_frame
+		for frame in range(30):
+			await tree.process_frame
+			if is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://Main.tscn":
+				break
+		if not _check(is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://Main.tscn", "gameplay scene present"):
+			tree.quit(1)
+			return
 		await tree.process_frame
 		var id := Paths.current_account_id()
 		var path := Paths.resolve("user://skill_loadouts.cfg")
@@ -61,10 +76,11 @@ func _run() -> void:
 		var old_ids := {}
 		for name in Runtime.MANAGER_NAMES:
 			old_ids[name] = tree.root.get_node(NodePath(name)).get_instance_id()
+		print("TRACE requesting logout")
 		if not _check(bool(bootstrap.call("request_logout_to_login")), "request real logout"):
 			tree.quit(1)
 			return
-		for i in range(10):
+		for i in range(120):
 			await tree.process_frame
 			if Paths.current_account_id().is_empty() and is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://scenes/auth/login_screen.tscn":
 				break

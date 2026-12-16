@@ -21,3 +21,6 @@ The additional --auth-live-switch-dev flag enables the first in-process teardown
 
 ## Live switch checkpoint
 The runtime fixture launcher accepts -LiveSwitch, uses a fresh isolated namespace and runs A/B/A within one process, including actual Main.tscn and login scene transitions, old manager instance ID invalidation, dormant replacements, foreign write rejection and marker persistence. The original four-process tests remain the default. Run import/full regression and both fixture modes before enabling live switch by default or removing the old logout path. Tests are authored but not yet executed.
+
+## Live switch timeout diagnostics
+The first live-switch execution timed out; the four cross-process stages passed again. The launcher now prints and retains stdout/stderr even when killed, and requires the explicit completion marker. The runner is a root sibling created by a disposable launch scene, not a former current_scene. A watchdog and transition traces locate incomplete runs. The underlying timeout cause is not yet confirmed; runtime validation remains required.

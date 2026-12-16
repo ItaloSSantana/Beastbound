@@ -120,23 +120,31 @@ func request_logout_to_login() -> bool:
 func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
 	var tree := get_tree()
 	var old_id := Paths.current_account_id()
+	_trace_switch("begin teardown")
 	# This runs outside the button signal stack. Remove the gameplay scene
 	# while its dependencies and namespace still exist.
 	var old_scene := tree.current_scene
 	if is_instance_valid(old_scene):
 		tree.current_scene = null
 		old_scene.free()
+	_trace_switch("gameplay scene removed")
 	result = {"ok": false, "code": "switching"}
 	if not _runtime.destroy(tree.root) or not Paths.release_after_runtime_destroyed(tree.root, old_id):
 		push_error("Account teardown failed; refusing to reuse the namespace.")
 		tree.quit(2)
 		return
+	_trace_switch("old managers removed; namespace released")
 	if not _runtime.recreate_dormant(tree.root, scripts):
 		push_error("Account runtime recreation failed.")
 		tree.quit(2)
 		return
+	_trace_switch("dormant managers recreated")
 	result = {"ok": false, "code": "no_session"}
 	login_available = true
 	_switching = false
 	if tree.change_scene_to_packed(login_scene) != OK:
 		tree.quit(2)
+
+func _trace_switch(message: String) -> void:
+	if not _fixture_root.is_empty():
+		print("TRACE auth: ", message)
