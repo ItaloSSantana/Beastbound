@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 1)
+
+### Removido
+- 157 imagens redundantes do diretório de exportação Figma, 134814 bytes de conteúdo versionado. Cada imagem tem uma cópia de SHA idêntico fora desse diretório. ZIP original mantido como referência histórica. Não foram removidas imagens exclusivas nem metadados de importação ativos.
+
+### Alterado
+- Inventário de caminhos substitutos registrado em ASSETS_AND_RESOURCES.md. Os 17 consumidores prioritários consultados não referenciam o diretório de exportação; referências ativas existentes permanecem intactas.
+
+### Validação e pendências
+- Comparação de SHA da árvore Git e inspeção dos 17 consumidores prioritários. Auditoria integral de consumidores e carregamentos dinâmicos ainda pendente; Godot não executado. Permanecem 199 cópias gráficas redundantes fora deste lote. Sem mudança intencional de gameplay ou saves.
+
 ## 2026-12-15 — Saneamento de código legado
 
 ### Removido

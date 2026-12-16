@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="159" viewBox="0 0 240 159" preserveAspectRatio="none">
-  <defs><linearGradient id="paint" x2="0%" y2="100%"><stop stop-color="#50384e"/><stop offset="1" stop-color="#3a2a43"/></linearGradient></defs>
-  <rect x="1.5" y="1.5" width="237" height="156" rx="14" fill="url(#paint)" stroke="#ab816d" stroke-width="3"/>
-  <path d="M12 30V18l6-6h15m174 0h15l6 6v12M12 129v12l6 6h15m174 0h15l6-6v-12" fill="none" stroke="#d2a379" stroke-opacity=".65" stroke-width="2"/>
-</svg>
