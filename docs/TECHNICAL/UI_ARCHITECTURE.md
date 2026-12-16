@@ -35,3 +35,6 @@ MapViewModel owns phase selection, difficulty commands and replacement decisions
 
 ## Adventure
 AdventureViewModel delegates manual skills and chest commands, and presents live statistics, currency and chest countdowns. Combat UI still owns animations, sprites, health bars and feedback; combat simulation and reward rules unchanged. Execution pending.
+
+## Consolidation: signal lifetime and secondary dialogs
+Heroes and Bestiary presentation models disconnect previous dependencies before reconfiguration. AutoLootViewModel delegates rule validation and saving, restores previous in-memory rules on failed persistence, and owns default rule creation. OfflineReturnViewModel presents report summaries and delegates claims. Widget layout and modal lifecycle remain in views. Runtime validation pending.

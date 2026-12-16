@@ -4,10 +4,24 @@ signal team_changed
 signal hero_progress_changed(hero_id: StringName)
 var _roster: Node
 func configure(roster: Node) -> void:
+	disconnect_roster()
 	_roster = roster
+	if not is_instance_valid(_roster):
+		return
 	_roster.selected_hero_changed.connect(_on_selected)
 	_roster.team_changed.connect(_on_team)
 	_roster.hero_progress_changed.connect(_on_progress)
+
+func disconnect_roster() -> void:
+	if is_instance_valid(_roster):
+		if _roster.selected_hero_changed.is_connected(_on_selected):
+			_roster.selected_hero_changed.disconnect(_on_selected)
+		if _roster.team_changed.is_connected(_on_team):
+			_roster.team_changed.disconnect(_on_team)
+		if _roster.hero_progress_changed.is_connected(_on_progress):
+			_roster.hero_progress_changed.disconnect(_on_progress)
+	_roster = null
+
 func selected_id() -> StringName:
 	return StringName(_roster.call("get_selected_hero_id"))
 func unlocked(hero_id: StringName) -> bool:

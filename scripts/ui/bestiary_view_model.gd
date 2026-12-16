@@ -3,6 +3,8 @@ const Content = preload("res://scripts/combat/enemy_content_catalog.gd")
 signal state_changed
 var _manager: Node
 func configure(manager: Node) -> void:
+	if is_instance_valid(_manager) and _manager.has_signal("state_changed") and _manager.state_changed.is_connected(_on_state_changed):
+		_manager.state_changed.disconnect(_on_state_changed)
 	_manager = manager
 	if is_instance_valid(_manager) and _manager.has_signal("state_changed"):
 		_manager.state_changed.connect(_on_state_changed)
