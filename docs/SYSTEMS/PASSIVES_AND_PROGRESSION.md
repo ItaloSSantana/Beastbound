@@ -1,4 +1,18 @@
 # Provisional passives and progression
+
+## Estado vigente — 15/12/2026
+
+Esta seção substitui as regras antigas da árvore ramificada descritas nos checkpoints históricos abaixo.
+
+- Fonte de verdade: `scripts/heroes/talent_catalog.gd` (TIERS, required_level, can_invest, sanitize), `hero_profile.gd`, `hero_roster.gd` e `scripts/combat/skill_catalog.gd`.
+- 28 talentos investíveis: 22 passivas e seis ativas. Níveis: 1 force/vigor/brutal; 10 step/armor/quake; 20 edge/breath/rush; 30 balance/skin; 40 focus/guard/blood; 50 trail/energy; 60 frenzy/last/bastion; 70 hunt/steel; 80 rhythm/accord/roots; 90 wild/wall; 100 duelist/king.
+- Um ponto por nível acima de 1; sete passivas têm limite 10, demais passivas 1; ativas exibem máximo 5. Três iniciais têm rank base gratuito, embora seus upgrades tenham requisitos 1/10/20. O limite de nível 100 é de desbloqueio, não cap do herói.
+- Sem pré-requisitos entre talentos novos. `sanitize` mantém ranks válidos dentro do orçamento inclusive se já aprendidos abaixo do novo nível exigido; 12 modificadores fora de TIERS são ignorados e seus pontos retornam. Código legado permanece e precisa revisão de consumidores externos/presets.
+- Dois slots de ativas, auto/manual e reset de 500 moedas permanecem. Reset limpa ranks e slots, não XP ou equipamentos.
+- Tela ativa: `skill_tree_ui/skill_tree_preview.tscn` usa `skill_progression.gd` com linhas compactas e arte Emerald Royal, não o atlas ramificado.
+- Pendências: alinhar disponibilidade gratuita de quake/rush ao design desejado; atualizar testes antigos, simulador Python e validar saves/presets. Acabamento visual ainda não aprovado. Nenhuma nova simulação executada.
+
+## Histórico de checkpoints (regras antigas, não normativas)
 Innate hero passives use legacy IDs. Maeron cycles 0–16% attack amplification over five attack resolutions; Nyrelle amplifies every fourth resolution by 25%; Dastan gains 20% against targets at or below 35% HP. Bramor retaliates on surviving a blocked normal single-target attack; Serenna heals the lowest-health-ratio living ally every third successful normal attack when combat remains active. Active skill support and tree selection are not yet implemented. XP cost adds 8 × max(0, level−12)² to the existing curve; growth after level 21 is 55% of the previous per-level increment. Chapter 2 enemy scaling transitions gradually from introductory factors. Existing levels are retained. Equipment values unchanged pending targeted calibration. No simulation or Godot runtime validation performed for this commit.
 
 Follow-up: successful active-skill hits count toward Serenna healing; surviving blocked active-skill hits can trigger Bramor retaliation. Newly generated defensive flat gear uses 1 + 0.45*tier + 0.04*tier²; giant shield adds 60 HP scaled by this factor. Offensive primary scaling remains unchanged. Chapters 3–4 receive an additional 8% per chapter beyond chapter 2. Existing generated gear is unchanged. These are provisional tuning changes, not simulation-validated. Tree integration and boss area retaliation remain pending.
