@@ -54,6 +54,8 @@ const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 @onready var _selected_item_name: Label = _screen.get_node("Conteudo/SelectedItemName") as Label
 @onready var _selected_quantity: Label = _screen.get_node("Conteudo/SelectedQuantity") as Label
 
+const InventoryVM = preload("res://scripts/ui/inventory_view_model.gd")
+var _inventory_vm := InventoryVM.new()
 var _reward_manager: Node
 var _card_template: Control
 var _font_exo: Font
@@ -99,6 +101,7 @@ var _emerald_header_panel: Control
 func _ready() -> void:
 	_emerald_enabled = _screen.has_meta("emerald_shared_header")
 	_reward_manager = get_node("/root/RewardManager")
+	_inventory_vm.configure(_reward_manager)
 	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
 	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
 	_card_template = _item_grid.get_node_or_null("ItemCard01") as Control
@@ -747,27 +750,18 @@ func is_reserve_view_active() -> bool:
 	return _is_reserve_view
 
 func _current_storage_inventory() -> Dictionary:
-	return _reward_manager.call("get_reserved_inventory") if _is_reserve_view else _reward_manager.call("get_inventory")
+	return _inventory_vm.inventory(_is_reserve_view)
 
 func _current_storage_quantity(item_id: StringName) -> int:
-	return int(_reward_manager.call("get_reserved_item_quantity", item_id)) if _is_reserve_view else int(_reward_manager.call("get_item_quantity", item_id))
+	return _inventory_vm.quantity(item_id, _is_reserve_view)
 
 func _can_withdraw_selected_items() -> bool:
 	var ids: Array[StringName] = []
 	if _multi_select:
 		ids = get_selected_item_ids()
-	if not _multi_select and _selected_item_id != &"":
+	elif _selected_item_id != &"":
 		ids.append(_selected_item_id)
-	if ids.is_empty():
-		return false
-	var inventory: Dictionary = _reward_manager.call("get_inventory")
-	var slots_needed := 0
-	for item_id in ids:
-		if not inventory.has(item_id):
-			slots_needed += 1
-	var available := int(_reward_manager.call("get_inventory_capacity")) - int(_reward_manager.call("get_inventory_used_slots"))
-	return slots_needed <= available
-
+	return _inventory_vm.can_withdraw(ids)
 
 func _on_item_lock_changed(_item_id: StringName, _is_locked: bool) -> void:
 	_queue_refresh()
@@ -1076,7 +1070,7 @@ func set_filter(filter_id: String) -> void:
 func select_item(item_id: StringName) -> bool:
 	if not _card_by_item_id.has(item_id):
 		return false
-	if _multi_select and (bool(_reward_manager.call("is_item_locked", item_id)) or int(_reward_manager.call("equipped_count", item_id)) > 0):
+	if _multi_select and not _inventory_vm.eligible(item_id):
 		return false
 	if _multi_select:
 		if _selected_item_ids.has(item_id):
@@ -1132,20 +1126,10 @@ func select_all_visible() -> void:
 
 
 func _eligible_visible_ids() -> Array[StringName]:
-	var result: Array[StringName] = []
-	for item_id_variant in _card_by_item_id.keys():
-		var item_id := StringName(item_id_variant)
-		if not bool(_reward_manager.call("is_item_locked", item_id)) and int(_reward_manager.call("equipped_count", item_id)) == 0:
-			result.append(item_id)
-	return result
-
+	return _inventory_vm.eligible_ids(_card_by_item_id.keys())
 
 func toggle_selected_lock() -> bool:
-	if _multi_select or _selected_item_id == &"":
-		return false
-	var locked := bool(_reward_manager.call("is_item_locked", _selected_item_id))
-	return bool(_reward_manager.call("set_item_locked", _selected_item_id, not locked))
-
+	return not _multi_select and _inventory_vm.toggle_lock(_selected_item_id)
 
 func request_discard_selected() -> bool:
 	var ids: Array[StringName] = []
@@ -1427,8 +1411,7 @@ func _update_mode_visuals() -> void:
 
 
 func _is_selected_item_locked() -> bool:
-	return _selected_item_id != &"" and bool(_reward_manager.call("is_item_locked", _selected_item_id))
-
+	return _inventory_vm.is_locked(_selected_item_id)
 
 func _update_filter_visuals(animate: bool = false) -> void:
 	if is_instance_valid(_visible_count_label):

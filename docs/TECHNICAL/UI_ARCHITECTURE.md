@@ -14,3 +14,6 @@ Adopt incrementally for new and refactored Beastbound interfaces. Do not rewrite
 
 ## Profile and settings
 ProfileViewModel owns overview retrieval, identity feedback and count/time formatting. SettingsViewModel owns presentation commands, state signals, settings feedback, backup path normalization and logout delegation. Views retain layout, navigation, native dialogs and volume debounce timer. Existing domain managers remain services; no save format or art changes. Focused tests added; execution pending.
+
+## Inventory and heroes — first extraction
+InventoryViewModel centralizes storage queries, protected selection, capacity preview and lock toggles. HeroesViewModel owns roster commands, queries and signal forwarding. Existing scene controllers retain layouts and gesture state. Inventory transaction/confirmation orchestration and equipment detail projections still require separate refactoring. Focused tests authored, not executed.
