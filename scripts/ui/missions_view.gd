@@ -1,5 +1,7 @@
 extends Control
 
+const Services = preload("res://scripts/core/service_access.gd")
+
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
@@ -55,7 +57,7 @@ var _ready_style: StyleBoxTexture
 var _elapsed := 0.0
 
 func _ready() -> void:
-	_rewards = get_node("/root/RewardManager")
+	_rewards = Services.resolve(self, &"RewardManager")
 	_vm.configure(_rewards)
 	_gold_style = _texture_style(GOLD_ART)
 	_gold_hover = _gold_style.duplicate() as StyleBoxTexture

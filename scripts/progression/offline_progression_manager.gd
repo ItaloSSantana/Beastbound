@@ -1,6 +1,7 @@
 extends Node
 
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const StateCodec = preload("res://scripts/progression/offline_progression_state_codec.gd")
 
 ## Offline rewards are estimated only from successful live phase runs made by
 ## the same team configuration. No combat scene or per-frame simulation runs here.
@@ -89,17 +90,7 @@ func _save_target() -> String:
 	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _new_state() -> Dictionary:
-	return {
-		"version": 1,
-		"session_id": _new_session_id(),
-		"awaiting_return": false,
-		"checkpoint_utc": 0,
-		"checkpoint": {},
-		"pending_report": {},
-		"samples": [],
-		"processed_periods": [],
-		"last_clock_anomaly": "",
-	}
+	return StateCodec.new_state(_new_session_id())
 
 func _new_session_id() -> String:
 	var rng := RandomNumberGenerator.new()
@@ -112,12 +103,7 @@ func _load_state() -> void:
 		_state = {}
 		return
 	var raw: Variant = config.get_value("offline", "state", {})
-	if not raw is Dictionary or int(raw.get("version", 0)) != 1:
-		_state = {}
-		return
-	_state = raw.duplicate(true)
-	if not _state.get("samples", []) is Array or not _state.get("processed_periods", []) is Array or not _state.get("pending_report", {}) is Dictionary:
-		_state = {}
+	_state = StateCodec.decode(raw)
 
 func _save_state() -> bool:
 	if _state.is_empty():

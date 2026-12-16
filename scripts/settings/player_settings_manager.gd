@@ -1,6 +1,7 @@
 extends Node
 
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 signal settings_changed(settings: Dictionary)
 signal backup_restored(restart_required: bool)
@@ -37,7 +38,7 @@ var _account_initialized := false
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
-		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
 		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
 			return
 	initialize_account_runtime()

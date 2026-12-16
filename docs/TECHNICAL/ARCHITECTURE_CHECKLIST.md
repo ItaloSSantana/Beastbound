@@ -11,6 +11,8 @@ Branch: feature/auth-foundation
 - [x] Lote adicional de consumidores migrado para ServiceAccess (Beastbond e Boot).
 - [x] ProfileRepository encapsula o I/O do perfil sem alterar migração ou schema.
 - [x] Bestiary, Collections e BuildPresets migrados para ServiceAccess com fallback.
+- [x] Codec de estado offline extraído sem alterar recompensas ou balanceamento.
+- [x] Settings, Missions e CombatControlBar migrados nos consumidores seguros.
 - [x] ViewModels principais e telas críticas migrados para AppServices.
 - [x] Cobertura de regressão preservada; 99 scripts aprovados no último lote.
 - [ ] Repositories/providers explícitos para os domínios de persistência restantes.

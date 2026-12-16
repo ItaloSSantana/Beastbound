@@ -33,6 +33,11 @@ MapProgressionStateCodec for pure campaign serialization, and migrates
 Beastbond and Boot views to ServiceAccess. Their existing fallbacks preserve
 standalone-scene fixtures.
 
+The latest checkpoint adds OfflineProgressionStateCodec and migrates safe
+settings, missions and combat-control consumers. The offline manager was not
+split beyond its state codec because its lifecycle and reward coordination
+must remain atomic.
+
 The current checkpoint also adds ProfileRepository for profile ConfigFile I/O
 and migrates BestiaryManager, CollectionManager and BuildPresets to
 ServiceAccess. OfflineProgressionManager was reviewed but not split
