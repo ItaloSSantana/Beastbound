@@ -1,6 +1,5 @@
 extends RefCounted
-## Central registry for account runtime. Existing autoload identities are retained
-## until a complete reference audit permits replacing them.
+## Central registry for account runtime. Live recreation is experimental.
 const MANAGER_NAMES: Array[String] = ["SaveManager", "HeroRoster", "RewardManager", "MapProgression", "BondManager", "GameManager", "OfflineProgression", "PlayerProfile", "SettingsManager", "TutorialManager", "BestiaryManager", "BattleHistoryManager", "PermanentProgressManager", "CollectionManager", "BuildPresets", "Stage6EventBridge"]
 
 func preflight(root: Window) -> bool:
@@ -64,11 +63,15 @@ func recreate_dormant(root: Window, scripts: Dictionary) -> bool:
 	var nodes: Array[Node] = []
 	for manager_name in MANAGER_NAMES:
 		var script: Script = scripts.get(manager_name)
-		if script == null or root.has_node(NodePath(manager_name)):
+		if script == null or not script.can_instantiate() or root.has_node(NodePath(manager_name)):
 			for node in nodes:
 				node.free()
 			return false
-		var node: Node = script.new()
+		var node := script.new() as Node
+		if node == null:
+			for pending in nodes:
+				pending.free()
+			return false
 		node.name = manager_name
 		nodes.append(node)
 	for node in nodes:

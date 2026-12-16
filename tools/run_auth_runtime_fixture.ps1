@@ -1,14 +1,18 @@
-param([string]$Godot = "godot", [int]$TimeoutSeconds = 120)
+param([string]$Godot = "godot", [int]$TimeoutSeconds = 120, [switch]$LiveSwitch)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application -ErrorAction Stop).Source
 $token = [Guid]::NewGuid().ToString("N")
-foreach ($stage in @("a", "b", "restore_a", "session_a")) {
+$stages = if ($LiveSwitch) { @("live_switch") } else { @("a", "b", "restore_a", "session_a") }
+foreach ($stage in $stages) {
     Write-Host "=== Auth fixture $token / $stage ==="
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $exe
     $info.WorkingDirectory = $root
     $info.Arguments = "--headless --path . res://tests/auth_runtime_fixture.tscn -- --auth-scoped-dev --auth-fixture=$token --fixture-stage=$stage"
+    if ($LiveSwitch) {
+        $info.Arguments = "--headless --path . res://tests/auth_live_switch_fixture.tscn -- --auth-scoped-dev --auth-live-switch-dev --auth-fixture=$token"
+    }
     $info.UseShellExecute = $false
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
@@ -32,4 +36,8 @@ foreach ($stage in @("a", "b", "restore_a", "session_a")) {
         $process.Dispose()
     }
 }
-Write-Host "Four isolated account runtime stages passed. Fixture retained for diagnosis: $token"
+if ($LiveSwitch) {
+    Write-Host "Live account switch A/B/A passed. Fixture retained for diagnosis: $token"
+} else {
+    Write-Host "Four isolated account runtime stages passed. Fixture retained for diagnosis: $token"
+}

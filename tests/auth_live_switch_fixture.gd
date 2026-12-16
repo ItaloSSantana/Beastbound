@@ -1,0 +1,83 @@
+extends Node
+## A root-owned runner survives scene replacement, but owns no gameplay nodes.
+const Paths = preload("res://scripts/persistence/save_path_repository.gd")
+const Runtime = preload("res://scripts/auth/gameplay_runtime_service.gd")
+var failures := 0
+func _ready() -> void:
+	call_deferred("_run")
+func _check(ok: bool, description: String) -> bool:
+	print(("PASS " if ok else "FAIL ") + description)
+	if not ok:
+		failures += 1
+	return ok
+func _run() -> void:
+	var tree := get_tree()
+	var bootstrap := tree.root.get_node("AuthBootstrap")
+	if not _check(bool(bootstrap.call("live_switch_enabled")) and OS.get_cmdline_user_args().any(func(arg): return str(arg).begins_with("--auth-fixture=")), "isolated live switch mode"):
+		tree.quit(1)
+		return
+	# Move the runner out of current_scene ownership before real logout.
+	tree.current_scene = null
+	var service: RefCounted = bootstrap.get("auth")
+	var a_id := ""
+	var a_path := ""
+	for stage in ["a", "b", "a"]:
+		var email := str(stage) + "@example.invalid"
+		var response: Dictionary
+		if stage == "a" and not a_id.is_empty():
+			response = service.call("login", email, "fixture123")
+		else:
+			response = service.call("register_account", email, "fixture123", "Fixture " + str(stage))
+		if not _check(bool(response.get("ok", false)), "authenticate " + str(stage)):
+			tree.quit(1)
+			return
+		if not _check(bool(bootstrap.call("activate_authenticated_account", response["account"])), "activate " + str(stage)):
+			tree.quit(1)
+			return
+		await tree.process_frame
+		await tree.process_frame
+		# Exercise real shell creation and destruction rather than only services.
+		if not _check(tree.change_scene_to_file("res://Main.tscn") == OK, "open gameplay shell"):
+			tree.quit(1)
+			return
+		await tree.process_frame
+		await tree.process_frame
+		var id := Paths.current_account_id()
+		var path := Paths.resolve("user://skill_loadouts.cfg")
+		var marker := ConfigFile.new()
+		if stage == "a" and not a_id.is_empty():
+			_check(id == a_id and path == a_path, "A identity restored")
+			_check(marker.load(path) == OK and marker.get_value("fixture", "owner", "") == "a", "A marker intact")
+		else:
+			_check(not FileAccess.file_exists(path), "new account has no marker")
+			marker.set_value("fixture", "owner", stage)
+			_check(bool(tree.root.get_node("SaveManager").call("save_config_atomic", marker, path)), "save account marker")
+			if stage == "a":
+				a_id = id
+				a_path = path
+			else:
+				_check(id != a_id and path != a_path, "B uses different namespace")
+				_check(not bool(tree.root.get_node("SaveManager").call("save_config_atomic", marker, a_path)), "B cannot write A")
+		var old_ids := {}
+		for name in Runtime.MANAGER_NAMES:
+			old_ids[name] = tree.root.get_node(NodePath(name)).get_instance_id()
+		if not _check(bool(bootstrap.call("request_logout_to_login")), "request real logout"):
+			tree.quit(1)
+			return
+		for i in range(10):
+			await tree.process_frame
+			if Paths.current_account_id().is_empty() and is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://scenes/auth/login_screen.tscn":
+				break
+		_check(Paths.current_account_id().is_empty(), "namespace released")
+		_check(not bool(service.call("has_session")), "session cleared")
+		_check(is_instance_valid(tree.current_scene) and tree.current_scene.scene_file_path == "res://scenes/auth/login_screen.tscn", "returned to login")
+		for name in Runtime.MANAGER_NAMES:
+			var node := tree.root.get_node_or_null(NodePath(name))
+			_check(node != null and node.get_instance_id() != old_ids[name] and not is_instance_id_valid(old_ids[name]), "recreated " + name)
+			if node != null:
+				_check(not bool(node.get("_account_initialized")), "dormant " + name)
+		if failures != 0:
+			tree.quit(1)
+			return
+	print("Live account switch A/B/A passed")
+	tree.quit(0)
