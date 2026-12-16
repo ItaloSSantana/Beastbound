@@ -34,17 +34,7 @@ foreach ($stage in $stages) {
         if ($process.ExitCode -ne 0 -or $log -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\s)') {
             throw "Auth fixture failed: $stage"
         }
-        if ($LiveSwitch -and $log -notmatch '(?m)^Live account switch A/B/A passed\s*
-    } finally {
-        $process.Dispose()
-    }
-}
-if ($LiveSwitch) {
-    Write-Host "Live account switch A/B/A passed. Fixture retained for diagnosis: $token"
-} else {
-    Write-Host "Four isolated account runtime stages passed. Fixture retained for diagnosis: $token"
-}
-) {
+        if ($LiveSwitch -and -not $log.Contains('Live account switch A/B/A passed')) {
             throw "Live switch exited without completing all assertions"
         }
     } finally {
