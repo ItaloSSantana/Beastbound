@@ -11,6 +11,9 @@ func _run() -> void:
 	var runtime := Runtime.new()
 	_check(Runtime.MANAGER_NAMES.size() == 16, "complete manager registry")
 	_check(runtime.preflight(root), "existing runtime exposes lifecycle")
+	_check(not runtime.owns_runtime(root), "engine autoloads are not disposable")
+	_check(not runtime.destroy(root), "engine autoload destruction refused")
+	_check(runtime.preflight(root), "engine autoloads remain intact")
 	var names := {}
 	for manager_name in Runtime.MANAGER_NAMES:
 		_check(not names.has(manager_name), "unique manager " + manager_name)

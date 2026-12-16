@@ -2,6 +2,31 @@ extends RefCounted
 ## Central registry for account runtime and session teardown.
 const MANAGER_NAMES: Array[String] = ["SaveManager", "HeroRoster", "RewardManager", "MapProgression", "BondManager", "GameManager", "OfflineProgression", "PlayerProfile", "SettingsManager", "TutorialManager", "BestiaryManager", "BattleHistoryManager", "PermanentProgressManager", "CollectionManager", "BuildPresets", "Stage6EventBridge"]
 
+const OWNED = &"account_runtime_owned"
+const PARKED_PREFIX = "_DormantAutoload_"
+
+func owns_runtime(root: Window) -> bool:
+	if not preflight(root):
+		return false
+	for manager_name in MANAGER_NAMES:
+		if not bool(root.get_node(NodePath(manager_name)).get_meta(OWNED, false)):
+			return false
+	return true
+
+func park_engine_autoloads(root: Window) -> bool:
+	if not preflight(root):
+		return false
+	for manager_name in MANAGER_NAMES:
+		var manager := root.get_node(NodePath(manager_name))
+		if bool(manager.get("_account_initialized")) or manager.has_meta(OWNED) or root.has_node(NodePath(PARKED_PREFIX + manager_name)):
+			return false
+	# Engine autoload nodes remain alive for the process lifetime.
+	for manager_name in MANAGER_NAMES:
+		var manager := root.get_node(NodePath(manager_name))
+		manager.process_mode = Node.PROCESS_MODE_DISABLED
+		manager.name = PARKED_PREFIX + manager_name
+	return true
+
 func preflight(root: Window) -> bool:
 	for manager_name in MANAGER_NAMES:
 		var manager := root.get_node_or_null(NodePath(manager_name))
@@ -40,7 +65,7 @@ func capture_scripts(root: Window) -> Dictionary:
 	return scripts
 
 func destroy(root: Window) -> bool:
-	if not preflight(root):
+	if not owns_runtime(root):
 		return false
 	# Disable persistence notifications before freeing any manager. The caller
 	# must already have flushed the old session and removed its gameplay scene.
@@ -73,6 +98,7 @@ func recreate_dormant(root: Window, scripts: Dictionary) -> bool:
 				pending.free()
 			return false
 		node.name = manager_name
+		node.set_meta(OWNED, true)
 		nodes.append(node)
 	for node in nodes:
 		root.add_child(node)

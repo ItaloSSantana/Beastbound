@@ -12,6 +12,7 @@ var enabled := false
 var login_available := false
 var _fixture_root := ""
 var _switching := false
+var _runtime_installed := false
 var _claim_legacy_pending := false
 var result: Dictionary = {"ok": false, "code": "legacy_mode"}
 
@@ -55,15 +56,37 @@ func _enter_tree() -> void:
 	if not result.get("ok", false):
 		login_available = login_available and str(result.get("code", "")) in ["no_session", "session_invalid"]
 
+func _ready() -> void:
+	if enabled:
+		call_deferred("_install_account_runtime")
+
+func _install_account_runtime() -> void:
+	if _runtime_installed:
+		return
+	var root := get_tree().root
+	var scripts := _runtime.capture_scripts(root)
+	if scripts.is_empty() or not _runtime.park_engine_autoloads(root) or not _runtime.recreate_dormant(root, scripts) or not _runtime.owns_runtime(root):
+		login_available = false
+		result = {"ok": false, "code": "runtime_install_failed"}
+		push_error("Account runtime installation failed; refusing to enter gameplay.")
+		get_tree().quit(2)
+		return
+	_runtime_installed = true
+	if bool(result.get("ok", false)):
+		if not _runtime.initialize(root):
+			login_available = false
+			result = {"ok": false, "code": "runtime_initialize_failed"}
+			get_tree().quit(2)
+
 func is_account_prepared() -> bool:
-	return enabled and bool(result.get("ok", false))
+	return enabled and _runtime_installed and bool(result.get("ok", false))
 
 func activate_authenticated_account(account: Dictionary) -> bool:
-	if not enabled or not login_available or auth == null or account.is_empty():
+	if not enabled or not _runtime_installed or not login_available or auth == null or account.is_empty():
 		return false
 	if is_account_prepared():
 		return can_enter(account)
-	if not _runtime.preflight(get_tree().root):
+	if not _runtime.owns_runtime(get_tree().root):
 		result = {"ok": false, "code": "manager_unavailable"}
 		login_available = false
 		return false
@@ -82,17 +105,17 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 	return _runtime.initialize(get_tree().root)
 
 func can_enter(account: Dictionary) -> bool:
-	return enabled and bool(result.get("ok", false)) and not account.is_empty() and str(account.get("id", "")) == Paths.current_account_id()
+	return is_account_prepared() and not account.is_empty() and str(account.get("id", "")) == Paths.current_account_id()
 
 func active_account() -> Dictionary:
-	return result.get("account", {}).duplicate(true) if result.get("ok", false) else {}
+	return result.get("account", {}).duplicate(true) if is_account_prepared() else {}
 
 func request_logout_to_login() -> bool:
 	if not enabled or _switching or not is_account_prepared() or auth == null:
 		return false
 	var login_scene := load("res://scenes/auth/login_screen.tscn") as PackedScene
 	var scripts := _runtime.capture_scripts(get_tree().root)
-	if login_scene == null or scripts.is_empty():
+	if login_scene == null or scripts.is_empty() or not _runtime.owns_runtime(get_tree().root):
 		return false
 	if not _runtime.flush(get_tree().root):
 		return false

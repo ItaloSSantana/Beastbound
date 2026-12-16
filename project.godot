@@ -14,29 +14,29 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Beastbound â€” Experimental"
+config/name="Beastbound — Experimental"
 run/main_scene="res://scenes/auth/login_screen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]
 
 AuthBootstrap="*res://scripts/auth/auth_bootstrap.gd"
-SaveManager="*res://scripts/persistence/save_manager.gd"
-HeroRoster="*res://scripts/heroes/hero_roster.gd"
-RewardManager="*res://scripts/rewards/reward_manager.gd"
-MapProgression="*res://scripts/map/map_progression.gd"
-BondManager="*res://scripts/heroes/bond_manager.gd"
-GameManager="*res://scripts/combat/combat_manager.gd"
-OfflineProgression="*res://scripts/progression/offline_progression_manager.gd"
-PlayerProfile="*res://scripts/profile/player_profile_manager.gd"
-SettingsManager="*res://scripts/settings/player_settings_manager.gd"
-TutorialManager="*res://scripts/tutorial/tutorial_manager.gd"
-BestiaryManager="*res://scripts/bestiary/bestiary_manager.gd"
-BattleHistoryManager="*res://scripts/combat/battle_history_manager.gd"
-PermanentProgressManager="*res://scripts/progression/permanent_progress_manager.gd"
-CollectionManager="*res://scripts/collections/collection_manager.gd"
-BuildPresets="*res://scripts/build_presets/build_presets_autoload.gd"
-Stage6EventBridge="*res://scripts/progression/stage6_event_bridge.gd"
+SaveManager="res://scripts/persistence/save_manager.gd"
+HeroRoster="res://scripts/heroes/hero_roster.gd"
+RewardManager="res://scripts/rewards/reward_manager.gd"
+MapProgression="res://scripts/map/map_progression.gd"
+BondManager="res://scripts/heroes/bond_manager.gd"
+GameManager="res://scripts/combat/combat_manager.gd"
+OfflineProgression="res://scripts/progression/offline_progression_manager.gd"
+PlayerProfile="res://scripts/profile/player_profile_manager.gd"
+SettingsManager="res://scripts/settings/player_settings_manager.gd"
+TutorialManager="res://scripts/tutorial/tutorial_manager.gd"
+BestiaryManager="res://scripts/bestiary/bestiary_manager.gd"
+BattleHistoryManager="res://scripts/combat/battle_history_manager.gd"
+PermanentProgressManager="res://scripts/progression/permanent_progress_manager.gd"
+CollectionManager="res://scripts/collections/collection_manager.gd"
+BuildPresets="res://scripts/build_presets/build_presets_autoload.gd"
+Stage6EventBridge="res://scripts/progression/stage6_event_bridge.gd"
 
 [display]
 

@@ -31,6 +31,14 @@ func _run() -> void:
 		tree.quit(1)
 	)
 	var service: RefCounted = bootstrap.get("auth")
+	var parked_ids := {}
+	for manager_name in Runtime.MANAGER_NAMES:
+		var parked := tree.root.get_node_or_null(NodePath(Runtime.PARKED_PREFIX + manager_name))
+		var live := tree.root.get_node_or_null(NodePath(manager_name))
+		if not _check(parked != null and live != null and parked != live and bool(live.get_meta(Runtime.OWNED, false)) and not bool(parked.get("_account_initialized")), "engine autoload preserved " + manager_name):
+			tree.quit(1)
+			return
+		parked_ids[manager_name] = parked.get_instance_id()
 	var a_id := ""
 	var a_path := ""
 	for stage in ["a", "b", "a"]:
@@ -97,6 +105,9 @@ func _run() -> void:
 			_check(node != null and node.get_instance_id() != old_ids[name] and not is_instance_id_valid(old_ids[name]), "recreated " + name)
 			if node != null:
 				_check(not bool(node.get("_account_initialized")), "dormant " + name)
+		for manager_name in Runtime.MANAGER_NAMES:
+			var parked := tree.root.get_node_or_null(NodePath(Runtime.PARKED_PREFIX + manager_name))
+			_check(parked != null and parked.get_instance_id() == parked_ids[manager_name] and not bool(parked.get("_account_initialized")), "original autoload still dormant " + manager_name)
 		if failures != 0:
 			tree.quit(1)
 			return
