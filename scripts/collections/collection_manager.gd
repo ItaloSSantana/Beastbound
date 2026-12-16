@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Persistent collection ledger. Enemy discovery is read from BestiaryManager,
 ## which remains the sole authority for that domain.
 signal collection_changed(category: StringName, entry_id: StringName)
@@ -23,7 +25,7 @@ func _ready() -> void:
 	_load_state()
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func _load_state() -> bool:
 	_discovered.clear()

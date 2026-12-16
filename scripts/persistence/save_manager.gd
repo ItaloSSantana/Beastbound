@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Coordinates the legacy domain saves without forcing a risky data-format rewrite.
 ## Journaled transactions provide rollback across files; snapshots are recovery copies.
 signal recovery_completed(recovered: bool, source: String)
@@ -24,7 +26,7 @@ const DOMAIN_FILES := [
 var test_domain_files: PackedStringArray = []
 
 func _domain_files() -> PackedStringArray:
-	return test_domain_files if not test_domain_files.is_empty() else PackedStringArray(DOMAIN_FILES)
+	return test_domain_files if not test_domain_files.is_empty() else SavePaths.resolve_many(PackedStringArray(DOMAIN_FILES))
 
 const JOURNAL_PATH := "user://save_transaction.json"
 
@@ -40,6 +42,8 @@ var domain_files_present_at_launch: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	backup_directory = SavePaths.resolve(backup_directory)
+	transaction_journal_path = SavePaths.resolve(transaction_journal_path)
 	for path in _domain_files():
 		domain_files_present_at_launch[path] = FileAccess.file_exists(path)
 	_snapshot_generation = _find_latest_generation()
@@ -80,6 +84,8 @@ func _notification(what: int) -> void:
 		flush_backups()
 
 func save_config_atomic(config: ConfigFile, path: String) -> bool:
+	if not SavePaths.permits_domain(path):
+		return false
 	if not path.begins_with("user://"):
 		return config.save(path) == OK
 	var absolute := ProjectSettings.globalize_path(path)
@@ -371,7 +377,7 @@ func _ensure_parent(absolute_path: String) -> bool:
 	return DirAccess.make_dir_recursive_absolute(parent) == OK or DirAccess.dir_exists_absolute(parent)
 
 func _safe_user_path(path: String) -> bool:
-	return path.begins_with("user://") and not path.contains("..") and not path.substr(7).contains(":")
+	return path.begins_with("user://") and not path.contains("..") and not path.substr(7).contains(":") and SavePaths.permits_domain(path)
 
 func _remove_if_exists(path: String) -> void:
 	if FileAccess.file_exists(path):

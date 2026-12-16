@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal selected_hero_changed(hero_id: StringName)
 signal team_changed
 signal hero_progress_changed(hero_id: StringName)
@@ -336,7 +338,7 @@ func _save_roster() -> void:
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
 		cfg.set_value("talents", String(profile.id), profile.talent_ranks)
-	var target := ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(ROSTER_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager")
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
@@ -347,7 +349,7 @@ func _load_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+	if cfg.load(SavePaths.resolve(ROSTER_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path) != OK:
 		if persistence_test_path.is_empty():
 			_load_legacy_skill_loadouts()
 			_save_roster()
@@ -382,7 +384,7 @@ func _load_roster() -> void:
 
 	var legacy_skill_cfg := ConfigFile.new()
 	var legacy_loadouts: Variant = {}
-	if persistence_test_path.is_empty() and legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
+	if persistence_test_path.is_empty() and legacy_skill_cfg.load(SavePaths.resolve("user://skill_loadouts.cfg")) == OK:
 		legacy_loadouts = legacy_skill_cfg.get_value("skills", "loadouts", {})
 	for profile in get_roster():
 		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
@@ -467,7 +469,7 @@ func _has_legacy_hero_investment(profile: HeroProfile) -> bool:
 
 func _load_legacy_skill_loadouts() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load("user://skill_loadouts.cfg") != OK:
+	if cfg.load(SavePaths.resolve("user://skill_loadouts.cfg")) != OK:
 		return
 	var loadouts: Variant = cfg.get_value("skills", "loadouts", {})
 	if not loadouts is Dictionary:

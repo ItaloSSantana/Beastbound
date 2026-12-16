@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal history_changed
 signal current_report_changed(report: Dictionary)
 signal report_saved(report: Dictionary)
@@ -51,7 +53,7 @@ func _notification(what: int) -> void:
 		finish_battle("abandoned", int(_current.get("waves_completed", 0)), int(_current.get("current_wave", 0)))
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func request_history() -> void:
 	history_requested.emit()

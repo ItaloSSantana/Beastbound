@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Offline rewards are estimated only from successful live phase runs made by
 ## the same team configuration. No combat scene or per-frame simulation runs here.
 signal pending_report_changed(report: Dictionary)
@@ -72,7 +74,7 @@ func _running_as_script() -> bool:
 	return OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
 
 func _save_target() -> String:
-	return SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _new_state() -> Dictionary:
 	return {
@@ -586,12 +588,12 @@ func _reload_after_rollback() -> void:
 	_load_state()
 
 func _transaction_paths() -> PackedStringArray:
-	var economy_path := "user://economy.cfg" if str(_reward_manager.get("persistence_test_path")).is_empty() else str(_reward_manager.get("persistence_test_path"))
-	var roster_path := "user://hero_roster.cfg" if str(_hero_roster.get("persistence_test_path")).is_empty() else str(_hero_roster.get("persistence_test_path"))
-	var campaign_path := "user://map_progression.cfg" if str(_map_progression.get("persistence_test_path")).is_empty() else str(_map_progression.get("persistence_test_path"))
-	var bond_path := "user://beastbond.cfg" if str(_bond_manager.get("persistence_test_path")).is_empty() else str(_bond_manager.get("persistence_test_path"))
+	var economy_path := SavePaths.resolve("user://economy.cfg") if str(_reward_manager.get("persistence_test_path")).is_empty() else str(_reward_manager.get("persistence_test_path"))
+	var roster_path := SavePaths.resolve("user://hero_roster.cfg") if str(_hero_roster.get("persistence_test_path")).is_empty() else str(_hero_roster.get("persistence_test_path"))
+	var campaign_path := SavePaths.resolve("user://map_progression.cfg") if str(_map_progression.get("persistence_test_path")).is_empty() else str(_map_progression.get("persistence_test_path"))
+	var bond_path := SavePaths.resolve("user://beastbond.cfg") if str(_bond_manager.get("persistence_test_path")).is_empty() else str(_bond_manager.get("persistence_test_path"))
 	var profile := get_node_or_null("/root/PlayerProfile")
-	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var profile_path := SavePaths.resolve("user://player_profile.cfg") if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
 	return PackedStringArray([economy_path, roster_path, campaign_path, bond_path, profile_path, _save_target()])
 
 func _now_utc() -> int:

@@ -1,6 +1,8 @@
 class_name BuildPresetManager
 extends RefCounted
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Persistent per-hero loadout snapshots. Apply only through an injected
 ## coordinator capable of atomically saving roster and economy domains.
 const SAVE_VERSION := 1
@@ -28,7 +30,7 @@ func configure(roster: Node, rewards: Node, saver: Node = null, file_path: Strin
 	hero_roster = roster
 	reward_manager = rewards
 	save_manager = saver
-	save_path = file_path if not file_path.is_empty() else DEFAULT_SAVE_PATH
+	save_path = SavePaths.resolve(file_path if not file_path.is_empty() else DEFAULT_SAVE_PATH)
 	load_state()
 
 func set_apply_handler(handler: Callable) -> void:

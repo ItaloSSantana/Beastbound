@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal progress_changed
 signal goal_milestone_completed(goal_id: StringName, milestone_index: int, completed_at: int)
 
@@ -16,7 +18,7 @@ var _completed: Dictionary = {}
 var last_load_error := ""
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func _ready() -> void:
 	load_state()

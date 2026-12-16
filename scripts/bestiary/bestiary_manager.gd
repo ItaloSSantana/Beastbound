@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal state_changed
 
 const SAVE_PATH := "user://bestiary_state.cfg"
@@ -17,7 +19,7 @@ func _ready() -> void:
 	_load_state()
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func _load_state() -> bool:
 	_discovered.clear()

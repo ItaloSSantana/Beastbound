@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal bond_changed(key: String)
 const Catalog = preload("res://scripts/heroes/bond_catalog.gd")
 const TestMode = preload("res://scripts/heroes/talent_test_mode.gd")
@@ -194,7 +196,7 @@ func effect_multiplier(party: Array, caster: CombatantData) -> float:
 	return 1.0
 
 func _save_path() -> String:
-	return "user://beastbond.cfg" if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve("user://beastbond.cfg") if persistence_test_path.is_empty() else persistence_test_path
 
 func _persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))

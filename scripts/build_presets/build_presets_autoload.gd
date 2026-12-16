@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 const Core = preload("res://scripts/build_presets/build_preset_manager.gd")
 const TRANSACTION_PATHS: Array[String] = ["user://hero_roster.cfg", "user://economy.cfg"]
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
@@ -45,7 +47,7 @@ func _apply_atomically(hero_id: StringName, preset: Dictionary, preview: Diction
 		return {"ok": false, "error": "systems_unavailable"}
 	var operation := func() -> Dictionary:
 		return {"ok": _apply_loadout(hero_id, preset)}
-	var result: Dictionary = saver.call("transaction", "build-preset-%s-%d" % [String(hero_id), Time.get_ticks_usec()], PackedStringArray(TRANSACTION_PATHS), operation)
+	var result: Dictionary = saver.call("transaction", "build-preset-%s-%d" % [String(hero_id), Time.get_ticks_usec()], SavePaths.resolve_many(PackedStringArray(TRANSACTION_PATHS)), operation)
 	if not bool(result.get("ok", false)):
 		rewards.call("_load_economy")
 		roster.call("_load_roster")

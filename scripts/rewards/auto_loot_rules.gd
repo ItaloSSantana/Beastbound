@@ -1,6 +1,8 @@
 class_name AutoLootRules
 extends RefCounted
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Persistent, data-only rules for automatic loot decisions. No rule is active by default.
 const SAVE_PATH := "user://auto_loot_rules.cfg"
 const SAVE_VERSION := 1
@@ -102,7 +104,7 @@ func _persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
 func _save_target() -> String:
-	return SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _sanitize_rule(raw: Dictionary, fallback_index: int) -> Dictionary:
 	var id := str(raw.get("id", "")).strip_edges()

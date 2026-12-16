@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal progression_changed
 signal phase_completed(difficulty_id: StringName, phase_id: StringName, first_clear: bool, chapter_complete: bool, difficulty_complete: bool)
 signal difficulty_unlocked(difficulty_id: StringName)
@@ -381,7 +383,7 @@ func _save_progress() -> void:
 	cfg.set_value("campaign", "states", _serialize_campaigns())
 	cfg.set_value("campaign", "selection", _difficulty_by_phase)
 	cfg.set_value("campaign", "pending_milestones", _pending_milestones)
-	var target := SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager") if is_inside_tree() else null
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
@@ -416,7 +418,7 @@ func _load_progress() -> void:
 	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):
 		return
 	var cfg := ConfigFile.new()
-	var path := SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var path := SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	if cfg.load(path) != OK:
 		return
 	var version: Variant = cfg.get_value("campaign", "version", 0)

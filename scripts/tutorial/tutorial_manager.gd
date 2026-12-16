@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Event-driven onboarding progress. Active screens resolve semantic anchors and
 ## own presentation; this manager owns eligibility, progress, and persistence.
 signal step_presented(tutorial_id: StringName, step_index: int, step: Dictionary, target: Control)
@@ -182,4 +184,4 @@ func _persist() -> bool:
 	return config.save(target) == OK
 
 func _save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)

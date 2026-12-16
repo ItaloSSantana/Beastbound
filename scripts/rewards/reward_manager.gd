@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
 signal forge_operation_completed(operation_id: StringName, operation_kind: StringName, affected_items: Array)
 signal wave_summary_ready(summary: Dictionary)
@@ -541,10 +543,10 @@ func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items:
 		if not _save_economy():
 			return false
 		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
-	var economy_path := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
-	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var economy_path := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
+	var profile_path := SavePaths.resolve("user://player_profile.cfg") if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
 	var bestiary := get_node_or_null("/root/BestiaryManager")
-	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else "user://bestiary_state.cfg"
+	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else SavePaths.resolve("user://bestiary_state.cfg")
 	var paths := PackedStringArray([economy_path])
 	if profile != null:
 		paths.append(profile_path)
@@ -1930,7 +1932,7 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
 	cfg.set_value("economy", "forge_statistics", _forge_statistics)
 	cfg.set_value("missions", "state", _missions.data)
-	var target := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager")
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
@@ -1942,7 +1944,7 @@ func _load_economy() -> void:
 		return
 	_offline_reward_periods.clear()
 	var cfg := ConfigFile.new()
-	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+	if cfg.load(SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path) != OK:
 		return
 	var save_version: Variant = cfg.get_value("economy", "version", 0)
 	if save_version not in [1, 2, 3]:

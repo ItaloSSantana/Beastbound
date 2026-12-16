@@ -1,5 +1,7 @@
 class_name PlayerProfileManager
 extends Node
+
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 ## Local account profile and account-level progression. Gameplay systems call
 ## these event APIs; presentation does not mutate profile data directly.
 
@@ -273,7 +275,7 @@ func _save_profile() -> bool:
 	return bool(saver.call("save_config_atomic", config, target)) if saver != null else config.save(target) == OK
 
 func _save_path() -> String:
-	return SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _valid_event_id(event_id: String) -> bool:
 	return not event_id.strip_edges().is_empty() and event_id.length() <= MAX_EVENT_ID_LENGTH
