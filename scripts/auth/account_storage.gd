@@ -124,7 +124,7 @@ func migrate_legacy(account_id: String) -> Dictionary:
 		return _fail("legacy_recovery_required")
 	var checksums := {}
 	for filename in DOMAINS:
-		var path := _root + filename
+		var path: String = _root + str(filename)
 		if not FileAccess.file_exists(path):
 			continue
 		var cfg := ConfigFile.new()
