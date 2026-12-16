@@ -1,5 +1,7 @@
 extends Node
 
+const Services = preload("res://scripts/core/service_access.gd")
+
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal state_changed
@@ -19,7 +21,7 @@ var _account_initialized := false
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
-		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
 		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
 			return
 	initialize_account_runtime()
@@ -155,7 +157,7 @@ func _save_state() -> bool:
 	config.set_value("bestiary", "discovered", _discovered)
 	config.set_value("bestiary", "defeats", _defeats)
 	config.set_value("bestiary", "processed_events", _processed_events)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	if saver != null and saver.has_method("save_config_atomic"):
 		return bool(saver.call("save_config_atomic", config, save_path()))
 	return config.save(save_path()) == OK

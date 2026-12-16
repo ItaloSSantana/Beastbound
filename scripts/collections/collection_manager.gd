@@ -1,6 +1,7 @@
 extends Node
 
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 ## Persistent collection ledger. Enemy discovery is read from BestiaryManager,
 ## which remains the sole authority for that domain.
@@ -25,7 +26,7 @@ var _account_initialized := false
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
-		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
 		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
 			return
 	initialize_account_runtime()
@@ -85,7 +86,7 @@ func _load_state() -> bool:
 
 ## Record a real recruitment event after HeroRoster accepts it.
 func record_hero_recruited(hero_id: StringName, event_id: String) -> bool:
-	var roster := get_node_or_null("/root/HeroRoster")
+	var roster := Services.resolve(self, &"HeroRoster")
 	if roster == null or not roster.call("is_unlocked", hero_id):
 		return false
 	return _record_obtained(&"heroes", hero_id, 1, event_id)
@@ -110,7 +111,7 @@ func record_item_obtained(item_id: StringName, quantity: int, event_id: String) 
 func record_bond_progress(bond_id: StringName, event_id: String) -> bool:
 	if not BondCatalog.DEFINITIONS.has(String(bond_id)):
 		return false
-	var bonds := get_node_or_null("/root/BondManager")
+	var bonds := Services.resolve(self, &"BondManager")
 	if bonds == null or int(bonds.call("get_xp", String(bond_id))) <= 0:
 		return false
 	return _record_obtained(&"bonds", bond_id, 1, event_id)
@@ -170,7 +171,7 @@ func get_overview() -> Dictionary:
 	return {"catalog_count": catalog.size(), "discovered_count": known, "currently_owned_count": owned}
 
 func _append_heroes(target: Array[Dictionary]) -> void:
-	var roster := get_node_or_null("/root/HeroRoster")
+	var roster := Services.resolve(self, &"HeroRoster")
 	for hero_id in RecruitmentCatalog.get_hero_ids():
 		var base: Dictionary = HeroCatalog.HERO_DEFINITIONS.get(hero_id, {})
 		var profile: Variant = roster.call("get_profile", hero_id) if roster != null else null
@@ -178,7 +179,7 @@ func _append_heroes(target: Array[Dictionary]) -> void:
 		target.append(_entry(&"heroes", hero_id, str(profile.display_name if profile != null else base.get("name", hero_id)), unlocked, unlocked, 1 if unlocked else 0, {"hero_class": base.get("class", "")}))
 
 func _append_enemies(target: Array[Dictionary]) -> void:
-	var bestiary := get_node_or_null("/root/BestiaryManager")
+	var bestiary := Services.resolve(self, &"BestiaryManager")
 	if bestiary == null:
 		return
 	var content := preload("res://scripts/combat/enemy_content_catalog.gd")
@@ -191,7 +192,7 @@ func _append_enemies(target: Array[Dictionary]) -> void:
 func _append_items(target: Array[Dictionary], filter: StringName) -> void:
 	var ids := ItemCatalog.get_item_ids()
 	ids.sort()
-	var rewards := get_node_or_null("/root/RewardManager")
+	var rewards := Services.resolve(self, &"RewardManager")
 	for item_id in ids:
 		var definition := ItemCatalog.get_item(item_id)
 		if definition == null:
@@ -251,7 +252,7 @@ func _family_owned_quantity(family_id: StringName, rewards: Node) -> int:
 	return total
 
 func _append_bonds(target: Array[Dictionary]) -> void:
-	var bonds := get_node_or_null("/root/BondManager")
+	var bonds := Services.resolve(self, &"BondManager")
 	var ids: Array[String] = []
 	for raw_key in BondCatalog.DEFINITIONS:
 		ids.append(String(raw_key))
@@ -311,7 +312,7 @@ func _save_state() -> bool:
 	config.set_value("collections", "discovered", discovered_by_category)
 	config.set_value("collections", "obtained", obtained_by_category)
 	config.set_value("collections", "processed_events", _processed_events)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	if saver != null and saver.has_method("save_config_atomic"):
 		return bool(saver.call("save_config_atomic", config, save_path()))
 	return config.save(save_path()) == OK

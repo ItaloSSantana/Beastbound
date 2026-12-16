@@ -9,6 +9,8 @@ Branch: feature/auth-foundation
 - [x] Repository de economia extraído sem alterar o schema ou a publicação atômica.
 - [x] Codec puro para serialização do progresso de campanha extraído.
 - [x] Lote adicional de consumidores migrado para ServiceAccess (Beastbond e Boot).
+- [x] ProfileRepository encapsula o I/O do perfil sem alterar migração ou schema.
+- [x] Bestiary, Collections e BuildPresets migrados para ServiceAccess com fallback.
 - [x] ViewModels principais e telas críticas migrados para AppServices.
 - [x] Cobertura de regressão preservada; 99 scripts aprovados no último lote.
 - [ ] Repositories/providers explícitos para os domínios de persistência restantes.
