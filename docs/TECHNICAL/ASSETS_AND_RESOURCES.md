@@ -204,3 +204,30 @@ Inspeção de 15 consumidores prioritários; não constitui auditoria integral d
 | `map_assets/resources/icon_experience.svg` | `resources/icon_experience.svg` |
 
 UIDs canônicos: cristal `uid://dpghui8qqv16d`, experiência `uid://bom62er5rdojd`. Dez importações equivalentes; quatro referências de cena corrigidas. Inspeção direcionada em 16 consumidores, não auditoria integral; Godot pendente.
+
+### Lote 4 — navegação
+
+| Caminho removido (e respectivo .import) | Canônico |
+|---|---|
+| `equipment_ui_assets/equipment_screen/navigation/nav_adventure.svg` | `navigation/nav_adventure.svg` |
+| `equipment_ui_assets/navigation/nav_adventure.svg` | `navigation/nav_adventure.svg` |
+| `inventory_ui/Components/beastbound/navigation/nav_adventure.svg` | `navigation/nav_adventure.svg` |
+| `map_assets/navigation/nav_adventure.svg` | `navigation/nav_adventure.svg` |
+| `equipment_ui_assets/equipment_screen/navigation/nav_equipment.svg` | `navigation/nav_equipment.svg` |
+| `equipment_ui_assets/navigation/nav_equipment.svg` | `navigation/nav_equipment.svg` |
+| `inventory_ui/Components/beastbound/navigation/nav_equipment.svg` | `navigation/nav_equipment.svg` |
+| `map_assets/navigation/nav_equipment.svg` | `navigation/nav_equipment.svg` |
+| `equipment_ui_assets/equipment_screen/navigation/nav_heroes.svg` | `navigation/nav_heroes.svg` |
+| `equipment_ui_assets/navigation/nav_heroes.svg` | `navigation/nav_heroes.svg` |
+| `inventory_ui/Components/beastbound/navigation/nav_heroes.svg` | `navigation/nav_heroes.svg` |
+| `map_assets/navigation/nav_heroes.svg` | `navigation/nav_heroes.svg` |
+| `equipment_ui_assets/equipment_screen/navigation/nav_missions.svg` | `navigation/nav_missions.svg` |
+| `equipment_ui_assets/navigation/nav_missions.svg` | `navigation/nav_missions.svg` |
+| `inventory_ui/Components/beastbound/navigation/nav_missions.svg` | `navigation/nav_missions.svg` |
+| `map_assets/navigation/nav_missions.svg` | `navigation/nav_missions.svg` |
+| `equipment_ui_assets/equipment_screen/navigation/nav_shop.svg` | `navigation/nav_shop.svg` |
+| `equipment_ui_assets/navigation/nav_shop.svg` | `navigation/nav_shop.svg` |
+| `inventory_ui/Components/beastbound/navigation/nav_shop.svg` | `navigation/nav_shop.svg` |
+| `map_assets/navigation/nav_shop.svg` | `navigation/nav_shop.svg` |
+
+25 importações equivalentes; 10 referências de cena corrigidas. Inspeção direcionada de 17 consumidores; Godot pendente.

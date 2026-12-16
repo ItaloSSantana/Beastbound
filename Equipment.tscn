@@ -28,7 +28,7 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_equipment.svg" id="r15"]
+[ext_resource type="Texture2D" path="res://navigation/nav_equipment.svg" id="r15"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
 
@@ -88,15 +88,15 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_navigation.svg" id="r44"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_adventure.svg" id="r45"]
+[ext_resource type="Texture2D" path="res://navigation/nav_adventure.svg" id="r45"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_heroes.svg" id="r46"]
+[ext_resource type="Texture2D" path="res://navigation/nav_heroes.svg" id="r46"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/nav_selected.svg" id="r47"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_missions.svg" id="r48"]
+[ext_resource type="Texture2D" path="res://navigation/nav_missions.svg" id="r48"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/navigation/nav_shop.svg" id="r49"]
+[ext_resource type="Texture2D" path="res://navigation/nav_shop.svg" id="r49"]
 
 [ext_resource type="Script" path="res://scripts/ui/inventory_visual_feedback.gd" id="r50"]
 
