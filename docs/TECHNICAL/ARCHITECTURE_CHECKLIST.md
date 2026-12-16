@@ -14,13 +14,18 @@ Branch: feature/auth-foundation
 - [x] Codec de estado offline extraído sem alterar recompensas ou balanceamento.
 - [x] Settings, Missions e CombatControlBar migrados nos consumidores seguros.
 - [x] ViewModels principais e telas críticas migrados para AppServices.
-- [x] Cobertura de regressão preservada; 99 scripts aprovados no último lote.
+- [x] Cobertura de regressão preservada; 103 scripts aprovados no último lote.
 - [ ] Repositories/providers explícitos para os domínios de persistência restantes.
 - [ ] Injeção explícita em managers e consumidores ainda acoplados à SceneTree.
 - [ ] Migração dos acessos diretos a /root que não forem infraestrutura legítima.
 - [ ] Auditoria e remoção somente de componentes comprovadamente obsoletos.
-- [ ] Regressão final, autenticação, isolamento A/B/A e persistência após os lotes
-  restantes.
+- [x] Regressão final, autenticação, isolamento A/B/A e persistência após os
+  lotes atuais.
+
+As referências restantes a /root foram reduzidas de 176 para 154. As que
+permanecem são majoritariamente infraestrutura de autoload, fallback de cenas
+independentes ou managers que ainda coordenam ciclo de vida e transações; novas
+migrações devem continuar somente com contratos e testes equivalentes.
 
 Os itens marcados como pendentes são checkpoints internos de execução, não
 critério para encerrar a tarefa. Cada lote deve atualizar este arquivo, executar
