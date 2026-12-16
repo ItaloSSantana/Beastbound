@@ -30,7 +30,15 @@ var _backgrounded := false
 var _read_only_profile := false
 var created_on_this_launch := false
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_profile()
 	if _profile.is_empty():
@@ -41,6 +49,8 @@ func _ready() -> void:
 			_save_profile()
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	if _backgrounded:
 		return
 	_dirty_active_seconds += maxf(0.0, delta)
@@ -48,6 +58,8 @@ func _process(delta: float) -> void:
 		flush_profile()
 
 func _notification(what: int) -> void:
+	if not _account_initialized:
+		return
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_backgrounded = true
 		flush_profile()

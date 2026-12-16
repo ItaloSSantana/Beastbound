@@ -21,7 +21,15 @@ var _obtained_counts: Dictionary = {}
 var _processed_events: Dictionary = {}
 var last_load_error := ""
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_load_state()
 
 func save_path() -> String:

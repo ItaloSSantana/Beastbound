@@ -33,7 +33,15 @@ var last_clock_anomaly := ""
 var simulation_unix_time := -1
 var simulation_ticks_msec := -1
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _running_as_script() and not OS.get_cmdline_user_args().has("--offline-test"):
 		return

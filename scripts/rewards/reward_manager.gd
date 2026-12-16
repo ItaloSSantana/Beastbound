@@ -79,7 +79,15 @@ var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
 var _unlocked_recipes: Dictionary = {}
 var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()
@@ -218,6 +226,8 @@ func get_energy_seconds_left() -> int:
 	return maxi(0, _next_energy_at - _energy_now())
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	_energy_poll_elapsed += delta
 	if _energy_poll_elapsed >= 1.0:
 		_energy_poll_elapsed = 0.0

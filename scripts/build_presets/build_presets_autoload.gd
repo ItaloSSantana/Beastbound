@@ -8,7 +8,15 @@ const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 
 var _core = Core.new()
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_core.configure(get_node_or_null("/root/HeroRoster"), get_node_or_null("/root/RewardManager"), get_node_or_null("/root/SaveManager"))
 	_core.set_apply_handler(Callable(self, "_apply_atomically"))
 

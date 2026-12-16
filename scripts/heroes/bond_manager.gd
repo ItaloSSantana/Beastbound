@@ -18,7 +18,15 @@ func set_simulation_effects_enabled(enabled: bool) -> void:
 		_simulation_effects_enabled = enabled
 		clear_combat()
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if TestMode.enabled():
 		persistence_test_path = "user://beastbond_talent_test.cfg"
 	_load_progress()

@@ -33,7 +33,15 @@ const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 0]
 var _settings: Dictionary = {"master_volume": 0.8, "fps_limit": 60, "combat_live_stats_enabled": false}
 var last_error := ""
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	load_settings()
 
 func settings_path() -> String:

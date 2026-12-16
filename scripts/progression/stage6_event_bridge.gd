@@ -14,7 +14,15 @@ var _pending_deliveries: Array[Dictionary] = []
 var _session_token := ""
 var _event_serial := 0
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_session_token = "%d-%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
 	_capture_baselines()
 	_connect_events()

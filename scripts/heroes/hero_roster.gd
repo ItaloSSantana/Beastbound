@@ -27,7 +27,15 @@ var _team_ids: Array[StringName] = [&"tigran", &"fyra"]
 var _pending_recruits: Array[StringName] = []
 var _loaded_legacy_roster := false
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://hero_roster_talent_test.cfg"
 		print("TALENT TEST MODE: 100 extra points per hero; separate save.")

@@ -19,7 +19,15 @@ var _screen_id: StringName = &""
 var _anchors: Dictionary = {}
 var _active_definition: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_load_state()
 
 func has_seen_onboarding() -> bool:

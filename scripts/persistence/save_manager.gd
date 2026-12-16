@@ -40,7 +40,15 @@ var _snapshot_dirty := false
 var last_recovery: Dictionary = {}
 var domain_files_present_at_launch: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	backup_directory = SavePaths.resolve(backup_directory)
 	transaction_journal_path = SavePaths.resolve(transaction_journal_path)
@@ -65,6 +73,8 @@ func had_persistent_data_at_launch() -> bool:
 	return false
 
 func _notification(what: int) -> void:
+	if not _account_initialized:
+		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.root == null:
 		return

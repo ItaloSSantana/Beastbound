@@ -77,7 +77,15 @@ var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
 var _pending_enemy_abilities: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_bond_manager = get_node("/root/BondManager")
 	_hero_roster = get_node("/root/HeroRoster")
@@ -660,6 +668,8 @@ func is_hero_approaching(hero_id: StringName) -> bool:
 	return hero != null and hero.is_alive() and target != null and _hero_positions.has(hero_id) and not _melee_ready(hero_id, target) and float(_melee_recovery.get(hero_id, 0.0)) <= 0.0
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	if balance_lab_trace:
 		lab_last_process_delta = delta
 	if _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:

@@ -20,7 +20,15 @@ var last_load_error := ""
 func save_path() -> String:
 	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	load_state()
 
 func load_state() -> bool:

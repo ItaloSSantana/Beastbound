@@ -21,7 +21,15 @@ var _difficulty_by_phase: Dictionary = {}
 var _pending_milestones: Array[Dictionary] = []
 var _active_difficulty: StringName = &"normal"
 
+var _account_initialized := false
+
 func _ready() -> void:
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://map_progression_talent_test.cfg"
 	reset_session()
