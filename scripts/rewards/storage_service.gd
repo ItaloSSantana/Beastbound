@@ -33,7 +33,7 @@ static func storage_failure(reason: StringName) -> Dictionary:
 
 static func plan_additions(current_inventory: Dictionary, current_reserve: Dictionary, inventory_capacity: int, reserve_capacity: int, additions: Dictionary, preferred_destinations: Dictionary = {}) -> Dictionary:
 	var inventory := current_inventory.duplicate(true)
-	var reserved := _reservedcurrent_inventory.duplicate(true)
+	var reserved := current_reserve.duplicate(true)
 	var destinations := {}
 	for raw_id in additions:
 		var item_id := StringName(raw_id)
