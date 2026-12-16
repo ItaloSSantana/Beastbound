@@ -13,7 +13,12 @@ func _check(ok: bool, description: String) -> bool:
 func _run() -> void:
 	var tree := get_tree()
 	var bootstrap := tree.root.get_node("AuthBootstrap")
-	if not _check(bool(bootstrap.call("live_switch_enabled")) and OS.get_cmdline_user_args().any(func(arg): return str(arg).begins_with("--auth-fixture=")), "isolated live switch mode"):
+	var has_fixture := false
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--auth-fixture="):
+			has_fixture = true
+			break
+	if not _check(bool(bootstrap.call("live_switch_enabled")) and has_fixture and not str(bootstrap.get("_fixture_root")).is_empty(), "isolated live switch mode"):
 		tree.quit(1)
 		return
 	# Runner is a root sibling of the disposable launch scene.
