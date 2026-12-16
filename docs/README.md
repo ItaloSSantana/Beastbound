@@ -2,6 +2,8 @@
 
 Referência técnica e de design do protótipo Godot. Os documentos de sistemas descrevem o comportamento observado no código atual; `GAME_DESIGN.md` e `ROADMAP.md` separam intenção de design das funcionalidades existentes.
 
+Última revisão direcionada: 15/12/2026. Em documentos com checkpoints históricos, a seção de estado vigente prevalece. O changelog deve acompanhar cada alteração conforme AGENTS.md.
+
 ## Visão geral
 
 - [Visão geral do projeto](PROJECT_OVERVIEW.md)
@@ -18,6 +20,9 @@ Referência técnica e de design do protótipo Godot. Os documentos de sistemas 
 - [Progressão e XP](SYSTEMS/PROGRESSION.md)
 - [Progressão offline](SYSTEMS/OFFLINE_PROGRESSION.md)
 - [Heróis](SYSTEMS/HEROES.md) e [equipe](SYSTEMS/TEAM.md)
+- [Talentos, passivas e Beastbond](SYSTEMS/PASSIVES_AND_PROGRESSION.md)
+- [Conteúdo de inimigos e Bestiário](SYSTEMS/ENEMY_CONTENT.md)
+- [Design System Emerald Royal](SYSTEMS/MODERN_DESIGN_SYSTEM.md)
 - [Recompensas e XP](SYSTEMS/REWARDS_AND_XP.md)
 - [Inventário](SYSTEMS/INVENTORY.md) e [equipamentos](SYSTEMS/EQUIPMENT.md)
 - [Exploração visual](SYSTEMS/EXPLORATION.md)
