@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 3: cristais e experiência)
+
+### Alterado
+- Quatro referências em Equipment.tscn e scenes/map/Map.tscn redirecionadas a resources/icon_crystal.svg e resources/icon_experience.svg, preservando seus UIDs canônicos.
+
+### Removido
+- Oito SVGs duplicados e oito metadados .import correspondentes (11612 bytes).
+
+### Validação e pendências
+- Dez importações comparadas: mesmos parâmetros e cabeçalhos normalizados; diferenças de UID e caminhos. Inspeção direcionada de 16 consumidores prioritários; nenhuma referência UID removida encontrada nesse conjunto. Restam 186 duplicatas gráficas. Auditoria global e Godot pendentes; sem mudança intencional de gameplay, arte ou saves.
+
 ## 2026-12-16 — Saneamento gráfico (lote 2: moedas)
 
 ### Alterado

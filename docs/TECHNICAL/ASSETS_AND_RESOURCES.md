@@ -189,3 +189,18 @@ Canônico: `resources/icon_gold.svg` (`uid://ckhrmy2r5i24c`). Parâmetros de imp
 - `skill_tree_ui/figma/Components/beastbound/resources/icon_gold.svg`
 
 Inspeção de 15 consumidores prioritários; não constitui auditoria integral de dependências. Godot pendente.
+
+### Lote 3 — cristais e experiência
+
+| Caminho removido (e respectivo .import) | Canônico |
+|---|---|
+| `equipment_ui_assets/equipment_screen/icons/icon_crystal.svg` | `resources/icon_crystal.svg` |
+| `equipment_ui_assets/icons/icon_crystal.svg` | `resources/icon_crystal.svg` |
+| `inventory_ui/Components/beastbound/resources/icon_crystal.svg` | `resources/icon_crystal.svg` |
+| `map_assets/resources/icon_crystal.svg` | `resources/icon_crystal.svg` |
+| `equipment_ui_assets/equipment_screen/icons/icon_experience.svg` | `resources/icon_experience.svg` |
+| `equipment_ui_assets/icons/icon_experience.svg` | `resources/icon_experience.svg` |
+| `inventory_ui/Components/beastbound/resources/icon_experience.svg` | `resources/icon_experience.svg` |
+| `map_assets/resources/icon_experience.svg` | `resources/icon_experience.svg` |
+
+UIDs canônicos: cristal `uid://dpghui8qqv16d`, experiência `uid://bom62er5rdojd`. Dez importações equivalentes; quatro referências de cena corrigidas. Inspeção direcionada em 16 consumidores, não auditoria integral; Godot pendente.

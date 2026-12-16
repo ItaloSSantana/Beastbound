@@ -12,7 +12,7 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/chip_level.svg" id="r6"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_experience.svg" id="r7"]
+[ext_resource type="Texture2D" path="res://resources/icon_experience.svg" id="r7"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/bar_track.svg" id="r8"]
 
@@ -22,7 +22,7 @@
 
 [ext_resource type="Texture2D" path="res://resources/icon_gold.svg" id="r11"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/resources/icon_crystal.svg" id="r12"]
+[ext_resource type="Texture2D" path="res://resources/icon_crystal.svg" id="r12"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
 
