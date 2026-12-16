@@ -20,3 +20,6 @@ InventoryViewModel centralizes storage queries, protected selection, capacity pr
 
 ## Inventory commands and transfer
 InventoryViewModel now owns discard snapshots and confirmation revalidation, withdrawal, expansion and equipment toggles. EquipmentTransferViewModel owns target queries, preview formatting and the transfer command; RewardManager remains authoritative. Confirmations cannot change storage between preview and commit. Visual overlays and navigation remain in views. Focused and integration execution pending.
+
+## Talent presentation commands
+TalentViewModel owns investment availability, loadout edits, automatic/manual mode and reset delegation. Preview is read-only at the command boundary. Talent catalog and HeroRoster continue to own rules and persistence; the scene retains layout and selection visuals. Added focused stale discard confirmation tests. Execution pending.

@@ -32,7 +32,8 @@ var _detail_heading: Label
 var preview_hero_id: StringName = &""
 var read_only_preview := false
 const ICONS := {"force":"Components/beastbound/skill_atlas/icons/fist.svg","edge":"Components/beastbound/skill_atlas/icons/blade.svg","brutal":"Components/beastbound/skill_atlas/icons/brutal.svg","focus":"Components/beastbound/skill_atlas/icons/target.svg","frenzy":"Components/beastbound/skill_atlas/icons/flare.svg","blood":"Components/beastbound/skill_atlas/icons/blood.svg","duelist":"Components/beastbound/skill_atlas/icons/blade.svg","king":"Components/beastbound/skill_atlas/icons/crown.svg","vigor":"Components/beastbound/skill_atlas/icons/heart.svg","armor":"Components/beastbound/skill_atlas/icons/shield.svg","balance":"Components/beastbound/skill_atlas/icons/rock.svg","skin":"Components/beastbound/skill_atlas/icons/rock.svg","quake":"Components/beastbound/skill_atlas/icons/quake.svg","guard":"Components/beastbound/skill_atlas/icons/shield.svg","last":"Components/beastbound/skill_atlas/icons/fort.svg","bastion":"Components/beastbound/skill_atlas/icons/shield.svg","wall":"Components/beastbound/skill_atlas/icons/fort.svg","step":"Components/beastbound/skill_atlas/icons/wind.svg","energy":"Components/beastbound/skill_atlas/icons/spark.svg","rush":"Components/beastbound/skill_atlas/icons/rush.svg","breath":"Components/beastbound/skill_atlas/icons/leaf.svg","trail":"Components/beastbound/skill_atlas/icons/wind.svg","hunt":"Components/beastbound/skill_atlas/icons/eye.svg","roots":"Components/beastbound/skill_atlas/icons/wild.svg","wild":"Components/beastbound/skill_atlas/icons/wild.svg","steel":"Components/beastbound/skill_atlas/icons/link.svg","rhythm":"Components/beastbound/skill_atlas/icons/link.svg","accord":"Components/beastbound/skill_atlas/icons/link.svg"}
-var _roster: Node
+const TalentVM = preload("res://scripts/heroes/talent_view_model.gd")
+var _vm := TalentVM.new()
 var _profile: HeroProfile
 var _scroll: ScrollContainer
 var _rows: VBoxContainer
@@ -43,8 +44,8 @@ var _selected := ""
 var _reset: ConfirmationDialog
 
 func _ready() -> void:
-	_roster = get_node("/root/HeroRoster")
-	_profile = _roster.call("get_profile", preview_hero_id) as HeroProfile
+	_vm.configure(get_node("/root/HeroRoster"), preview_hero_id, read_only_preview)
+	_profile = _vm.profile()
 	var bg := Panel.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#051c17"), Color("#36594a")))
@@ -390,7 +391,7 @@ func _refresh_detail() -> void:
 	_detail_heading.text = _name_for(id)
 	_detail.text = "%s  ·  Nv. %d  ·  %d/%d\n%s" % [_name_for(id), Talents.required_level(id), Talents.display_rank(_profile.talent_ranks, id), Talents.display_max(id), Talents.get_effect(preview_hero_id, id)]
 	var invest := _button(_actions, "+ Investir", _invest)
-	invest.disabled = read_only_preview or not Talents.can_invest(_profile.talent_ranks, id, _profile.talent_budget_level())
+	invest.disabled = not _vm.can_invest(id)
 	var active := id in Talents.STARTER_ACTIVES or id in Talents.ADVANCED_ACTIVES
 	if active and Talents.active_unlocked(_profile.talent_ranks, StringName(id)):
 		if StringName(id) in _profile.equipped_skills:
@@ -402,23 +403,15 @@ func _refresh_detail() -> void:
 				_button(_actions, "Equipar %d" % (slot + 1), _equip.bind(slot)).disabled = read_only_preview
 
 func _invest() -> void:
-	if not read_only_preview and _roster.call("invest_talent", preview_hero_id, _selected):
+	if _vm.invest(_selected):
 		_refresh()
 
 func _equip(slot: int) -> void:
-	var slots: Array = _profile.equipped_skills.duplicate()
-	var id := StringName(_selected)
-	if slot < 0:
-		slots.erase(id)
-	elif slot < slots.size():
-		slots[slot] = id
-	else:
-		slots.append(id)
-	if not read_only_preview and _roster.call("set_equipped_skills", preview_hero_id, slots):
+	if _vm.equip(StringName(_selected), slot):
 		_refresh()
 
 func _mode(automatic: bool) -> void:
-	if not read_only_preview and _roster.call("set_skill_mode", preview_hero_id, StringName(_selected), automatic):
+	if _vm.set_mode(StringName(_selected), automatic):
 		_refresh_detail()
 
 func _ask_reset() -> void:
@@ -426,5 +419,5 @@ func _ask_reset() -> void:
 		_reset.popup_centered(Vector2i(680, 260))
 
 func _do_reset() -> void:
-	if not read_only_preview and _roster.call("reset_talents", preview_hero_id):
+	if _vm.reset():
 		_refresh()
