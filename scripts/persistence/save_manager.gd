@@ -21,6 +21,11 @@ const DOMAIN_FILES := [
 	"user://collection_state.cfg",
 	"user://build_presets.cfg",
 ]
+var test_domain_files: PackedStringArray = []
+
+func _domain_files() -> PackedStringArray:
+	return test_domain_files if not test_domain_files.is_empty() else PackedStringArray(DOMAIN_FILES)
+
 const JOURNAL_PATH := "user://save_transaction.json"
 
 var _snapshot_timer: Timer
@@ -35,7 +40,7 @@ var domain_files_present_at_launch: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for path in DOMAIN_FILES:
+	for path in _domain_files():
 		domain_files_present_at_launch[path] = FileAccess.file_exists(path)
 	_snapshot_generation = _find_latest_generation()
 	_recover_atomic_replacements()
@@ -96,7 +101,7 @@ func save_config_atomic(config: ConfigFile, path: String) -> bool:
 		_remove_if_exists(temp_path)
 		push_error("SaveManager: publicação atômica falhou em %s" % path)
 		return false
-	if DOMAIN_FILES.has(path):
+	if _domain_files().has(path):
 		_mark_snapshot_dirty()
 	return true
 
@@ -141,7 +146,7 @@ func transaction(transaction_id: String, paths: PackedStringArray, operation: Ca
 func flush_backups() -> bool:
 	if _transaction_active or not _snapshot_dirty:
 		return true
-	var files := _capture_files(PackedStringArray(DOMAIN_FILES))
+	var files := _capture_files(_domain_files())
 	if files.is_empty():
 		return false
 	_snapshot_generation += 1
@@ -162,7 +167,7 @@ func flush_backups() -> bool:
 
 func validate_all_domain_saves() -> Dictionary:
 	var failures: Array[String] = []
-	for path in DOMAIN_FILES:
+	for path in _domain_files():
 		if not FileAccess.file_exists(path):
 			continue
 		if not _validate_domain_file(path):
@@ -257,7 +262,7 @@ func _recover_from_snapshot_if_needed() -> void:
 		push_error("SaveManager: falha ao recuperar o snapshot válido mais recente.")
 
 func _recover_atomic_replacements() -> void:
-	for path in DOMAIN_FILES:
+	for path in _domain_files():
 		var absolute := ProjectSettings.globalize_path(path)
 		var backup := absolute + ".replace_backup"
 		var temp := absolute + ".write_tmp"
@@ -342,7 +347,7 @@ func _write_bytes_atomic(path: String, bytes: PackedByteArray) -> bool:
 	file.store_buffer(bytes)
 	file.flush()
 	file.close()
-	if DOMAIN_FILES.has(path):
+	if _domain_files().has(path):
 		var config := ConfigFile.new()
 		if config.load(path + ".write_tmp") != OK:
 			_remove_if_exists(temp)

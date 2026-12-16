@@ -382,7 +382,7 @@ func _save_progress() -> void:
 	cfg.set_value("campaign", "selection", _difficulty_by_phase)
 	cfg.set_value("campaign", "pending_milestones", _pending_milestones)
 	var target := SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := get_node_or_null("/root/SaveManager") if is_inside_tree() else null
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
 		push_warning("Campaign save failed: %s" % target)

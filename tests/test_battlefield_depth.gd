@@ -53,9 +53,10 @@ func run_checks() -> void:
 	var enemies: Array = manager.call("get_enemies")
 	for enemy in enemies:
 		enemy.current_hp = 10000
-	var hp: int = enemies[0].current_hp
+	var initial_target := manager.call("_melee_target") as CombatantData
+	var hp: int = initial_target.current_hp
 	manager.call("_on_attack_timer_timeout", &"tigran")
-	check(enemies[0].current_hp == hp, "sem dano fora do alcance")
+	check(initial_target.current_hp == hp, "sem dano fora do alcance")
 	var initial: Vector2 = manager.call("get_hero_battle_position", &"tigran")
 	await create_timer(0.1).timeout
 	var moving: Vector2 = manager.call("get_hero_battle_position", &"tigran")
@@ -96,19 +97,35 @@ func run_checks() -> void:
 	var still: Dictionary = journey.call("get_snapshot")
 	await create_timer(0.12).timeout
 	check(journey.call("get_snapshot") == still, "parallax estabiliza ao alcançar alvo")
-	enemies[0].current_hp = 1
+	var target := manager.call("_melee_target") as CombatantData
+	var attacker := (manager.get("_units_by_id") as Dictionary).get(&"tigran") as CombatantData
+	check(target != null and attacker != null and bool(manager.call("_melee_ready", &"tigran", target)), "alvo real ao alcance")
+	if target == null or attacker == null:
+		quit(1)
+		return
+	attacker.skill_modes.clear()
+	for skill_id in attacker.equipped_skills:
+		attacker.skill_modes[skill_id] = false
+	target.current_hp = 1
 	manager.call("_on_attack_timer_timeout", &"tigran")
-	check(enemies[0].current_hp == 0, "golpe no alcance causa dano")
-	check(not (ui.call("get_actor_health", &"slime") as Control).visible, "barra de inimigo derrotado oculta")
+	check(target.current_hp == 0, "golpe no alcance causa dano")
+	var defeated_bar := ui.call("get_actor_health", target.id) as Control
+	check(defeated_bar != null and not defeated_bar.visible, "barra de inimigo derrotado oculta")
+	var next_target := manager.call("_melee_target") as CombatantData
+	check(next_target != null and next_target != target, "seleciona próximo alvo vivo")
+	if next_target == null or next_target == target:
+		quit(1)
+		return
+	var next_goal: Vector2 = manager.call("_melee_goal", &"tigran", next_target)
 	var old: Vector2 = manager.call("get_hero_battle_position", &"tigran")
 	deadline = Time.get_ticks_msec() + 3000
 	while Time.get_ticks_msec() < deadline:
 		var feet: Vector2 = manager.call("get_hero_battle_position", &"tigran")
-		if feet.x > old.x + 140.0 and not bool(manager.call("is_hero_approaching", &"tigran")):
+		if feet.distance_to(next_goal) <= Layout.POSITION_EPSILON:
 			break
 		await process_frame
 	var next: Vector2 = manager.call("get_hero_battle_position", &"tigran")
-	check(next.x > old.x + 140.0, "persegue próximo inimigo após recuperação")
+	check(next.distance_to(next_goal) <= Layout.POSITION_EPSILON and next.distance_to(old) > Layout.POSITION_EPSILON, "persegue próximo inimigo após recuperação")
 	manager.call("set_paused", true)
 	var screen_pos := first.position
 	root.remove_child(scene)

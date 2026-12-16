@@ -4,7 +4,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application -ErrorAction Stop).Source
 
 function Invoke-GodotChecked {
-    param([string[]]$Arguments, [int]$Limit)
+    param([string[]]$Arguments, [int]$Limit, [string]$TestName = "")
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $exe
     $info.Arguments = $Arguments -join ' '
@@ -33,7 +33,23 @@ function Invoke-GodotChecked {
         $stderr = $errTask.GetAwaiter().GetResult()
         if ($stdout) { Write-Host $stdout }
         if ($stderr) { Write-Host $stderr }
-        $hasErrors = ($stdout + $stderr) -match '(?m)^\s*(SCRIPT ERROR:|ERROR:|FAIL\s)'
+        # Only the deliberate malformed fixtures may emit these exact diagnostics.
+        # Keep the full original output visible and require successful assertions/exit code.
+        $diagnostics = @([regex]::Matches($stdout + "`n" + $stderr, '(?m)^\s*(?:SCRIPT ERROR:|ERROR:|FAIL\s)[^\r\n]*') | ForEach-Object { $_.Value.Trim() })
+        $expected = @()
+        if ($TestName -eq "test_idle_progression_persistence.gd") {
+            $expected = @("ERROR: ConfigFile parse error at user://stage3_recovery_economy.cfg:0: Unexpected EOF while parsing simple tag.","ERROR: ConfigFile parse error at user://stage3_recovery_economy.cfg:0: Unexpected EOF while parsing simple tag.")
+        } elseif ($TestName -eq "test_player_profile.gd") {
+            $expected = @("ERROR: ConfigFile parse error at user://profile_corrupt_test.cfg:0: Unexpected EOF while parsing simple tag.","ERROR: Player profile file is unreadable; preserving it and using a read-only session profile.")
+        }
+        foreach ($message in $expected) {
+            $index = [array]::IndexOf($diagnostics, $message)
+            if ($index -ge 0) {
+                $diagnostics = @(for ($i = 0; $i -lt $diagnostics.Count; $i++) { if ($i -ne $index) { $diagnostics[$i] } })
+                Write-Host "Diagnostico esperado de fixture: $message"
+            }
+        }
+        $hasErrors = $diagnostics.Count -gt 0
         Write-Host "ExitCode=$exitCode; Timeout=$timedOut; ErrosNoLog=$hasErrors"
         return (-not $timedOut -and $exitCode -eq 0 -and -not $hasErrors)
     } finally {
@@ -65,7 +81,7 @@ $tests = @(Get-ChildItem (Join-Path $root "tests") -Filter $TestFilter | Sort-Ob
 if ($tests.Count -eq 0) { throw "Nenhum teste encontrado para o filtro $TestFilter" }
 foreach ($test in $tests) {
     Write-Host "=== $($test.Name) ==="
-    if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--script","res://tests/$($test.Name)") -Limit $TimeoutSeconds)) { $failed += $test.Name }
+    if (-not (Invoke-GodotChecked -Arguments @("--headless","--path",".","--script","res://tests/$($test.Name)") -Limit $TimeoutSeconds -TestName $test.Name)) { $failed += $test.Name }
 }
 Write-Host "Testes: $($tests.Count); falhas: $($failed.Count)"
 if ($failed.Count -gt 0) { throw ("Falharam: " + ($failed -join ", ")) }

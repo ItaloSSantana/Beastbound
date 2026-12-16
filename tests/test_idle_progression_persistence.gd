@@ -221,16 +221,20 @@ func _test_blocked_team_change_and_clock() -> void:
 	_check(not bool(_offline.call("has_pending_report")), "mudança de relógio não cria recompensa fictícia")
 
 func _test_recovery_snapshot() -> void:
-	var saver := root.get_node("SaveManager")
+	var saver := preload("res://scripts/persistence/save_manager.gd").new()
+	var recovery_path := "user://stage3_recovery_economy.cfg"
+	saver.test_domain_files = PackedStringArray([recovery_path])
+	if FileAccess.file_exists(recovery_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(recovery_path))
 	saver.set("backup_directory", "user://stage3_backups_%d" % Time.get_ticks_msec())
 	var first := ConfigFile.new()
 	first.set_value("stage3", "generation", 1)
-	_check(bool(saver.call("save_config_atomic", first, "user://economy.cfg")), "primeira geração de save é atômica")
+	_check(bool(saver.call("save_config_atomic", first, recovery_path)), "primeira geração de save é atômica")
 	saver.set("_snapshot_dirty", true)
 	_check(bool(saver.call("flush_backups")), "primeiro snapshot rotativo é válido")
 	var second := ConfigFile.new()
 	second.set_value("stage3", "generation", 2)
-	_check(bool(saver.call("save_config_atomic", second, "user://economy.cfg")), "segunda geração de save é atômica")
+	_check(bool(saver.call("save_config_atomic", second, recovery_path)), "segunda geração de save é atômica")
 	saver.set("_snapshot_dirty", true)
 	_check(bool(saver.call("flush_backups")), "segundo snapshot rotativo é válido")
 	var newest_slot := int(saver.get("_snapshot_generation")) % int(saver.get("snapshot_limit"))
@@ -239,18 +243,20 @@ func _test_recovery_snapshot() -> void:
 	if corrupt_backup != null:
 		corrupt_backup.store_string("corrupted backup")
 		corrupt_backup.close()
-	var corrupted_save := FileAccess.open("user://economy.cfg", FileAccess.WRITE)
+	var corrupted_save := FileAccess.open(recovery_path, FileAccess.WRITE)
 	if corrupted_save != null:
 		corrupted_save.store_string("[broken\nthis is not a valid config entry\n")
 		corrupted_save.close()
-	var corruption_probe := ConfigFile.new()
 	var validation: Dictionary = saver.call("validate_all_domain_saves")
-	_check(not bool(validation.get("ok", true)) and (validation.get("invalid_files", []) as Array).has("user://economy.cfg"), "validador identifica o arquivo corrompido")
+	_check(not bool(validation.get("ok", true)) and (validation.get("invalid_files", []) as Array).has(recovery_path), "validador identifica o arquivo corrompido")
 	saver.call("_recover_from_snapshot_if_needed")
 	var recovered := ConfigFile.new()
-	var valid := recovered.load("user://economy.cfg") == OK
+	var valid := recovered.load(recovery_path) == OK
 	_check(valid and int(recovered.get_value("stage3", "generation", 0)) == 1, "save corrompido recupera a última geração íntegra preservando a cópia anterior")
 	_check(bool(saver.get("last_recovery").get("recovered", false)), "gerenciador registra recuperação concluída")
+
+	saver.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(recovery_path))
 
 func _save_value(path: String, key: String, value: String) -> bool:
 	var config := ConfigFile.new()
