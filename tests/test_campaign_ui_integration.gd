@@ -47,10 +47,14 @@ func _run() -> void:
 	_check(skill_preview != null, "árvore de habilidades abre para consulta")
 	if skill_preview != null:
 		_check(bool(skill_preview.get("read_only_preview")), "árvore de herói bloqueado é somente leitura")
-		var interactions: Node = skill_preview.get("interactions")
-		_check(str(interactions.get("loadout_hero")) == "luma", "árvore apresenta as habilidades do herói consultado")
-		interactions.call("toggle_active_skill")
-		interactions.call("_invest_selected_talent")
+		_check(skill_preview.get("preview_hero_id") == &"luma", "progressão apresenta habilidades do herói consultado")
+		skill_preview.call("_select", "brutal")
+		var detail_actions := skill_preview.get("_actions") as HBoxContainer
+		for child in detail_actions.get_children():
+			if child is Button:
+				_check((child as Button).disabled, "ação de herói bloqueado fica desativada")
+		skill_preview.call("_equip", 0)
+		skill_preview.call("_invest")
 		_check(profile.equipped_skills.is_empty(), "consulta não equipa habilidades")
 		_check(profile.talent_ranks == points_before, "consulta de habilidades não altera talentos")
 		skill_preview.queue_free()

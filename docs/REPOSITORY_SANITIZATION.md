@@ -38,3 +38,7 @@ missing; generated `.godot/` data remains ignored.
 
 The local backup of the pre-cleanup state is stored outside the repository at:
 `C:/Users/Italo e Duda/Documents/Codex/Beastbound_Experimental_pending_backup_20261210`.
+
+## Saneamento — 15/12/2026
+
+Base: 9ae448f43faaee4bc96e16b39fe2396976921c6f, branch feature/balance-lab-v2. Varredura direcionada dos 262 arquivos de código/cenas/scripts de ferramentas e 66 Resources/shaders por referências aos candidatos; não é prova de ausência de dependências arbitrariamente construídas. Excluídos 21 arquivos (9094291 bytes de fontes versionadas), incluindo cinco scripts, três UIDs e 13 JSONs da árvore antiga. Alterações restritas a código obsoleto, testes e documentação; nenhum arquivo de save, cena ativa ou asset gráfico compartilhado excluído. Mantidos IDs e compatibilidade de talentos, simuladores, arquivos de referência e navegação/cabeçalho ativos. Lista integral no diff e no changelog. Sem checkout local/Godot disponível; importação, regressão e análise de assets locais pendentes.

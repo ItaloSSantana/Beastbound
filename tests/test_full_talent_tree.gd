@@ -28,10 +28,17 @@ func _run() -> void:
 	for phase_id in [&"1-1", &"1-2", &"1-3"]:
 		if not progression.call("is_phase_completed", &"normal", phase_id):
 			progression.call("complete_phase", phase_id, &"normal")
-	check(Talents.DEFINITIONS.size() == 40, "40 atlas definitions")
+	var available: Array = []
+	for tier in Talents.TIERS:
+		available.append_array(tier[1])
+		available.append_array(tier[2])
+	check(available.size() == 28 and Talents.TIERS.size() == 11, "28 talentos em 11 níveis")
+	check(Talents.required_level("king") == 100 and Talents.required_level("brutal-force") == 999999, "Nível final e modificador retirado")
+	check(Talents.sanitize({"force": 1, "brutal-force": 1}, 10) == {"force": 1}, "Migração devolve pontos de modificador")
+	check(not Talents.can_invest({}, "edge", 19) and Talents.can_invest({}, "edge", 20), "Nível substitui pré-requisito")
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
 		var all_ranks := {}
-		for id in Talents.DEFINITIONS:
+		for id in available:
 			all_ranks[id] = int(Talents.DEFINITIONS[id]["max"])
 		var restored := Talents.sanitize(all_ranks, 1000)
 		check(restored == all_ranks, "All talents reachable: %s" % hero_id)
@@ -43,10 +50,10 @@ func _run() -> void:
 		check(names.size() == 6, "Six distinct skills: %s" % hero_id)
 	var profile := roster.call("get_profile", &"luma") as HeroProfile
 	check(profile.is_unlocked, "Serenna becomes recruitable through Normal 1-3")
-	profile.level = 50
+	profile.level = 80
 	profile.refresh_level_stats()
 	check(not roster.call("set_equipped_skills", profile.id, ["blood"]), "Fourth active locked")
-	for id in ["force", "edge", "focus", "frenzy", "blood", "bleed", "long-bleed", "steel", "rhythm"]:
+	for id in ["force", "edge", "focus", "frenzy", "blood", "steel", "rhythm"]:
 		check(roster.call("invest_talent", profile.id, id), "Learn %s" % id)
 	check(roster.call("set_equipped_skills", profile.id, ["blood", "quake"]), "Fourth active equips")
 	check(not roster.call("set_equipped_skills", profile.id, ["blood", "quake", "rush"]), "Two slots only")
@@ -63,7 +70,7 @@ func _run() -> void:
 	var enemy_hp := enemy.current_hp
 	check(manager.call("_execute_skill", caster, enemy, &"blood"), "Serenna active heals")
 	check(ally.current_hp > 100 and enemy.current_hp == enemy_hp, "Heal is not enemy damage")
-	check(is_equal_approx(float(Skills.get_skill(&"blood", &"luma", profile.talent_ranks)["cooldown"]), 10.2), "Heal modifier cooldown")
+	check(is_equal_approx(float(Skills.get_skill(&"blood", &"luma", profile.talent_ranks)["cooldown"]), float(Skills.get_skill(&"blood", &"luma")["cooldown"])), "Retired cooldown modifier no longer invested")
 	check(caster.living_ally and float(caster.attributes()["reduction"]) >= 0.04, "Ally synergy")
 	ally.current_hp = 0
 	manager.call("_refresh_living_allies")
@@ -74,7 +81,7 @@ func _run() -> void:
 	profile.attribute_modifiers["equipment"] = {"hp": 10.0}
 	check(roster.call("reset_talents", profile.id), "Reset")
 	check(profile.talent_ranks.is_empty() and profile.equipped_skills.is_empty(), "Reset clears tree and skills")
-	check(profile.talent_points() == 49 and profile.level == 50, "XP and points preserved")
+	check(profile.talent_points() == 79 and profile.level == 80, "XP and points preserved")
 	check(profile.attribute_modifiers["equipment"]["hp"] == 10.0, "Reset preserves equipment")
 	check(int(economy.call("get_currency_balance")) == coins - 500, "Reset cost")
 	quit(1 if failures else 0)

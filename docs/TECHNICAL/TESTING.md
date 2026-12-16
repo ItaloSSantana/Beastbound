@@ -166,3 +166,7 @@ Checklist de validação manual:
 - [ ] Navegar entre telas durante combate e conferir continuidade, fechar e abrir o perfil novamente.
 
 Preparação e leitura em processos headless separados passaram para completo, offline e backup. Os demais perfis preparados passaram na execução headless do preparador. Isso não substitui a validação visual manual. O ambiente emitiu o aviso de certificados do Windows. O projeto original segue com a alteração preexistente em project.godot e arquivos locais não relacionados.
+
+## Saneamento da árvore antiga — 15/12/2026
+
+Os seis testes da interface (test_skill_tree_preview, test_skill_tree_bounds, test_skill_tree_initial_panel, test_skill_detail_scroll, test_skill_tree_loadout, test_skill_mode_ui) foram adaptados à progressão vertical real e usam tests/talent_ui_fixture.gd. Test_campaign_ui_integration verifica o modo somente leitura da interface nova. Test_full_talent_tree, test_six_active_skills, test_talent_persistence e test_sustain_talents foram alinhados a níveis e retirada dos modificadores, sem eliminar as verificações de gameplay que continuam aplicáveis. As expectativas de zoom/arraste, 12 layouts e painel recolhível pertenciam exclusivamente à interface retirada. Esta revisão não foi executada no Godot; rodar importação headless, suíte completa isolada e validar visualmente antes de integrar.

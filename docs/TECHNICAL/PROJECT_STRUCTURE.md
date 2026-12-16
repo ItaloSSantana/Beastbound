@@ -21,3 +21,7 @@ docs/                                   Arquitetura, sistemas, referência técn
 `Equipment.tscn` usa `scripts/ui/inventory_visual_feedback.gd` para o inventário oficial, incluindo seleção, filtros, bloqueios, descarte e rolagem, integrado ao RewardManager. `docs/README.md` indexa as referências. Os assets e os scripts devem ser consultados no código antes de assumir que um elemento visual tem comportamento de jogo.
 
 Os exports Figma e o protótipo HTML são referências preservadas, não cenas de execução do Godot. O inventário expandido antigo, seus controladores e dados demonstrativos foram removidos; o inventário oficial permanece em `Equipment.tscn`.
+
+## Saneamento de 15/12/2026
+
+A tela de habilidades mantém `skill_tree_ui/skill_tree_preview.tscn`, ligada a `skill_progression.gd`; os controladores e JSONs da árvore ramificada foram removidos. `GameManager` é a fonte do estado de combate; o antigo `combat_session.gd` sem consumidor foi removido. `enemy_sprite_animation.gd` substitui o animador específico de slime. Navegação e adaptador de cabeçalho ainda são usados em cenas/shell, portanto preservados. Fontes e ícones compartilhados do Figma permanecem.

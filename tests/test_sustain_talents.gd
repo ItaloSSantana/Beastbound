@@ -59,7 +59,13 @@ func _run() -> void:
 		for i in range(10):
 			var next := Policy.next_talent(profile, 5)
 			check(not next.is_empty() and profile.invest_talent(next), "Strategic legal talent %s" % hero_id)
-		check(profile.talent_ranks.has("skin") and profile.talent_ranks.has("guard"), "Strategic invests in sustain by level 11 %s" % hero_id)
+		check(not profile.talent_ranks.has("skin") and not profile.talent_ranks.has("guard"), "Strategic respects level gates at 11 %s" % hero_id)
+		profile.level = 41
+		profile.refresh_level_stats()
+		for i in range(30):
+			var next := Policy.next_talent(profile, 5)
+			check(not next.is_empty() and profile.invest_talent(next), "Strategic legal talent at 41 %s" % hero_id)
+		check(profile.talent_ranks.has("skin") and profile.talent_ranks.has("guard"), "Strategic invests in sustain when tiers unlock %s" % hero_id)
 	quit(1 if failures else 0)
 
 func _on_healing(_caster: StringName, _target: StringName, amount: int, source: StringName) -> void:

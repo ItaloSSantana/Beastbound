@@ -9,7 +9,7 @@ Esta seção substitui as regras antigas da árvore ramificada descritas nos che
 - Um ponto por nível acima de 1; sete passivas têm limite 10, demais passivas 1; ativas exibem máximo 5. Três iniciais têm rank base gratuito, embora seus upgrades tenham requisitos 1/10/20. O limite de nível 100 é de desbloqueio, não cap do herói.
 - Sem pré-requisitos entre talentos novos. `sanitize` mantém ranks válidos dentro do orçamento inclusive se já aprendidos abaixo do novo nível exigido; 12 modificadores fora de TIERS são ignorados e seus pontos retornam. Código legado permanece e precisa revisão de consumidores externos/presets.
 - Dois slots de ativas, auto/manual e reset de 500 moedas permanecem. Reset limpa ranks e slots, não XP ou equipamentos.
-- Tela ativa: `skill_tree_ui/skill_tree_preview.tscn` usa `skill_progression.gd` com linhas compactas e arte Emerald Royal, não o atlas ramificado.
+- Tela ativa: `skill_tree_ui/skill_tree_preview.tscn` usa `skill_progression.gd` com linhas compactas e arte Emerald Royal. Controladores e JSONs do atlas ramificado foram removidos em 15/12/2026; recursos gráficos compartilhados preservados.
 - Pendências: alinhar disponibilidade gratuita de quake/rush ao design desejado; atualizar testes antigos, simulador Python e validar saves/presets. Acabamento visual ainda não aprovado. Nenhuma nova simulação executada.
 
 ## Histórico de checkpoints (regras antigas, não normativas)

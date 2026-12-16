@@ -19,16 +19,20 @@ func _run() -> void:
 		profile.level = 30
 		check(not Talents.active_unlocked(profile.talent_ranks, &"bastion"), "Defense locked")
 		check(not Talents.active_unlocked(profile.talent_ranks, &"roots"), "Utility locked")
-		for id in ["vigor", "armor", "skin", "guard", "bastion", "bastion-strength", "bastion-duration"]:
-			check(profile.invest_talent(id), "Defense path independently learns %s" % id)
-		for id in ["step", "breath", "trail", "roots", "roots-power", "roots-quick"]:
-			check(profile.invest_talent(id), "Utility path independently learns %s" % id)
+		check(not profile.invest_talent("bastion") and not profile.invest_talent("roots"), "Advanced actives require level")
+		profile.level = 60
+		check(profile.invest_talent("bastion") and profile.invest_talent("bastion"), "Defense unlocks at 60 without prerequisites")
+		check(not profile.invest_talent("roots"), "Utility remains locked before 80")
+		profile.level = 80
+		profile.refresh_level_stats()
+		check(profile.invest_talent("roots") and profile.invest_talent("roots"), "Utility unlocks at 80 without prerequisites")
+		check(not profile.invest_talent("bastion-strength") and not profile.invest_talent("roots-quick"), "Retired modifiers are not investible")
 		check(not Talents.active_unlocked(profile.talent_ranks, &"blood"), "No offense investment required")
 		check(Talents.active_unlocked(profile.talent_ranks, &"bastion") and Talents.active_unlocked(profile.talent_ranks, &"roots"), "Both branch actives unlocked")
 		var guard := Skills.get_skill(&"bastion", hero_id, profile.talent_ranks)
 		var base_guard := Skills.get_skill(&"bastion", hero_id)
-		check(is_equal_approx(float(guard["guard_factor"]), float(base_guard["guard_factor"]) + 0.05), "Guard modifier strength")
-		check(is_equal_approx(float(guard["guard_duration"]), float(base_guard["guard_duration"]) + 2.0), "Guard modifier duration")
+		check(is_equal_approx(float(guard["guard_factor"]), float(base_guard["guard_factor"]) * 1.08), "Guard rank strength")
+		check(is_equal_approx(float(guard["guard_duration"]), float(base_guard["guard_duration"])), "Guard duration unchanged by retired modifier")
 		var unit := profile.create_combatant()
 		var before := float(unit.attributes()["reduction"])
 		unit.apply_skill_guard(float(guard["guard_factor"]), float(guard["guard_duration"]))
@@ -36,5 +40,5 @@ func _run() -> void:
 		unit.advance_skill_cooldowns(30.0)
 		check(is_equal_approx(float(unit.attributes()["reduction"]), before), "Guard expires")
 		var utility := Skills.get_skill(&"roots", hero_id, profile.talent_ranks)
-		check(is_equal_approx(float(utility["cooldown"]), float(Skills.get_skill(&"roots", hero_id)["cooldown"]) * 0.8), "Utility modifier cooldown")
+		check(is_equal_approx(float(utility["cooldown"]), float(Skills.get_skill(&"roots", hero_id)["cooldown"])), "Utility cooldown unchanged by retired modifier")
 	quit(1 if failures else 0)

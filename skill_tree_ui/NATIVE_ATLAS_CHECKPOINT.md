@@ -1,5 +1,7 @@
 # Atlas de habilidades — checkpoint visual
 
+**Histórico:** interface substituída pela progressão ancestral. Os scripts e JSONs do atlas descritos abaixo foram removidos em 15/12/2026. Consulte README.md para a implementação vigente.
+
 Base: `5e1462f`. Branch: `experiment/modern-inventory-ui`.
 
 ## Alterações

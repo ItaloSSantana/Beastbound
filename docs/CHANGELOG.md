@@ -2,6 +2,24 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-15 — Saneamento de código legado
+
+### Removido
+- `skill_tree_ui/skill_tree_preview.gd`, `skill_tree_interactions.gd` e `royal_atlas_palette.gd`: apresentação/interações da árvore ramificada substituída por skill_progression.gd; removidos os UIDs órfãos versionados correspondentes.
+- `skill_tree_ui/figma/arvore-*.json` (12 layouts) e `atlas-topology.json`: dados exclusivos do atlas retirado.
+- `scripts/combat/combat_session.gd` e seu UID: armazenamento temporário sem consumidores; GameManager permanece responsável pelo combate.
+- `scripts/combat/slime_animation.gd`: animador específico substituído por enemy_sprite_animation.gd.
+- Total: 21 arquivos e 9094291 bytes de fontes versionadas excluídos. Sem remoção de cenas ativas, saves ou arte compartilhada.
+
+### Corrigido
+- Testes da interface de talentos e integração de campanha agora usam a progressão vertical, em vez de procurar Interactions, zoom, topologia e estados exportados.
+- Testes de investimento, ranks, seis ativas e sustain alinhados aos requisitos de nível e à retirada de modificadores; adicionada fixture compartilhada da UI.
+- Documentação do atlas anterior marcada como histórica e referências técnicas atualizadas.
+
+### Validação e pendências
+- Busca direcionada por caminhos, métodos e referências nos 262 arquivos de código/cenas/scripts de ferramentas e 66 Resources/shaders da base. Encontrados consumidores ativos de scene_navigation.gd, hero_progress_view.gd, fontes e ícones Figma; preservados. Não é auditoria de todos os assets binários/locais nem de toda dependência dinâmica possível.
+- Não foi executado Godot ou a suíte de regressão neste ambiente; executar localmente antes de integrar. Sem alteração intencional de gameplay, balanceamento ou identidade visual. Migrações, definições de talentos legadas, IDs e simuladores preservados.
+
 ## 2026-12-15 — Progressão de talentos e acabamento Emerald Royal
 
 ### Adicionado
