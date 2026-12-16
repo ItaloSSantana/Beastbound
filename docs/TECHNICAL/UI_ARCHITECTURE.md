@@ -11,3 +11,6 @@ Adopt incrementally for new and refactored Beastbound interfaces. Do not rewrite
 - Existing V4 login uses explicit preview behavior until safe account-scoped gameplay bootstrap is complete. The ViewModel can accept AuthManager in isolated tests, but production screen composition intentionally does not inject it yet.
 - Keep existing save paths and gameplay unchanged until the account bootstrap is verified. No multi-account gameplay in this commit.
 - Tests: existing UI preview, auth foundation, account storage, new login ViewModel test. Runtime checks pending.
+
+## Profile and settings
+ProfileViewModel owns overview retrieval, identity feedback and count/time formatting. SettingsViewModel owns presentation commands, state signals, settings feedback, backup path normalization and logout delegation. Views retain layout, navigation, native dialogs and volume debounce timer. Existing domain managers remain services; no save format or art changes. Focused tests added; execution pending.

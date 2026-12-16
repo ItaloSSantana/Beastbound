@@ -27,7 +27,8 @@ const STAT_LABELS := {
 	"bonds_developed": "Vínculos desenvolvidos",
 }
 
-var _manager: Node
+const ViewModel = preload("res://scripts/profile/profile_view_model.gd")
+var _vm := ViewModel.new()
 var _name_field: LineEdit
 var _avatar_picker: OptionButton
 var _portrait: TextureRect
@@ -50,12 +51,12 @@ var _campaign_lock_icons: Dictionary = {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if _manager == null:
-		_manager = get_node_or_null("/root/PlayerProfile")
+	if not _vm.available():
+		_vm.configure(get_node_or_null("/root/PlayerProfile"))
 	build()
 
 func setup(manager: Node = null) -> void:
-	_manager = manager
+	_vm.configure(manager)
 	if is_node_ready():
 		build()
 
@@ -63,9 +64,9 @@ func build() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	if _manager == null:
-		_manager = get_node_or_null("/root/PlayerProfile")
-	if _manager == null:
+	if not _vm.available():
+		_vm.configure(get_node_or_null("/root/PlayerProfile"))
+	if not _vm.available():
 		return
 	var background := ColorRect.new()
 	background.color = Color("#061917")
@@ -113,7 +114,7 @@ func build() -> void:
 	_scroll_content.custom_minimum_size.x = 0
 	_scroll_content.add_theme_constant_override("separation", 12)
 	scroll.add_child(_scroll_content)
-	var data: Dictionary = _manager.call("get_overview")
+	var data := _vm.snapshot()
 	_build_identity(data)
 	_build_progression(data)
 	_build_statistics(data)
@@ -129,9 +130,10 @@ func build() -> void:
 			notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			notice.autowrap_mode = TextServer.AUTOWRAP_OFF
 			subtitle.hide()
-	var changed_callback := Callable(self, "_on_profile_changed")
-	if _manager.has_signal("profile_changed") and not _manager.is_connected("profile_changed", changed_callback):
-		_manager.connect("profile_changed", changed_callback)
+	if not _vm.state_changed.is_connected(_on_profile_changed):
+		_vm.state_changed.connect(_on_profile_changed)
+	if not _vm.message_requested.is_connected(_on_identity_message):
+		_vm.message_requested.connect(_on_identity_message)
 
 func _build_identity(data: Dictionary) -> void:
 	var identity_panel := PanelContainer.new()
@@ -309,9 +311,12 @@ func _save_identity() -> void:
 	if _avatar_picker.item_count == 0:
 		return
 	var avatar_id := StringName(_avatar_picker.get_item_metadata(_avatar_picker.selected))
-	var ok := bool(_manager.call("update_identity", _name_field.text, avatar_id))
-	_status_label.text = "Perfil salvo." if ok else "Confira o nome e selecione um avatar recrutado."
-	_status_label.add_theme_color_override("font_color", Design.SUCCESS_TEXT if ok else Design.DESTRUCTIVE_TEXT)
+	_vm.save_identity(_name_field.text, avatar_id)
+
+func _on_identity_message(message: String, is_error: bool) -> void:
+	_status_label.text = message
+	_status_label.add_theme_color_override("font_color", Design.DESTRUCTIVE_TEXT if is_error else Design.SUCCESS_TEXT)
+
 
 func _build_progression(data: Dictionary) -> void:
 	var card := _section("PROGRESSÃO DA CAMPANHA")
@@ -426,15 +431,15 @@ func _build_statistics(data: Dictionary) -> void:
 	}
 	for key in STAT_LABELS:
 		var line := _stat_tile(grid, str(STAT_LABELS[key]), icons[key])
-		var label := _metric_value(line, _format_count(int(stats.get(key, 0))), 74)
+		var label := _metric_value(line, ViewModel.format_count(int(stats.get(key, 0))), 74)
 		_stat_labels[String(key)] = label
 	var active := int(data.get("time_active_seconds", 0))
 	var offline := int(data.get("time_offline_seconds", 0))
 	var time_row := _stat_tile(grid, "Tempo ativo", ReferenceArt.icon("hourglass", Royal.icon("hourglass")))
-	_active_time_label = _metric_value(time_row, _format_duration(active), 146)
+	_active_time_label = _metric_value(time_row, ViewModel.format_duration(active), 146)
 	_active_time_label.name = "ProfileActiveTimeValue"
 	var offline_row := _stat_tile(card, "Tempo offline contabilizado", ReferenceArt.icon("lightning", Royal.icon("lightning")))
-	_offline_time_label = _metric_value(offline_row, _format_duration(offline), 146)
+	_offline_time_label = _metric_value(offline_row, ViewModel.format_duration(offline), 146)
 	_offline_time_label.name = "ProfileOfflineTimeValue"
 	_label(card, "Estatísticas históricas indisponíveis não são estimadas.", Vector2.ZERO, 21, Type.SECONDARY)
 
@@ -577,9 +582,10 @@ func _button(parent: Control, rect: Rect2, caption: String, callback: Callable) 
 		button.size = rect.size
 	return button
 
-func _on_profile_changed(_profile: Dictionary) -> void:
-	if is_inside_tree() and _manager != null:
-		_refresh_display(_manager.call("get_overview"))
+func _on_profile_changed(data: Dictionary) -> void:
+	if is_inside_tree():
+		_refresh_display(data)
+
 
 func _refresh_display(data: Dictionary) -> void:
 	if is_instance_valid(_account_level_label):
@@ -612,20 +618,8 @@ func _refresh_display(data: Dictionary) -> void:
 		_recruited_label.text = "Heróis  %d / %d" % [int(data.get("heroes_recruited", 0)), int(data.get("heroes_available", 0))]
 	var stats: Dictionary = data.get("statistics", {})
 	for key in _stat_labels:
-		_stat_labels[key].text = _format_count(int(stats.get(key, 0)))
+		_stat_labels[key].text = ViewModel.format_count(int(stats.get(key, 0)))
 	if is_instance_valid(_active_time_label):
-		_active_time_label.text = _format_duration(int(data.get("time_active_seconds", 0)))
-		_offline_time_label.text = _format_duration(int(data.get("time_offline_seconds", 0)))
+		_active_time_label.text = ViewModel.format_duration(int(data.get("time_active_seconds", 0)))
+		_offline_time_label.text = ViewModel.format_duration(int(data.get("time_offline_seconds", 0)))
 
-func _format_count(value: int) -> String:
-	var text := str(maxi(0, value))
-	var result := ""
-	while text.length() > 3:
-		result = "." + text.right(3) + result
-		text = text.left(text.length() - 3)
-	return text + result
-
-func _format_duration(seconds: int) -> String:
-	var hours := seconds / 3600
-	var minutes := (seconds % 3600) / 60
-	return "%dh %02dmin" % [hours, minutes]

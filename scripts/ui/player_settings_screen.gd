@@ -8,7 +8,8 @@ const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 
-var _manager: Node
+const ViewModel = preload("res://scripts/settings/settings_view_model.gd")
+var _vm := ViewModel.new()
 var _volume_slider: HSlider
 var _volume_value: Label
 var _fps_selector: OptionButton
@@ -20,12 +21,11 @@ var _file_dialog: FileDialog
 var _restore_confirm: ConfirmationDialog
 
 func _ready() -> void:
-	_manager = get_node_or_null("/root/SettingsManager")
+	_vm.configure(get_node_or_null("/root/SettingsManager"), get_node_or_null("/root/AuthBootstrap"))
 	_build()
-	if _manager != null:
-		_manager.settings_changed.connect(_sync_from_manager)
-		_manager.operation_message.connect(_on_operation_message)
-		_sync_from_manager(_manager.call("get_settings"))
+	_vm.state_changed.connect(_sync_from_manager)
+	_vm.message_requested.connect(_on_operation_message)
+	_sync_from_manager(_vm.snapshot())
 
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -100,21 +100,16 @@ func _build() -> void:
 	_setup_file_dialogs()
 
 func _build_account_section(parent: VBoxContainer) -> void:
-	var bootstrap := get_node_or_null("/root/AuthBootstrap")
-	if bootstrap == null or not bool(bootstrap.get("enabled")) or bootstrap.call("active_account").is_empty():
+	if not _vm.has_account():
 		return
 	var panel := _section(parent, "CONTA", "Sessão local de desenvolvimento. Sair retorna ao login.")
 	var logout_button := _button("Sair da conta", false)
 	logout_button.pressed.connect(func():
-		if _manager != null and not bool(_manager.call("save_settings")):
-			_status.text = str(_manager.get("last_error"))
-			return
-		if is_instance_valid(_save_timer):
+		if _vm.logout() and is_instance_valid(_save_timer):
 			_save_timer.stop()
-		if not bool(bootstrap.call("request_logout_to_login")):
-			_status.text = "Não foi possível encerrar a sessão com segurança."
 	)
 	panel.add_child(logout_button)
+
 
 func _build_audio_section(parent: VBoxContainer) -> void:
 	var panel := _section(parent, "ÁUDIO", "Volume geral atua no barramento Master do Godot.")
@@ -136,7 +131,7 @@ func _build_audio_section(parent: VBoxContainer) -> void:
 	_volume_value.custom_minimum_size.x = 90
 	_volume_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(_volume_value)
-	var buses: Array = _manager.call("get_available_audio_buses") if _manager != null else ["Master"]
+	var buses := _vm.audio_buses()
 	var music_available := buses.has("Music")
 	var sfx_available := buses.has("SFX") or buses.has("Effects")
 	var note := _label("Música e efeitos: indisponíveis (o projeto não possui barramentos separados).", 21, Type.SECONDARY)
@@ -146,12 +141,8 @@ func _build_audio_section(parent: VBoxContainer) -> void:
 	panel.add_child(note)
 
 func _on_live_stats_toggled(enabled: bool) -> void:
-	if _manager == null:
-		return
-	if bool(_manager.call("set_combat_live_stats_enabled", enabled)):
-		_status.text = "Preferência de estatísticas de combate salva."
-	else:
-		_status.text = str(_manager.get("last_error"))
+	_vm.set_live_stats(enabled)
+
 
 func _build_performance_section(parent: VBoxContainer) -> void:
 	var panel := _section(parent, "DESEMPENHO", "O limite modifica Engine.max_fps durante a execução.")
@@ -248,24 +239,20 @@ func _button(text_value: String, primary: bool) -> Button:
 	return button
 
 func _on_volume_changed(value: float) -> void:
-	if _manager == null:
+	if not _vm.available():
 		return
-	_manager.call("preview_master_volume", value / 100.0)
+	_vm.preview_volume(value)
 	_volume_value.text = "%d%%" % roundi(value)
 	_save_timer.start()
 
+
 func _save_pending_volume() -> void:
-	if _manager != null and not bool(_manager.call("save_settings")):
-		_status.text = str(_manager.get("last_error"))
+	_vm.save_pending()
+
 
 func _on_fps_selected(index: int) -> void:
-	if _manager == null:
-		return
-	var fps := int(_fps_selector.get_item_id(index))
-	if bool(_manager.call("set_fps_limit", fps)):
-		_status.text = "Limite de quadros atualizado e salvo."
-	else:
-		_status.text = str(_manager.get("last_error"))
+	_vm.set_fps(int(_fps_selector.get_item_id(index)))
+
 
 func _sync_from_manager(value: Dictionary) -> void:
 	if not is_instance_valid(_volume_slider) or not is_instance_valid(_fps_selector):
@@ -308,19 +295,15 @@ func _setup_file_dialogs() -> void:
 	add_child(_restore_confirm)
 
 func _on_backup_path_selected(path: String) -> void:
-	if _manager == null:
+	if not _vm.available():
 		return
-	if path.get_extension().to_lower() != "bbbackup":
-		path += ".bbbackup"
 	if _file_dialog.file_mode == FileDialog.FILE_MODE_SAVE_FILE:
-		var result: Dictionary = _manager.call("export_backup", path)
-		_on_operation_message("Backup exportado: %s" % path if bool(result.get("ok", false)) else str(result.get("error", "Falha no backup.")), not bool(result.get("ok", false)))
+		_vm.export_backup(path)
 	else:
-		_restore_path = path
+		_restore_path = _vm.backup_path(path)
 		_restore_confirm.popup_centered(Vector2i(760, 320))
 
+
 func _confirm_restore() -> void:
-	if _manager == null:
-		return
-	var result: Dictionary = _manager.call("import_backup", _restore_path)
-	_on_operation_message("Backup restaurado. Reinicie o jogo para recarregar os dados." if bool(result.get("ok", false)) else str(result.get("error", "Falha na restauração.")), not bool(result.get("ok", false)))
+	_vm.import_backup(_restore_path)
+
