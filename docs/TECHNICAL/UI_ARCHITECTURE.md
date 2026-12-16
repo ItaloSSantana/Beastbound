@@ -1,0 +1,13 @@
+# UI architecture: MVVM + Services + Repository/Provider
+
+Adopt incrementally for new and refactored Beastbound interfaces. Do not rewrite the combat engine solely to match UI architecture.
+
+- View: Godot scenes and Control scripts own layout, textures, input widgets, animation, focus and navigation. They forward user actions and render state/signals.
+- ViewModel: RefCounted presentation state, form validation and user-facing feedback. No scene tree, Control references or file I/O. Dependencies injected by composition.
+- Services: AuthManager coordinates account operations and session lifecycle; domain rules remain independent of presentation.
+- Repository/Provider: AuthProvider defines the identity data contract; MockAuthProvider implements local development identity data; SessionRepository owns local session file operations; AccountStorage resolves account namespaces and migration.
+- Flow: View -> ViewModel -> Service -> Repository/Provider. Results and signals return to View.
+- Do not retain passwords in observable state or log credentials. Local mock only; real backend will need async calls and server-issued sessions.
+- Existing V4 login uses explicit preview behavior until safe account-scoped gameplay bootstrap is complete. The ViewModel can accept AuthManager in isolated tests, but production screen composition intentionally does not inject it yet.
+- Keep existing save paths and gameplay unchanged until the account bootstrap is verified. No multi-account gameplay in this commit.
+- Tests: existing UI preview, auth foundation, account storage, new login ViewModel test. Runtime checks pending.

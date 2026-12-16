@@ -33,16 +33,19 @@ var _form: Control
 var _enter_tab: Button
 var _register_tab: Button
 var _modal: Control
-var _mode: String = "login"
+const LoginViewModel = preload("res://scripts/auth/login_view_model.gd")
+var _view_model := LoginViewModel.new()
 var _fields: Dictionary = {}
 var _entering := false
-var _email_draft := ""
 var _transition: Tween
 var _keyboard_shift := 0.0
 var _glow: TextureRect
 var _focus_before_modal: Control
 
 func _ready() -> void:
+	_view_model.mode_changed.connect(func(_mode: String): _rebuild_form(true))
+	_view_model.notice_requested.connect(_notice)
+	_view_model.entry_requested.connect(func(_account: Dictionary): _open_game())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas = Control.new()
 	_canvas.name = "DesignCanvas"
@@ -196,13 +199,13 @@ func _link(parent: Control, node_name: String, value: String, rect: Rect2, actio
 	return button
 
 func _set_mode(mode: String) -> void:
-	if _entering or is_instance_valid(_modal) or _mode == mode:
+	if _entering or is_instance_valid(_modal):
 		return
-	var email := _fields.get("Email") as LineEdit
-	if is_instance_valid(email):
-		_email_draft = email.text
-	_mode = mode
-	_rebuild_form(true)
+	_view_model.select_mode(mode, _field_text("Email"))
+
+func _field_text(key: String) -> String:
+	var field := _fields.get(key) as LineEdit
+	return field.text if is_instance_valid(field) else ""
 
 func _rebuild_form(animate: bool) -> void:
 	if _transition != null and _transition.is_valid():
@@ -216,9 +219,9 @@ func _rebuild_form(animate: bool) -> void:
 	_form.size = DESIGN_SIZE
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
-	_button_skin(_enter_tab, "tab_active" if _mode != "register" else "tab_idle")
-	_button_skin(_register_tab, "tab_active" if _mode == "register" else "tab_idle")
-	match _mode:
+	_button_skin(_enter_tab, "tab_active" if _view_model.mode != "register" else "tab_idle")
+	_button_skin(_register_tab, "tab_active" if _view_model.mode == "register" else "tab_idle")
+	match _view_model.mode:
 		"register": _build_register()
 		"recovery": _build_recovery()
 		_: _build_login()
@@ -249,7 +252,7 @@ func _field(node_name: String, hint: String, icon: String, y: float, height: flo
 	input.virtual_keyboard_enabled = true
 	if node_name == "Email":
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
-		input.text = _email_draft
+		input.text = _view_model.email_draft
 	elif password:
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
 	input.add_theme_font_override("font", SERIF)
@@ -292,8 +295,8 @@ func _toggle_secret(input: LineEdit) -> void:
 func _build_login() -> void:
 	_field("Email", "E-mail", "mail", 523)
 	var password := _field("Password", "Senha", "lock", 630, 84, true)
-	password.text_submitted.connect(func(_value: String): _open_game())
-	_button(_form, "EnterButton", "ENTRAR", Rect2(155, 736, 618, 133), "primary", 43, _open_game)
+	password.text_submitted.connect(func(_value: String): _submit_login())
+	_button(_form, "EnterButton", "ENTRAR", Rect2(155, 736, 618, 133), "primary", 43, _submit_login)
 	_link(_form, "ForgotPassword", "Esqueci minha senha", Rect2(300, 867, 328, 54), func(): _set_mode("recovery"), 30)
 	_social_and_guest(930, 997, 1094, 1212)
 
@@ -325,39 +328,22 @@ func _social_and_guest(divider_y: float, google_y: float, facebook_y: float, gue
 	_label(_form, "SocialCaption", "ou continue com", Rect2(339, divider_y, 250, 50), 27)
 	_social_button("GoogleButton", "Continuar com Google", "google", google_y)
 	_social_button("FacebookButton", "Continuar com Facebook", "facebook", facebook_y)
-	_button(_form, "GuestButton", "Entrar como visitante", Rect2(213, guest_y, 501, 69), "guest", 31, _open_game)
+	_button(_form, "GuestButton", "Entrar como visitante", Rect2(213, guest_y, 501, 69), "guest", 31, func(): _view_model.submit_guest())
 	_label(_form, "GuestNote", "Você poderá vincular sua conta depois.", Rect2(181, guest_y + 75, 566, 50), 25, WHITE)
 
 func _social_button(node_name: String, caption: String, icon: String, y: float) -> void:
-	var button := _button(_form, node_name, "", Rect2(175, y, 578, 84), "social", 28, func(): _notice("Login social", "A integração com " + ("Google" if icon == "google" else "Facebook") + " será conectada posteriormente. Nenhuma conta foi autenticada."), true)
+	var button := _button(_form, node_name, "", Rect2(175, y, 578, 84), "social", 28, func(): _view_model.submit_social(icon), true)
 	_image(button, "ProviderIcon", icon, Rect2(55, 15, 55, 55))
 	_label(button, "ProviderText", caption, Rect2(135, 0, 410, 84), 32, WHITE, true)
 
-func _valid_email() -> bool:
-	var email := (_fields.get("Email") as LineEdit).text.strip_edges()
-	var parts := email.split("@")
-	return parts.size() == 2 and not parts[0].is_empty() and parts[1].contains(".") and not email.contains(" ")
+func _submit_login() -> void:
+	_view_model.submit_login(_field_text("Email"), _field_text("Password"))
 
 func _preview_registration() -> void:
-	var player_name := (_fields.get("PlayerName") as LineEdit).text.strip_edges()
-	var password := (_fields.get("Password") as LineEdit).text
-	var confirmation := (_fields.get("ConfirmPassword") as LineEdit).text
-	if player_name.is_empty() or not _valid_email():
-		_notice("Confira os campos", "Preencha o nome de jogador e um e-mail válido para testar o formulário.")
-		return
-	if password.length() < 8:
-		_notice("Confira a senha", "Para este teste de interface, informe uma senha fictícia com pelo menos 8 caracteres.")
-		return
-	if password != confirmation:
-		_notice("Senhas diferentes", "A confirmação precisa ser igual à senha informada.")
-		return
-	_notice("Criar conta", "A interface de registro está pronta para demonstração. Nenhuma conta ou senha será armazenada nesta versão.")
+	_view_model.submit_registration(_field_text("PlayerName"), _field_text("Email"), _field_text("Password"), _field_text("ConfirmPassword"))
 
 func _preview_recovery() -> void:
-	if not _valid_email():
-		_notice("Confira o e-mail", "Informe um e-mail válido para testar o formulário.")
-		return
-	_notice("Recuperação de senha", "O fluxo de recuperação é apenas visual nesta versão. Nenhum e-mail foi enviado.")
+	_view_model.submit_recovery(_field_text("Email"))
 
 func _notice(title: String, message: String) -> void:
 	if _entering or is_instance_valid(_modal):
