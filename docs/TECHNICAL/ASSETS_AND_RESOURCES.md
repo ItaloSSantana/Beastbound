@@ -324,3 +324,106 @@ Oito importações equivalentes; duas referências corrigidas. Inspeção direci
 | `equipment_ui_assets/ui/heroes_team_count.svg` | `ui/heroes_team_count.svg` |
 
 56 importações equivalentes; 16 referências diretas e um carregamento dinâmico corrigidos. Inspeção direcionada de 30 consumidores; Godot pendente.
+
+### Lote 8 — consolidação final
+
+Auditoria de 348 consumidores de código, cenas, Resources, dados, configurações, testes e ferramentas contra os 94 caminhos e UIDs abaixo. Comparados os parâmetros de importação dos grupos importados. Duas cópias do marcador bloqueado não tinham .import. Limite de dez consultas ao GitHub por grupo de leitura. Referências diretas corrigidas em `Equipment.tscn`, `scenes/map/Map.tscn`, `scripts/map/map_controller.gd`, `scripts/ui/heroes_controller.gd`, `scripts/ui/inventory_visual_feedback.gd`, `scripts/ui/missions_view.gd`.
+
+| Caminho removido | Canônico | UID anterior | UID canônico |
+|---|---|---|---|
+| `equipment_ui_assets/equipment/portraits/placeholder_brutus.svg` | `characters/placeholder_brutus.svg` | `uid://f2yji8hbnv` | `uid://q7dlvlqyw51r` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_brutus.svg` | `characters/placeholder_brutus.svg` | `uid://cwo6d038rlhds` | `uid://q7dlvlqyw51r` |
+| `equipment_ui_assets/equipment/portraits/placeholder_fyra.svg` | `characters/placeholder_fyra.svg` | `uid://bq7mfc8rhiu41` | `uid://cj5ldodnpaqfe` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_fyra.svg` | `characters/placeholder_fyra.svg` | `uid://dvgavko3xvlu` | `uid://cj5ldodnpaqfe` |
+| `map_assets/characters/placeholder_fyra.svg` | `characters/placeholder_fyra.svg` | `uid://4p4ohgldqhxq` | `uid://cj5ldodnpaqfe` |
+| `equipment_ui_assets/equipment/portraits/placeholder_luma.svg` | `characters/placeholder_luma.svg` | `uid://cyg6ef5ku1us1` | `uid://b1dybixvb0dx` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_luma.svg` | `characters/placeholder_luma.svg` | `uid://7af4qe1beyu0` | `uid://b1dybixvb0dx` |
+| `map_assets/characters/placeholder_mushroom.svg` | `characters/placeholder_mushroom.svg` | `uid://g1u5lbriwke2` | `uid://c06f42jaidgol` |
+| `equipment_ui_assets/equipment/portraits/placeholder_niko.svg` | `characters/placeholder_niko.svg` | `uid://drmdk6lhsqjc8` | `uid://dkccgcjpepv1w` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_niko.svg` | `characters/placeholder_niko.svg` | `uid://cktjxwinsrr42` | `uid://dkccgcjpepv1w` |
+| `map_assets/characters/placeholder_slime.svg` | `characters/placeholder_slime.svg` | `uid://bxhdgvcx6qgat` | `uid://c8tefcobu1qon` |
+| `equipment_ui_assets/equipment/portraits/placeholder_tigran.svg` | `characters/placeholder_tigran.svg` | `uid://im8nydy7txfp` | `uid://csynliyli6bfx` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/placeholder_tigran.svg` | `characters/placeholder_tigran.svg` | `uid://c27s25rpfwdbp` | `uid://csynliyli6bfx` |
+| `map_assets/characters/placeholder_tigran.svg` | `characters/placeholder_tigran.svg` | `uid://ed0tsslt74m2` | `uid://csynliyli6bfx` |
+| `skill_tree_ui/figma/Components/beastbound/characters/placeholder_tigran.svg` | `characters/placeholder_tigran.svg` | `uid://b8w82byylrxda` | `uid://csynliyli6bfx` |
+| `equipment_ui_assets/equipment/portraits/sprite_shadow.svg` | `characters/sprite_shadow.svg` | `uid://eg6bfn1tamv5` | `uid://c2aqroqrscfe5` |
+| `equipment_ui_assets/equipment_screen/equipment/portraits/sprite_shadow.svg` | `characters/sprite_shadow.svg` | `uid://dkeofgs2ppyck` | `uid://c2aqroqrscfe5` |
+| `map_assets/characters/sprite_shadow.svg` | `characters/sprite_shadow.svg` | `uid://dspwlou1ujqxg` | `uid://c2aqroqrscfe5` |
+| `map_assets/controls/button_pause.svg` | `controls/button_pause.svg` | `uid://dopayslajep4c` | `uid://dse1cnqv3f7qt` |
+| `map_assets/controls/button_speed.svg` | `controls/button_speed.svg` | `uid://c0qriy65lj7bj` | `uid://dhseuhpi34niw` |
+| `map_assets/controls/chip_speed_selected.svg` | `controls/chip_speed_selected.svg` | `uid://bgosfbj5tvq35` | `uid://3p2o64h6qskg` |
+| `map_assets/controls/indicator_auto.svg` | `controls/indicator_auto.svg` | `uid://c45jrbjmvck6w` | `uid://cp37p6eqfqr7v` |
+| `map_assets/controls/indicator_combat.svg` | `controls/indicator_combat.svg` | `uid://cq2yqj7pkjt8p` | `uid://ebptneirdaxx` |
+| `map_assets/controls/separator_pause.svg` | `controls/separator_pause.svg` | `uid://b2ukg34dsqtqy` | `uid://dexrksga81uxf` |
+| `equipment_ui_assets/equipment_screen/backgrounds/equipment_workshop.svg` | `equipment_ui_assets/backgrounds/equipment_workshop.svg` | `uid://cltksueiqcsr0` | `uid://r1gqxfg53waj` |
+| `equipment_ui_assets/equipment_screen/backgrounds/equipment_workshop_trim.svg` | `equipment_ui_assets/backgrounds/equipment_workshop_trim.svg` | `uid://c1cri0cf8o5d0` | `uid://bh6skhfc5wnl8` |
+| `equipment_ui_assets/equipment_screen/equipment/slot_socket.svg` | `equipment_ui_assets/equipment/slot_socket.svg` | `uid://ce7hk4krd1u5p` | `uid://dha66aeu2v4vs` |
+| `equipment_ui_assets/equipment_screen/equipment/slot_unequipped.svg` | `equipment_ui_assets/equipment/slot_unequipped.svg` | `uid://bd2n7o5gmbh28` | `uid://bodwd1j0gfl7m` |
+| `skill_tree_ui/figma/Components/beastbound/hero_details/icons/collapse.svg` | `hero_details_assets/hero_details/icons/collapse.svg` | `uid://vbctj85hg7vb` | `uid://cdsm0mbybk0ox` |
+| `skill_tree_ui/figma/Components/beastbound/hero_details/icons/expand.svg` | `hero_details_assets/hero_details/icons/expand.svg` | `uid://cgeyj78j0mgqx` | `uid://c63ww4gfmaet5` |
+| `equipment_ui_assets/equipment_screen/icons/crafting_combine.svg` | `inventory_ui/Components/beastbound/icons/crafting_combine.svg` | `uid://dra7k8rxo5rwy` | `uid://du2lvn41fshjg` |
+| `equipment_ui_assets/icons/crafting_combine.svg` | `inventory_ui/Components/beastbound/icons/crafting_combine.svg` | `uid://c2qdri4oea66a` | `uid://du2lvn41fshjg` |
+| `equipment_ui_assets/equipment_screen/icons/heroes_diamond.svg` | `icons/heroes_diamond.svg` | `uid://cvryo3o47uh6v` | `uid://b2lw3ne3d43d1` |
+| `equipment_ui_assets/icons/heroes_diamond.svg` | `icons/heroes_diamond.svg` | `uid://278dkq8cl4y2` | `uid://b2lw3ne3d43d1` |
+| `map_assets/icons/heroes_diamond.svg` | `icons/heroes_diamond.svg` | `uid://b6k3xlqio44e8` | `uid://b2lw3ne3d43d1` |
+| `skill_tree_ui/figma/Components/beastbound/icons/heroes_diamond.svg` | `icons/heroes_diamond.svg` | `uid://cfle6avri16ry` | `uid://b2lw3ne3d43d1` |
+| `equipment_ui_assets/equipment_screen/icons/heroes_lock.svg` | `icons/heroes_lock.svg` | `uid://bvmwcjh3tdetq` | `uid://byofsccxtfu8i` |
+| `equipment_ui_assets/icons/heroes_lock.svg` | `icons/heroes_lock.svg` | `uid://ceslx5uxfn5mt` | `uid://byofsccxtfu8i` |
+| `inventory_ui/Components/beastbound/icons/heroes_lock.svg` | `icons/heroes_lock.svg` | `uid://41osiqrthp14` | `uid://byofsccxtfu8i` |
+| `map_assets/icons/heroes_lock.svg` | `icons/heroes_lock.svg` | `uid://b67iixhyaccun` | `uid://byofsccxtfu8i` |
+| `skill_tree_ui/figma/Components/beastbound/icons/heroes_lock.svg` | `icons/heroes_lock.svg` | `uid://e6b4kp714qy5` | `uid://byofsccxtfu8i` |
+| `equipment_ui_assets/equipment_screen/inventory/quantity_chip.svg` | `inventory_ui/Components/beastbound/inventory/quantity_chip.svg` | `uid://deb84u2lxkrui` | `uid://hhryy31b13w6` |
+| `equipment_ui_assets/inventory/quantity_chip.svg` | `inventory_ui/Components/beastbound/inventory/quantity_chip.svg` | `uid://cs6tii4kgj0fg` | `uid://hhryy31b13w6` |
+| `equipment_ui_assets/equipment_screen/inventory/slot_empty.svg` | `equipment_ui_assets/inventory_slots/slot_empty.svg` | `uid://bpr4gnfjt8rg1` | `uid://mko684gnxcho` |
+| `equipment_ui_assets/equipment_screen/inventory/slot_occupied.svg` | `inventory_ui/Components/beastbound/inventory/slot_occupied.svg` | `uid://bhwfc706ks8kh` | `uid://du6n4k076fxur` |
+| `equipment_ui_assets/inventory_slots/slot_occupied.svg` | `inventory_ui/Components/beastbound/inventory/slot_occupied.svg` | `uid://c5odvbdycds6s` | `uid://du6n4k076fxur` |
+| `equipment_ui_assets/icons/heroes_details.svg` | `icons/heroes_details.svg` | `uid://eyki4v82e53e` | `uid://b2grn4xnvlmlr` |
+| `inventory_ui/Components/beastbound/icons/heroes_details.svg` | `icons/heroes_details.svg` | `uid://3b3v170f7c51` | `uid://b2grn4xnvlmlr` |
+| `equipment_ui_assets/icons/inventory_discard.svg` | `inventory_ui/Components/beastbound/icons/inventory_discard.svg` | `uid://deh1l2udqintw` | `uid://8fvr621xqy8t` |
+| `equipment_ui_assets/icons/inventory_equip.svg` | `inventory_ui/Components/beastbound/icons/inventory_equip.svg` | `uid://ct60wjcd01us6` | `uid://ewgwcn8kf7s2` |
+| `equipment_ui_assets/inventory/category_current.svg` | `inventory_ui/Components/beastbound/inventory/category_current.svg` | `uid://dibin0aq4g5f5` | `uid://dr2qtfem0grf3` |
+| `equipment_ui_assets/inventory/category_track.svg` | `inventory_ui/Components/beastbound/inventory/category_track.svg` | `uid://cqc8nt04kabwi` | `uid://b777lqh5ut67c` |
+| `equipment_ui_assets/inventory/panel_selected_item.svg` | `inventory_ui/Components/beastbound/inventory/panel_selected_item.svg` | `uid://c2dgpebvgs4lm` | `uid://bfmwacj36aqfa` |
+| `equipment_ui_assets/inventory_slots/slot_selected.svg` | `inventory_ui/Components/beastbound/inventory_slots/slot_selected.svg` | `uid://c2if80mjnmsuq` | `uid://dyrmq1cyjve26` |
+| `equipment_ui_assets/inventory/panel_expanded.svg` | `inventory_ui/Components/beastbound/inventory/panel_expanded.svg` | `uid://cgn72wlfybpvb` | `uid://bjckwgo2vxfg4` |
+| `skill_tree_ui/figma/Components/beastbound/inventory/panel_expanded.svg` | `inventory_ui/Components/beastbound/inventory/panel_expanded.svg` | `uid://dnemyypdvivw5` | `uid://bjckwgo2vxfg4` |
+| `equipment_ui_assets/inventory_actions/button_secondary.svg` | `inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg` | `uid://7mko27usgvbk` | `uid://d2soscjrsfoxw` |
+| `skill_tree_ui/figma/Components/beastbound/inventory_actions/button_secondary.svg` | `inventory_ui/Components/beastbound/inventory_actions/button_secondary.svg` | `uid://cgj7hku6vseqm` | `uid://d2soscjrsfoxw` |
+| `skill_tree_ui/figma/Components/beastbound/icons/heroes_attack.svg` | `icons/heroes_attack.svg` | `uid://bhekqy2lveid5` | `uid://be1pnfv14eo7i` |
+| `skill_tree_ui/figma/Components/beastbound/icons/heroes_defense.svg` | `icons/heroes_defense.svg` | `uid://uu5fg2ayp3lm` | `uid://bwfnvpyhagjyp` |
+| `map_assets/icons/heroes_check.svg` | `icons/heroes_check.svg` | `uid://br00esbas682j` | `uid://ds33xcpkffu11` |
+| `skill_tree_ui/figma/Components/beastbound/icons/heroes_check.svg` | `icons/heroes_check.svg` | `uid://rywvmhaesuay` | `uid://ds33xcpkffu11` |
+| `map_assets/scenario/background_decorations.svg` | `scenario/background_decorations.svg` | `uid://mens4beptqgi` | `uid://b33q6igfm7666` |
+| `map_assets/scenario/background_forest.svg` | `scenario/background_forest.svg` | `uid://cmxbnhv0uok8l` | `uid://cdhe3ll246sfn` |
+| `map_assets/scenario/overlay_battlefield.svg` | `scenario/overlay_battlefield.svg` | `uid://p75fwgk3jcud` | `uid://d0qu2ano6vb5t` |
+| `map_assets/skills/divider_heading.svg` | `skills/divider_heading.svg` | `uid://c4hoctgm782nw` | `uid://b85iep3gy0dvw` |
+| `map_assets/skills/divider_heroes.svg` | `skills/divider_heroes.svg` | `uid://bdofbe3vgfkqp` | `uid://c56evjf2djbs2` |
+| `map_assets/skills/icon_skill_1.svg` | `skills/icon_skill_1.svg` | `uid://bplix0051j3r5` | `uid://fn57oxgxcg36` |
+| `map_assets/skills/icon_skill_2.svg` | `skills/icon_skill_2.svg` | `uid://ccmhkfhychs4w` | `uid://ci43pujsakm1i` |
+| `map_assets/skills/icon_skill_3.svg` | `skills/icon_skill_3.svg` | `uid://ddj2ge28rn2fj` | `uid://bmft611t2udbm` |
+| `map_assets/skills/icon_skill_4.svg` | `skills/icon_skill_4.svg` | `uid://civwypxb5h6x3` | `uid://dfyawjso8uskf` |
+| `map_assets/skills/marker_fyra.svg` | `skills/marker_fyra.svg` | `uid://cut6iqfxh1r3i` | `uid://b7nfhxxfpa8l` |
+| `map_assets/skills/marker_tigran.svg` | `skills/marker_tigran.svg` | `uid://c0bs48i81xark` | `uid://bigfqje7qq8ps` |
+| `map_assets/skills/slot_amber_backing.svg` | `skills/slot_amber_backing.svg` | `uid://faxspjnnuk5y` | `uid://bl761mp5dluxe` |
+| `map_assets/skills/slot_coral_backing.svg` | `skills/slot_coral_backing.svg` | `uid://ck2y0gcq7wchh` | `uid://vgkbr2awxg5f` |
+| `map_assets/skills/slot_lilac_backing.svg` | `skills/slot_lilac_backing.svg` | `uid://d20lvvya1fskt` | `uid://kbe6sivg3v3i` |
+| `map_assets/skills/slot_violet_backing.svg` | `skills/slot_violet_backing.svg` | `uid://cmdp22gvjduhc` | `uid://tfnbg3b0y6qo` |
+| `map_assets/ui/badge_boss.svg` | `ui/badge_boss.svg` | `uid://cusii80s3hlu1` | `uid://bufaw3nybf32k` |
+| `map_assets/ui/bar_enemy_fill.svg` | `ui/bar_enemy_fill.svg` | `uid://bg6adl52i8xld` | `uid://b0xq40de34pcl` |
+| `map_assets/ui/bar_enemy_track.svg` | `ui/bar_enemy_track.svg` | `uid://de3cipq3sadke` | `uid://brpbdorp1fevd` |
+| `map_assets/ui/bar_hp_fill.svg` | `ui/bar_hp_fill.svg` | `uid://eo5jcrpctay5` | `uid://cwuqduse6abin` |
+| `map_assets/ui/chip_combat.svg` | `ui/chip_combat.svg` | `uid://ocdu24qiosxh` | `uid://b8pha2vqedyis` |
+| `map_assets/ui/chip_cooldown.svg` | `ui/chip_cooldown.svg` | `uid://mqxlit1f1w66` | `uid://d1ktha8dkd7oi` |
+| `map_assets/ui/chip_wave.svg` | `ui/chip_wave.svg` | `uid://cjrg8c20130hh` | `uid://bspdowmlk5a8s` |
+| `map_assets/ui/panel_character_status.svg` | `ui/panel_character_status.svg` | `uid://bkahgalblrev1` | `uid://by0wjiaskk7j5` |
+| `map_assets/ui/panel_combat_controls.svg` | `ui/panel_combat_controls.svg` | `uid://cjj05t0dwcook` | `uid://b67q4g0a5r7du` |
+| `map_assets/ui/panel_region_info.svg` | `ui/panel_region_info.svg` | `uid://cbc8cshvohn18` | `uid://dd8oxxdg7ptsm` |
+| `map_assets/ui/panel_skills.svg` | `ui/panel_skills.svg` | `uid://d1o5bkkd4mpxn` | `uid://butuqhwgwst5a` |
+| `map_assets/ui/skill_slot.svg` | `ui/skill_slot.svg` | `uid://cmkf8jaokmo6l` | `uid://di5bbher75b65` |
+| `map_assets/ui/strip_region.svg` | `ui/strip_region.svg` | `uid://dc4617i1js7eb` | `uid://87hg00v2835d` |
+| `map_assets/ui/strip_skills.svg` | `ui/strip_skills.svg` | `uid://crf5hd108ldni` | `uid://csbmte8cmbmgb` |
+| `map_assets/ui/wave_track.svg` | `ui/wave_track.svg` | `uid://bjmqr4rut31r1` | `uid://2ylptkaddsjb` |
+| `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/offense_locked.svg` | `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_locked.svg` | — | — |
+| `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/tactics_locked.svg` | `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_locked.svg` | — | — |
+
+Resultado conferido na árvore Git candidata à publicação: 498 imagens distintas, nenhuma cópia de conteúdo idêntico. Comparação com a base inicial: 356 imagens redundantes e 197 metadados removidos (553 arquivos, 450099 bytes); todos os 498 conteúdos gráficos originais preservados. Preservados ZIP original, artes exclusivas, dados, fontes, cenas e lógica. A validação Godot e análise de imagens únicas obsoletas não foram executadas nesta etapa. A equivalência é por bytes e parâmetros de importação, não por semelhança visual.

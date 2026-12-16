@@ -38,3 +38,7 @@
 - A UI aprovada está congelada: preserve dimensões, estilos, assets e comportamento, salvo solicitação específica.
 - Antes de remover código, revise referências por caminho, UID, carregamento dinâmico, cenas e testes. Não remova assets por ausência de uma referência textual isolada.
 - Alterações de documentação devem aproveitar `docs/README.md` e documentos existentes; não criar índices concorrentes.
+
+## Lotes de consultas ao GitHub (decisão do usuário, 2026-12-16)
+
+- Limite cada grupo de operações do conector a dez consultas. Reaproveite os resultados, prossiga em lotes consecutivos enquanto houver acesso e preserve checkpoints verificáveis. Não declare conclusão sem publicação e validação proporcionais ao escopo. Registre bloqueios reais e pendências.

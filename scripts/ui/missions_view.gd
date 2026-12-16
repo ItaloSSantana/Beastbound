@@ -263,7 +263,7 @@ func _build_milestones(count: int) -> void:
 		Emerald.rect(marker, Rect2(x - marker_width * 0.5, 0, marker_width, 70))
 		marker.name = "Milestone_%d" % (index + 1)
 		var icon := Premium.art(marker, ART + "mission_claim_chest.svg", Rect2(0, 0, marker_width, 68))
-		var tick := Premium.art(marker, "res://map_assets/icons/heroes_check.svg", Rect2(marker_width - 30, 36, 28, 28))
+		var tick := Premium.art(marker, "res://icons/heroes_check.svg", Rect2(marker_width - 30, 36, 28, 28))
 		tick.name = "ClaimedCheck"
 		tick.hide()
 		var number := Premium.text(marker, str(index + 1), Rect2(0, 87, marker_width, 23), 22, Type.GOLD_INK)

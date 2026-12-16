@@ -518,7 +518,7 @@ func _build_focus_header(focus: Control) -> void:
 	subtitle.position = Vector2(27.0, 48.0)
 	subtitle.size = Vector2(360.0, 34.0)
 	focus.add_child(subtitle)
-	var equipment_action := _make_action_button("Ver equipamentos", "res://inventory_ui/Components/beastbound/icons/heroes_details.svg")
+	var equipment_action := _make_action_button("Ver equipamentos", "res://icons/heroes_details.svg")
 	equipment_action.name = "EquipmentAction"
 	(equipment_action.get_child(1) as Control).visible = false
 	var equipment_label := equipment_action.get_child(2) as Label

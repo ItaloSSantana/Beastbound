@@ -2,6 +2,19 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 8: consolidação final)
+
+### Alterado
+- 12 referências diretas em seis consumidores (`Equipment.tscn`, `scenes/map/Map.tscn`, `scripts/map/map_controller.gd`, `scripts/ui/heroes_controller.gd`, `scripts/ui/inventory_visual_feedback.gd`, `scripts/ui/missions_view.gd`) redirecionadas aos SVGs canônicos; UIDs canônicos mantidos. Carregamentos dinâmicos de ícones de talentos, biomas, capítulos, fases e variantes do inventário revisados e preservados.
+- Limite de dez consultas ao GitHub por grupo de leitura adotado para este saneamento e registrado em AGENTS.md.
+
+### Removido
+- 94 SVGs redundantes (incluindo duas cópias idênticas de marcador bloqueado no export) e 92 metadados .import, total de 186 arquivos e 152510 bytes nesta etapa.
+- Resultado acumulado: 356 imagens redundantes e 197 metadados excluídos (553 arquivos; 450099 bytes), mantendo os 498 conteúdos gráficos distintos.
+
+### Validação e pendências
+- Mapeamento de 69 grupos por SHA e comparação de parâmetros e cabeçalhos de importação normalizados dos grupos importados; cruzamento de todos os 348 arquivos de código/cenas/Resources/configurações/dados/testes/ferramentas com os 94 caminhos e UIDs removidos neste lote. Nenhuma referência UID retirada encontrada nesse conjunto. Verificação estática das referências corrigidas e da presença de cada canônico na árvore Git. A validação em execução no Godot e a revisão de imagens únicas obsoletas permanecem pendentes. Não foram removidos scripts, fontes, cenas, saves ou dados de gameplay.
+
 ## 2026-12-16 — Saneamento gráfico (lote 7: painéis e retratos de interface)
 
 ### Alterado

@@ -66,7 +66,7 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg" id="r33"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_lock.svg" id="r34"]
+[ext_resource type="Texture2D" path="res://icons/heroes_lock.svg" id="r34"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/materials/root.svg" id="r35"]
 
@@ -82,7 +82,7 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/inventory_discard.svg" id="r41"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/heroes_details.svg" id="r42"]
+[ext_resource type="Texture2D" path="res://icons/heroes_details.svg" id="r42"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/crafting_combine.svg" id="r43"]
 

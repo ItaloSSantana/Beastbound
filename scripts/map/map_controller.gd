@@ -390,7 +390,7 @@ func _update_chapter_cards() -> void:
 			card.add_child(badge)
 		if badge != null:
 			var complete := StringName(_progression.call("get_chapter_state", chapter_id, _active_difficulty())) == &"completed"
-			badge.texture = load("res://map_assets/icons/heroes_check.svg") if complete else load("res://map_assets/icons/heroes_diamond.svg")
+			badge.texture = load("res://icons/heroes_check.svg") if complete else load("res://icons/heroes_diamond.svg")
 			badge.visible = not locked and (selected or complete)
 
 func _update_chapter_map() -> void:
@@ -483,7 +483,7 @@ func _update_phase_panel() -> void:
 	_panel_type.text = "FASE"
 	_panel_status.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_panel_id.text = String(_selected_phase_id)
-	_panel_badge.texture = load("res://map_assets/icons/heroes_diamond.svg")
+	_panel_badge.texture = load("res://icons/heroes_diamond.svg")
 	_panel_badge.visible = true
 	_panel_waves.text = "1 onda" if int(phase.wave_count) == 1 else "%d ondas" % int(phase.wave_count)
 	_panel_title.add_theme_color_override("font_color", COMPLETED_COLOR if phase_state == &"completed" else (Design.MUTED if phase_state == &"locked" else Design.TEXT))
