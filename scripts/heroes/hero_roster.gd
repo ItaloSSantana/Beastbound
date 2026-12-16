@@ -1,5 +1,6 @@
 extends Node
 
+const LoadoutService = preload("res://scripts/heroes/hero_loadout_service.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal selected_hero_changed(hero_id: StringName)
@@ -122,18 +123,10 @@ func reset_talents(hero_id: StringName) -> bool:
 
 func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 	var profile := get_profile(hero_id)
-	if profile == null or not profile.is_unlocked or slots.size() > 2:
+	var validation := LoadoutService.validate(profile, slots)
+	if not bool(validation["ok"]):
 		return false
-	var valid: Array[StringName] = []
-	for raw in slots:
-		if not (raw is String or raw is StringName):
-			return false
-		var id := StringName(raw)
-		if id == &"":
-			continue
-		if SkillCatalogScript.get_skill(id).is_empty() or not TalentCatalog.active_unlocked(profile.talent_ranks, id) or valid.has(id):
-			return false
-		valid.append(id)
+	var valid: Array[StringName] = validation["slots"]
 	profile.equipped_skills = valid
 	_save_roster()
 	hero_progress_changed.emit(hero_id)

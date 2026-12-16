@@ -41,3 +41,6 @@ Heroes and Bestiary presentation models disconnect previous dependencies before 
 
 ## Progression overlay and hero details
 ProgressionEventViewModel owns pending event queries, acknowledgement commands and difficulty transitions. The overlay keeps the display queue and navigation. Hero details shares BondViewModel for profile and bond queries instead of duplicating direct manager access. Existing UI behavior retained; execution pending.
+
+## Domain services: first extraction
+StorageService plans additions and quantity changes without persistence or signals. EnergyService calculates regeneration deterministically from supplied state and time. DropService resolves drop rolls independently of the random source. HeroLoadoutService validates equipped skills. RewardManager and HeroRoster retain public contracts, mutation, save and signal ordering. Focused domain tests added; execution pending.

@@ -1,5 +1,8 @@
 extends Node
 
+const StorageService = preload("res://scripts/rewards/storage_service.gd")
+const EnergyService = preload("res://scripts/rewards/energy_service.gd")
+const DropService = preload("res://scripts/rewards/drop_service.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
@@ -244,20 +247,13 @@ func _process(delta: float) -> void:
 func refresh_energy(now: int = -1) -> void:
 	if now < 0:
 		now = _energy_now()
-	if _energy >= MAX_ENERGY:
-		_next_energy_at = 0
-		return
-	if _next_energy_at <= 0 or _next_energy_at > now + ENERGY_REGEN_SECONDS:
-		_next_energy_at = now + ENERGY_REGEN_SECONDS
+	var state := EnergyService.refresh(_energy, _next_energy_at, now, MAX_ENERGY, ENERGY_REGEN_SECONDS)
+	_energy = int(state["balance"])
+	_next_energy_at = int(state["next_at"])
+	if bool(state["save"]):
 		_save_economy()
-		return
-	if now < _next_energy_at:
-		return
-	var recovered := mini(MAX_ENERGY - _energy, 1 + floori(float(now - _next_energy_at) / ENERGY_REGEN_SECONDS))
-	_energy += recovered
-	_next_energy_at = 0 if _energy >= MAX_ENERGY else _next_energy_at + recovered * ENERGY_REGEN_SECONDS
-	_save_economy()
-	energy_changed.emit(_energy)
+	if bool(state["changed"]):
+		energy_changed.emit(_energy)
 
 
 func get_chests() -> Dictionary:
@@ -354,18 +350,7 @@ func resolve_drop_rolls(
 	drop_roll_percent: float,
 	critical_roll_percent: float
 ) -> Dictionary:
-	var item_id := StringName(drop_definition.get("item_id", &""))
-	var quantity_base := maxi(0, int(drop_definition.get("quantity_base", 0)))
-	var drop_chance := clampf(float(drop_definition.get("drop_chance_percent", 0.0)), 0.0, 100.0)
-	if quantity_base <= 0 or drop_roll_percent >= drop_chance:
-		return {"item_id": item_id, "quantity": 0, "critical": false}
-	var critical_chance := clampf(float(drop_definition.get("critical_chance_percent", 0.0)), 0.0, 100.0)
-	var is_critical := critical_roll_percent < critical_chance
-	return {
-		"item_id": item_id,
-		"quantity": quantity_base * (2 if is_critical else 1),
-		"critical": is_critical,
-	}
+	return DropService.resolve_drop_rolls(drop_definition, drop_roll_percent, critical_roll_percent)
 
 func register_enemy_defeat(
 	enemy_id: StringName,
@@ -1198,39 +1183,7 @@ func preview_auto_loot_route(item_id: StringName) -> StringName:
 	return route if route in [&"inventory", &"reserve", &"disassembly"] else &"inventory"
 
 func _plan_storage_additions(additions: Dictionary, preferred_destinations: Dictionary = {}) -> Dictionary:
-	var inventory := _inventory.duplicate(true)
-	var reserved := _reserved_inventory.duplicate(true)
-	var destinations := {}
-	for raw_id in additions:
-		var item_id := StringName(raw_id)
-		var quantity_variant: Variant = additions[raw_id]
-		if not ItemCatalogScript.has_item(item_id) or not quantity_variant is int or int(quantity_variant) <= 0:
-			return _storage_failure(&"invalid_item")
-		var quantity := int(quantity_variant)
-		if ItemCatalogScript.instances.has(item_id):
-			if quantity != 1 or inventory.has(item_id) or reserved.has(item_id):
-				return _storage_failure(&"duplicate_unique_item")
-		if inventory.has(item_id):
-			inventory[item_id] = int(inventory[item_id]) + quantity
-			destinations[item_id] = &"inventory"
-		elif reserved.has(item_id):
-			reserved[item_id] = int(reserved[item_id]) + quantity
-			destinations[item_id] = &"reserve"
-		elif StringName(preferred_destinations.get(item_id, &"")) == &"inventory" and _used_slots(inventory) < _inventory_capacity:
-			inventory[item_id] = quantity
-			destinations[item_id] = &"inventory"
-		elif StringName(preferred_destinations.get(item_id, &"")) == &"reserve" and _used_slots(reserved) < _reserve_capacity:
-			reserved[item_id] = quantity
-			destinations[item_id] = &"reserve"
-		elif _used_slots(inventory) < _inventory_capacity:
-			inventory[item_id] = quantity
-			destinations[item_id] = &"inventory"
-		elif _used_slots(reserved) < _reserve_capacity:
-			reserved[item_id] = quantity
-			destinations[item_id] = &"reserve"
-		else:
-			return _storage_failure(&"storage_full")
-	return {"success": true, "inventory": inventory, "reserve": reserved, "destinations": destinations}
+	return StorageService.plan_additions(_inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, additions, preferred_destinations)
 
 func _apply_storage_plan(plan: Dictionary) -> bool:
 	var changed: Array[StringName] = []
@@ -1270,33 +1223,19 @@ func _publish_storage_changes(changed_ids: Array[StringName], was_full: bool = f
 	storage_changed.emit(get_storage_state())
 
 func _string_name_keys(dictionary: Dictionary) -> Array[StringName]:
-	var result: Array[StringName] = []
-	for raw_id in dictionary:
-		result.append(StringName(raw_id))
-	return result
+	return StorageService.string_name_keys(dictionary)
 
 func _used_slots(storage: Dictionary) -> int:
-	var used := 0
-	for quantity in storage.values():
-		if int(quantity) > 0:
-			used += 1
-	return used
+	return StorageService.used_slots(storage)
 
 func _can_add_quantity_to(storage: Dictionary, capacity: int, item_id: StringName, quantity: int) -> bool:
-	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
-		return false
-	if ItemCatalogScript.instances.has(item_id) and (quantity != 1 or storage.has(item_id)):
-		return false
-	return storage.has(item_id) or _used_slots(storage) < capacity
+	return StorageService.can_add_quantity_to(storage, capacity, item_id, quantity)
 
 func _set_quantity(storage: Dictionary, item_id: StringName, quantity: int) -> void:
-	if quantity <= 0:
-		storage.erase(item_id)
-	else:
-		storage[item_id] = quantity
+	StorageService.set_quantity(storage, item_id, quantity)
 
 func _storage_failure(reason: StringName) -> Dictionary:
-	return {"success": false, "reason": reason, "storage_full": reason == &"storage_full" or reason == &"inventory_full" or reason == &"reserve_full"}
+	return StorageService.storage_failure(reason)
 
 func _emit_storage_failure(reason: StringName) -> bool:
 	storage_operation_failed.emit(reason)
