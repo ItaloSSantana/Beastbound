@@ -441,3 +441,78 @@ Resultado conferido na árvore Git candidata à publicação: 498 imagens distin
 - `scenario/emerald_forest/forest_parallax.webp`
 - `scenario/emerald_forest/ground_parallax.webp`
 - Os nove consumidores desses caminhos permaneceram byte a byte inalterados. Confirmar a instalação local dos assets distribuídos separadamente e executar Godot antes de integrar a branch. A análise textual não prova que toda combinação dinâmica em execução existe.
+
+
+## Limpeza complementar — export expandido do Figma
+
+Removidas 67 imagens remanescentes exclusivamente de `Beastbound_UI_Export/` (42.986 bytes). Nenhuma possuía `.import` versionado. A inspeção direcionada das cenas principais e carregadores de interface não identificou consumidores diretos ou indiretos desse grupo. A busca indexada do GitHub é apenas complementar, não uma auditoria integral da branch. O ZIP original, fontes, licenças e CSS foram preservados; o conteúdo interno do ZIP não foi verificado. A versão anterior mantém todas as imagens recuperáveis pelo Git. Validação Godot e regressão pendentes; reverter este commit caso surja dependência residual.
+
+Arquivos removidos:
+
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_brutus.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_fyra.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_luma.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_mushroom.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_niko.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_slime.png`
+- `Beastbound_UI_Export/Components/beastbound/characters/placeholder_tigran.png`
+- `Beastbound_UI_Export/Components/beastbound/controls/button_control_active.svg`
+- `Beastbound_UI_Export/Components/beastbound/controls/button_control_idle.svg`
+- `Beastbound_UI_Export/Components/beastbound/controls/icon_repeat.svg`
+- `Beastbound_UI_Export/Components/beastbound/controls/icon_repeat_on.svg`
+- `Beastbound_UI_Export/Components/beastbound/controls/icon_resume.svg`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/amulet.png`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/armor.png`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/boots.png`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/helmet.png`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/pants.png`
+- `Beastbound_UI_Export/Components/beastbound/equipment/icons/ring.png`
+- `Beastbound_UI_Export/Components/beastbound/icons/heroes_minus.svg`
+- `Beastbound_UI_Export/Components/beastbound/inventory/checkbox_locked.svg`
+- `Beastbound_UI_Export/Components/beastbound/materials/quartz.png`
+- `Beastbound_UI_Export/Components/beastbound/materials/root.png`
+- `Beastbound_UI_Export/Components/beastbound/materials/slime.png`
+- `Beastbound_UI_Export/Components/beastbound/materials/spore.png`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/defense.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/defense_extended.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/offense.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/offense_extended.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/tactics.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/connections/tactics_extended.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/defense_01.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/defense_02.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/defense_03.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/defense_04.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/defense_05.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/offense_01.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/offense_02.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/offense_03.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/offense_04.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/offense_05.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tactics_01.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tactics_02.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tactics_03.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tactics_04.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/icons/tactics_05.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_available.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_done.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_locked.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_selected.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/offense_available.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/offense_done.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/offense_selected.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/tactics_available.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/tactics_done.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/tactics_selected.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/ui/available.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/ui/board_decoration.svg`
+- `Beastbound_UI_Export/Components/beastbound/skill_tree/ui/selected.svg`
+- `Beastbound_UI_Export/Components/beastbound/skills/icon_skill_1.png`
+- `Beastbound_UI_Export/Components/beastbound/skills/icon_skill_2.png`
+- `Beastbound_UI_Export/Components/beastbound/skills/icon_skill_3.png`
+- `Beastbound_UI_Export/Components/beastbound/skills/icon_skill_4.png`
+- `Beastbound_UI_Export/Components/beastbound/ui/button_map.svg`
+- `Beastbound_UI_Export/Components/beastbound/ui/button_map_wide.svg`
+- `Beastbound_UI_Export/Components/beastbound/ui/heroes_action_remove.svg`
+- `Beastbound_UI_Export/Components/beastbound/ui/icon_arrow_right.svg`
+- `Beastbound_UI_Export/Components/beastbound/ui/icon_map_folded.svg`
