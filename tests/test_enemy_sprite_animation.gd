@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Animation = preload("res://scripts/combat/enemy_sprite_animation.gd")
+const EnemyAnimation = preload("res://scripts/combat/enemy_sprite_animation.gd")
 var failures := 0
 
 func _init() -> void:
@@ -13,8 +13,8 @@ func _check(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	var texture := ImageTexture.create_from_image(Image.create(1536, 800, false, Image.FORMAT_RGBA8))
-	var first := Animation.new()
-	var second := Animation.new()
+	var first := EnemyAnimation.new()
+	var second := EnemyAnimation.new()
 	root.add_child(first)
 	root.add_child(second)
 	first.setup(texture, Vector2(108, 88))

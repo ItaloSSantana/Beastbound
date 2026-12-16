@@ -34,7 +34,14 @@ func _run() -> void:
 					colors[enemy.enemy_visual_key] = true
 					wave_colors[enemy.enemy_visual_key] = true
 					var original := Catalog.create_enemy(&"mushroom", wave, 1, phase, difficulty)
-					_check(enemy.attributes() == original.attributes(), "Variant changed attributes")
+					var expected_attributes := original.attributes().duplicate(true)
+					if enemy.enemy_visual_key == &"mushroom_green":
+						expected_attributes["regen"] = float(expected_attributes["regen"]) + float(original.max_hp) * 0.008
+						_check(is_equal_approx(float(enemy.attributes()["regen"]), float(expected_attributes["regen"])), "Green mushroom regeneration")
+						expected_attributes["regen"] = enemy.attributes()["regen"]
+					else:
+						_check(enemy.enemy_visual_key == &"mushroom_red" and enemy.enemy_abilities.size() == original.enemy_abilities.size() + 1, "Red mushroom venom ability")
+					_check(enemy.attributes() == expected_attributes, "Variant changed unrelated attributes")
 					_check(enemy.enemy_reward_id == original.enemy_reward_id, "Variant changed reward")
 				_check(actual == expected, "Original composition changed")
 				_check(mushroom_count < 2 or wave_colors.size() == 2, "Two mushrooms must have different colors")

@@ -23,7 +23,15 @@ func _run() -> void:
 	bestiary.set("persistence_test_path", TestBestiaryPath)
 	bestiary.call("_load_state")
 	var enemies: Array[Dictionary] = manager.call("get_catalog", &"enemies")
-	_check(enemies.size() == 6, "coleção de inimigos reutiliza somente as entradas públicas do Bestiário")
+	var public_ids: Array = []
+	for entry in bestiary.call("get_catalog_entries", &"all"):
+		public_ids.append(StringName(entry["enemy_id"]))
+	var collection_ids: Array = []
+	for entry in enemies:
+		collection_ids.append(StringName(entry["id"]))
+	public_ids.sort()
+	collection_ids.sort()
+	_check(collection_ids == public_ids and not public_ids.is_empty(), "coleção de inimigos reutiliza somente as entradas públicas do Bestiário")
 	_check(not enemies[0].get("currently_owned", true), "inimigo não é tratado como posse de inventário")
 	_check(not manager.call("record_item_obtained", &"invalid_item", 1, "bad:item"), "ID inexistente não entra na coleção")
 	_check(not manager.call("record_item_obtained", &"slime_jelly", 0, "bad:quantity"), "quantidade inválida não entra na coleção")

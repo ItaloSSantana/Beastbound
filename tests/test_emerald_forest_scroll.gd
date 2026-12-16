@@ -51,7 +51,7 @@ func _run() -> void:
 		_check(is_equal_approx(forest.size.x / forest.size.y, float(forest.texture.get_width()) / float(forest.texture.get_height())), "floresta mantém proporção")
 		_check(is_equal_approx(terrain.size.x / terrain.size.y, float(terrain.texture.get_width()) / float(terrain.texture.get_height())), "chão mantém proporção independente")
 	_check(forest.size.x >= area.size.x and is_equal_approx(forest.position.y + forest.size.y, area.size.y) and forest.position.y < 0.0, "panorama cobre capítulo e combate sem corte")
-	_check(is_equal_approx(terrain.position.y + terrain.size.y, area.size.y), "terreno alinhado à base")
+	_check(is_equal_approx(terrain.position.y + terrain.size.y, area.size.y + (float(journey.PARALLAX_SUBSOIL_EXTENSION) if independent else 0.0)), "terreno cobre a base e extensão prevista")
 	_check(repeat_forest.flip_h != forest.flip_h, "repetição espelhada sem salto de borda")
 	journey.call("start_journey", [])
 	journey.call("set_paused", false)

@@ -11,7 +11,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var base := "user://settings_stage4_test"
+	var base := "user://settings_stage4_test_%d" % Time.get_ticks_usec()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(base))
 	save_manager = SaveManagerScript.new()
 	save_manager.set("transaction_journal_path", base + "/journal.json")

@@ -474,7 +474,7 @@ func _start_new_battle(restore_health: bool) -> void:
 	_wave_manager.call("configure", phase_wave_count, chapter_number, phase_number, _active_difficulty_id)
 	_reward_manager.call("begin_run")
 	_wave_manager.call("begin_run")
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("begin_battle", _active_phase_id, _active_difficulty_id, _party, phase_wave_count)
 	_wave_manager.call("set_paused", _is_paused)
@@ -529,7 +529,7 @@ func _on_wave_started(wave_number: int, total_waves: int, wave_enemies: Array) -
 		unit_updated.emit(enemy)
 	wave_changed.emit(wave_number, total_waves)
 	_reward_manager.call("begin_wave", wave_number, _unit_ids(_party))
-	var battle_history := get_node_or_null("/root/BattleHistoryManager")
+	var battle_history := _optional_battle_history()
 	if battle_history != null:
 		battle_history.call("set_wave_started", wave_number, _enemies)
 	wave_started.emit(wave_number, total_waves, _enemies.duplicate())
@@ -685,7 +685,7 @@ func _process(delta: float) -> void:
 
 func _advance_combat_frame(delta: float) -> void:
 	if _battle_status == &"combat":
-		var history := get_node_or_null("/root/BattleHistoryManager")
+		var history := _optional_battle_history()
 		if history != null:
 			var living_ids: Array[StringName] = []
 			for unit in _party + _enemies:
@@ -902,7 +902,7 @@ func _resolve_enemy_ability(enemy_id: StringName, ability: EnemyAbilityDefinitio
 	attacker.apply_enemy_ability(ability)
 	var prior_shield := attacker.boss_shield - ability.shield_amount
 	if ability.shield_amount > 0.0:
-		var history := get_node_or_null("/root/BattleHistoryManager")
+		var history := _optional_battle_history()
 		if history != null:
 			history.call("record_shield", attacker.id, attacker.id, maxf(0.0, attacker.boss_shield - prior_shield))
 		status_effect_applied.emit(attacker.id, attacker.id, ability.ability_id, true)
@@ -935,7 +935,7 @@ func _resolve_enemy_ability(enemy_id: StringName, ability: EnemyAbilityDefinitio
 			var effect_applied := victim.status_effects.apply(ability.effect_id, ability.effect_duration, ability.effect_potency, attacker.id, float(victim.attributes().get("resist_" + String(ability.effect_id), 0.0)), randf())
 			if effect_applied:
 				status_effect_applied.emit(attacker.id, victim.id, ability.effect_id, false)
-				var history := get_node_or_null("/root/BattleHistoryManager")
+				var history := _optional_battle_history()
 				if history != null:
 					history.call("record_effect", attacker.id, victim.id, ability.effect_id, false)
 			unit_updated.emit(victim)
@@ -963,7 +963,7 @@ func _activate_boss_phases(unit: CombatantData) -> void:
 	var activated := unit.activate_boss_phase(next_index)
 	if activated == null:
 		return
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	status_effect_applied.emit(unit.id, unit.id, activated.phase_id, true)
 	if history != null:
 		history.call("record_effect", unit.id, unit.id, activated.phase_id, true)
@@ -1029,7 +1029,7 @@ func _resolve_attack_timeout(unit_id: StringName) -> void:
 		target = _choose_target(attacker)
 	if target == null:
 		return
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("record_action", attacker.id)
 	if attacker.is_enemy and _try_enemy_ability(attacker, target):
@@ -1137,7 +1137,7 @@ func use_manual_skill(unit_id: StringName, skill_id: StringName) -> bool:
 		return false
 	var used := _execute_skill(attacker, target, skill_id)
 	if used:
-		var history := get_node_or_null("/root/BattleHistoryManager")
+		var history := _optional_battle_history()
 		if history != null:
 			history.call("record_action", attacker.id)
 	return used
@@ -1167,7 +1167,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 			if ally.is_alive():
 				ally.apply_skill_guard(float(definition["guard_factor"]), float(definition["guard_duration"]))
 				status_effect_applied.emit(attacker.id, ally.id, skill_id, true)
-				var effect_history := get_node_or_null("/root/BattleHistoryManager")
+				var effect_history := _optional_battle_history()
 				if effect_history != null:
 					effect_history.call("record_effect", attacker.id, ally.id, skill_id, true)
 				unit_updated.emit(ally)
@@ -1208,7 +1208,7 @@ func _execute_skill(attacker: CombatantData, target: CombatantData, skill_id: St
 			var effect_applied := victim.status_effects.apply(effect, float(definition["duration"]) * float(attacker.attributes()["effect_duration"]), float(definition["potency"]) * float(attacker.attributes()["effect_power"]) * float(_bond_manager.call("effect_multiplier", _party, attacker)), attacker.id, float(victim.attributes().get("resist_" + String(effect), 0.0)), randf())
 			if effect_applied:
 				status_effect_applied.emit(attacker.id, victim.id, effect, false)
-				var history := get_node_or_null("/root/BattleHistoryManager")
+				var history := _optional_battle_history()
 				if history != null:
 					history.call("record_effect", attacker.id, victim.id, effect, false)
 		unit_updated.emit(victim)
@@ -1233,7 +1233,7 @@ func _apply_lifesteal(attacker: CombatantData, damage: int) -> void:
 			unit_updated.emit(attacker)
 
 func _handle_unit_defeat(target: CombatantData) -> void:
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("record_death", target.id)
 	_stop_attack_timer(target.id)
@@ -1301,7 +1301,7 @@ func _on_victory_exit_timer_timeout() -> void:
 		_reward_manager.call("record_mission_event", "waves")
 		_reward_manager.call("refresh_mission_journey")
 	wave_completed.emit(wave_number, summary, old_enemy_ids)
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("set_wave_completed", wave_number, summary)
 	for enemy in _enemies:
@@ -1325,7 +1325,7 @@ func _handle_party_defeat() -> void:
 	var active_wave := int(_reward_manager.call("get_active_wave"))
 	if active_wave > 0:
 		_reward_manager.call("complete_wave", active_wave)
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("finish_battle", "defeat", int(history.get_current_report().get("waves_completed", 0)), get_current_wave())
 	if not balance_lab_quiet:
@@ -1346,13 +1346,13 @@ func _finish_battle(victory: bool) -> void:
 		_set_battle_status(&"victory")
 	else:
 		_set_battle_status(&"defeat")
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("finish_battle", "victory" if victory else "defeat", int(history.get_current_report().get("waves_completed", 0)), get_current_wave())
 	battle_ended.emit(victory, get_current_wave())
 
 func _record_combat_hit(attacker_id: StringName, target: CombatantData, details: Dictionary, applied: int, source_kind: StringName) -> void:
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history == null or target == null:
 		return
 	var resolved := details.duplicate(true)
@@ -1365,7 +1365,7 @@ func _record_combat_hit(attacker_id: StringName, target: CombatantData, details:
 	history.call("record_hit", attacker_id, target.id, resolved, applied, source_kind, not target.is_alive())
 
 func _record_healing(caster_id: StringName, target_id: StringName, attempted: int, effective: int, source: StringName) -> void:
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _optional_battle_history()
 	if history != null:
 		history.call("record_healing", caster_id, target_id, attempted, effective, source)
 
@@ -1477,3 +1477,6 @@ func _same_team(first: Array[StringName], second: Array[StringName]) -> bool:
 			return false
 	return true
 
+
+func _optional_battle_history() -> Node:
+	return get_node_or_null("/root/BattleHistoryManager") if is_inside_tree() else null
