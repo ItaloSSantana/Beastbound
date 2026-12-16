@@ -4,6 +4,14 @@ Status: identidade Esmeralda consolidada na main/dev; refinamento em feature/ui-
 Referência: 1080 × 1920, orientação vertical, respeitando Safe Area.
 As mudanças desta branch exigem validação antes de integrar à dev.
 
+## Direção vigente — Emerald Royal (15/12/2026)
+
+Adotar fundos esmeralda escuro, acabamento dourado ornamental, molduras com profundidade e legibilidade mobile; usar os helpers compartilhados de `emerald_royal_secondary.gd` e `emerald_typography.gd`. Preservar retratos oficiais e proporções do projeto. Referência aprovada é direção artística, não comprovação de equivalência visual no jogo.
+
+Tela de habilidades: `skill_tree_ui/skill_progression.gd`, progressão vertical em três colunas e marcadores conectados; dois slots no cabeçalho, painel contextual inferior. Assets específicos em `ui/emerald/premium/talent_royal_*.svg`; PNGs opcionais em `ui/emerald/talent_reference/` distribuídos separadamente. Fallback SVG quando ausentes. Não usar captura inteira como interface estática. Textos e estados permanecem dinâmicos. A última captura mostra resíduos de recorte nos painéis/marcadores, tipografia e dimensões ainda divergentes; acabamento pendente.
+
+Sprites de heróis e inimigos: sem partículas, rastros, flashes ou impactos incorporados em novos atlas; VFX separados para sincronização posterior. Não confundir essa diretriz com migração já concluída de todos os assets legados.
+
 ## Arquitetura
 
 - scripts/ui/modern_design.gd: tokens, superfícies, fontes, alinhamento óptico, cache de raridade, criação de labels e Tweens.
