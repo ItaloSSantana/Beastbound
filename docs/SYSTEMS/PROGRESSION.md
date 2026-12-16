@@ -18,17 +18,21 @@ Saves de roster v2/v3, criados enquanto todos os heróis estavam temporariamente
 
 ## Heróis e XP
 
-Cada perfil guarda nível e XP acumulado. `ExperienceProgression.required_xp_for_level(level)` calcula 80 + 20 × max(0, level − 1). HeroRoster distribui XP aos participantes informados pelo RewardManager. Nível e XP persistem em `user://hero_roster.cfg`.
+Cada perfil guarda nível e XP acumulado. `ExperienceProgression.required_xp_for_level(level)` calcula 80 + 20 × max(0, level − 1) + 8 × max(0, level − 12)². HeroRoster distribui XP aos participantes informados pelo RewardManager. Nível e XP persistem em `user://hero_roster.cfg`.
 
-O crescimento por nível usa a base do perfil: vida +3%, ataque +2,5% e defesa +2% por nível adicional. Para atributos, contrato e limitações existentes, consulte [Heróis](HEROES.md) e [Recompensas e XP](REWARDS_AND_XP.md).
+O crescimento por nível usa a base do perfil: vida +3%, ataque +2,5% e defesa +2% por incremento efetivo: min(offset, 20) + 0,55 × max(0, offset − 20), com offset = nível − 1. Para atributos, contrato e limitações existentes, consulte [Heróis](HEROES.md) e [Recompensas e XP](REWARDS_AND_XP.md).
 
 ## Atributos e limites atuais
 
-O resolvedor aceita valores aditivos por origem, subchave `percent` (percentuais somados) e `multiply` (fatores multiplicados). Ordem: `(base + aditivos) × (1 + soma dos percentuais) × produto dos fatores`. O perfil copia os modificadores ao criar o combatente. A interface de equipamentos ainda não fornece todas as origens funcionais.
+O resolvedor aceita valores aditivos por origem, subchave `percent` (percentuais somados) e `multiply` (fatores multiplicados). Ordem: `(base + aditivos) × (1 + soma dos percentuais) × produto dos fatores`. O perfil copia os modificadores ao criar o combatente. Equipamentos e talentos fornecem modificadores pelas origens existentes; consultar os respectivos sistemas para limitações.
 
 O combatente mantém a vida-base separada da vida máxima efetiva. Ao recalcular, preserva o dano recebido e não ressuscita um combatente derrotado; alterações de nível atualizam a vida sem acumular bônus.
 
 Na ficha interativa, as categorias mostram valores disponíveis no resolvedor; as prévias do editor permanecem demonstrativas. O poder de combate é uma estimativa provisória: quatro vezes o dano esperado por segundo, considerando crítico, mais metade da vida ponderada por defesas, redução, esquiva, bloqueio e resistência elemental média. Não estima habilidades ou cura e não garante vitória. A composição de dano físico detalha base, crescimento e contribuição marginal por origem; atributos sem consumidor não indicam mecânica implementada.
+
+## Talentos e repetição (15/12/2026)
+
+A progressão de talentos usa grupos de nível 1 a 100, com 28 opções investíveis; consulte [Talentos](PASSIVES_AND_PROGRESSION.md). O avanço após replay utiliza a fase efetivamente concluída como referência, sem saltar para a fronteira da campanha. A correção de replay foi validada manualmente pelo usuário; regressão das novas regras de talentos permanece pendente.
 
 ## Contrato para o simulador
 
