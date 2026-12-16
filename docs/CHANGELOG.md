@@ -1,5 +1,70 @@
 # Changelog
 
+Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
+
+## 2026-12-15 — Progressão de talentos e acabamento Emerald Royal
+
+### Adicionado
+- Tela nativa `skill_tree_ui/skill_progression.gd`: grupos por nível, duas colunas passivas, uma ativa, dois slots equipáveis, painel de detalhes, investimento, reset e modo automático/manual.
+- Molduras Royal próprias para talentos passivos/ativos e marcadores de nível; integração de PNGs recortados da referência aprovada em `ui/emerald/talent_reference/` com fallback para SVG. Pacote visual distribuído separadamente; não presumir que os PNGs estejam versionados.
+- Progressão por nível de 1 a 100, 22 passivas e seis ativas por herói.
+
+### Alterado
+- Sete passivas (force, vigor, armor, edge, breath, balance, energy) passam de cinco para dez ranks. Mantidos IDs legados e fórmulas por rank, com valores provisórios.
+- Carregamento preserva ranks válidos dos talentos mantidos dentro do orçamento de pontos, mesmo acima do nível de desbloqueio atual; habilidades avançadas aprendidas permanecem disponíveis.
+- A apresentação antiga foi substituída na cena `skill_tree_preview.tscn` sem apagar os scripts/exportações legados.
+
+### Removido
+- Pré-requisitos entre nós para novos investimentos; substituídos por requisitos de nível.
+- Doze modificadores deixam de ser investíveis e são descartados no carregamento: brutal-force, double, bleed, long-bleed, area, stun, quick, break, bastion-strength, bastion-duration, roots-power, roots-quick. Pontos retornam ao orçamento; definições e consumidores legados ainda existem no código. Não confundir com exclusão física.
+
+### Corrigido
+- Refinamentos iterativos de espaçamento, legibilidade, separação visual entre passivas/ativas e estados bloqueados.
+- A tela passou de botões de texto a ícones, depois a molduras Royal e arte recortada.
+
+### Validação e pendências
+- Usuário abriu a tela no Godot e enviou capturas; última versão ainda apresenta resíduos de recorte, marcadores com fundo quadrado, diferenças de tipografia, retrato e composição. Fidelidade visual não aprovada como final.
+- Testes antigos da árvore e simulador Python precisam revisão. Três ativas iniciais ainda são gratuitas e equipáveis desde o início pela regra legada, apesar das linhas de nível 1/10/20; resolver antes de considerar o desbloqueio consistente.
+- Commits de referência: ed31ea8, 0799b06, 3ce2dcd, 12633d6, 1f24f43, cec9a4a, c8a9983.
+
+## 2026-12-14 a 15 — Floresta Esmeralda e mecânicas dos inimigos
+
+### Adicionado
+- Variantes verde/vermelha do cogumelo, Espírito Silvestre, Raiz Errante, Treant Ancestral e apresentação do Colosso Esmeralda, mantendo o ID emerald_guardian.
+- Controlador compartilhado de atlas de inimigos, suporte a células largas, flutuação do espírito, apresentação de morte por fade e HUD de HP exclusivo do chefe.
+- Regeneração do cogumelo verde (0,8% do HP escalado por segundo); Esporos venenosos do vermelho (a cada três ataques, recarga 6 s, chance 65%, duração 3 s, potência por tick de 12% do ataque escalado); efeito periódico poison com resistência elemental.
+- Colosso: fase defensiva aos 65% de HP (+15% multiplicador de defesa), fase ofensiva aos 30% (+15% multiplicador de ataque e defesa normal).
+
+### Alterado
+- Composição da Floresta com novas criaturas; Treant no encontro final de 1-8 e 1-9. Fase 10 com encontro único de chefe.
+- Parallax de floresta e folhas, chão e apresentação de aproximação; sprites do chefe substituídos por perfil lateral esquerdo, com escala e posicionamento ajustados. Assets de personagens distribuídos por pacotes separados em parte das entregas.
+- Padrão artístico: sprites de personagens e monstros não devem incorporar VFX; efeitos serão separados e sincronizados pelo motor.
+
+### Removido
+- Retirada visual dos inimigos derrotados ao encerrar a onda, substituída por fade; nomes flutuantes de inimigos comuns removidos da apresentação.
+- Efeitos incorporados aos novos sprites deixam de ser requisito artístico; assets antigos não foram auditados integralmente.
+
+### Corrigido
+- Aproximação antecipada dos monstros antes da caminhada dos heróis; replay de fase deve avançar para a fase seguinte à efetivamente concluída, não para a fronteira de progresso.
+- Enquadramento e aproximação melee do Colosso, incluindo alinhamento em uma mesma linha de chão e distância adicional.
+
+### Validação e pendências
+- Usuário validou visualmente etapas intermediárias e a correção de avanço de replay. Não há registro de suíte Godot executada para todo este lote; mecânicas de veneno, regeneração e fases do chefe exigem regressão.
+- Simulador independente ainda não incorpora essas mudanças; balanceamento permanece pausado. VFX elaborados e áudio adiados.
+- Commits de referência: 07a58b3, 3e957f9, 8638ac1, 7f3c595, 89f0757, f87ed5a.
+
+## 2026-12-15 — Governança documental
+
+### Adicionado
+- Regra permanente de atualização do changelog e documentação afetada em AGENTS.md, com categorias explícitas e validação honesta.
+
+### Corrigido
+- Registros desatualizados de design, progressão, talentos, inimigos, identidade visual e prioridades; histórico preservado quando pertinente.
+
+### Validação e pendências
+- Revisão documental baseada nos arquivos da branch e nas capturas/relatos do usuário. Sem alterações de gameplay, testes Godot ou simulações nesta tarefa. Auditoria integral de todos os documentos históricos ainda não realizada.
+
+
 ## 2026-12-13 — Etapa 5: conteúdo extensível de inimigos e Bestiário
 - Catálogos data-driven de inimigos, habilidades, recompensas, encontros, fases de chefe e regiões usando Resources; instâncias continuam sendo `CombatantData`.
 - `CombatBalance` continua como fallback da campanha e as composições atuais foram comparadas sem divergências. Elite e encontro de exemplo permanecem fora da campanha pública.
