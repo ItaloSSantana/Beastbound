@@ -1,6 +1,7 @@
 extends Node
 
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const EnvelopeProvider = preload("res://scripts/persistence/save_envelope_provider.gd")
 
 ## Coordinates the legacy domain saves without forcing a risky data-format rewrite.
 ## Journaled transactions provide rollback across files; snapshots are recovery copies.
@@ -336,39 +337,12 @@ func _validate_domain_file(path: String) -> bool:
 	return config.load(path) == OK
 
 func _write_envelope(path: String, body: Dictionary) -> bool:
-	var payload_json := JSON.stringify(body)
-	var envelope := {"payload_json": payload_json, "sha256": _hash_text(payload_json)}
-	return _write_bytes_atomic(path, JSON.stringify(envelope).to_utf8_buffer())
+	return _write_bytes_atomic(path, EnvelopeProvider.encode(body))
 
 func _read_envelope(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parser := JSON.new()
-	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
-		return {}
-	var envelope: Variant = parser.data
-	if not envelope is Dictionary:
-		return {}
-	if envelope.get("payload_json", null) is String:
-		var payload_json := str(envelope["payload_json"])
-		if str(envelope.get("sha256", "")) != _hash_text(payload_json):
-			return {}
-		var payload_parser := JSON.new()
-		if payload_parser.parse(payload_json) != OK or not payload_parser.data is Dictionary:
-			return {}
-		return payload_parser.data
-	# Read the early dictionary envelope format for compatibility with snapshots
-	# written during development before the payload was made deterministic.
-	if not envelope.get("payload", {}) is Dictionary:
-		return {}
-	var legacy_body: Dictionary = envelope["payload"]
-	return legacy_body if str(envelope.get("sha256", "")) == _hash_text(JSON.stringify(legacy_body)) else {}
-
-func _hash_text(value: String) -> String:
-	var context := HashingContext.new()
-	context.start(HashingContext.HASH_SHA256)
-	context.update(value.to_utf8_buffer())
-	return context.finish().hex_encode()
+	return EnvelopeProvider.decode(FileAccess.get_file_as_string(path))
 
 func _write_bytes_atomic(path: String, bytes: PackedByteArray) -> bool:
 	var absolute := ProjectSettings.globalize_path(path)

@@ -2,7 +2,8 @@
 
 ## Current branch
 
-Work continues on `feature/auth-foundation`, based on `e1ac784`. Do not merge to
+Work continues on `feature/auth-foundation`, based on `55479a5` plus the current
+service-extraction batch. Do not merge to
 `main` or `dev` from this branch. The working tree contains user-owned assets,
 UID/import metadata and a modified profile view; classify these before staging.
 
@@ -21,6 +22,12 @@ use it for their primary dependencies. Transfer, Bestiary, Settings, Records and
 Forge views use `ServiceAccess` for the same contract. Other direct autoload lookups are an
 explicit migration backlog, not safe deletion candidates.
 
+The current batch adds `SaveEnvelopeProvider`, `RewardSettlementService`,
+`CombatHitService` and `HeroTeamService`. They are scene-independent
+boundaries; `SaveManager`, `RewardManager`, `CombatManager` and
+`HeroRoster` retain mutation, persistence, signal and lifecycle ownership.
+No balance or save schema changed.
+
 ## Preserved systems
 
 Combat, campaign difficulty, heroes, talents, skills, equipment, inventory,
@@ -32,8 +39,10 @@ of this refactor.
 
 ## Validation
 
-Godot 4.7.2 headless import passes. The focused composition test
-`tests/test_application_services.gd` passes. The full regression baseline was
+Godot 4.7.2 headless import passes. The focused composition test and the new
+envelope, settlement, combat-hit and team-service tests pass. Reward, campaign,
+talent/equipment and global-combat integration tests also pass. The full
+regression baseline was
 started after correcting `StorageService.plan_additions`, which previously used an
 undeclared `_reservedcurrent_inventory` variable; the corrected code uses
 `current_reserve`. Re-run `tools/run_regression.ps1` with the project Godot binary

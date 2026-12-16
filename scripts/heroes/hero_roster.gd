@@ -1,6 +1,7 @@
 extends Node
 
 const LoadoutService = preload("res://scripts/heroes/hero_loadout_service.gd")
+const TeamService = preload("res://scripts/heroes/hero_team_service.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal selected_hero_changed(hero_id: StringName)
@@ -284,7 +285,12 @@ func select_hero(hero_id: StringName) -> bool:
 	return true
 
 func can_add_to_team(hero_id: StringName) -> bool:
-	return is_unlocked(hero_id) and not is_in_team(hero_id) and _team_ids.size() < MAX_TEAM_SIZE
+	var unlocked: Array[StringName] = []
+	for profile in _profiles.values():
+		var hero := profile as HeroProfile
+		if hero != null and hero.is_unlocked:
+			unlocked.append(hero.id)
+	return TeamService.can_add(_team_ids, unlocked, hero_id, MAX_TEAM_SIZE)
 
 func add_to_team(hero_id: StringName) -> bool:
 	if not can_add_to_team(hero_id):

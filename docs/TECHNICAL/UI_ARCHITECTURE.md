@@ -62,3 +62,18 @@ one pass would change lifecycle ordering and is not safe without dedicated tests
 The first audit also found and corrected a production parse error in
 `StorageService.plan_additions`: the reserve snapshot now correctly uses the
 `current_reserve` argument. No save schema or gameplay rule was changed.
+
+## Domain extraction batch 2
+
+`SaveEnvelopeProvider` now owns envelope encoding, SHA-256 validation and
+legacy envelope decoding, while `SaveManager` retains atomic publication,
+journaling, snapshots and recovery ordering. `RewardSettlementService` plans
+currency and storage additions atomically; `RewardManager` remains the
+mutation, persistence and signal authority. `CombatHitService` resolves a
+hit with an injected bond modifier service while `CombatManager` retains
+combat state and lifecycle ordering. `HeroTeamService` validates membership,
+uniqueness and team limits while `HeroRoster` retains profiles, persistence
+and signals. These extractions do not change save schemas, balance parameters or
+UI layout. Focused service and integration tests pass. Remaining direct
+autoload lookups are tracked as incremental migration work; no legacy
+implementation was deleted without a replacement contract and coverage.

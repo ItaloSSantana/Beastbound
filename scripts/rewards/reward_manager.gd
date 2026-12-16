@@ -3,6 +3,7 @@ extends Node
 const StorageService = preload("res://scripts/rewards/storage_service.gd")
 const EnergyService = preload("res://scripts/rewards/energy_service.gd")
 const DropService = preload("res://scripts/rewards/drop_service.gd")
+const RewardSettlementService = preload("res://scripts/rewards/reward_settlement_service.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
@@ -200,7 +201,7 @@ func apply_offline_enemy_rewards(period_id: String, coins: int, items: Dictionar
 		additions[item_id] = quantity
 	for returned_id in disassembly_returns:
 		additions[returned_id] = int(additions.get(returned_id, 0)) + int(disassembly_returns[returned_id])
-	var plan := _plan_storage_additions(additions, preferred)
+	var plan := RewardSettlementService.plan(_currency_balance, _inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, coins, additions, preferred)
 	if not bool(plan.get("success", false)):
 		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
 		return false
@@ -208,7 +209,7 @@ func apply_offline_enemy_rewards(period_id: String, coins: int, items: Dictionar
 	var old_inventory := _inventory
 	var old_reserve := _reserved_inventory
 	var was_full := get_inventory_used_slots() >= _inventory_capacity
-	_currency_balance += coins
+	_currency_balance = int(plan["currency"])
 	_inventory = plan["inventory"]
 	_reserved_inventory = plan["reserve"]
 	_offline_reward_periods.append(period_id)
@@ -424,7 +425,8 @@ func register_enemy_defeat(
 		routed_reward_items.append(item_reward)
 		additions[item_id] = int(additions.get(item_id, 0)) + quantity
 	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
-	var plan := _plan_storage_additions(additions, preferred_destinations)
+	var coin_amount := int(rewards.get("coins", 0))
+	var plan := RewardSettlementService.plan(_currency_balance, _inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, coin_amount, additions, preferred_destinations)
 	if not bool(plan.get("success", false)):
 		if StringName(plan.get("reason", &"")) in [&"storage_full", &"inventory_full", &"reserve_full"]:
 			if pending.is_empty():
@@ -452,8 +454,7 @@ func register_enemy_defeat(
 	var old_missions: Dictionary = _missions.data.duplicate(true)
 	_inventory = plan["inventory"]
 	_reserved_inventory = plan["reserve"]
-	var coin_amount := int(rewards.get("coins", 0))
-	_currency_balance += coin_amount
+	_currency_balance = int(plan["currency"])
 	if on_same_open_wave:
 		_wave_coin_total += coin_amount
 	var committed_items: Array[Dictionary] = []
