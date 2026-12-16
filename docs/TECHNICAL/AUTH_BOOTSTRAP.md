@@ -6,3 +6,6 @@ Runtime validation pending: startup ordering, deferred callbacks, manager initia
 
 ## Session shutdown and recovery
 Logout flushes profile time, retries the offline checkpoint, and verifies backup flush before clearing the local session. Active transactions cannot report a successful backup flush. Recovery now uses the provider contract and returns identical mock acceptance for existing and unknown addresses; it sends no email and changes no password. Same-process teardown is not enabled: live manager references, deferred callbacks and autoload globals must be isolated before resetting the namespace. Runtime tests remain pending.
+
+## Runtime fixture
+Run tools/run_auth_runtime_fixture.ps1 after importing Godot. It launches three processes with a unique debug-only fixture namespace under user://auth_runtime_fixtures, with independent mock credentials and session storage. Stages A, B and A again check deferred initialization, account path selection, persistence and foreign/legacy write rejection, then exercise logout. No automatic deletion of fixture data. The fixture rejects migration and talent-test flags. This verifies cross-process isolation, not same-process account switching. Tests have not been executed yet.

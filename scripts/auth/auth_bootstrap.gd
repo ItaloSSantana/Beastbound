@@ -8,6 +8,7 @@ const Paths = preload("res://scripts/persistence/save_path_repository.gd")
 var auth: RefCounted
 var enabled := false
 var login_available := false
+var _fixture_root := ""
 var result: Dictionary = {"ok": false, "code": "legacy_mode"}
 
 func _enter_tree() -> void:
@@ -16,10 +17,25 @@ func _enter_tree() -> void:
 	enabled = true
 	# Select a namespace before later autoloads can read or write saves.
 	# Without a valid session, gameplay initialization remains deferred.
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--auth-fixture="):
+			var token := argument.trim_prefix("--auth-fixture=")
+			var valid := not token.is_empty() and token.length() <= 64
+			for character in token:
+				if not "abcdefghijklmnopqrstuvwxyz0123456789_".contains(character):
+					valid = false
+			if not OS.is_debug_build() or not valid or OS.get_cmdline_user_args().has("--claim-legacy-dev") or OS.get_cmdline_user_args().has("--talent-test"):
+				result = {"ok": false, "code": "invalid_fixture"}
+				return
+			_fixture_root = "user://auth_runtime_fixtures/" + token + "/"
+			if not Paths.configure_fixture_root(_fixture_root):
+				result = {"ok": false, "code": "invalid_fixture"}
+				return
 	var provider := Provider.new()
 	auth = Service.new()
-	auth.call("initialize", provider)
-	if provider.initialize():
+	var auth_root := "user://auth/" if _fixture_root.is_empty() else _fixture_root + "auth/"
+	auth.call("initialize", provider, auth_root + "session.cfg")
+	if provider.initialize(auth_root + "mock_accounts.cfg"):
 		login_available = true
 		var bootstrap := Bootstrap.new()
 		bootstrap.configure(auth)

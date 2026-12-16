@@ -5,6 +5,13 @@ const Storage = preload("res://scripts/auth/account_storage.gd")
 static var _account_id := ""
 static var _storage := Storage.new()
 
+static func configure_fixture_root(root: String) -> bool:
+	if not OS.is_debug_build() or not _account_id.is_empty():
+		return false
+	if not root.begins_with("user://auth_runtime_fixtures/"):
+		return false
+	return _storage.configure(root)
+
 static func select_account_before_boot(account_id: String) -> bool:
 	if not _account_id.is_empty():
 		return _account_id == account_id

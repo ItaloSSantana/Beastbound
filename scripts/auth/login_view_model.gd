@@ -10,9 +10,11 @@ var mode := "login"
 var email_draft := ""
 var busy := false
 var _service: RefCounted
+var _allow_preview := true
 
-func configure(service: RefCounted) -> void:
+func configure(service: RefCounted, allow_preview: bool = false) -> void:
 	_service = service
+	_allow_preview = allow_preview
 
 func select_mode(next: String, email: String) -> void:
 	if busy or next == mode or next not in ["login", "register", "recovery"]:
@@ -49,6 +51,9 @@ func submit_login(email: String, password: String) -> void:
 	if busy:
 		return
 	if _service == null:
+		if not _allow_preview:
+			_notice("Acesso indisponível", "Serviço de autenticação indisponível.")
+			return
 		entry_requested.emit({})
 		return
 	_execute("login", [email, password])
@@ -57,6 +62,9 @@ func submit_guest() -> void:
 	if busy:
 		return
 	if _service == null:
+		if not _allow_preview:
+			_notice("Acesso indisponível", "Serviço de autenticação indisponível.")
+			return
 		entry_requested.emit({})
 		return
 	_execute("guest", [])

@@ -48,8 +48,8 @@ func _ready() -> void:
 	_view_model.notice_requested.connect(_notice)
 	_view_model.entry_requested.connect(_on_entry_requested)
 	_auth_bootstrap = get_node_or_null("/root/AuthBootstrap")
-	if _scoped_enabled() and bool(_auth_bootstrap.get("login_available")):
-		_view_model.configure(_auth_bootstrap.get("auth"))
+	if _scoped_enabled():
+		_view_model.configure(_auth_bootstrap.get("auth") if bool(_auth_bootstrap.get("login_available")) else null, false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas = Control.new()
 	_canvas.name = "DesignCanvas"
