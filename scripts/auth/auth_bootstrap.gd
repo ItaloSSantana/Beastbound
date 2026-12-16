@@ -5,6 +5,8 @@ const Provider = preload("res://scripts/auth/mock_auth_provider.gd")
 const Service = preload("res://scripts/auth/auth_manager.gd")
 const Bootstrap = preload("res://scripts/auth/account_bootstrap_service.gd")
 const Paths = preload("res://scripts/persistence/save_path_repository.gd")
+const Runtime = preload("res://scripts/auth/gameplay_runtime_service.gd")
+var _runtime := Runtime.new()
 var auth: RefCounted
 var enabled := false
 var login_available := false
@@ -56,13 +58,10 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 		return false
 	if is_account_prepared():
 		return can_enter(account)
-	var managers := ["SaveManager", "HeroRoster", "RewardManager", "MapProgression", "BondManager", "GameManager", "OfflineProgression", "PlayerProfile", "SettingsManager", "TutorialManager", "BestiaryManager", "BattleHistoryManager", "PermanentProgressManager", "CollectionManager", "BuildPresets", "Stage6EventBridge"]
-	for manager_name in managers:
-		var manager := get_node_or_null("/root/" + manager_name)
-		if manager == null or not manager.has_method("initialize_account_runtime"):
-			result = {"ok": false, "code": "manager_unavailable"}
-			login_available = false
-			return false
+	if not _runtime.preflight(get_tree().root):
+		result = {"ok": false, "code": "manager_unavailable"}
+		login_available = false
+		return false
 	var bootstrap := Bootstrap.new()
 	bootstrap.configure(auth)
 	var prepared := bootstrap.prepare_account(OS.get_cmdline_user_args().has("--claim-legacy-dev"))
@@ -74,9 +73,7 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 		login_available = false
 		return false
 	result = prepared
-	for manager_name in managers:
-		get_node("/root/" + manager_name).call("initialize_account_runtime")
-	return true
+	return _runtime.initialize(get_tree().root)
 
 func can_enter(account: Dictionary) -> bool:
 	return enabled and bool(result.get("ok", false)) and not account.is_empty() and str(account.get("id", "")) == Paths.current_account_id()
@@ -87,16 +84,7 @@ func active_account() -> Dictionary:
 func logout_and_close() -> bool:
 	if not is_account_prepared() or auth == null:
 		return false
-	var saver := get_node_or_null("/root/SaveManager")
-	var offline := get_node_or_null("/root/OfflineProgression")
-	var profile := get_node_or_null("/root/PlayerProfile")
-	if saver == null or offline == null or profile == null:
-		return false
-	if not bool(profile.call("flush_profile")):
-		return false
-	if not bool(offline.call("handle_shutdown")):
-		return false
-	if not bool(saver.call("flush_backups")):
+	if not _runtime.flush(get_tree().root):
 		return false
 	if not bool(auth.call("logout")):
 		return false

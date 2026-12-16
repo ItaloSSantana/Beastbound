@@ -12,3 +12,6 @@ Run tools/run_auth_runtime_fixture.ps1 after importing Godot. It launches three 
 
 ## Validation checkpoint
 The fixture now also restores A's persisted session on a fourth launch. SaveManager rejects pre-login writes/transactions in scoped mode and rejects mixed-account recovery archives before restoring any entry. Scoped mode is debug-only and incompatible with talent-test overrides. The fixture and full regression should be run before changing autoload lifetime or deleting preview compatibility. Same-process switching remains deliberately blocked: direct global autoload references cannot safely be replaced by simply freeing and recreating their nodes. Runtime verification is required before further lifecycle changes.
+
+## Runtime service
+GameplayRuntimeService owns the ordered registry, initialization preflight and shutdown persistence. AuthBootstrap delegates these operations rather than duplicating gameplay dependencies. Existing autoload identities and namespace lock are retained in this checkpoint. This is a prerequisite for safe teardown, not same-process account switching. The existing four-process fixture was reported passing at d2ddcd5; new service tests and full regression remain pending.
