@@ -17,3 +17,6 @@ ProfileViewModel owns overview retrieval, identity feedback and count/time forma
 
 ## Inventory and heroes — first extraction
 InventoryViewModel centralizes storage queries, protected selection, capacity preview and lock toggles. HeroesViewModel owns roster commands, queries and signal forwarding. Existing scene controllers retain layouts and gesture state. Inventory transaction/confirmation orchestration and equipment detail projections still require separate refactoring. Focused tests authored, not executed.
+
+## Inventory commands and transfer
+InventoryViewModel now owns discard snapshots and confirmation revalidation, withdrawal, expansion and equipment toggles. EquipmentTransferViewModel owns target queries, preview formatting and the transfer command; RewardManager remains authoritative. Confirmations cannot change storage between preview and commit. Visual overlays and navigation remain in views. Focused and integration execution pending.
