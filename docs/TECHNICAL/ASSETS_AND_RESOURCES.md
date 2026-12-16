@@ -231,3 +231,16 @@ UIDs canônicos: cristal `uid://dpghui8qqv16d`, experiência `uid://bom62er5rdoj
 | `map_assets/navigation/nav_shop.svg` | `navigation/nav_shop.svg` |
 
 25 importações equivalentes; 10 referências de cena corrigidas. Inspeção direcionada de 17 consumidores; Godot pendente.
+
+### Lote 5 — fundo e emblema
+
+| Caminho removido (e respectivo .import) | Canônico |
+|---|---|
+| `equipment_ui_assets/backgrounds/heroes_screen.svg` | `backgrounds/heroes_screen.svg` |
+| `equipment_ui_assets/equipment_screen/backgrounds/heroes_screen.svg` | `backgrounds/heroes_screen.svg` |
+| `inventory_ui/Components/beastbound/backgrounds/heroes_screen.svg` | `backgrounds/heroes_screen.svg` |
+| `map_assets/backgrounds/heroes_screen.svg` | `backgrounds/heroes_screen.svg` |
+| `skill_tree_ui/figma/Components/beastbound/backgrounds/heroes_screen.svg` | `backgrounds/heroes_screen.svg` |
+| `map_assets/branding/forest_emblem.svg` | `branding/forest_emblem.svg` |
+
+Oito importações equivalentes; duas referências corrigidas. Inspeção direcionada em 20 consumidores, Godot pendente.

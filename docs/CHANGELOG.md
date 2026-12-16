@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 5: fundo e emblema)
+
+### Alterado
+- Duas referências de cena redirecionadas ao fundo compartilhado backgrounds/heroes_screen.svg; mantido branding/forest_emblem.svg como canônico.
+
+### Removido
+- Seis SVGs duplicados e seis arquivos .import (9663 bytes).
+
+### Validação e pendências
+- Oito importações comparadas, parâmetros e cabeçalhos normalizados iguais. Inspeção direcionada de 20 consumidores em lotes de até dez consultas. Restam 160 duplicatas gráficas. Auditoria global e Godot pendentes; sem alteração intencional de arte, gameplay ou saves.
+
 ## 2026-12-16 — Saneamento gráfico (lote 4: navegação)
 
 ### Alterado

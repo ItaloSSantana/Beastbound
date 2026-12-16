@@ -24,7 +24,7 @@
 
 [ext_resource type="Texture2D" path="res://resources/icon_crystal.svg" id="r12"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/backgrounds/heroes_screen.svg" id="r13"]
+[ext_resource type="Texture2D" path="res://backgrounds/heroes_screen.svg" id="r13"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
 
