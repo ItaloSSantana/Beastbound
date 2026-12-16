@@ -22,7 +22,7 @@ Branch: feature/auth-foundation
 - [x] Regressão final, autenticação, isolamento A/B/A e persistência após os
   lotes atuais.
 
-As referências restantes a /root foram reduzidas de 176 para 154. As que
+As referências restantes a /root foram reduzidas de 176 para 149. As que
 permanecem são majoritariamente infraestrutura de autoload, fallback de cenas
 independentes ou managers que ainda coordenam ciclo de vida e transações; novas
 migrações devem continuar somente com contratos e testes equivalentes.
