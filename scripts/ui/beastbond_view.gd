@@ -12,6 +12,7 @@ const BOND_ICON = preload("res://icons/heroes_bond.svg")
 const XP_COLOR := Color("#65b88a")
 const ORDER := [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]
 const BondVM = preload("res://scripts/ui/bond_view_model.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 var _vm := BondVM.new()
 var _roster: Node
 var _manager: Node
@@ -21,8 +22,11 @@ var _rebuild_pending := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	_roster = get_node("/root/HeroRoster")
-	_manager = get_node("/root/BondManager")
+	_roster = Services.resolve(self, &"HeroRoster")
+	_manager = Services.resolve(self, &"BondManager")
+	if _roster == null or _manager == null:
+		push_error("BeastbondView: HeroRoster/BondManager indisponíveis.")
+		return
 	_vm.configure(_roster, _manager)
 	_roster.connect("selected_hero_changed", _on_hero_changed)
 	_roster.connect("team_changed", _queue_rebuild)

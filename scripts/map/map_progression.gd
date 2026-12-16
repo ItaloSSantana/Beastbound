@@ -13,6 +13,7 @@ const DIFFICULTY_IDS: Array[StringName] = [&"normal", &"hard", &"extreme"]
 const DIFFICULTY_NAMES := {&"normal": "Normal", &"hard": "Difícil", &"extreme": "Extremo"}
 var persistence_test_path := ""
 const MapDataScript = preload("res://scripts/map/map_data.gd")
+const StateCodec = preload("res://scripts/map/map_progression_state_codec.gd")
 
 var _chapters: Dictionary = {}
 var _campaigns: Dictionary = {}
@@ -402,29 +403,7 @@ func _save_progress() -> void:
 		push_warning("Campaign save failed: %s" % target)
 
 func _serialize_campaigns() -> Dictionary:
-	var encoded := {}
-	for difficulty_id in DIFFICULTY_IDS:
-		var state := _get_campaign(difficulty_id)
-		var completed: Array[String] = []
-		for phase_id in state["completed_phases"]:
-			completed.append(String(phase_id))
-		var unlocked_chapters: Array[int] = []
-		for chapter_id in state["unlocked_chapters"]:
-			unlocked_chapters.append(int(chapter_id))
-		var completed_chapters: Array[int] = []
-		for chapter_id in state["completed_chapters"]:
-			completed_chapters.append(int(chapter_id))
-		var claimed_rewards: Array[String] = []
-		for phase_id in state["rewards_claimed"]:
-			claimed_rewards.append(String(phase_id))
-		encoded[String(difficulty_id)] = {
-			"current": String(state["current_phase"]),
-			"completed_phases": completed,
-			"unlocked_chapters": unlocked_chapters,
-			"completed_chapters": completed_chapters,
-			"rewards_claimed": claimed_rewards,
-		}
-	return encoded
+	return StateCodec.encode_campaigns(_campaigns, DIFFICULTY_IDS)
 
 func _load_progress() -> void:
 	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):

@@ -4,6 +4,7 @@ const StorageService = preload("res://scripts/rewards/storage_service.gd")
 const EnergyService = preload("res://scripts/rewards/energy_service.gd")
 const DropService = preload("res://scripts/rewards/drop_service.gd")
 const RewardSettlementService = preload("res://scripts/rewards/reward_settlement_service.gd")
+const EconomyRepositoryScript = preload("res://scripts/rewards/economy_repository.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
@@ -82,6 +83,7 @@ var _auto_loot_rules: RefCounted = AutoLootRulesScript.new("", false)
 var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
 var _unlocked_recipes: Dictionary = {}
 var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
+var _economy_repository: RefCounted = EconomyRepositoryScript.new()
 
 var _account_initialized := false
 
@@ -1889,7 +1891,7 @@ func _save_economy() -> bool:
 	cfg.set_value("missions", "state", _missions.data)
 	var target := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager")
-	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
+	var saved: bool = bool(_economy_repository.save_config(cfg, target, saver))
 	if not saved:
 		push_warning("Economy save failed for %s" % target)
 	return saved
@@ -1898,8 +1900,9 @@ func _load_economy() -> void:
 	if not _economy_persistence_enabled():
 		return
 	_offline_reward_periods.clear()
-	var cfg := ConfigFile.new()
-	if cfg.load(SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path) != OK:
+	var target := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
+	var cfg: ConfigFile = _economy_repository.load_config(target)
+	if cfg == null:
 		return
 	var save_version: Variant = cfg.get_value("economy", "version", 0)
 	if save_version not in [1, 2, 3]:

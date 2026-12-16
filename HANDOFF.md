@@ -28,6 +28,11 @@ boundaries; `SaveManager`, `RewardManager`, `CombatManager` and
 `HeroRoster` retain mutation, persistence, signal and lifecycle ownership.
 No balance or save schema changed.
 
+The following checkpoint adds EconomyRepository for ConfigFile I/O,
+MapProgressionStateCodec for pure campaign serialization, and migrates
+Beastbond and Boot views to ServiceAccess. Their existing fallbacks preserve
+standalone-scene fixtures.
+
 ## Preserved systems
 
 Combat, campaign difficulty, heroes, talents, skills, equipment, inventory,
@@ -40,7 +45,8 @@ of this refactor.
 ## Validation
 
 Godot 4.7.2 headless import passes. The focused composition test and the new
-envelope, settlement, combat-hit and team-service tests pass. Reward, campaign,
+envelope, settlement, combat-hit, team-service, economy-repository and map-codec
+tests pass. Reward, campaign,
 talent/equipment and global-combat integration tests also pass. The full
 regression baseline was
 started after correcting `StorageService.plan_additions`, which previously used an
