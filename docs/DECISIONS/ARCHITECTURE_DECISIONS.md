@@ -12,4 +12,11 @@ Este documento registra fatos deduzidos do código atual; não é uma série for
 
 ## Persistência separada por sistema
 
-`MapProgression` grava a campanha em `user://map_progression.cfg`. Os demais dados de sessão citados em [Arquitetura](../ARCHITECTURE.md) permanecem em memória; `combat_session.gd` não foi encontrado no caminho ativo de salvar/restaurar.
+`MapProgression` grava a campanha em `user://map_progression.cfg`. Heróis, inventário e outros sistemas possuem persistência própria; SaveManager oferece transações, journal e recuperação nos fluxos integrados. Consultar [Arquitetura de saves](../TECHNICAL/SAVE_ARCHITECTURE.md) para limites.
+
+## Decisões aprovadas em 15/12/2026
+
+- Substituir árvore ramificada por trilha vertical de talentos por nível, mantendo IDs legados, duas ativas equipáveis e orçamento de pontos. Retirar modificadores do catálogo investível com devolução de pontos. Níveis e valores sujeitos a balanceamento; compatibilidade dos starters ainda pendente de revisão.
+- Emerald Royal como identidade visual: componentes independentes, textos e estados dinâmicos, arte de referência recortada apenas como asset. Aprovação da imagem conceitual não equivale a aprovação da implementação.
+- Separar spritesheets e VFX; não incorporar efeitos em novos personagens/monstros. Adiar produção audiovisual elaborada e manter Balance Lab pausado.
+- Changelog atualizado em cada entrega com adições, alterações, remoções, correções, validações e pendências; agente principal confere documentação afetada antes de encerrar.
