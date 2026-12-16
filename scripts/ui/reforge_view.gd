@@ -13,6 +13,8 @@ const ForgeRecipes = preload("res://scripts/ui/forge_catalog.gd")
 const RARITY_COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
 var selected: Array[StringName] = []
 var guaranteed := ""
+const ForgeVM = preload("res://scripts/ui/forge_view_model.gd")
+var _vm := ForgeVM.new()
 var _rewards: Node
 var _list_scroll: ScrollContainer
 var _pending := false
@@ -31,6 +33,7 @@ var _disassembly_rarity_filter := -1
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_rewards = get_node("/root/RewardManager")
+	_vm.configure(_rewards)
 	_rewards.connect("inventory_changed", _on_inventory)
 	_rewards.connect("item_lock_changed", _on_inventory)
 	_rewards.connect("equipment_changed", _on_equipment)
@@ -51,12 +54,12 @@ func _on_equipment(_id: StringName) -> void:
 func _on_currency(_value: int) -> void:
 	if mode == "enhancement":
 		if enhancement_id != &"" and _rewards.has_method("preview_enhancement"):
-			var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+			var preview: Dictionary = _vm.preview_enhancement(enhancement_id)
 			if bool(preview.get("affordable", false)) != _last_affordable:
 				_queue_rebuild()
 		return
 	if mode == "reforge" and selected.size() == 3 and _rewards.has_method("preview_reforge"):
-		var preview: Dictionary = _rewards.call("preview_reforge", selected)
+		var preview: Dictionary = _vm.preview_reforge(selected)
 		if bool(preview.get("affordable", false)) != _last_affordable:
 			_queue_rebuild()
 	elif mode in ["craft", "disassembly"]:
@@ -83,13 +86,7 @@ func toggle_item(id: StringName) -> void:
 	_queue_rebuild()
 
 func _compatible(id: StringName) -> bool:
-	if not bool(_rewards.call("reforge_eligible", id)):
-		return false
-	if selected.is_empty():
-		return true
-	var first: Dictionary = Catalog.instances.get(selected[0], {})
-	var data: Dictionary = Catalog.instances.get(id, {})
-	return Catalog.template_for(id) == Catalog.template_for(selected[0]) and int(data.get("rarity", -1)) == int(first.get("rarity", -2))
+	return _vm.compatible(id, selected)
 
 func _panel(parent: Control, rect: Rect2, fill: Color = Design.SURFACE, outline: Color = Design.BORDER) -> Control:
 	var node := Control.new()
@@ -134,7 +131,7 @@ func _confirm() -> void:
 		_confirming = true
 		_queue_rebuild()
 		return
-	var result: Dictionary = _rewards.call("reforge_items", selected.duplicate(), guaranteed)
+	var result: Dictionary = _vm.reforge_items(selected.duplicate(), guaranteed)
 	_confirming = false
 	if bool(result.get("ok", false)):
 		_result_id = StringName(result["item_id"])
@@ -259,7 +256,7 @@ func _rebuild() -> void:
 		var hint := _label(empty, "Selecione três equipamentos elegíveis do mesmo modelo e raridade. Itens de treino, equipados, bloqueados ou aprimorados não entram na reforja.", Rect2(44, 360, 846, 126), 27, Type.SECONDARY, true)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scroll.set_deferred("scroll_vertical", _scroll_position)
-	var preview: Dictionary = _rewards.call("preview_reforge", selected)
+	var preview: Dictionary = _vm.preview_reforge(selected)
 	var valid := bool(preview.get("ok", false))
 	_last_affordable = bool(preview.get("affordable", false))
 	_label(panel, "Atributo garantido (opcional)", Rect2(26, 910, 968, 44), 29, Design.TEXT)
@@ -326,17 +323,7 @@ func set_mode(next: String) -> void:
 	_queue_rebuild()
 	_scroll_position = 0
 
-func _get_crafting_recipes() -> Array[Dictionary]:
-	var recipes: Variant = ForgeRecipes.get_recipes()
-	if _rewards.has_method("get_crafting_recipes"):
-		recipes = _rewards.call("get_crafting_recipes")
-	if not recipes is Array:
-		return []
-	var result: Array[Dictionary] = []
-	for entry in recipes:
-		if entry is Dictionary and not StringName(entry.get("id", &"")).is_empty():
-			result.append(entry.duplicate(true))
-	return result
+
 
 func _select_recipe(recipe_id: StringName) -> void:
 	craft_recipe_id = recipe_id
@@ -347,7 +334,7 @@ func _select_recipe(recipe_id: StringName) -> void:
 
 func _build_crafting(panel: Control) -> void:
 	_label(panel, "Receitas de fabricação", Rect2(26, 160, 968, 50), 32, Design.TEXT)
-	var recipes := _get_crafting_recipes()
+	var recipes := _vm.get_crafting_recipes()
 	var scroll := ScrollContainer.new()
 	scroll.name = "CraftRecipes"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -374,7 +361,7 @@ func _build_crafting(panel: Control) -> void:
 			Premium.art(row, output_item.icon_path, Rect2(12, 14, 104, 104))
 		var recipe_name := String(recipe.get("name", output_item.display_name if output_item != null else "Receita"))
 		Premium.text(row, recipe_name, Rect2(128, 6, 782, 46), 29, Type.GOLD_INK, true)
-		var recipe_details := _recipe_cost_summary(recipe)
+		var recipe_details := _vm.recipe_cost_summary(recipe)
 		_label(row, recipe_details, Rect2(128, 52, 782, 76), 23, Design.MUTED, true)
 		row.pressed.connect(_select_recipe.bind(recipe_id))
 	if recipes.is_empty():
@@ -386,20 +373,20 @@ func _build_crafting(panel: Control) -> void:
 			selected_recipe = recipe
 			break
 	var api_available := _rewards.has_method("preview_craft") and _rewards.has_method("craft_item")
-	var preview: Dictionary = _rewards.call("preview_craft", craft_recipe_id) if api_available and craft_recipe_id != &"" else {}
+	var preview: Dictionary = _vm.preview_craft(craft_recipe_id) if api_available and craft_recipe_id != &"" else {}
 	var valid := api_available and bool(preview.get("ok", false))
 	_last_affordable = bool(preview.get("affordable", false))
 	var material_text := "Selecione uma receita para conferir os materiais e o resultado."
 	if not selected_recipe.is_empty():
 		var item := Catalog.get_item(StringName(selected_recipe.get("output", &"")))
-		material_text = "Resultado: %s\nAtributos possíveis: %s\n%s" % [item.display_name if item != null else String(selected_recipe.get("name", "Item")), _format_possible_attributes(selected_recipe), _recipe_cost_summary(selected_recipe)]
+		material_text = "Resultado: %s\nAtributos possíveis: %s\n%s" % [item.display_name if item != null else String(selected_recipe.get("name", "Item")), _vm.format_possible_attributes(selected_recipe), _vm.recipe_cost_summary(selected_recipe)]
 	if valid:
 		var preview_recipe: Variant = preview.get("recipe", selected_recipe)
-		var cost_text := _recipe_cost_summary(preview_recipe) if preview_recipe is Dictionary else _recipe_cost_summary(selected_recipe)
+		var cost_text := _vm.recipe_cost_summary(preview_recipe) if preview_recipe is Dictionary else _vm.recipe_cost_summary(selected_recipe)
 		var missing: Variant = preview.get("materials_missing", {})
 		if missing is Dictionary and not missing.is_empty():
-			cost_text += "\nFaltam: " + _format_materials(missing)
-		material_text = "CUSTO DA RECEITA\n%s\nAtributos possíveis: %s\nResultado: %s" % [cost_text, _format_possible_attributes(preview.get("recipe", selected_recipe) if preview.get("recipe", selected_recipe) is Dictionary else selected_recipe), _craft_result_name(preview, selected_recipe)]
+			cost_text += "\nFaltam: " + _vm.format_materials(missing)
+		material_text = "CUSTO DA RECEITA\n%s\nAtributos possíveis: %s\nResultado: %s" % [cost_text, _vm.format_possible_attributes(preview.get("recipe", selected_recipe) if preview.get("recipe", selected_recipe) is Dictionary else selected_recipe), _vm.craft_result_name(preview, selected_recipe)]
 	var summary := Premium.plate(panel, Rect2(26, 748, 968, 300), "selected")
 	_label(summary, material_text, Rect2(16, 8, 936, 220), 28, Design.MODAL_GOLD, true)
 	var status := _message
@@ -414,7 +401,7 @@ func _build_crafting(panel: Control) -> void:
 	elif _confirming:
 		status = "Confirme o consumo dos materiais e moedas."
 	elif _result_id != &"":
-		status = "Fabricação concluída: %s" % _craft_result_name({"item_id": _result_id}, selected_recipe)
+		status = "Fabricação concluída: %s" % _vm.craft_result_name({"item_id": _result_id}, selected_recipe)
 	else:
 		status = "Receita e custos sujeitos a aprovação de balanceamento."
 	_label(panel, status, Rect2(26, 1062, 968, 230), 28, Design.TEXT, true)
@@ -434,7 +421,7 @@ func _confirm_craft() -> void:
 		_confirming = false
 		_queue_rebuild()
 		return
-	var preview: Dictionary = _rewards.call("preview_craft", craft_recipe_id)
+	var preview: Dictionary = _vm.preview_craft(craft_recipe_id)
 	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
 		_message = str(preview.get("error", "A receita não está disponível."))
 		_confirming = false
@@ -444,53 +431,24 @@ func _confirm_craft() -> void:
 		_confirming = true
 		_queue_rebuild()
 		return
-	var result: Dictionary = _rewards.call("craft_item", craft_recipe_id)
+	var result: Dictionary = _vm.craft_item(craft_recipe_id)
 	_confirming = false
 	if bool(result.get("ok", false)):
 		_result_id = StringName(result.get("item_id", &""))
-		_message = "Fabricação concluída: %s ×%d" % [ _craft_result_name(result, ForgeRecipes.recipe_for(craft_recipe_id)), int(result.get("quantity", 1)) ]
+		_message = "Fabricação concluída: %s ×%d" % [ _vm.craft_result_name(result, ForgeRecipes.recipe_for(craft_recipe_id)), int(result.get("quantity", 1)) ]
 		craft_recipe_id = &""
 		_scroll_position = 0
 	else:
 		_message = str(result.get("error", "Falha ao fabricar item."))
 	_queue_rebuild()
 
-func _recipe_cost_summary(recipe: Dictionary) -> String:
-	var costs := PackedStringArray()
-	var materials: Variant = recipe.get("materials", {})
-	if materials is Dictionary:
-		for material_id in materials:
-			var item := Catalog.get_item(StringName(material_id))
-			costs.append("%s ×%d" % [item.display_name if item != null else String(material_id), int(materials[material_id])])
-	var currency_cost := int(recipe.get("currency_cost", 0))
-	if currency_cost > 0:
-		costs.append("%d moedas" % currency_cost)
-	if bool(recipe.get("provisional", false)):
-		costs.append("Valores provisórios")
-	return " · ".join(costs)
 
-func _format_materials(materials: Variant) -> String:
-	if not materials is Dictionary or materials.is_empty():
-		return "Sem materiais retornados"
-	var entries := PackedStringArray()
-	for material_id in materials:
-		var item := Catalog.get_item(StringName(material_id))
-		entries.append("%s ×%d" % [item.display_name if item != null else String(material_id), int(materials[material_id])])
-	return " · ".join(entries)
 
-func _format_possible_attributes(recipe: Dictionary) -> String:
-	var attributes: Variant = recipe.get("possible_attributes", [])
-	if not attributes is Array or attributes.is_empty():
-		return "Ver resultado da geração"
-	var names := PackedStringArray()
-	for attribute in attributes:
-		names.append(str(attribute))
-	return " · ".join(names)
 
-func _craft_result_name(result: Dictionary, recipe: Dictionary) -> String:
-	var item_id := StringName(result.get("item_id", recipe.get("output", &"")))
-	var item := Catalog.get_item(item_id)
-	return item.display_name if item != null else String(recipe.get("name", item_id))
+
+
+
+
 
 func _build_disassembly(panel: Control) -> void:
 	_label(panel, "Equipamentos disponíveis para desmontar", Rect2(26, 160, 968, 50), 30, Design.TEXT)
@@ -502,7 +460,7 @@ func _build_disassembly(panel: Control) -> void:
 			inventory[reserved_id] = reserve[reserved_id]
 			reserved_ids[StringName(reserved_id)] = true
 	for selected_id in _disassembly_selection.duplicate():
-		if not inventory.has(selected_id) or _disassembly_protection_reason(selected_id) != "":
+		if not inventory.has(selected_id) or _vm.disassembly_protection_reason(selected_id) != "":
 			_disassembly_selection.erase(selected_id)
 			_confirming = false
 	var filter := OptionButton.new()
@@ -551,7 +509,7 @@ func _build_disassembly(panel: Control) -> void:
 		var rarity := clampi(int(data.get("rarity", 0)), 0, Catalog.RARITIES.size() - 1)
 		if _disassembly_rarity_filter >= 0 and rarity != _disassembly_rarity_filter:
 			continue
-		var protection := _disassembly_protection_reason(id)
+		var protection := _vm.disassembly_protection_reason(id)
 		var can_select := protection.is_empty()
 		var active := id in _disassembly_selection
 		var row := Button.new()
@@ -584,7 +542,7 @@ func _build_disassembly(panel: Control) -> void:
 	var preview: Dictionary = {}
 	var api_available := _rewards.has_method("preview_disassembly") and _rewards.has_method("disassemble_items")
 	if api_available and not _disassembly_selection.is_empty():
-		preview = _rewards.call("preview_disassembly", _disassembly_selection.duplicate())
+		preview = _vm.preview_disassembly(_disassembly_selection.duplicate())
 	var preview_ok := api_available and bool(preview.get("ok", false)) and not _disassembly_selection.is_empty()
 	var protected_text := ""
 	var protected_ids: Variant = preview.get("protected_ids", [])
@@ -592,7 +550,7 @@ func _build_disassembly(panel: Control) -> void:
 		protected_text = "\nItens protegidos: %d" % protected_ids.size()
 	var summary_text := "Selecione equipamentos elegíveis. Itens equipados e bloqueados são protegidos."
 	if preview_ok:
-		summary_text = "Retorno previsto: %s%s" % [_format_materials(preview.get("returns", {})), protected_text]
+		summary_text = "Retorno previsto: %s%s" % [_vm.format_materials(preview.get("returns", {})), protected_text]
 	elif not api_available:
 		summary_text = "A prévia real de desmontagem ainda não está disponível. Nenhum item será removido."
 	elif not _disassembly_selection.is_empty():
@@ -624,7 +582,7 @@ func _set_disassembly_rarity_filter(index: int) -> void:
 	_queue_rebuild()
 
 func _toggle_disassembly_item(id: StringName) -> void:
-	if _confirming or not _disassembly_protection_reason(id).is_empty():
+	if _confirming or not _vm.disassembly_protection_reason(id).is_empty():
 		return
 	if id in _disassembly_selection:
 		_disassembly_selection.erase(id)
@@ -633,14 +591,7 @@ func _toggle_disassembly_item(id: StringName) -> void:
 	_message = ""
 	_queue_rebuild()
 
-func _disassembly_protection_reason(id: StringName) -> String:
-	if not _rewards.has_method("is_item_locked") or not _rewards.has_method("equipped_count"):
-		return "Proteção indisponível"
-	if bool(_rewards.call("is_item_locked", id)):
-		return "Bloqueado"
-	if int(_rewards.call("equipped_count", id)) > 0:
-		return "Equipado"
-	return ""
+
 
 func _confirm_disassembly() -> void:
 	if not _rewards.has_method("preview_disassembly") or not _rewards.has_method("disassemble_items"):
@@ -648,7 +599,7 @@ func _confirm_disassembly() -> void:
 		_confirming = false
 		_queue_rebuild()
 		return
-	var preview: Dictionary = _rewards.call("preview_disassembly", _disassembly_selection.duplicate())
+	var preview: Dictionary = _vm.preview_disassembly(_disassembly_selection.duplicate())
 	if not bool(preview.get("ok", false)):
 		_message = str(preview.get("error", "A seleção não pode ser desmontada."))
 		_confirming = false
@@ -658,12 +609,12 @@ func _confirm_disassembly() -> void:
 		_confirming = true
 		_queue_rebuild()
 		return
-	var result: Dictionary = _rewards.call("disassemble_items", _disassembly_selection.duplicate())
+	var result: Dictionary = _vm.disassemble_items(_disassembly_selection.duplicate())
 	_confirming = false
 	if bool(result.get("ok", false)):
 		var removed_value: Variant = result.get("removed", _disassembly_selection.size())
 		var removed_count: int = removed_value.size() if removed_value is Array else int(removed_value)
-		_message = "Desmontagem concluída: %d equipamento(s). Retorno: %s" % [removed_count, _format_materials(result.get("returns", {}))]
+		_message = "Desmontagem concluída: %d equipamento(s). Retorno: %s" % [removed_count, _vm.format_materials(result.get("returns", {}))]
 		_disassembly_selection.clear()
 		_scroll_position = 0
 	else:
@@ -680,7 +631,7 @@ func select_enhancement(id: StringName) -> void:
 	_queue_rebuild()
 
 func _confirm_enhancement() -> void:
-	var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+	var preview: Dictionary = _vm.preview_enhancement(enhancement_id)
 	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
 		return
 	if not _confirming:
@@ -688,7 +639,7 @@ func _confirm_enhancement() -> void:
 		_confirming = true
 		_queue_rebuild()
 		return
-	var result: Dictionary = _rewards.call("enhance_item", enhancement_id, _expected_enhancement)
+	var result: Dictionary = _vm.enhance_item(enhancement_id, _expected_enhancement)
 	_confirming = false
 	_expected_enhancement = -1
 	_message = "Aprimoramento concluído: +%d!" % int(result.get("enhancement", 0)) if result.get("ok", false) else str(result.get("error", "Falha no aprimoramento."))
@@ -755,7 +706,7 @@ func _build_enhancement(panel: Control) -> void:
 		empty.custom_minimum_size = Vector2(340, 130)
 		stack.add_child(empty)
 	scroll.set_deferred("scroll_vertical", _scroll_position)
-	var preview: Dictionary = _rewards.call("preview_enhancement", enhancement_id)
+	var preview: Dictionary = _vm.preview_enhancement(enhancement_id)
 	var valid := bool(preview.get("ok", false))
 	_last_affordable = bool(preview.get("affordable", false))
 	if valid:

@@ -23,3 +23,6 @@ InventoryViewModel now owns discard snapshots and confirmation revalidation, wit
 
 ## Talent presentation commands
 TalentViewModel owns investment availability, loadout edits, automatic/manual mode and reset delegation. Preview is read-only at the command boundary. Talent catalog and HeroRoster continue to own rules and persistence; the scene retains layout and selection visuals. Added focused stale discard confirmation tests. Execution pending.
+
+## Forge, missions and bonds
+ForgeViewModel centralizes command delegation, compatibility, recipe/material formatting and disassembly protection. MissionsViewModel owns live action resolution, mission queries, claim and reset presentation. BondViewModel owns partner defaults, pair validity, roster queries and bonus formatting. Existing UI animations, confirmation stages, navigation and domain services remain. Test execution pending.
