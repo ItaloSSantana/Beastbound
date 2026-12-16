@@ -53,3 +53,13 @@ static func permits_domain(path: String) -> bool:
 		if path == _storage.domain_path(_account_id, filename):
 			return true
 	return false
+
+static func release_after_runtime_destroyed(root: Window, expected_id: String) -> bool:
+	if expected_id.is_empty() or expected_id != _account_id:
+		return false
+	var runtime = preload("res://scripts/auth/gameplay_runtime_service.gd")
+	for manager_name in runtime.MANAGER_NAMES:
+		if root.has_node(NodePath(manager_name)):
+			return false
+	_account_id = ""
+	return true

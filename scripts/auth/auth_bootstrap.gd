@@ -11,12 +11,15 @@ var auth: RefCounted
 var enabled := false
 var login_available := false
 var _fixture_root := ""
+var _switching := false
+var _claim_legacy_pending := false
 var result: Dictionary = {"ok": false, "code": "legacy_mode"}
 
 func _enter_tree() -> void:
 	if not OS.get_cmdline_user_args().has("--auth-scoped-dev"):
 		return
 	enabled = true
+	_claim_legacy_pending = OS.get_cmdline_user_args().has("--claim-legacy-dev")
 	if not OS.is_debug_build() or OS.get_cmdline_user_args().has("--talent-test"):
 		result = {"ok": false, "code": "unsupported_auth_mode"}
 		return
@@ -44,9 +47,11 @@ func _enter_tree() -> void:
 		login_available = true
 		var bootstrap := Bootstrap.new()
 		bootstrap.configure(auth)
-		result = bootstrap.prepare_account(OS.get_cmdline_user_args().has("--claim-legacy-dev"))
+		result = bootstrap.prepare_account(_claim_legacy_pending)
 	else:
 		result = {"ok": false, "code": "provider_storage_error"}
+	if result.get("ok", false):
+		_claim_legacy_pending = false
 	if not result.get("ok", false):
 		login_available = login_available and str(result.get("code", "")) in ["no_session", "session_invalid"]
 
@@ -64,7 +69,7 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 		return false
 	var bootstrap := Bootstrap.new()
 	bootstrap.configure(auth)
-	var prepared := bootstrap.prepare_account(OS.get_cmdline_user_args().has("--claim-legacy-dev"))
+	var prepared := bootstrap.prepare_account(_claim_legacy_pending)
 	if not prepared.get("ok", false):
 		result = prepared
 		return false
@@ -73,6 +78,7 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 		login_available = false
 		return false
 	result = prepared
+	_claim_legacy_pending = false
 	return _runtime.initialize(get_tree().root)
 
 func can_enter(account: Dictionary) -> bool:
@@ -91,3 +97,46 @@ func logout_and_close() -> bool:
 	# Keep the namespace immutable until process exit; never reuse live managers.
 	get_tree().quit()
 	return true
+
+func live_switch_enabled() -> bool:
+	return enabled and OS.get_cmdline_user_args().has("--auth-live-switch-dev")
+
+func request_logout_to_login() -> bool:
+	if not live_switch_enabled() or _switching or not is_account_prepared() or auth == null:
+		return false
+	var login_scene := load("res://scenes/auth/login_screen.tscn") as PackedScene
+	var scripts := _runtime.capture_scripts(get_tree().root)
+	if login_scene == null or scripts.is_empty():
+		return false
+	if not _runtime.flush(get_tree().root):
+		return false
+	if not bool(auth.call("logout")):
+		return false
+	_switching = true
+	login_available = false
+	call_deferred("_finish_live_logout", login_scene, scripts)
+	return true
+
+func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
+	var tree := get_tree()
+	var old_id := Paths.current_account_id()
+	# This runs outside the button signal stack. Remove the gameplay scene
+	# while its dependencies and namespace still exist.
+	var old_scene := tree.current_scene
+	if is_instance_valid(old_scene):
+		tree.current_scene = null
+		old_scene.free()
+	result = {"ok": false, "code": "switching"}
+	if not _runtime.destroy(tree.root) or not Paths.release_after_runtime_destroyed(tree.root, old_id):
+		push_error("Account teardown failed; refusing to reuse the namespace.")
+		tree.quit(2)
+		return
+	if not _runtime.recreate_dormant(tree.root, scripts):
+		push_error("Account runtime recreation failed.")
+		tree.quit(2)
+		return
+	result = {"ok": false, "code": "no_session"}
+	login_available = true
+	_switching = false
+	if tree.change_scene_to_packed(login_scene) != OK:
+		tree.quit(2)

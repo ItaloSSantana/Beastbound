@@ -28,3 +28,49 @@ func flush(root: Window) -> bool:
 	if not bool(offline.call("handle_shutdown")):
 		return false
 	return bool(saver.call("flush_backups"))
+
+func capture_scripts(root: Window) -> Dictionary:
+	if not preflight(root):
+		return {}
+	var scripts := {}
+	for manager_name in MANAGER_NAMES:
+		var script: Script = root.get_node(NodePath(manager_name)).get_script()
+		if script == null or not script.can_instantiate():
+			return {}
+		scripts[manager_name] = script
+	return scripts
+
+func destroy(root: Window) -> bool:
+	if not preflight(root):
+		return false
+	# Disable persistence notifications before freeing any manager. The caller
+	# must already have flushed the old session and removed its gameplay scene.
+	for manager_name in MANAGER_NAMES:
+		var manager := root.get_node(NodePath(manager_name))
+		manager.set("_account_initialized", false)
+		manager.process_mode = Node.PROCESS_MODE_DISABLED
+	for index in range(MANAGER_NAMES.size() - 1, -1, -1):
+		var manager := root.get_node_or_null(NodePath(MANAGER_NAMES[index]))
+		if manager != null:
+			manager.free()
+	for manager_name in MANAGER_NAMES:
+		if root.has_node(NodePath(manager_name)):
+			return false
+	return true
+
+func recreate_dormant(root: Window, scripts: Dictionary) -> bool:
+	# Instantiate all scripts before attaching any. _ready stays gated by
+	# AuthBootstrap.is_account_prepared() until a new identity is selected.
+	var nodes: Array[Node] = []
+	for manager_name in MANAGER_NAMES:
+		var script: Script = scripts.get(manager_name)
+		if script == null or root.has_node(NodePath(manager_name)):
+			for node in nodes:
+				node.free()
+			return false
+		var node: Node = script.new()
+		node.name = manager_name
+		nodes.append(node)
+	for node in nodes:
+		root.add_child(node)
+	return preflight(root)
