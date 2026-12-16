@@ -51,7 +51,11 @@ var _stage6_live_panel: PanelContainer
 var _stage6_live_label: Label
 var _stage6_live_timer: Timer
 
+const AdventureVM = preload("res://scripts/combat/adventure_view_model.gd")
+var _adventure_vm := AdventureVM.new()
+
 func _ready() -> void:
+	_adventure_vm.configure(_reward_manager, get_node("/root/GameManager"), get_node_or_null("/root/BattleHistoryManager"))
 	_setup_unit_views()
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()
@@ -68,7 +72,7 @@ func _ready() -> void:
 	_refresh_chests()
 	_reward_manager.connect("wave_summary_ready", Callable(self, "show_wave_reward_summary"))
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
-	set_global_control_state(bool(get_node("/root/GameManager").call("is_paused")), bool(get_node("/root/GameManager").call("is_repeat_enabled")))
+	set_global_control_state(_adventure_vm.paused(), _adventure_vm.repeating())
 	_setup_stage6_combat_tools()
 
 func _setup_stage6_combat_tools() -> void:
@@ -117,12 +121,10 @@ func _on_combat_live_setting_changed(settings: Dictionary) -> void:
 func _refresh_stage6_live_stats() -> void:
 	if not is_instance_valid(_stage6_live_label) or not _stage6_live_panel.visible:
 		return
-	var history := get_node_or_null("/root/BattleHistoryManager")
-	if history == null:
-		return
-	var report: Dictionary = history.call("get_current_report")
-	var summary: Dictionary = report.get("team_summary", {})
-	_stage6_live_label.text = "DPS efetivo %.1f  •  Dano %d\nCura efetiva %d  •  Onda %d/%d" % [float(summary.get("dps_combat_time", 0.0)), int(summary.get("damage_dealt", 0)), int(summary.get("healing_effective", 0)), int(report.get("current_wave", 0)), int(report.get("total_waves", 0))]
+	var text := _adventure_vm.live_stats()
+	if not text.is_empty():
+		_stage6_live_label.text = text
+
 
 func configure_party(party: Array) -> void:
 	for hero_id in [&"tigran", &"fyra", &"luma", &"brutus", &"niko"]:
@@ -446,7 +448,7 @@ func layout_actor_overlays() -> void:
 
 func _refresh_currency(balance: int) -> void:
 	if _currency_label != null:
-		_currency_label.text = str(_reward_manager.call("format_currency", balance))
+		_currency_label.text = _adventure_vm.format_currency(balance)
 
 func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 	if bool(rewards.get("duplicate", false)):
@@ -466,7 +468,7 @@ func show_enemy_reward(enemy_id: StringName, rewards: Dictionary) -> void:
 	content.add_theme_constant_override("separation", 4)
 	panel.add_child(content)
 	var coin_line := Label.new()
-	coin_line.text = "+%s moedas" % str(_reward_manager.call("format_currency", int(rewards.get("coins", 0))))
+	coin_line.text = "+%s moedas" % _adventure_vm.format_currency(int(rewards.get("coins", 0)))
 	coin_line.add_theme_font_override("font", FEEDBACK_TITLE_FONT)
 	coin_line.add_theme_font_size_override("font_size", 22)
 	coin_line.add_theme_color_override("font_color", Color(1.0, 0.84, 0.57, 1.0))
@@ -555,7 +557,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 	heading.add_theme_font_size_override("font_size", 25)
 	heading.add_theme_color_override("font_color", Design.GOLD)
 	content.add_child(heading)
-	var reward_lines: Array[String] = ["Moedas: +%s" % str(_reward_manager.call("format_currency", int(summary.get("coins", 0))))]
+	var reward_lines: Array[String] = ["Moedas: +%s" % _adventure_vm.format_currency(int(summary.get("coins", 0)))]
 	for hero_variant in summary.get("experience_by_hero", []):
 		var hero_reward: Dictionary = hero_variant
 		var hero_line := "%s: +%d XP" % [str(hero_reward.get("display_name", "Herói")), int(hero_reward.get("experience", 0))]
@@ -578,7 +580,7 @@ func show_wave_reward_summary(summary: Dictionary, over_end_screen: bool = false
 		for item_reward in summary.get("items", []):
 			item_count += int(item_reward.get("quantity", 0))
 		if coins > 0:
-			compact.append("+%s moedas" % str(_reward_manager.call("format_currency", coins)))
+			compact.append("+%s moedas" % _adventure_vm.format_currency(coins))
 		if experience > 0:
 			compact.append("+%d XP (equipe)" % experience)
 		if item_count > 0:
@@ -655,7 +657,7 @@ func reset_for_new_battle() -> void:
 	_clear_wave_summary()
 	_clear_enemy_reward_popups()
 	set_battle_status(&"walking")
-	update_wave(0, int(get_node("/root/GameManager").call("get_total_waves")))
+	update_wave(0, _adventure_vm.total_waves())
 	for sprite in _sprites.values():
 		var sprite_control := sprite as TextureRect
 		if not is_instance_valid(sprite_control):
@@ -1302,7 +1304,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 	empty.visible = not has_visible_skill
 
 func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
-	get_node("/root/GameManager").call("use_manual_skill", hero_id, skill_id)
+	_adventure_vm.use_skill(hero_id, skill_id)
 
 func _add_adventure_tint(target: Control, hue: Color) -> void:
 	var tint := TextureRect.new()
@@ -1629,8 +1631,7 @@ var _final_chest_button: Button
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(_final_chest_button):
-		var seconds := int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
-		_final_chest_button.text = "Baú final · 10 energia · %ds" % seconds
+		_final_chest_button.text = _adventure_vm.final_chest_text()
 
 func _on_chest_energy_changed(_balance: int) -> void:
 	_refresh_chests()
@@ -1640,7 +1641,7 @@ func _refresh_chests() -> void:
 	if is_instance_valid(_chest_panel):
 		_chest_panel.hide()
 		_chest_panel.queue_free()
-	var chests: Dictionary = _reward_manager.call("get_chests")
+	var chests := _adventure_vm.chests()
 	if chests.is_empty():
 		return
 	var area := _root.get_node("Combate") as Control
@@ -1661,17 +1662,14 @@ func _refresh_chests() -> void:
 		button.add_theme_font_override("font", Type.FONT_TITLE)
 		button.add_theme_font_size_override("font_size", 26)
 		button.text = "Baú final · 10 energia" if final else "Baú encontrado · Abrir"
-		button.disabled = final and int(_reward_manager.call("get_energy")) < 10
+		button.disabled = not _adventure_vm.can_claim_chest(final)
 		_chest_panel.add_child(button)
 		button.pressed.connect(func():
-			if final:
-				get_node("/root/GameManager").call("resolve_final_chest", true)
-			else:
-				_reward_manager.call("claim_chest", id)
+			_adventure_vm.claim_chest(id, final)
 		)
 		if final:
 			_final_chest_button = button
-			button.text = "Baú final · 10 energia · %ds" % int(get_node("/root/GameManager").call("get_final_chest_seconds_left"))
+			button.text = _adventure_vm.final_chest_text()
 			var skip := Button.new()
 			Emerald.glass_button(skip)
 			skip.add_theme_font_override("font", Type.FONT_BODY)
@@ -1679,7 +1677,7 @@ func _refresh_chests() -> void:
 			skip.custom_minimum_size = Vector2(300, 70)
 			skip.add_theme_font_size_override("font_size", 24)
 			_chest_panel.add_child(skip)
-			skip.pressed.connect(func(): get_node("/root/GameManager").call("resolve_final_chest", false))
+			skip.pressed.connect(_adventure_vm.skip_final_chest)
 
 func _show_chest_reward(rewards: Dictionary) -> void:
 	var panel := PanelContainer.new()

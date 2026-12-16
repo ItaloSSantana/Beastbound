@@ -32,3 +32,6 @@ BestiaryViewModel owns catalog and overview queries and labels. RecordsViewModel
 
 ## Map and HUD
 MapViewModel owns phase selection, difficulty commands and replacement decisions; MapProgression and GameManager remain authoritative. HudViewModel centralizes mission badge, energy countdown, experience ratio and active stage presentation. Views retain dialogs, textures and navigation. Existing battle and progression rules unchanged; execution pending.
+
+## Adventure
+AdventureViewModel delegates manual skills and chest commands, and presents live statistics, currency and chest countdowns. Combat UI still owns animations, sprites, health bars and feedback; combat simulation and reward rules unchanged. Execution pending.
