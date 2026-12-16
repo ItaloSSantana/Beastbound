@@ -23,6 +23,8 @@ const PHASE_MARKER_NAMES := [
 const PRESS_SCALE := Vector2(0.97, 0.97)
 const CHAPTER_CARD_SCALE := 0.92
 
+const MapVM = preload("res://scripts/map/map_view_model.gd")
+var _vm := MapVM.new()
 var _progression: Node
 var _manager: Node
 var _press_feedback: Node
@@ -65,6 +67,7 @@ const BOSS_COLOR := Design.BOSS
 func _ready() -> void:
 	_progression = get_node("/root/MapProgression")
 	_manager = get_node("/root/GameManager")
+	_vm.configure(_progression, _manager)
 	_press_feedback = get_parent().get_node_or_null("PressFeedback")
 	_selected_phase_id = StringName(_progression.call("get_current_phase_id_for", _active_difficulty()))
 	if _selected_phase_id.is_empty():
@@ -283,14 +286,7 @@ func _release_feedback(target: Control, pointer_id: String) -> void:
 		_press_feedback.call("release", target, pointer_id)
 
 func _focus_active_phase() -> void:
-	var phase_id := StringName(_manager.call("get_active_phase_id"))
-	var difficulty_id := StringName(_manager.call("get_active_difficulty_id"))
-	if bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
-		_progression.call("set_active_difficulty", difficulty_id)
-	if not bool(_progression.call("can_start_phase", phase_id, difficulty_id)):
-		phase_id = StringName(_progression.call("get_current_phase_id_for", difficulty_id))
-	if phase_id.is_empty():
-		phase_id = _last_available_phase(difficulty_id)
+	var phase_id := _vm.focus_active_phase()
 	var parts := String(phase_id).split("-")
 	if parts.size() != 2:
 		return
@@ -314,17 +310,7 @@ func _select_chapter(chapter_id: int) -> void:
 	_update_screen()
 
 func _phase_to_display(chapter_id: int) -> StringName:
-	var chapter: Variant = _progression.call("get_chapter", chapter_id)
-	if chapter == null:
-		return StringName("%d-1" % chapter_id)
-	var phase_to_show := StringName("%d-1" % chapter_id)
-	for phase in chapter.phases:
-		var phase_state: StringName = _progression.call("get_phase_state", phase.phase_id, _active_difficulty())
-		if phase_state == &"current":
-			return phase.phase_id
-		if phase_state == &"completed":
-			phase_to_show = phase.phase_id
-	return phase_to_show
+	return _vm.phase_to_display(chapter_id)
 
 func _select_phase(phase_number: int) -> void:
 	var chapter: Variant = _progression.call("get_chapter", _display_chapter_id)
@@ -541,15 +527,10 @@ func _request_start_phase() -> void:
 	if _locked_chapter_view or not _phase_button_enabled:
 		return
 	var difficulty_id: StringName = _difficulty.call("get_selected_difficulty")
-	if not bool(_progression.call("can_start_phase", _selected_phase_id, difficulty_id)):
+	var decision := _vm.start_decision(_selected_phase_id, difficulty_id)
+	if decision == &"blocked":
 		return
-	if not bool(_progression.call("is_difficulty_unlocked", difficulty_id)):
-		return
-	var active_phase_id := StringName(_manager.call("get_active_phase_id"))
-	var active_difficulty_id := StringName(_manager.call("get_active_difficulty_id"))
-	if bool(_manager.call("is_battle_active")) and (
-		active_phase_id != _selected_phase_id or active_difficulty_id != difficulty_id
-	):
+	if decision == &"confirm":
 		_pending_phase_id = _selected_phase_id
 		_pending_difficulty_id = difficulty_id
 		_confirmation.dialog_text = "A batalha atual será encerrada antes de iniciar %s. Os itens e a experiência já ganhos serão mantidos." % String(_selected_phase_id)
@@ -565,7 +546,7 @@ func _confirm_start_phase() -> void:
 	_pending_difficulty_id = &""
 
 func _start_phase(phase_id: StringName, difficulty_id: StringName, replacement_confirmed: bool = false) -> void:
-	if not bool(_manager.call("start_phase", phase_id, difficulty_id, replacement_confirmed)):
+	if not _vm.start(phase_id, difficulty_id, replacement_confirmed):
 		return
 	_return_to_combat()
 
@@ -578,25 +559,13 @@ func _return_to_combat() -> void:
 
 
 func _active_difficulty() -> StringName:
-	return StringName(_progression.call("get_active_difficulty"))
+	return _vm.active_difficulty()
 
 func _last_available_phase(difficulty_id: StringName) -> StringName:
-	var latest := &""
-	for chapter_id in _progression.call("get_chapter_ids"):
-		if not bool(_progression.call("is_chapter_unlocked", int(chapter_id), difficulty_id)):
-			continue
-		var chapter: Variant = _progression.call("get_chapter", int(chapter_id))
-		for phase in chapter.phases:
-			if StringName(_progression.call("get_phase_state", phase.phase_id, difficulty_id)) == &"completed":
-				latest = phase.phase_id
-	return latest
+	return _vm.last_available_phase(difficulty_id)
 
 func _on_difficulty_selected(difficulty_id: StringName) -> void:
-	if not bool(_progression.call("set_active_difficulty", difficulty_id)):
-		return
-	var current := StringName(_progression.call("get_current_phase_id_for", difficulty_id))
-	if current.is_empty():
-		current = _last_available_phase(difficulty_id)
+	var current := _vm.choose_difficulty(difficulty_id)
 	if current.is_empty():
 		return
 	var parts := String(current).split("-")

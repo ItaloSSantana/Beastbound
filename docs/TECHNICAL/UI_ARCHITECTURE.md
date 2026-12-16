@@ -29,3 +29,6 @@ ForgeViewModel centralizes command delegation, compatibility, recipe/material fo
 
 ## Bestiary, records and presets
 BestiaryViewModel owns catalog and overview queries and labels. RecordsViewModel owns achievement/objective, collection and combat history queries, filter normalization and report comparison text. PresetsViewModel delegates preset commands and formatting to the existing build presets service. Views retain dialog and widget state. Existing persistence formats remain unchanged. Execution pending.
+
+## Map and HUD
+MapViewModel owns phase selection, difficulty commands and replacement decisions; MapProgression and GameManager remain authoritative. HudViewModel centralizes mission badge, energy countdown, experience ratio and active stage presentation. Views retain dialogs, textures and navigation. Existing battle and progression rules unchanged; execution pending.
