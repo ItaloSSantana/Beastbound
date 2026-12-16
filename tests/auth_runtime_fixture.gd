@@ -26,6 +26,10 @@ func _run() -> void:
 	var storage := Storage.new()
 	storage.configure("user://auth_runtime_fixtures/" + token + "/")
 	var email := "a@example.invalid" if stage != "b" else "b@example.invalid"
+	if stage in ["a", "b", "restore_a"]:
+		var probe := ConfigFile.new()
+		probe.set_value("fixture", "blocked", true)
+		_check(not bool(get_node("/root/SaveManager").call("save_config_atomic", probe, "user://economy.cfg")), "pre-login write blocked")
 	if stage == "a" or stage == "b":
 		_check(Paths.current_account_id().is_empty(), "no namespace before login")
 		_check(not bool(get_node("/root/SaveManager").get("_account_initialized")), "gameplay deferred")
@@ -43,6 +47,8 @@ func _run() -> void:
 			get_tree().quit(1)
 			return
 		_check(bool(bootstrap.call("activate_authenticated_account", login["account"])), "activate A again")
+	elif stage == "session_a":
+		_check(bool(bootstrap.call("is_account_prepared")), "persisted session restored at boot")
 	else:
 		_check(false, "unknown fixture stage")
 		get_tree().quit(1)
@@ -58,7 +64,7 @@ func _run() -> void:
 	_check(bool(saver.get("_account_initialized")), "save manager initialized")
 	var marker := ConfigFile.new()
 	var marker_path := Paths.resolve("user://skill_loadouts.cfg")
-	if stage == "restore_a":
+	if stage in ["restore_a", "session_a"]:
 		_check(marker.load(marker_path) == OK and marker.get_value("fixture", "owner", "") == "a", "A marker survived B")
 	else:
 		_check(not FileAccess.file_exists(marker_path), "new account has no other account marker")
@@ -70,6 +76,13 @@ func _run() -> void:
 	_check(not bool(saver.call("save_config_atomic", marker, "user://economy.cfg")), "legacy write refused")
 	if failures != 0:
 		get_tree().quit(1)
+		return
+	if stage == "restore_a":
+		# Preserve session for the next process to exercise automatic restoration.
+		if not bool(get_node("/root/OfflineProgression").call("handle_shutdown")):
+			get_tree().quit(1)
+			return
+		get_tree().quit()
 		return
 	# Production shutdown path flushes state, clears session and exits.
 	if not bool(bootstrap.call("logout_and_close")):

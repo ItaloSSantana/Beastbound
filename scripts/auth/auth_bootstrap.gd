@@ -15,6 +15,9 @@ func _enter_tree() -> void:
 	if not OS.get_cmdline_user_args().has("--auth-scoped-dev"):
 		return
 	enabled = true
+	if not OS.is_debug_build() or OS.get_cmdline_user_args().has("--talent-test"):
+		result = {"ok": false, "code": "unsupported_auth_mode"}
+		return
 	# Select a namespace before later autoloads can read or write saves.
 	# Without a valid session, gameplay initialization remains deferred.
 	for argument in OS.get_cmdline_user_args():
@@ -63,8 +66,12 @@ func activate_authenticated_account(account: Dictionary) -> bool:
 	var bootstrap := Bootstrap.new()
 	bootstrap.configure(auth)
 	var prepared := bootstrap.prepare_account(OS.get_cmdline_user_args().has("--claim-legacy-dev"))
-	if not prepared.get("ok", false) or str(prepared.get("account", {}).get("id", "")) != str(account.get("id", "")):
+	if not prepared.get("ok", false):
 		result = prepared
+		return false
+	if str(prepared.get("account", {}).get("id", "")) != str(account.get("id", "")):
+		result = {"ok": false, "code": "account_mismatch"}
+		login_available = false
 		return false
 	result = prepared
 	for manager_name in managers:

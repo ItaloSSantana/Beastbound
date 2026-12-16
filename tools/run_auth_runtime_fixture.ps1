@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $exe = (Get-Command $Godot -CommandType Application -ErrorAction Stop).Source
 $token = [Guid]::NewGuid().ToString("N")
-foreach ($stage in @("a", "b", "restore_a")) {
+foreach ($stage in @("a", "b", "restore_a", "session_a")) {
     Write-Host "=== Auth fixture $token / $stage ==="
     $info = New-Object System.Diagnostics.ProcessStartInfo
     $info.FileName = $exe
@@ -32,4 +32,4 @@ foreach ($stage in @("a", "b", "restore_a")) {
         $process.Dispose()
     }
 }
-Write-Host "Three isolated account runtime stages passed. Fixture retained for diagnosis: $token"
+Write-Host "Four isolated account runtime stages passed. Fixture retained for diagnosis: $token"

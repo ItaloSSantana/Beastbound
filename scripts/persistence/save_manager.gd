@@ -98,6 +98,8 @@ func _notification(what: int) -> void:
 		flush_backups()
 
 func save_config_atomic(config: ConfigFile, path: String) -> bool:
+	if not _account_initialized and OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		return false
 	if not SavePaths.permits_domain(path):
 		return false
 	if not path.begins_with("user://"):
@@ -126,6 +128,8 @@ func save_config_atomic(config: ConfigFile, path: String) -> bool:
 	return true
 
 func transaction(transaction_id: String, paths: PackedStringArray, operation: Callable) -> Dictionary:
+	if not _account_initialized and OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		return {"ok": false, "code": "account_not_ready"}
 	if _transaction_active or transaction_id.strip_edges().is_empty() or not operation.is_valid():
 		return {"ok": false, "error": "transaction_unavailable"}
 	var journal_files := _capture_files(paths)
@@ -213,6 +217,10 @@ func _capture_files(paths: PackedStringArray) -> Dictionary:
 	return result
 
 func _restore_files(files: Dictionary) -> bool:
+	# Reject an invalid archive as a whole before touching any file.
+	for key in files:
+		if not _safe_user_path(str(key)) or not files[key] is Dictionary:
+			return false
 	var success := true
 	for path_variant in files:
 		var path := str(path_variant)
@@ -302,7 +310,12 @@ func _valid_snapshots() -> Array[Dictionary]:
 	for slot in maxi(2, snapshot_limit):
 		var body := _read_envelope(_snapshot_path(slot))
 		if int(body.get("version", 0)) == 1 and body.get("files", {}) is Dictionary:
-			valid.append(body)
+			var safe := true
+			for path in body["files"]:
+				if not _safe_user_path(str(path)) or not body["files"][path] is Dictionary:
+					safe = false
+			if safe:
+				valid.append(body)
 	valid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("generation", 0)) > int(b.get("generation", 0)))
 	return valid
 

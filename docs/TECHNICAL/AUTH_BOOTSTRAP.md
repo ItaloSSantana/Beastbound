@@ -9,3 +9,6 @@ Logout flushes profile time, retries the offline checkpoint, and verifies backup
 
 ## Runtime fixture
 Run tools/run_auth_runtime_fixture.ps1 after importing Godot. It launches three processes with a unique debug-only fixture namespace under user://auth_runtime_fixtures, with independent mock credentials and session storage. Stages A, B and A again check deferred initialization, account path selection, persistence and foreign/legacy write rejection, then exercise logout. No automatic deletion of fixture data. The fixture rejects migration and talent-test flags. This verifies cross-process isolation, not same-process account switching. Tests have not been executed yet.
+
+## Validation checkpoint
+The fixture now also restores A's persisted session on a fourth launch. SaveManager rejects pre-login writes/transactions in scoped mode and rejects mixed-account recovery archives before restoring any entry. Scoped mode is debug-only and incompatible with talent-test overrides. The fixture and full regression should be run before changing autoload lifetime or deleting preview compatibility. Same-process switching remains deliberately blocked: direct global autoload references cannot safely be replaced by simply freeing and recreating their nodes. Runtime verification is required before further lifecycle changes.
