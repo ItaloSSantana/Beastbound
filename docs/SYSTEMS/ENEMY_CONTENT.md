@@ -1,5 +1,15 @@
 # Conteúdo de inimigos e Bestiário — Etapa 5
 
+## Atualização vigente — Floresta Esmeralda, 15/12/2026
+
+Os checkpoints históricos abaixo descrevem a Etapa 5 antes da integração de conteúdo real. A campanha agora utiliza Espírito Silvestre (forest_spirit), Raiz Errante (wandering_root) e Treant Ancestral (ancient_treant), além de slime, cogumelos e Colosso/Guardião Esmeralda (emerald_guardian). O Treant aparece nas ondas finais de 1-8 e 1-9; a fase 1-10 tem encontro de chefe único. Composição permanece em CombatBalance/EnemyCatalog.
+
+Cogumelos verde e vermelho compartilham species/reward ID mushroom; variante determinística pela fase, onda e índice. Verde: regeneração de 0,8% de HP escalado/s. Vermelho: mushroom_venom, intervalo 3 ataques, cooldown 6 s, multiplicador direto 0,85, chance 65%, duração 3 s, potência periódica de 12% do ataque escalado. poison integra StatusEffects.advance e horizonte de clock; dano reduzido por resist_poison. Espírito converte ataque em 90% magia/10% natureza. Raiz possui maior defesa e menor cadência; Treant usa varredura em área (0,65, intervalo 4, cooldown 10 s, 30% de lentidão por 2 s, potência 0,15).
+
+Colosso mantém ataque em área a cada quatro ataques; fase aos 65% HP multiplica defesa por 1,15, aos 30% restaura defesa e multiplica ataque por 1,15. Valores provisórios. HUD exclusivo e atlas animado lateral com largura limitada; sprites e efeitos separados. Pacotes de arte podem exigir extração local, com fallback quando ausentes.
+
+Validação: código integrado, capturas e verificações manuais intermediárias; regressão das mecânicas novas e paridade do simulador Python pendentes. A Etapa 5 descrita abaixo é histórico, não garantia de que as composições ainda sejam idênticas.
+
 ## Catálogo data-driven
 
 As definições vivem em `resources/enemies`, `enemy_abilities`, `enemy_passives`, `boss_phases`, `regions`, `encounters` e `enemy_rewards`. `EnemyContentCatalog` carrega Resources e resolve IDs estáveis. `EnemyDefinition` separa ficha-base de `CombatantData`, que permanece sendo a instância mutável usada no combate. O catálogo aceita categorias comum/elite/chefe, famílias, região, resistências/fraquezas, habilidades, passivas de atributos, efeitos, recompensas e chave/caminho visual.
