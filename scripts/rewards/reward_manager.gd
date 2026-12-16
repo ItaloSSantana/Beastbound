@@ -5,6 +5,7 @@ const EnergyService = preload("res://scripts/rewards/energy_service.gd")
 const DropService = preload("res://scripts/rewards/drop_service.gd")
 const RewardSettlementService = preload("res://scripts/rewards/reward_settlement_service.gd")
 const EconomyRepositoryScript = preload("res://scripts/rewards/economy_repository.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
@@ -54,7 +55,7 @@ const AutoLootRulesScript = preload("res://scripts/rewards/auto_loot_rules.gd")
 const AutoLootRouterScript = preload("res://scripts/rewards/auto_loot_router.gd")
 const EquipmentComparisonScript = preload("res://scripts/rewards/equipment_comparison.gd")
 
-@onready var _hero_roster: Node = get_node("/root/HeroRoster")
+@onready var _hero_roster: Node = Services.resolve(self, &"HeroRoster")
 
 var _rng := RandomNumberGenerator.new()
 var _currency_balance := STARTING_CURRENCY
@@ -89,7 +90,7 @@ var _account_initialized := false
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
-		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
 		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
 			return
 	initialize_account_runtime()

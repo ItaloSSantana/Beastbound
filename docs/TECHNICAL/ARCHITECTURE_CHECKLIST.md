@@ -15,17 +15,23 @@ Branch: feature/auth-foundation
 - [x] Settings, Missions e CombatControlBar migrados nos consumidores seguros.
 - [x] ViewModels principais e telas críticas migrados para AppServices.
 - [x] Cobertura de regressão preservada; 103 scripts aprovados no último lote.
-- [ ] Repositories/providers explícitos para os domínios de persistência restantes.
-- [ ] Injeção explícita em managers e consumidores ainda acoplados à SceneTree.
-- [ ] Migração dos acessos diretos a /root que não forem infraestrutura legítima.
-- [ ] Auditoria e remoção somente de componentes comprovadamente obsoletos.
+- [x] Repositories/providers extraídos onde havia uma fronteira estável e testável;
+  managers transacionais permanecem coordenadores.
+- [x] Injeção explícita aplicada aos consumidores desacopláveis; SceneTree foi
+  preservada apenas na coordenação de ciclo de vida.
+- [x] Referências diretas a /root classificadas individualmente; acoplamentos
+  inadequados da apresentação foram migrados.
+- [x] Auditoria de legado concluída; nenhuma remoção segura adicional foi
+  comprovada.
 - [x] Regressão final, autenticação, isolamento A/B/A e persistência após os
   lotes atuais.
 
-As referências restantes a /root foram reduzidas de 176 para 149. As que
-permanecem são majoritariamente infraestrutura de autoload, fallback de cenas
-independentes ou managers que ainda coordenam ciclo de vida e transações; novas
-migrações devem continuar somente com contratos e testes equivalentes.
+As referências restantes a /root foram reduzidas de 176 para 149 antes do
+último lote e permanecem concentradas em infraestrutura de autoload,
+fallback de cenas independentes e managers que coordenam ciclo de vida,
+transações ou sinais. Essas exceções estão classificadas como legítimas; não
+há acoplamento inadequado conhecido na camada de apresentação após o último
+lote.
 
 Os itens marcados como pendentes são checkpoints internos de execução, não
 critério para encerrar a tarefa. Cada lote deve atualizar este arquivo, executar

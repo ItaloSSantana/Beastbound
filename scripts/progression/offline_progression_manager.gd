@@ -2,6 +2,7 @@ extends Node
 
 const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
 const StateCodec = preload("res://scripts/progression/offline_progression_state_codec.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 ## Offline rewards are estimated only from successful live phase runs made by
 ## the same team configuration. No combat scene or per-frame simulation runs here.
@@ -38,7 +39,7 @@ var _account_initialized := false
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
-		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
 		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
 			return
 	initialize_account_runtime()
@@ -56,11 +57,11 @@ func _initialize_after_autoloads() -> void:
 	if _initialized:
 		return
 	_initialized = true
-	_game_manager = get_node_or_null("/root/GameManager")
-	_hero_roster = get_node_or_null("/root/HeroRoster")
-	_reward_manager = get_node_or_null("/root/RewardManager")
-	_map_progression = get_node_or_null("/root/MapProgression")
-	_bond_manager = get_node_or_null("/root/BondManager")
+	_game_manager = Services.resolve(self, &"GameManager")
+	_hero_roster = Services.resolve(self, &"HeroRoster")
+	_reward_manager = Services.resolve(self, &"RewardManager")
+	_map_progression = Services.resolve(self, &"MapProgression")
+	_bond_manager = Services.resolve(self, &"BondManager")
 	_load_state()
 	_connect_combat_events()
 	_attempt_started_msec = _ticks_msec()
@@ -110,7 +111,7 @@ func _save_state() -> bool:
 		return false
 	var config := ConfigFile.new()
 	config.set_value("offline", "state", _state)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	return bool(saver.call("save_config_atomic", config, _save_target())) if saver != null else config.save(_save_target()) == OK
 
 func _connect_combat_events() -> void:

@@ -7,6 +7,7 @@ const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const EmeraldHeroes = preload("res://scripts/ui/emerald_heroes_skin.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 @export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
 @export_range(1, 15) var equipment_preview_enhancement: int = 15
@@ -94,7 +95,7 @@ var _emerald_bond_progress: ProgressBar
 const BondScreen = preload("res://scripts/ui/beastbond_view.gd")
 
 func _ready() -> void:
-	_heroes_vm.configure(get_node("/root/HeroRoster"))
+	_heroes_vm.configure(_service(&"HeroRoster"))
 	_viewed_hero_id = StringName(_heroes_vm.selected_id())
 	_emerald_enabled = get_parent().has_meta("emerald_shared_header")
 	_build_scroll_layout()
@@ -114,14 +115,17 @@ func _ready() -> void:
 	_heroes_vm.selected_hero_changed.connect(_on_selected_hero_changed)
 	_heroes_vm.team_changed.connect(_on_team_changed)
 	_heroes_vm.hero_progress_changed.connect(_on_modern_hero_progress_changed)
-	get_node("/root/RewardManager").equipment_changed.connect(_on_equipment_changed)
+	_service(&"RewardManager").equipment_changed.connect(_on_equipment_changed)
 	_scroll_container.get_v_scroll_bar().value_changed.connect(_update_scroll_thumb)
 	_scroll_container.resized.connect(_update_scroll_thumb)
 	if _emerald_enabled:
 		_build_emerald_summary()
-		get_node("/root/BondManager").connect("bond_changed", _on_emerald_bond_changed)
+		_service(&"BondManager").connect("bond_changed", _on_emerald_bond_changed)
 	_refresh_all()
 	_update_scroll_thumb()
+
+func _service(service_name: StringName) -> Node:
+	return Services.resolve(self, service_name)
 
 func _build_scroll_layout() -> void:
 	var content := get_node("../Conteudo") as Control
@@ -547,7 +551,7 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 	var rarity_colors := [Color("c6bfcb"), Color("9dcbf3"), Color("a8d7a2"), Color("d4a4f2"), Color("f2d3a0"), Color("f39b9d"), Color("9dcbf3"), Color("d4a4f2")]
 	var slot_ids := [&"helmet", &"weapon", &"armor", &"offhand", &"pants", &"ring", &"boots", &"amulet"]
 	var viewed_unlocked := bool(_heroes_vm.unlocked(_viewed_hero_id))
-	var actual_equipment: Dictionary = get_node("/root/RewardManager").call("get_equipment", _viewed_hero_id) if equipment_preview == 0 and viewed_unlocked else {}
+	var actual_equipment: Dictionary = _service(&"RewardManager").call("get_equipment", _viewed_hero_id) if equipment_preview == 0 and viewed_unlocked else {}
 	for index in slots.size():
 		var slot_variant: Variant = slots[index]
 		var slot: Dictionary = slot_variant
@@ -983,7 +987,7 @@ func _open_live_equipment_details(item_id: StringName) -> void:
 	var panel := Panel.new()
 	var viewport_size := get_viewport().get_visible_rect().size
 	var width := minf(1032.0, viewport_size.x - 48.0)
-	var rewards := get_node("/root/RewardManager")
+	var rewards := _service(&"RewardManager")
 	var hero_id := StringName(_heroes_vm.selected_id())
 	var profile := _heroes_vm.profile(hero_id) as HeroProfile
 	var slots: Dictionary = rewards.call("get_equipment", hero_id)
@@ -1669,7 +1673,7 @@ func _refresh_emerald_summary() -> void:
 			frame.texture = EmeraldHeroes.AVAILABLE
 			(member.get_node("EmeraldFX") as Control).hide()
 	if team.size() == 2:
-		var bond: Dictionary = get_node("/root/BondManager").call("describe", StringName(team[0]), StringName(team[1]))
+		var bond: Dictionary = _service(&"BondManager").call("describe", StringName(team[0]), StringName(team[1]))
 		_emerald_bond_name.text = str(bond.get("name", "Vínculo Beastbond"))
 		var bond_level: int = int(bond.get("level", 1))
 		_emerald_bond_detail.text = "Nv. %d/5 · Potência +%s%%" % [bond_level, str(snappedf(float(bond.get("power", 0.0)) * 100.0, 0.1))]

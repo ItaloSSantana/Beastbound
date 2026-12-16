@@ -44,6 +44,13 @@ ServiceAccess. OfflineProgressionManager was reviewed but not split
 speculatively because it combines lifecycle, snapshots, rewards and manager
 coordination; it remains an explicit follow-up boundary.
 
+The final migration checkpoint moves remaining presentation/domain consumers
+from direct /root lookups to ServiceAccess (Heroes, hero progress, inventory
+feedback, offline progression, rewards, settings, missions and combat
+controls). A full static classification found no safe legacy deletion:
+remaining direct lookups are infrastructure, standalone-scene compatibility or
+manager lifecycle/transaction coordination.
+
 ## Preserved systems
 
 Combat, campaign difficulty, heroes, talents, skills, equipment, inventory,

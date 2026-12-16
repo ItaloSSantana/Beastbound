@@ -10,6 +10,7 @@ const ItemDetailSkin = preload("res://scripts/ui/item_detail_skin.gd")
 const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
 const AutoLootConfigModalScript = preload("res://scripts/ui/auto_loot_config_modal.gd")
 const EquipmentTransferModalScript = preload("res://scripts/ui/equipment_transfer_modal.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
@@ -100,7 +101,7 @@ var _emerald_header_panel: Control
 
 func _ready() -> void:
 	_emerald_enabled = _screen.has_meta("emerald_shared_header")
-	_reward_manager = get_node("/root/RewardManager")
+	_reward_manager = _service(&"RewardManager")
 	_inventory_vm.configure(_reward_manager)
 	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
 	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
@@ -120,7 +121,6 @@ func _ready() -> void:
 	_connect_reward_signals()
 	_refresh_inventory()
 	_update_mode_visuals()
-
 	var vertical_bar := _item_viewport.get_v_scroll_bar()
 	if not vertical_bar.value_changed.is_connected(_sync_scroll_indicator):
 		vertical_bar.value_changed.connect(_sync_scroll_indicator)
@@ -132,6 +132,9 @@ func _ready() -> void:
 	get_tree().root.focus_exited.connect(_cancel_presses)
 	tree_exiting.connect(_cancel_presses)
 	tree_exiting.connect(_close_confirmation_overlay)
+
+func _service(service_name: StringName) -> Node:
+	return Services.resolve(self, service_name)
 
 
 func _build_overhaul_layout() -> void:
@@ -630,7 +633,7 @@ func _activate_target(target: Dictionary) -> void:
 		"inline_equip":
 			if _is_reserve_view:
 				return
-			var roster := get_node("/root/HeroRoster")
+			var roster := _service(&"HeroRoster")
 			var hero_id := StringName(roster.call("get_selected_hero_id"))
 			var definition := ItemCatalogScript.get_item(_selected_item_id)
 			if definition != null and definition.equipment_slot != &"":
@@ -1992,7 +1995,7 @@ func _open_item_sheet() -> void:
 	var detail_line := "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"])
 	var owner_id := _inventory_vm.equipment_owner(_selected_item_id) if _reward_manager.has_method("get_equipment_owner") else &""
 	if not owner_id.is_empty():
-		var owner_profile := get_node("/root/HeroRoster").call("get_profile", owner_id) as HeroProfile
+		var owner_profile := _service(&"HeroRoster").call("get_profile", owner_id) as HeroProfile
 		detail_line += " · Equipado por %s" % (owner_profile.display_name if owner_profile != null else String(owner_id))
 	_add_bulk_label(panel, detail_line, Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
@@ -2008,9 +2011,9 @@ func _open_item_sheet() -> void:
 	if preview_mode == 0 and _is_reserve_view:
 		actions.push_front(["Retirar", "inline_withdraw"])
 	if preview_mode == 0 and not _is_reserve_view and definition.category == "equipment" and definition.equipment_slot != &"":
-		var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
+		var hero_id := StringName(_service(&"HeroRoster").call("get_selected_hero_id"))
 		var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
-		var profile := get_node("/root/HeroRoster").call("get_profile", hero_id) as HeroProfile
+		var profile := _service(&"HeroRoster").call("get_profile", hero_id) as HeroProfile
 		equip_reason = EquipmentPresentation.equip_block_reason(definition, profile, _reward_manager, slots)
 		actions.push_front(["Desequipar" if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id else "Equipar", "inline_equip"])
 		if not equip_reason.is_empty():
@@ -2059,7 +2062,7 @@ func _open_live_item_details() -> void:
 		return
 	var viewport_size := _screen.get_viewport_rect().size
 	var width := minf(viewport_size.x - 48.0, 1032.0)
-	var roster := get_node("/root/HeroRoster")
+	var roster := _service(&"HeroRoster")
 	var hero_id := StringName(roster.call("get_selected_hero_id"))
 	var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
 	var profile := roster.call("get_profile", hero_id) as HeroProfile
