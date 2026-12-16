@@ -1,5 +1,7 @@
 # Beastbound — Design System / checkpoint 2
 
+**Registro histórico:** este checkpoint descreve a consolidação anterior. A direção vigente é Emerald Royal; consulte `docs/SYSTEMS/MODERN_DESIGN_SYSTEM.md` e `docs/CHANGELOG.md` para as alterações e pendências de 15/12/2026. Não usar a antiga paleta roxa como padrão atual.
+
 ## Etapa 1
 Validação manual do usuário: 8/8 OK (mapa, bloqueios, dificuldade, confirmação, vitória/derrota, recompensas, descarte, navegação). Commits d1ed4e4, 9c3a613, 2f61f7a.
 
