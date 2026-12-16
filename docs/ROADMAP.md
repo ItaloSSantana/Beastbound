@@ -12,3 +12,11 @@
 10. Alpha Android: exportação, safe area, desempenho, memória, bateria e testes manuais.
 
 PvP, guildas, monetização e expansão ampla de elenco não são prioridades atuais. Balance Lab/Optimizer permanecem pausados; os resultados históricos não modelam a progressão offline desta branch e não devem ser usados para conclusões econômicas até atualização separada do simulador. Não alterar parâmetros de produção nem integrar à `main` sem instrução do usuário.
+
+## Prioridades vigentes — 15/12/2026
+
+- Em andamento: acabamento Emerald Royal da nova progressão de talentos até nível 100, consistência dos desbloqueios e regressão de saves/presets.
+- Floresta Esmeralda: criaturas e chefe integrados; validar novas mecânicas, composição e enquadramento.
+- Próximos: revisar Beastbond e interface; demais sistemas conforme lacunas reais, sem duplicar funcionalidades já implementadas nas etapas 1–6; depois conteúdo dos capítulos restantes.
+- Adiados por custo/prioridade: VFX elaborados, áudio, loja e monetização. Balanceamento permanece pausado; atualizar simulador antes de retomá-lo.
+- Documentação e changelog obrigatórios em cada lote. Android e aprovação final continuam pendentes.
