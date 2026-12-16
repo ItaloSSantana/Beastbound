@@ -5,6 +5,10 @@ var _manager: Node
 func configure(roster: Node, manager: Node) -> void:
 	_roster = roster
 	_manager = manager
+func available() -> bool:
+	return is_instance_valid(_roster) and is_instance_valid(_manager)
+func profile(id: StringName) -> HeroProfile:
+	return _roster.call("get_profile", id) as HeroProfile if is_instance_valid(_roster) else null
 func team() -> Array:
 	return _roster.call("get_team_ids")
 func selected() -> StringName:
@@ -24,8 +28,8 @@ func valid_pair(hero_id: StringName, partner_id: StringName) -> bool:
 func unlocked(id: StringName) -> bool:
 	return bool(_roster.call("is_unlocked", id))
 func hero_name(id: StringName) -> String:
-	var profile := _roster.call("get_profile", id) as HeroProfile
-	return profile.display_name if profile != null else String(id)
+	var member := profile(id)
+	return member.display_name if member != null else String(id)
 func describe(hero_id: StringName, partner_id: StringName) -> Dictionary:
 	return _manager.call("describe", hero_id, partner_id)
 static func percent(value: float) -> String:

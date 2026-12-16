@@ -38,3 +38,6 @@ AdventureViewModel delegates manual skills and chest commands, and presents live
 
 ## Consolidation: signal lifetime and secondary dialogs
 Heroes and Bestiary presentation models disconnect previous dependencies before reconfiguration. AutoLootViewModel delegates rule validation and saving, restores previous in-memory rules on failed persistence, and owns default rule creation. OfflineReturnViewModel presents report summaries and delegates claims. Widget layout and modal lifecycle remain in views. Runtime validation pending.
+
+## Progression overlay and hero details
+ProgressionEventViewModel owns pending event queries, acknowledgement commands and difficulty transitions. The overlay keeps the display queue and navigation. Hero details shares BondViewModel for profile and bond queries instead of duplicating direct manager access. Existing UI behavior retained; execution pending.

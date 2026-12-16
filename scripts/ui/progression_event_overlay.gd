@@ -6,6 +6,8 @@ const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 
+const ProgressionVM = preload("res://scripts/ui/progression_event_view_model.gd")
+var _vm := ProgressionVM.new()
 var _queue: Array[Dictionary] = []
 var _current: Dictionary = {}
 var _overlay: Control
@@ -24,6 +26,7 @@ func _ready() -> void:
 	_build_modal()
 	var progression := get_node("/root/MapProgression")
 	var roster := get_node("/root/HeroRoster")
+	_vm.configure(roster, progression, get_node("/root/GameManager"))
 	if not progression.difficulty_unlocked.is_connected(_on_difficulty_unlocked):
 		progression.difficulty_unlocked.connect(_on_difficulty_unlocked)
 	if not progression.campaign_completed.is_connected(_on_campaign_completed):
@@ -123,10 +126,7 @@ func _on_recruitment_unlocked(hero_id: StringName) -> void:
 	_show_next.call_deferred()
 
 func _queue_pending_recruits() -> void:
-	var roster := get_node("/root/HeroRoster")
-	if not roster.has_method("get_pending_recruits"):
-		return
-	for id_variant in roster.call("get_pending_recruits"):
+	for id_variant in _vm.pending_recruits():
 		var hero_id := StringName(id_variant)
 		var queued := false
 		for event in _queue:
@@ -143,10 +143,7 @@ func _on_campaign_completed(difficulty_id: StringName) -> void:
 	_queue_milestone(&"campaign", difficulty_id)
 
 func _queue_pending_milestones() -> void:
-	var progression := get_node("/root/MapProgression")
-	if not progression.has_method("get_pending_milestones"):
-		return
-	for event in progression.call("get_pending_milestones"):
+	for event in _vm.pending_milestones():
 		_queue_milestone(StringName(event.get("kind", &"")), StringName(event.get("difficulty_id", &"")))
 
 func _queue_milestone(kind: StringName, difficulty_id: StringName) -> void:
@@ -185,20 +182,19 @@ func _show_next() -> void:
 func _consume_current_milestone(kind: StringName, difficulty_id: StringName) -> void:
 	if not is_modal_open() or _current.get("kind") != kind or _current.get("id") != difficulty_id:
 		return
-	get_node("/root/MapProgression").call("consume_pending_milestone", kind, difficulty_id)
+	_vm.consume_milestone(kind, difficulty_id)
 
 func _consume_current_recruit(hero_id: StringName) -> void:
 	if not is_modal_open() or _current.get("kind") != &"recruitment" or _current.get("id") != hero_id:
 		return
-	get_node("/root/HeroRoster").call("consume_pending_recruit", hero_id)
+	_vm.consume_recruit(hero_id)
 
 func _show_recruitment(hero_id: StringName) -> void:
-	var roster := get_node("/root/HeroRoster")
-	var profile := roster.call("get_profile", hero_id) as HeroProfile
+	var profile := _vm.profile(hero_id)
 	if profile == null:
 		_close_current()
 		return
-	var details: Dictionary = roster.call("get_recruitment_details", hero_id) if roster.has_method("get_recruitment_details") else {}
+	var details: Dictionary = _vm.recruitment(hero_id)
 	_eyebrow.text = "NOVO HERÓI RECRUTADO"
 	_title.text = profile.display_name
 	_body.text = "%s\n%s\n\n%s" % [profile.hero_class, str(details.get("specialization", "Herói Beastbound")), str(details.get("description", details.get("requirement_text", "")))]
@@ -227,18 +223,13 @@ func _on_primary_pressed() -> void:
 	var kind := StringName(_current.get("kind", &""))
 	var id := StringName(_current.get("id", &""))
 	if kind == &"recruitment":
-		get_node("/root/HeroRoster").call("select_hero", id)
+		_vm.select_hero(id)
 		_close_current()
 		if shell != null and shell.has_method("navigate"):
 			shell.call("navigate", &"heroes")
 		return
 	if kind == &"difficulty":
-		var progression := get_node("/root/MapProgression")
-		var phase_id := StringName(progression.call("get_current_phase_id_for", id))
-		if phase_id.is_empty():
-			phase_id = &"1-1"
-		var manager := get_node("/root/GameManager")
-		if manager.call("start_phase", phase_id, id, true):
+		if _vm.start_difficulty(id):
 			_close_current()
 			if shell != null and shell.has_method("navigate"):
 				shell.call("navigate", &"adventure")
@@ -253,13 +244,7 @@ func _on_primary_pressed() -> void:
 func _on_secondary_pressed() -> void:
 	if StringName(_current.get("kind", &"")) == &"difficulty":
 		var shell := get_tree().current_scene
-		var progression := get_node("/root/MapProgression")
-		var manager := get_node("/root/GameManager")
-		var difficulty_id := StringName(progression.call("get_active_difficulty"))
-		var phase_id := StringName(progression.call("get_current_phase_id_for", difficulty_id))
-		if phase_id.is_empty():
-			phase_id = StringName(progression.call("get_last_completed_phase_id", difficulty_id))
-		if not phase_id.is_empty() and manager.call("start_phase", phase_id, difficulty_id, true):
+		if _vm.resume_difficulty():
 			_close_current()
 			if shell != null and shell.has_method("navigate"):
 				shell.call("navigate", &"adventure")
