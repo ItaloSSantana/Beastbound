@@ -1,7 +1,7 @@
 extends Control
 
-## Interactive UI preview. No credentials are stored or sent, and no account
-## is created. Enter/guest deliberately use the existing local game shell.
+## Emerald login view. Legacy preview remains available for existing regression tests.
+## Scoped development mode delegates identity operations to AuthManager.
 # Explicit dependencies ensure Godot imports and exports every graphic.
 # A missing texture is a load error, never a silently transparent control.
 const ART_TEXTURES := {
@@ -35,6 +35,8 @@ var _register_tab: Button
 var _modal: Control
 const LoginViewModel = preload("res://scripts/auth/login_view_model.gd")
 var _view_model := LoginViewModel.new()
+var _auth_bootstrap: Node
+var _close_after_notice := false
 var _fields: Dictionary = {}
 var _entering := false
 var _transition: Tween
@@ -45,7 +47,10 @@ var _focus_before_modal: Control
 func _ready() -> void:
 	_view_model.mode_changed.connect(func(_mode: String): _rebuild_form(true))
 	_view_model.notice_requested.connect(_notice)
-	_view_model.entry_requested.connect(func(_account: Dictionary): _open_game())
+	_view_model.entry_requested.connect(_on_entry_requested)
+	_auth_bootstrap = get_node_or_null("/root/AuthBootstrap")
+	if _scoped_enabled() and bool(_auth_bootstrap.get("login_available")):
+		_view_model.configure(_auth_bootstrap.get("auth"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas = Control.new()
 	_canvas.name = "DesignCanvas"
@@ -69,6 +74,8 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	_rebuild_form(false)
+	if _scoped_enabled():
+		call_deferred("_resume_scoped_session")
 
 func _layout() -> void:
 	if not is_instance_valid(_canvas):
@@ -197,6 +204,32 @@ func _link(parent: Control, node_name: String, value: String, rect: Rect2, actio
 	var text_width := SERIF.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	_place(button, underline, "Underline", Rect2((rect.size.x - text_width) * 0.5, rect.size.y * 0.5 + float(font_size) * 0.55, text_width, 1.5))
 	return button
+
+func _scoped_enabled() -> bool:
+	return is_instance_valid(_auth_bootstrap) and bool(_auth_bootstrap.get("enabled"))
+
+func _resume_scoped_session() -> void:
+	var account: Dictionary = _auth_bootstrap.call("active_account")
+	if not account.is_empty():
+		_on_entry_requested(account)
+	elif not bool(_auth_bootstrap.get("login_available")):
+		_notice("Acesso indisponível", "Não foi possível preparar os dados desta sessão. Feche o jogo e confira o armazenamento local.")
+
+func _on_entry_requested(account: Dictionary) -> void:
+	if not _scoped_enabled():
+		_open_game()
+		return
+	if bool(_auth_bootstrap.call("can_enter", account)):
+		_open_game()
+		return
+	if account.is_empty():
+		_notice("Acesso indisponível", "A autenticação não está disponível nesta sessão.")
+		return
+	# The identity was persisted, but autoloads are still in quarantine.
+	# Close and reopen rather than change paths under live gameplay objects.
+	_notice("Sessão criada", "Feche e abra novamente o jogo no mesmo modo experimental para carregar os dados da sua conta.")
+	if is_instance_valid(_modal):
+		_close_after_notice = true
 
 func _set_mode(mode: String) -> void:
 	if _entering or is_instance_valid(_modal):
@@ -375,6 +408,10 @@ func _notice(title: String, message: String) -> void:
 	close.grab_focus()
 
 func _close_notice() -> void:
+	if _close_after_notice:
+		_close_after_notice = false
+		get_tree().quit()
+		return
 	if is_instance_valid(_modal):
 		_canvas.remove_child(_modal)
 		_modal.queue_free()
@@ -389,6 +426,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _open_game() -> void:
+	if _scoped_enabled() and not bool(_auth_bootstrap.call("can_enter", _auth_bootstrap.call("active_account"))):
+		return
 	if _entering or is_instance_valid(_modal):
 		return
 	_entering = true

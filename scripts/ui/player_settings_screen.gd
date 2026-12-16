@@ -78,6 +78,7 @@ func _build() -> void:
 	_build_audio_section(column)
 	_build_performance_section(column)
 	_build_data_section(column)
+	_build_account_section(column)
 	_status = Emerald.label(self, "", Rect2(36, 1738, 1008, 48), 22, Type.SECONDARY)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var footer_panel := Panel.new()
@@ -97,6 +98,19 @@ func _build() -> void:
 	_save_timer.timeout.connect(_save_pending_volume)
 	add_child(_save_timer)
 	_setup_file_dialogs()
+
+func _build_account_section(parent: VBoxContainer) -> void:
+	var bootstrap := get_node_or_null("/root/AuthBootstrap")
+	if bootstrap == null or not bool(bootstrap.get("enabled")) or bootstrap.call("active_account").is_empty():
+		return
+	var panel := _section(parent, "CONTA", "Sessão local de desenvolvimento. Sair encerra o jogo para impedir a troca de saves em execução.")
+	var logout_button := _button("Sair da conta", false)
+	logout_button.pressed.connect(func():
+		_save_pending_volume()
+		if not bool(bootstrap.call("logout_and_close")):
+			_status.text = "Não foi possível encerrar a sessão com segurança."
+	)
+	panel.add_child(logout_button)
 
 func _build_audio_section(parent: VBoxContainer) -> void:
 	var panel := _section(parent, "ÁUDIO", "Volume geral atua no barramento Master do Godot.")
