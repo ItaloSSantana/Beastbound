@@ -9,6 +9,8 @@ const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const ItemCatalog = preload("res://scripts/rewards/item_catalog.gd")
 
+const RecordsVM = preload("res://scripts/ui/records_view_model.gd")
+var _vm := RecordsVM.new()
 var mode: StringName = &"achievements"
 var _scroll: ScrollContainer
 var _content: VBoxContainer
@@ -24,6 +26,7 @@ func setup(view_mode: StringName) -> void:
 		_build()
 
 func _ready() -> void:
+	_vm.configure(get_node_or_null("/root/PermanentProgressManager"), get_node_or_null("/root/CollectionManager"), get_node_or_null("/root/BattleHistoryManager"), get_node_or_null("/root/HeroRoster"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
@@ -104,12 +107,11 @@ func _subtitle() -> String:
 	return ""
 
 func _build_goal_list() -> void:
-	var manager := get_node_or_null("/root/PermanentProgressManager")
-	if manager == null:
+	if not _vm.goals_available():
 		_add_note("Sistema indisponível.")
 		return
 	var kind := "objective" if mode == &"objectives" else "achievement"
-	var overview: Dictionary = manager.call("get_overview", kind)
+	var overview: Dictionary = _vm.goal_overview(kind)
 	var summary := _card(_content, Vector2.ZERO, true)
 	var completed := int(overview.get("completed", 0))
 	var available := int(overview.get("available", 0))
@@ -174,7 +176,7 @@ func _build_goal_list() -> void:
 		_filters["category"] = StringName(categories[index])
 		_build()
 	)
-	var entries: Array = manager.call("get_entries", kind, selected)
+	var entries: Array = _vm.goals(kind, selected)
 	if entries.is_empty():
 		_add_note("Nenhum marco disponível para esta categoria.")
 	for row in entries:
@@ -233,7 +235,7 @@ func _add_goal_card(row: Dictionary) -> void:
 			var value := int(progress.get(metric, 0))
 			started = started or value > 0
 			if requirements.size() > 1:
-				_label(copy, _metric_name(String(metric)), Vector2.ZERO, 23, Type.SECONDARY)
+				_label(copy, _vm.metric_name(String(metric)), Vector2.ZERO, 23, Type.SECONDARY)
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 12)
 			copy.add_child(line)
@@ -337,7 +339,7 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 16)
 			card.add_child(line)
-			var metric_label := _label(line, _metric_name(String(metric)), Vector2.ZERO, 26, Type.SECONDARY)
+			var metric_label := _label(line, _vm.metric_name(String(metric)), Vector2.ZERO, 26, Type.SECONDARY)
 			metric_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var amount := _label(line, "%d / %d" % [value, goal], Vector2.ZERO, 28, Type.GOLD_INK)
 			amount.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -353,36 +355,13 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 			var tier := int(row.get("milestone", -1)) + 2
 			_label(card, "Marco %d de %d" % [tier, int(row.get("milestone_count", 1))], Vector2.ZERO, 23, Type.SECONDARY)
 
-func _metric_name(key: String) -> String:
-	var names := {
-		"bonds_developed": "Vínculos desenvolvidos",
-		"bosses_defeated": "Chefes derrotados",
-		"phases_won": "Fases vencidas",
-		"difficulties_unlocked": "Dificuldades desbloqueadas",
-		"enemies_defeated": "Inimigos derrotados",
-		"equipment_enhancements": "Aprimoramentos",
-		"equipment_equipped": "Equipamentos utilizados",
-		"equipment_rarity_2": "Equipamentos de raridade 2",
-		"equipment_rarity_4": "Equipamentos de raridade 4",
-		"equipment_rarity_5": "Equipamentos de raridade 5",
-		"forge_operations": "Operações no Ferreiro",
-		"equipment_obtained": "Equipamentos obtidos",
-		"hero_levels": "Níveis de heróis",
-		"heroes_recruited": "Heróis recrutados",
-		"effects_applied": "Efeitos aplicados",
-		"talents_invested": "Talentos investidos",
-		"formations_used": "Formações utilizadas",
-		"bestiary_entries_discovered": "Descobertas no Bestiário",
-		"regions_completed": "Regiões concluídas",
-	}
-	return str(names.get(key, key.replace("_", " ").capitalize()))
+
 
 func _build_collection_list() -> void:
-	var manager := get_node_or_null("/root/CollectionManager")
-	if manager == null:
+	if not _vm.collections_available():
 		_add_note("Sistema de coleções indisponível.")
 		return
-	var overview: Dictionary = manager.call("get_overview")
+	var overview: Dictionary = _vm.collection_overview()
 	_add_note("Descobertas: %d • atualmente possuídos: %d" % [int(overview.get("discovered_count", 0)), int(overview.get("currently_owned_count", 0))])
 	var categories := ["all", "heroes", "enemies", "equipment", "materials", "bonds"]
 	var labels := ["Todas", "Heróis", "Inimigos", "Equipamentos", "Materiais", "Vínculos"]
@@ -394,7 +373,7 @@ func _build_collection_list() -> void:
 		_filters["category"] = StringName(categories[index])
 		_build()
 	)
-	for entry in manager.call("get_catalog", selected):
+	for entry in _vm.collection_entries(selected):
 		_add_collection_card(entry)
 
 func _add_collection_card(entry: Dictionary) -> void:
@@ -409,11 +388,10 @@ func _add_collection_card(entry: Dictionary) -> void:
 	_label(card, line, Vector2(0, 32), 21, Design.TEXT if owned else Type.SECONDARY)
 
 func _build_history() -> void:
-	var manager := get_node_or_null("/root/BattleHistoryManager")
-	if manager == null:
+	if not _vm.history_available():
 		_add_note("Histórico de batalhas indisponível.")
 		return
-	var lifetime: Dictionary = manager.call("get_lifetime_stats")
+	var lifetime: Dictionary = _vm.lifetime()
 	_add_note("Registradas: %d batalhas • vitórias %d • derrotas %d • abandonadas %d" % [int(lifetime.get("battles", 0)), int(lifetime.get("victories", 0)), int(lifetime.get("defeats", 0)), int(lifetime.get("abandoned", 0))])
 	_add_history_filters()
 	var controls := HBoxContainer.new()
@@ -423,9 +401,9 @@ func _build_history() -> void:
 	var detail_card := _card(_content, Vector2(0, 120))
 	_report_detail = detail_card
 	_label(detail_card, "RELATÓRIO", Rect2(), 26, Type.GOLD_INK)
-	_add_history_detail(manager)
-	var filters: Dictionary = _current_history_filters()
-	var records: Array = manager.call("get_history", filters)
+	_add_history_detail()
+	var filters: Dictionary = _vm.current_history_filters(_filters)
+	var records: Array = _vm.history(filters)
 	if records.is_empty():
 		_add_note("Ainda não há batalhas concluídas desde a instalação do histórico.")
 	for record in records:
@@ -445,8 +423,8 @@ func _add_history_filters() -> void:
 	phase.custom_minimum_size = Vector2(250, 52)
 	row.add_child(phase)
 	phase.text_submitted.connect(func(value: String) -> void: _filters["phase"] = value.strip_edges(); _build())
-	var hero := _option("Herói", ["Todos"] + _hero_names())
-	var hero_ids := [""] + _hero_ids()
+	var hero := _option("Herói", ["Todos"] + _vm.hero_names())
+	var hero_ids := [""] + _vm.hero_ids()
 	var selected_hero := String(_filters.get("hero", ""))
 	hero.select(maxi(0, hero_ids.find(selected_hero)))
 	row.add_child(hero)
@@ -460,13 +438,7 @@ func _add_filter_option(parent: Control, _caption: String, key: String, labels: 
 	option.select(maxi(0, values.find(selected)))
 	option.item_selected.connect(func(index: int) -> void: _filters[key] = values[index]; _build())
 
-func _current_history_filters() -> Dictionary:
-	var result := {}
-	for key in ["difficulty", "phase", "result", "hero"]:
-		var value := str(_filters.get(key, ""))
-		if not value.is_empty():
-			result[key] = value
-	return result
+
 
 func _add_history_row(record: Dictionary) -> void:
 	var card := _card(_content, Vector2(0, 112))
@@ -489,11 +461,11 @@ func _add_history_row(record: Dictionary) -> void:
 	)
 	_label(row, "Duração efetiva %.1fs • real %.1fs" % [float(record.get("combat_seconds", 0.0)), float(record.get("wall_seconds", 0.0))], Vector2(0, 34), 20, Type.SECONDARY)
 
-func _add_history_detail(manager: Node) -> void:
+func _add_history_detail() -> void:
 	if _detail_id.is_empty():
 		_label(_report_detail, "Selecione um relatório da lista abaixo.", Vector2(0, 38), 22, Type.SECONDARY)
 	else:
-		var report: Dictionary = manager.call("get_report", _detail_id)
+		var report: Dictionary = _vm.report(_detail_id)
 		_render_report(report)
 
 func _refresh_history_detail() -> void:
@@ -536,51 +508,18 @@ func _section_metric(title: String, description: String, report: Dictionary, key
 			if value is Dictionary:
 				values.append("%s: %s" % [str(key).replace("_", " "), JSON.stringify(value)])
 			else:
-				values.append("%s: %s" % [str(key).replace("_", " "), _format_metric(key, value)])
+				values.append("%s: %s" % [str(key).replace("_", " "), _vm.format_metric(key, value)])
 		_label(section, "%s  ·  %s" % [str(actor.get("display_name", hero_id)), "  |  ".join(values)], Vector2(0, 34), 19, Design.TEXT)
 
-func _format_metric(key: String, value: Variant) -> String:
-	if key.ends_with("_rate") or key.ends_with("_share") or key.ends_with("_efficiency"):
-		return "%.1f%%" % (float(value) * 100.0)
-	if key.ends_with("_seconds"):
-		return "%.1fs" % float(value)
-	return str(value)
+
 
 func _compare_selected() -> void:
-	var manager := get_node_or_null("/root/BattleHistoryManager")
-	if manager == null or _selected_reports.size() != 2:
-		if is_instance_valid(_compare_label):
-			_compare_label.text = "Selecione exatamente dois relatórios."
-		return
-	var comparison: Dictionary = manager.call("compare_reports", _selected_reports[0], _selected_reports[1])
 	if is_instance_valid(_compare_label):
-		if not bool(comparison.get("comparable", false)):
-			_compare_label.text = str(comparison.get("reason", "Comparação indisponível."))
-		else:
-			var deltas: Dictionary = comparison.get("deltas", {})
-			var lines: Array[String] = []
-			for hero_id in deltas:
-				var delta: Dictionary = deltas[hero_id]
-				lines.append("%s: dano %+d • cura %+d" % [String(hero_id), int(delta.get("damage_dealt", 0)), int(delta.get("healing_effective", 0))])
-			_compare_label.text = "Relatório 2 menos relatório 1 • " + " | ".join(lines)
+		_compare_label.text = _vm.compare_text(_selected_reports)
 
-func _hero_ids() -> Array[String]:
-	var result: Array[String] = []
-	var roster := get_node_or_null("/root/HeroRoster")
-	if roster != null:
-		for profile in roster.call("get_roster"):
-			if profile != null and profile.is_unlocked:
-				result.append(String(profile.id))
-	return result
 
-func _hero_names() -> Array[String]:
-	var result: Array[String] = []
-	var roster := get_node_or_null("/root/HeroRoster")
-	if roster != null:
-		for profile in roster.call("get_roster"):
-			if profile != null and profile.is_unlocked:
-				result.append(String(profile.display_name))
-	return result
+
+
 
 func _option(_caption: String, labels: Array) -> OptionButton:
 	var option := OptionButton.new()

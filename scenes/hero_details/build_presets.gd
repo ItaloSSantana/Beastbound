@@ -6,10 +6,10 @@ const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
-const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 
 var hero_id: StringName = &""
-var _manager: Node
+const PresetsVM = preload("res://scripts/build_presets/presets_view_model.gd")
+var _vm := PresetsVM.new()
 var _selected_id: StringName = &""
 var _list: VBoxContainer
 var _preview_label: Label
@@ -26,7 +26,7 @@ func setup(selected_hero_id: StringName) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_manager = get_node_or_null("/root/BuildPresets")
+	_vm.configure(get_node_or_null("/root/BuildPresets"))
 	_build()
 	_refresh()
 
@@ -115,11 +115,11 @@ func _build() -> void:
 	add_child(_delete_dialog)
 
 func _refresh() -> void:
-	if not is_instance_valid(_list) or _manager == null:
+	if not is_instance_valid(_list) or not _vm.available():
 		return
 	for child in _list.get_children():
 		child.queue_free()
-	var rows: Array = _manager.call("list_presets", hero_id)
+	var rows: Array = _vm.list_presets(hero_id)
 	if rows.is_empty():
 		var empty := _label(_list, "Nenhum preset salvo para este herói. Escolha um nome e salve a configuração atual.", 22, Type.SECONDARY)
 		empty.custom_minimum_size.y = 75
@@ -141,7 +141,7 @@ func _refresh() -> void:
 		card.add_child(stack)
 		var title := _label(stack, str(preset.get("name", "Preset")), 25, Type.GOLD_INK)
 		title.custom_minimum_size.y = 34
-		_label(stack, _preset_summary(preset), 18, Type.SECONDARY).custom_minimum_size.y = 42
+		_label(stack, PresetsVM.preset_summary(preset), 18, Type.SECONDARY).custom_minimum_size.y = 42
 		var select := _button(stack, "SELECIONAR E VER ALTERAÇÕES", func() -> void: _selected_id = id; _refresh())
 		select.custom_minimum_size.y = 46
 	if not selection_exists:
@@ -150,23 +150,12 @@ func _refresh() -> void:
 	else:
 		_preview_selected()
 
-func _preset_summary(preset: Dictionary) -> String:
-	var equipment: Dictionary = preset.get("equipment", {})
-	var equipment_names: Array[String] = []
-	for slot in equipment:
-		var item := Catalog.get_item(StringName(equipment[slot]))
-		equipment_names.append("%s: %s" % [str(slot), item.display_name if item != null else "indisponível"])
-	if equipment_names.is_empty():
-		equipment_names.append("Sem equipamentos associados")
-	var skills: Array[String] = []
-	for skill in preset.get("skills", []):
-		skills.append(String(skill))
-	return "%s\nTalentos: %d pontos • Habilidades: %s" % [" • ".join(equipment_names), _talent_points(preset.get("talents", {})), ", ".join(skills) if not skills.is_empty() else "nenhuma"]
+
 
 func _preview_selected() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
-	var result: Dictionary = _manager.call("preview_apply", hero_id, _selected_id)
+	var result: Dictionary = _vm.preview_apply(hero_id, _selected_id)
 	if not bool(result.get("can_apply", false)):
 		var errors: Array[String] = []
 		for raw_error in result.get("errors", []):
@@ -185,58 +174,58 @@ func _preview_selected() -> void:
 	for key in ["hp", "physical", "magic", "armor", "magic_defense", "speed"]:
 		if not delta.has(key):
 			continue
-		lines.append("%s  %s → %s  (%+0.2f)" % [String(key).replace("_", " ").capitalize(), _format_stat(float(before.get(key, 0.0))), _format_stat(float(after.get(key, 0.0))), float(delta[key])])
+		lines.append("%s  %s → %s  (%+0.2f)" % [String(key).replace("_", " ").capitalize(), PresetsVM.format_stat(float(before.get(key, 0.0))), PresetsVM.format_stat(float(after.get(key, 0.0))), float(delta[key])])
 	var cost := int(changes.get("talent_reset_cost", 0))
 	lines.append("Reset de talentos: %d moedas" % cost if cost > 0 else "Custo de reset: nenhum")
 	lines.append("Equipamentos serão aplicados somente se continuarem disponíveis e compatíveis.")
 	_preview_label.text = "\n".join(lines)
 
 func _create_current() -> void:
-	if _manager == null:
+	if not _vm.available():
 		return
-	var result: Dictionary = _manager.call("create_from_current", hero_id, _name_field.text)
+	var result: Dictionary = _vm.create_from_current(hero_id, _name_field.text)
 	_status(result, "Preset criado.")
 	if bool(result.get("ok", false)):
 		_selected_id = StringName(result.get("preset", {}).get("preset_id", &""))
 	_refresh()
 
 func _update_current() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
-	_status(_manager.call("update_from_current", hero_id, _selected_id), "Preset atualizado com a configuração atual.")
+	_status(_vm.update_from_current(hero_id, _selected_id), "Preset atualizado com a configuração atual.")
 	_refresh()
 
 func _rename_selected() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
-	_status(_manager.call("rename_preset", hero_id, _selected_id, _name_field.text), "Preset renomeado.")
+	_status(_vm.rename_preset(hero_id, _selected_id, _name_field.text), "Preset renomeado.")
 	_refresh()
 
 func _duplicate_selected() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
-	var result: Dictionary = _manager.call("duplicate_preset", hero_id, _selected_id, _name_field.text)
+	var result: Dictionary = _vm.duplicate_preset(hero_id, _selected_id, _name_field.text)
 	_status(result, "Preset duplicado.")
 	if bool(result.get("ok", false)):
 		_selected_id = StringName(result.get("preset", {}).get("preset_id", &""))
 	_refresh()
 
 func _confirm_delete() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
 	_delete_dialog.popup_centered(Vector2i(620, 240))
 
 func _delete_selected() -> void:
-	if _manager != null and not _selected_id.is_empty():
-		var ok := bool(_manager.call("delete_preset", hero_id, _selected_id))
+	if _vm.available() and not _selected_id.is_empty():
+		var ok := bool(_vm.delete_preset(hero_id, _selected_id))
 		_status({"ok": ok, "error": "save_failed" if not ok else ""}, "Preset excluído.")
 		_selected_id = &""
 		_refresh()
 
 func _confirm_apply() -> void:
-	if _manager == null or _selected_id.is_empty():
+	if not _vm.available() or _selected_id.is_empty():
 		return
-	var preview: Dictionary = _manager.call("preview_apply", hero_id, _selected_id)
+	var preview: Dictionary = _vm.preview_apply(hero_id, _selected_id)
 	if not bool(preview.get("can_apply", false)):
 		_preview_selected()
 		return
@@ -246,9 +235,9 @@ func _confirm_apply() -> void:
 	_apply_dialog.popup_centered(Vector2i(700, 330))
 
 func _apply_selected() -> void:
-	if _manager == null:
+	if not _vm.available():
 		return
-	var result: Dictionary = _manager.call("apply_preset", hero_id, _selected_id)
+	var result: Dictionary = _vm.apply_preset(hero_id, _selected_id)
 	_status(result, "Preset aplicado.")
 	if not bool(result.get("ok", false)):
 		_preview_selected()
@@ -265,14 +254,9 @@ func _close() -> void:
 	close_requested.emit()
 	queue_free()
 
-func _talent_points(talents: Dictionary) -> int:
-	var total := 0
-	for value in talents.values():
-		total += int(value)
-	return total
 
-func _format_stat(value: float) -> String:
-	return ("%.2f" % value).trim_suffix(".00").replace(".", ",")
+
+
 
 func _label(parent: Control, value: String, size: int, color: Color) -> Label:
 	var label := Label.new()

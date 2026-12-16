@@ -6,11 +6,11 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
-const Content = preload("res://scripts/combat/enemy_content_catalog.gd")
 const CATEGORIES: Array[StringName] = [&"all", &"common", &"elite", &"boss"]
 const CATEGORY_LABELS := {&"all": "TODOS", &"common": "COMUNS", &"elite": "ELITES", &"boss": "CHEFES"}
 
-var _manager: Node
+const BestiaryVM = preload("res://scripts/ui/bestiary_view_model.gd")
+var _vm := BestiaryVM.new()
 var _list: VBoxContainer
 var _summary: Label
 var _category: StringName = &"all"
@@ -19,10 +19,9 @@ var _filter_buttons: Dictionary = {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_manager = get_node_or_null("/root/BestiaryManager")
+	_vm.configure(get_node_or_null("/root/BestiaryManager"))
 	_build()
-	if _manager != null and _manager.has_signal("state_changed"):
-		_manager.state_changed.connect(_refresh)
+	_vm.state_changed.connect(_refresh)
 
 func _build() -> void:
 	var shade := ColorRect.new()
@@ -99,19 +98,18 @@ func _set_category(category: StringName) -> void:
 	_refresh()
 
 func _refresh() -> void:
-	if _list == null or _manager == null:
+	if _list == null or not _vm.available():
 		return
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
-	var overview: Dictionary = _manager.call("get_overview")
-	_summary.text = "%d / %d descobertos   ·   %d derrotas registradas" % [int(overview.get("discovered_count", 0)), int(overview.get("catalog_count", 0)), int(overview.get("total_defeats", 0))]
+	_summary.text = _vm.summary()
 	Type.fit_width(_summary, _summary.size.x - 12.0, 26, 20)
 	for category in CATEGORIES:
 		var button := _filter_buttons.get(category) as Button
 		if button != null:
 			Art.secondary_button(button, category == _category)
-	var entries: Array[Dictionary] = _manager.call("get_catalog_entries", _category)
+	var entries: Array[Dictionary] = _vm.entries(_category)
 	for entry in entries:
 		_list.add_child(_entry_card(entry))
 	if entries.is_empty():
@@ -148,17 +146,17 @@ func _entry_card(entry: Dictionary) -> Control:
 	body.add_child(copy)
 	var display_name := Emerald.label(copy, str(entry.get("display_name", "Inimigo desconhecido")), Rect2(), 30, Type.GOLD_INK)
 	display_name.add_theme_font_override("font", Type.FONT_TITLE)
-	var meta := "%s   ·   %d derrotas" % [_role_label(StringName(entry.get("role", &"unknown"))), int(entry.get("defeats", 0))] if bool(entry["discovered"]) else "Ainda não encontrado"
+	var meta := "%s   ·   %d derrotas" % [BestiaryVM.role_label(StringName(entry.get("role", &"unknown"))), int(entry.get("defeats", 0))] if bool(entry["discovered"]) else "Ainda não encontrado"
 	Emerald.label(copy, meta, Rect2(), 25, Type.SECONDARY)
 	Emerald.label(copy, str(entry.get("description", "")), Rect2(), 25, Type.INK)
 	if bool(entry["discovered"]):
 		Emerald.label(copy, "Região: " + str(entry["region_name"]), Rect2(), 24, Type.SECONDARY)
 		var stats := "HP %d   ·   Ataque %d   ·   Defesa %d   ·   Vel. %.2f" % [int(entry["hp"]), int(entry["attack"]), int(entry["defense"]), float(entry["attack_speed"])]
 		Emerald.label(copy, stats, Rect2(), 24, Type.INK)
-		var traits := _trait_summary(entry)
+		var traits := BestiaryVM.trait_summary(entry)
 		if not traits.is_empty():
 			Emerald.label(copy, traits, Rect2(), 24, Emerald.PALE)
-		var reward_summary := _reward_summary(entry.get("rewards", {}))
+		var reward_summary := BestiaryVM.reward_summary(entry.get("rewards", {}))
 		if not reward_summary.is_empty():
 			Emerald.label(copy, "Recompensas possíveis: " + reward_summary, Rect2(), 23, Type.SECONDARY)
 	for child in copy.get_children():
@@ -167,40 +165,10 @@ func _entry_card(entry: Dictionary) -> Control:
 			child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
 
-func _role_label(role: StringName) -> String:
-	match role:
-		&"common": return "Comum"
-		&"elite": return "Elite"
-		&"boss": return "Chefe"
-	return "Desconhecido"
 
-func _trait_summary(entry: Dictionary) -> String:
-	var parts := PackedStringArray()
-	var resistances: Dictionary = entry.get("resistances", {})
-	for key in resistances:
-		parts.append("%s %+.0f%%" % [_stat_name(str(key)), float(resistances[key]) * 100.0])
-	var weaknesses: Dictionary = entry.get("weaknesses", {})
-	for key in weaknesses:
-		parts.append("Fraqueza: %s %+.0f%%" % [_stat_name(str(key)), absf(float(weaknesses[key])) * 100.0])
-	for raw_id in entry.get("abilities", []):
-		var ability := Content.get_ability(StringName(raw_id))
-		parts.append("Habilidade: %s" % (ability.display_name if ability != null else str(raw_id)))
-	for raw_id in entry.get("passives", []):
-		var passive := Content.get_passive(StringName(raw_id))
-		parts.append("Passiva: %s" % (passive.display_name if passive != null else str(raw_id)))
-	for raw_id in entry.get("effects", []):
-		parts.append("Efeito: %s" % str(raw_id))
-	return "   ·   ".join(parts)
 
-func _stat_name(key: String) -> String:
-	return key.trim_prefix("resist_").replace("_", " ").capitalize()
 
-func _reward_summary(rewards: Variant) -> String:
-	if not rewards is Dictionary or rewards.is_empty():
-		return ""
-	var result := "%d–%d moedas, %d XP" % [int(rewards.get("coins_min", 0)), int(rewards.get("coins_max", 0)), int(rewards.get("experience", 0))]
-	var drops: Variant = rewards.get("drops", [])
-	for drop in drops:
-		if drop is Dictionary:
-			result += ", " + String(drop.get("item_id", &""))
-	return result
+
+
+
+

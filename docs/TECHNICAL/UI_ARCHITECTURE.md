@@ -26,3 +26,6 @@ TalentViewModel owns investment availability, loadout edits, automatic/manual mo
 
 ## Forge, missions and bonds
 ForgeViewModel centralizes command delegation, compatibility, recipe/material formatting and disassembly protection. MissionsViewModel owns live action resolution, mission queries, claim and reset presentation. BondViewModel owns partner defaults, pair validity, roster queries and bonus formatting. Existing UI animations, confirmation stages, navigation and domain services remain. Test execution pending.
+
+## Bestiary, records and presets
+BestiaryViewModel owns catalog and overview queries and labels. RecordsViewModel owns achievement/objective, collection and combat history queries, filter normalization and report comparison text. PresetsViewModel delegates preset commands and formatting to the existing build presets service. Views retain dialog and widget state. Existing persistence formats remain unchanged. Execution pending.
