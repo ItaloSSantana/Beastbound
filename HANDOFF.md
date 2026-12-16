@@ -2,7 +2,7 @@
 
 ## Current branch
 
-Work continues on `feature/auth-foundation`, based on `55479a5` plus the current
+Work continues on `feature/auth-foundation`, based on `c88ad14` plus the current
 service-extraction batch. Do not merge to
 `main` or `dev` from this branch. The working tree contains user-owned assets,
 UID/import metadata and a modified profile view; classify these before staging.
