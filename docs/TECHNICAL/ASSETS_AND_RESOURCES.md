@@ -427,3 +427,17 @@ Auditoria de 348 consumidores de código, cenas, Resources, dados, configuraçõ
 | `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/tactics_locked.svg` | `Beastbound_UI_Export/Components/beastbound/skill_tree/nodes/defense_locked.svg` | — | — |
 
 Resultado conferido na árvore Git candidata à publicação: 498 imagens distintas, nenhuma cópia de conteúdo idêntico. Comparação com a base inicial: 356 imagens redundantes e 197 metadados removidos (553 arquivos, 450099 bytes); todos os 498 conteúdos gráficos originais preservados. Preservados ZIP original, artes exclusivas, dados, fontes, cenas e lógica. A validação Godot e análise de imagens únicas obsoletas não foram executadas nesta etapa. A equivalência é por bytes e parâmetros de importação, não por semelhança visual.
+
+### Verificação estática pós-publicação
+
+- Revisão de todos os 348 consumidores contra os 356 caminhos gráficos removidos e 197 UIDs retirados: zero referências textuais residuais. Zero metadados .import associados às imagens removidas permanecem na árvore.
+- Oito caminhos citados nos consumidores não estavam presentes na árvore original nem na final (não foram excluídos pelo saneamento):
+- `characters/ancient_treant/ancient_treant.png`
+- `characters/emerald_guardian/emerald_guardian.png`
+- `characters/forest_spirit/forest_spirit.png`
+- `characters/mushroom/mushroom_green.png`
+- `characters/slime/slime.png`
+- `characters/wandering_root/wandering_root.png`
+- `scenario/emerald_forest/forest_parallax.webp`
+- `scenario/emerald_forest/ground_parallax.webp`
+- Os nove consumidores desses caminhos permaneceram byte a byte inalterados. Confirmar a instalação local dos assets distribuídos separadamente e executar Godot antes de integrar a branch. A análise textual não prova que toda combinação dinâmica em execução existe.

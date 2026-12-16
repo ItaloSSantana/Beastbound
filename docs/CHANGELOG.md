@@ -15,6 +15,8 @@ Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Valid
 ### Validação e pendências
 - Mapeamento de 69 grupos por SHA e comparação de parâmetros e cabeçalhos de importação normalizados dos grupos importados; cruzamento de todos os 348 arquivos de código/cenas/Resources/configurações/dados/testes/ferramentas com os 94 caminhos e UIDs removidos neste lote. Nenhuma referência UID retirada encontrada nesse conjunto. Verificação estática das referências corrigidas e da presença de cada canônico na árvore Git. A validação em execução no Godot e a revisão de imagens únicas obsoletas permanecem pendentes. Não foram removidos scripts, fontes, cenas, saves ou dados de gameplay.
 
+- Pós-publicação: os 348 consumidores foram conferidos contra todos os 356 caminhos gráficos removidos e os 197 UIDs retirados, sem referências textuais residuais. Nenhum .import correspondente às imagens removidas permaneceu. Oito caminhos de sprites/parallax não versionados já estavam ausentes na base anterior; os nove consumidores que os citam estão byte a byte inalterados. A ausência é preexistente e a presença local desses assets não foi confirmada. Validação dinâmica e Godot pendentes.
+
 ## 2026-12-16 — Saneamento gráfico (lote 7: painéis e retratos de interface)
 
 ### Alterado
