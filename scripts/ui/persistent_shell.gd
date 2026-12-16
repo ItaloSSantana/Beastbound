@@ -59,19 +59,21 @@ var _tutorial_overlay: Control
 var _stage6_overlay: Control
 var _goal_toast: Control
 var _help_index_requested := false
+var _services: Node
 
 const HudVM = preload("res://scripts/ui/hud_view_model.gd")
 var _hud_vm := HudVM.new()
 
 func _ready() -> void:
-	_hud_vm.configure(get_node("/root/RewardManager"), get_node("/root/GameManager"), get_node("/root/MapProgression"))
+	_services = get_node_or_null("/root/AppServices")
+	_hud_vm.configure(_service(&"RewardManager"), _service(&"GameManager"), _service(&"MapProgression"))
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
 	global_header = source.get_node("Cabecalho").duplicate() as Control
 	global_header.name = "GlobalHeader"
 	add_child(global_header)
 	global_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	global_header.clip_contents = false
-	var rewards := get_node("/root/RewardManager")
+	var rewards := _service(&"RewardManager")
 	rewards.currency_changed.connect(_refresh_currency)
 	_refresh_currency(rewards.get_currency_balance())
 	_setup_energy_header()
@@ -90,7 +92,7 @@ func _ready() -> void:
 	_queue_mission_badge()
 	_apply_emerald_shell(true)
 	_setup_player_experience()
-	var manager := get_node("/root/GameManager")
+	var manager := _service(&"GameManager")
 	manager.connect("wave_changed", _refresh_shared_stage)
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
@@ -100,18 +102,25 @@ func _ready() -> void:
 	add_child(navigation)
 	navigate(&"adventure")
 	_setup_tutorial()
-	var offline := get_node_or_null("/root/OfflineProgression")
+	var offline := _service(&"OfflineProgression")
 	if offline != null and offline.has_signal("pending_report_changed"):
 		var report_callback := Callable(self, "_on_offline_report_changed")
 		if not offline.is_connected("pending_report_changed", report_callback):
 			offline.connect("pending_report_changed", report_callback)
 	call_deferred("_open_pending_offline_report")
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _service(&"BattleHistoryManager")
 	if history != null and history.has_signal("history_requested"):
 		history.connect("history_requested", Callable(self, "_open_battle_history"))
-	var goals := get_node_or_null("/root/PermanentProgressManager")
+	var goals := _service(&"PermanentProgressManager")
 	if goals != null and goals.has_signal("goal_milestone_completed"):
 		goals.connect("goal_milestone_completed", Callable(self, "_on_goal_milestone_completed"))
+
+func _service(service_name: StringName) -> Node:
+	if _services != null and _services.has_method("get_service"):
+		var composed := _services.call("get_service", service_name) as Node
+		if composed != null:
+			return composed
+	return get_node_or_null(NodePath("/root/" + String(service_name)))
 
 func navigate(route: StringName) -> void:
 	if navigation_blocked():

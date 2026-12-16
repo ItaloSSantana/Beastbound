@@ -55,7 +55,12 @@ const AdventureVM = preload("res://scripts/combat/adventure_view_model.gd")
 var _adventure_vm := AdventureVM.new()
 
 func _ready() -> void:
-	_adventure_vm.configure(_reward_manager, get_node("/root/GameManager"), get_node_or_null("/root/BattleHistoryManager"))
+	var services := get_node_or_null("/root/AppServices")
+	if services != null and services.has_method("get_service"):
+		_reward_manager = services.call("get_service", &"RewardManager") as Node
+		_adventure_vm.configure(_reward_manager, services.call("get_service", &"GameManager"), services.call("get_service", &"BattleHistoryManager"))
+	else:
+		_adventure_vm.configure(_reward_manager, get_node("/root/GameManager"), get_node_or_null("/root/BattleHistoryManager"))
 	_setup_unit_views()
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()

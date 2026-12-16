@@ -72,6 +72,7 @@ func _install_account_runtime() -> void:
 		get_tree().quit(2)
 		return
 	_runtime_installed = true
+	_rebind_application_services()
 	if bool(result.get("ok", false)):
 		if not _runtime.initialize(root):
 			login_available = false
@@ -147,6 +148,7 @@ func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
 		push_error("Account runtime recreation failed.")
 		tree.quit(2)
 		return
+	_rebind_application_services()
 	_trace_switch("dormant managers recreated")
 	result = {"ok": false, "code": "no_session"}
 	login_available = true
@@ -157,3 +159,8 @@ func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
 func _trace_switch(message: String) -> void:
 	if not _fixture_root.is_empty():
 		print("TRACE auth: ", message)
+
+func _rebind_application_services() -> void:
+	var services := get_node_or_null("/root/AppServices")
+	if services != null and services.has_method("bind_tree"):
+		services.call("bind_tree", get_tree().root)

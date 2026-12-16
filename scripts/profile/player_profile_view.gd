@@ -48,11 +48,19 @@ var _identity_editor: VBoxContainer
 var _campaign_states: Dictionary = {}
 var _campaign_lock_icons: Dictionary = {}
 
+func _profile_service() -> Node:
+	var services := get_node_or_null("/root/AppServices")
+	if services != null and services.has_method("get_service"):
+		var composed := services.call("get_service", &"PlayerProfile") as Node
+		if composed != null:
+			return composed
+	return get_node_or_null("/root/PlayerProfile")
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if not _vm.available():
-		_vm.configure(get_node_or_null("/root/PlayerProfile"))
+		_vm.configure(_profile_service())
 	build()
 
 func setup(manager: Node = null) -> void:
@@ -65,7 +73,7 @@ func build() -> void:
 		remove_child(child)
 		child.queue_free()
 	if not _vm.available():
-		_vm.configure(get_node_or_null("/root/PlayerProfile"))
+		_vm.configure(_profile_service())
 	if not _vm.available():
 		return
 	var background := ColorRect.new()
@@ -622,4 +630,3 @@ func _refresh_display(data: Dictionary) -> void:
 	if is_instance_valid(_active_time_label):
 		_active_time_label.text = ViewModel.format_duration(int(data.get("time_active_seconds", 0)))
 		_offline_time_label.text = ViewModel.format_duration(int(data.get("time_offline_seconds", 0)))
-

@@ -37,6 +37,7 @@ PermanentProgressManager="res://scripts/progression/permanent_progress_manager.g
 CollectionManager="res://scripts/collections/collection_manager.gd"
 BuildPresets="res://scripts/build_presets/build_presets_autoload.gd"
 Stage6EventBridge="res://scripts/progression/stage6_event_bridge.gd"
+AppServices="*res://scripts/core/application_services.gd"
 
 [display]
 

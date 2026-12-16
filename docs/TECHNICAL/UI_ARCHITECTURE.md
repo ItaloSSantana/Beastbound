@@ -44,3 +44,20 @@ ProgressionEventViewModel owns pending event queries, acknowledgement commands a
 
 ## Domain services: first extraction
 StorageService plans additions and quantity changes without persistence or signals. EnergyService calculates regeneration deterministically from supplied state and time. DropService resolves drop rolls independently of the random source. HeroLoadoutService validates equipped skills. RewardManager and HeroRoster retain public contracts, mutation, save and signal ordering. Focused domain tests added; execution pending.
+
+## Composition root and migration status
+
+`AppServices` (`scripts/core/application_services.gd`) is the runtime composition
+root for the existing autoload services. It binds the engine-owned managers once
+after autoload initialization and exposes them by stable service name. It does not
+own manager state, persistence, or business rules. Views migrated to it retain a
+fallback to the legacy path so standalone scenes and fixtures remain compatible.
+
+The persistent shell, combat view and profile view now resolve their primary
+dependencies through `AppServices`. Remaining `/root/...` lookups are tracked as
+incremental migration work for managers and secondary views; removing them all in
+one pass would change lifecycle ordering and is not safe without dedicated tests.
+
+The first audit also found and corrected a production parse error in
+`StorageService.plan_additions`: the reserve snapshot now correctly uses the
+`current_reserve` argument. No save schema or gameplay rule was changed.
