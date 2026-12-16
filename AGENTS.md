@@ -26,6 +26,14 @@
 - Atualize somente a documentação afetada e descreva como implementado apenas o comportamento confirmado no código e nos testes.
 - Consulte `docs/AGENT_WORKFLOW.md` para responsabilidades e delegação dos agentes.
 
+## Changelog obrigatório (decisão do usuário, 2026-12-15)
+
+- Toda alteração entregue deve atualizar `docs/CHANGELOG.md` no mesmo lote, inclusive correções visuais, assets, refatorações, testes e documentação. Não aguardar uma etapa futura.
+- Registrar data, escopo e categorias **Adicionado**, **Alterado**, **Removido**, **Corrigido**, **Validação e pendências**. Omitir categorias vazias; distinguir remoção funcional de exclusão física de arquivos. Informar migrações, efeitos sobre saves e assets distribuídos separadamente.
+- Atualizar os documentos existentes do sistema afetado e o roadmap quando mudar prioridades. Registrar decisões duráveis em `docs/DECISIONS/ARCHITECTURE_DECISIONS.md` quando relevantes.
+- Separar implementação confirmada no código, testes realmente executados, aprovação visual do usuário e pendências. Não marcar como concluído o que não foi validado.
+- Antes de encerrar, conferir se o changelog e os documentos afetados fazem parte da alteração; preservar histórico anterior. O agente principal é responsável por essa conferência, mesmo quando delegar.
+
 ## Baseline visual e limpeza
 - A UI aprovada está congelada: preserve dimensões, estilos, assets e comportamento, salvo solicitação específica.
 - Antes de remover código, revise referências por caminho, UID, carregamento dinâmico, cenas e testes. Não remova assets por ausência de uma referência textual isolada.
