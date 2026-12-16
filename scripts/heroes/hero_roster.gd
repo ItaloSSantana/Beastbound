@@ -30,6 +30,10 @@ var _loaded_legacy_roster := false
 var _account_initialized := false
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
 	initialize_account_runtime()
 
 func initialize_account_runtime() -> void:

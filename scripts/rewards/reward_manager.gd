@@ -74,7 +74,7 @@ var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
 var _campaign_reward_receipts: Dictionary = {}
 var _offline_reward_periods: Array[String] = []
-var _auto_loot_rules: RefCounted = AutoLootRulesScript.new()
+var _auto_loot_rules: RefCounted = AutoLootRulesScript.new("", false)
 var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
 var _unlocked_recipes: Dictionary = {}
 var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
@@ -82,12 +82,17 @@ var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
 var _account_initialized := false
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
 	initialize_account_runtime()
 
 func initialize_account_runtime() -> void:
 	if _account_initialized:
 		return
 	_account_initialized = true
+	_auto_loot_rules.call("load_rules")
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()

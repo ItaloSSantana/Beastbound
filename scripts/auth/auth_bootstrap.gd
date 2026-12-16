@@ -27,12 +27,33 @@ func _enter_tree() -> void:
 	else:
 		result = {"ok": false, "code": "provider_storage_error"}
 	if not result.get("ok", false):
-		var quarantine := Crypto.new().generate_random_bytes(24).hex_encode()
-		if not Paths.select_account_before_boot(quarantine):
-			OS.crash("Auth bootstrap could not establish an isolated save namespace")
-		# A first login can run against quarantine, but never enter gameplay.
-		# All other errors stay blocked until the next launch.
 		login_available = login_available and str(result.get("code", "")) in ["no_session", "session_invalid"]
+
+func is_account_prepared() -> bool:
+	return enabled and bool(result.get("ok", false))
+
+func activate_authenticated_account(account: Dictionary) -> bool:
+	if not enabled or not login_available or auth == null or account.is_empty():
+		return false
+	if is_account_prepared():
+		return can_enter(account)
+	var managers := ["SaveManager", "HeroRoster", "RewardManager", "MapProgression", "BondManager", "GameManager", "OfflineProgression", "PlayerProfile", "SettingsManager", "TutorialManager", "BestiaryManager", "BattleHistoryManager", "PermanentProgressManager", "CollectionManager", "BuildPresets", "Stage6EventBridge"]
+	for manager_name in managers:
+		var manager := get_node_or_null("/root/" + manager_name)
+		if manager == null or not manager.has_method("initialize_account_runtime"):
+			result = {"ok": false, "code": "manager_unavailable"}
+			login_available = false
+			return false
+	var bootstrap := Bootstrap.new()
+	bootstrap.configure(auth)
+	var prepared := bootstrap.prepare_account(OS.get_cmdline_user_args().has("--claim-legacy-dev"))
+	if not prepared.get("ok", false) or str(prepared.get("account", {}).get("id", "")) != str(account.get("id", "")):
+		result = prepared
+		return false
+	result = prepared
+	for manager_name in managers:
+		get_node("/root/" + manager_name).call("initialize_account_runtime")
+	return true
 
 func can_enter(account: Dictionary) -> bool:
 	return enabled and bool(result.get("ok", false)) and not account.is_empty() and str(account.get("id", "")) == Paths.current_account_id()

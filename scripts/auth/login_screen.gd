@@ -36,7 +36,6 @@ var _modal: Control
 const LoginViewModel = preload("res://scripts/auth/login_view_model.gd")
 var _view_model := LoginViewModel.new()
 var _auth_bootstrap: Node
-var _close_after_notice := false
 var _fields: Dictionary = {}
 var _entering := false
 var _transition: Tween
@@ -225,11 +224,10 @@ func _on_entry_requested(account: Dictionary) -> void:
 	if account.is_empty():
 		_notice("Acesso indisponível", "A autenticação não está disponível nesta sessão.")
 		return
-	# The identity was persisted, but autoloads are still in quarantine.
-	# Close and reopen rather than change paths under live gameplay objects.
-	_notice("Sessão criada", "Feche e abra novamente o jogo no mesmo modo experimental para carregar os dados da sua conta.")
-	if is_instance_valid(_modal):
-		_close_after_notice = true
+	if bool(_auth_bootstrap.call("activate_authenticated_account", account)):
+		_open_game()
+	else:
+		_notice("Acesso indisponível", "Não foi possível preparar os dados da conta. Confira o armazenamento e tente novamente.")
 
 func _set_mode(mode: String) -> void:
 	if _entering or is_instance_valid(_modal):
@@ -408,10 +406,6 @@ func _notice(title: String, message: String) -> void:
 	close.grab_focus()
 
 func _close_notice() -> void:
-	if _close_after_notice:
-		_close_after_notice = false
-		get_tree().quit()
-		return
 	if is_instance_valid(_modal):
 		_canvas.remove_child(_modal)
 		_modal.queue_free()

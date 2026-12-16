@@ -16,9 +16,10 @@ var persistence_test_path := ""
 var destruction_enabled := false
 var _rules: Array[Dictionary] = []
 
-func _init(path_override: String = "") -> void:
+func _init(path_override: String = "", load_immediately: bool = true) -> void:
 	persistence_test_path = path_override
-	load_rules()
+	if load_immediately:
+		load_rules()
 
 func get_rules() -> Array[Dictionary]:
 	var copy: Array[Dictionary] = []
