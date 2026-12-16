@@ -274,3 +274,53 @@ Oito importações equivalentes; duas referências corrigidas. Inspeção direci
 | `map_assets/ui/chip_level.svg` | `ui/chip_level.svg` |
 
 29 importações equivalentes; 12 referências corrigidas. Inspeção direcionada de 20 consumidores; Godot pendente.
+
+### Lote 7 — painéis e retratos de interface
+
+| Caminho removido (e respectivo .import) | Canônico |
+|---|---|
+| `equipment_ui_assets/equipment_screen/ui/heroes_portrait_available.svg` | `ui/heroes_portrait_available.svg` |
+| `equipment_ui_assets/ui/heroes_portrait_available.svg` | `ui/heroes_portrait_available.svg` |
+| `map_assets/ui/heroes_portrait_available.svg` | `ui/heroes_portrait_available.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_portrait_locked.svg` | `ui/heroes_portrait_locked.svg` |
+| `equipment_ui_assets/ui/heroes_portrait_locked.svg` | `ui/heroes_portrait_locked.svg` |
+| `map_assets/ui/heroes_portrait_locked.svg` | `ui/heroes_portrait_locked.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_portrait_selected.svg` | `ui/heroes_portrait_selected.svg` |
+| `equipment_ui_assets/ui/heroes_portrait_selected.svg` | `ui/heroes_portrait_selected.svg` |
+| `map_assets/ui/heroes_portrait_selected.svg` | `ui/heroes_portrait_selected.svg` |
+| `skill_tree_ui/figma/Components/beastbound/ui/heroes_portrait_selected.svg` | `ui/heroes_portrait_selected.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_small_panel.svg` | `ui/heroes_small_panel.svg` |
+| `equipment_ui_assets/ui/heroes_small_panel.svg` | `ui/heroes_small_panel.svg` |
+| `map_assets/ui/heroes_small_panel.svg` | `ui/heroes_small_panel.svg` |
+| `skill_tree_ui/figma/Components/beastbound/ui/heroes_small_panel.svg` | `ui/heroes_small_panel.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_focus_panel.svg` | `ui/heroes_focus_panel.svg` |
+| `equipment_ui_assets/ui/heroes_focus_panel.svg` | `ui/heroes_focus_panel.svg` |
+| `skill_tree_ui/figma/Components/beastbound/ui/heroes_focus_panel.svg` | `ui/heroes_focus_panel.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_action_add.svg` | `ui/heroes_action_add.svg` |
+| `equipment_ui_assets/ui/heroes_action_add.svg` | `ui/heroes_action_add.svg` |
+| `inventory_ui/Components/beastbound/ui/heroes_action_add.svg` | `ui/heroes_action_add.svg` |
+| `map_assets/ui/heroes_action_add.svg` | `ui/heroes_action_add.svg` |
+| `skill_tree_ui/figma/Components/beastbound/ui/heroes_action_add.svg` | `ui/heroes_action_add.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_heading_rule.svg` | `ui/heroes_heading_rule.svg` |
+| `equipment_ui_assets/ui/heroes_heading_rule.svg` | `ui/heroes_heading_rule.svg` |
+| `inventory_ui/Components/beastbound/ui/heroes_heading_rule.svg` | `ui/heroes_heading_rule.svg` |
+| `map_assets/ui/heroes_heading_rule.svg` | `ui/heroes_heading_rule.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_title_badge.svg` | `ui/heroes_title_badge.svg` |
+| `equipment_ui_assets/ui/heroes_title_badge.svg` | `ui/heroes_title_badge.svg` |
+| `inventory_ui/Components/beastbound/ui/heroes_title_badge.svg` | `ui/heroes_title_badge.svg` |
+| `equipment_ui_assets/equipment_screen/ui/nav_selected.svg` | `ui/nav_selected.svg` |
+| `equipment_ui_assets/ui/nav_selected.svg` | `ui/nav_selected.svg` |
+| `inventory_ui/Components/beastbound/ui/nav_selected.svg` | `ui/nav_selected.svg` |
+| `map_assets/ui/nav_selected.svg` | `ui/nav_selected.svg` |
+| `equipment_ui_assets/equipment_screen/ui/panel_navigation.svg` | `ui/panel_navigation.svg` |
+| `equipment_ui_assets/ui/panel_navigation.svg` | `ui/panel_navigation.svg` |
+| `inventory_ui/Components/beastbound/ui/panel_navigation.svg` | `ui/panel_navigation.svg` |
+| `map_assets/ui/panel_navigation.svg` | `ui/panel_navigation.svg` |
+| `equipment_ui_assets/equipment_screen/ui/panel_player_info.svg` | `ui/panel_player_info.svg` |
+| `equipment_ui_assets/ui/panel_player_info.svg` | `ui/panel_player_info.svg` |
+| `inventory_ui/Components/beastbound/ui/panel_player_info.svg` | `ui/panel_player_info.svg` |
+| `map_assets/ui/panel_player_info.svg` | `ui/panel_player_info.svg` |
+| `equipment_ui_assets/equipment_screen/ui/heroes_action_details.svg` | `ui/heroes_action_details.svg` |
+| `equipment_ui_assets/ui/heroes_team_count.svg` | `ui/heroes_team_count.svg` |
+
+56 importações equivalentes; 16 referências diretas e um carregamento dinâmico corrigidos. Inspeção direcionada de 30 consumidores; Godot pendente.

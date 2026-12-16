@@ -6,7 +6,7 @@
 
 [ext_resource type="FontFile" path="res://inventory_ui/Components/beastbound/fonts/Exo2.ttf" id="r3"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_player_info.svg" id="r4"]
+[ext_resource type="Texture2D" path="res://ui/panel_player_info.svg" id="r4"]
 
 [ext_resource type="Texture2D" path="res://ui/avatar_domador.svg" id="r5"]
 
@@ -26,15 +26,15 @@
 
 [ext_resource type="Texture2D" path="res://backgrounds/heroes_screen.svg" id="r13"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_title_badge.svg" id="r14"]
+[ext_resource type="Texture2D" path="res://ui/heroes_title_badge.svg" id="r14"]
 
 [ext_resource type="Texture2D" path="res://navigation/nav_equipment.svg" id="r15"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_heading_rule.svg" id="r16"]
+[ext_resource type="Texture2D" path="res://ui/heroes_heading_rule.svg" id="r16"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/panel_expanded.svg" id="r17"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/heroes_action_add.svg" id="r18"]
+[ext_resource type="Texture2D" path="res://ui/heroes_action_add.svg" id="r18"]
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/inventory/checkbox_empty.svg" id="r19"]
 
@@ -86,13 +86,13 @@
 
 [ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/icons/crafting_combine.svg" id="r43"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/panel_navigation.svg" id="r44"]
+[ext_resource type="Texture2D" path="res://ui/panel_navigation.svg" id="r44"]
 
 [ext_resource type="Texture2D" path="res://navigation/nav_adventure.svg" id="r45"]
 
 [ext_resource type="Texture2D" path="res://navigation/nav_heroes.svg" id="r46"]
 
-[ext_resource type="Texture2D" path="res://inventory_ui/Components/beastbound/ui/nav_selected.svg" id="r47"]
+[ext_resource type="Texture2D" path="res://ui/nav_selected.svg" id="r47"]
 
 [ext_resource type="Texture2D" path="res://navigation/nav_missions.svg" id="r48"]
 

@@ -357,7 +357,7 @@ func _update_chapter_cards() -> void:
 			var background_asset := "heroes_portrait_locked.svg"
 			if not locked:
 				background_asset = "heroes_portrait_selected.svg" if selected else "heroes_portrait_available.svg"
-			background.texture = load("res://map_assets/ui/" + background_asset)
+			background.texture = load("res://ui/" + background_asset)
 			background.visible = true
 			background.modulate = Color.WHITE
 			background.self_modulate.a = 0.0

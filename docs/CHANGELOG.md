@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 7: painéis e retratos de interface)
+
+### Alterado
+- 16 referências diretas nas cenas de inventário/mapa, inventory_visual_feedback.gd e asset_map.json redirecionadas para ui/; corrigido o carregamento dinâmico dos três estados de retrato em map_controller.gd.
+
+### Removido
+- 43 SVGs duplicados e 43 arquivos .import (67244 bytes).
+
+### Validação e pendências
+- 56 importações comparadas, parâmetros equivalentes. Inspeção direcionada de 30 consumidores em lotes de até dez consultas; nenhum UID retirado identificado no conjunto. Chaves Figma do asset_map e IDs de cenas preservados. Restam 94 duplicatas gráficas. Auditoria global e Godot pendentes; sem alteração intencional de arte, gameplay ou saves.
+
 ## 2026-12-16 — Saneamento gráfico (lote 6: cabeçalho)
 
 ### Alterado

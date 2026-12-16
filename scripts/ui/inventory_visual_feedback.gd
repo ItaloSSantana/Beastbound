@@ -1213,7 +1213,7 @@ func _create_confirmation_overlay() -> void:
 	_modal_text("Confirmar descarte", Vector2(40, 67), Vector2(panel_size.x - 160, 66), 49, ModernDesign.TEXT, true)
 	_add_confirmation_button("×", "modal_cancel", Vector2(panel_size.x - 112, 34), Vector2(72, 72), false)
 	var summary := TextureRect.new()
-	summary.texture = preload("res://equipment_ui_assets/ui/heroes_small_panel.svg")
+	summary.texture = preload("res://ui/heroes_small_panel.svg")
 	summary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	summary.position = Vector2(40, 145)
 	summary.size = Vector2(panel_size.x - 80, 140)
