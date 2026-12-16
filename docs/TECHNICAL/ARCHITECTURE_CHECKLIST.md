@@ -27,7 +27,7 @@ Branch: feature/auth-foundation
   lotes atuais.
 
 As referências restantes a /root foram reduzidas de 176 para 149 antes do
-último lote e permanecem concentradas em infraestrutura de autoload,
+último lote e para 127 após a migração final. Permanecem concentradas em infraestrutura de autoload,
 fallback de cenas independentes e managers que coordenam ciclo de vida,
 transações ou sinais. Essas exceções estão classificadas como legítimas; não
 há acoplamento inadequado conhecido na camada de apresentação após o último

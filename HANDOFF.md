@@ -49,7 +49,8 @@ from direct /root lookups to ServiceAccess (Heroes, hero progress, inventory
 feedback, offline progression, rewards, settings, missions and combat
 controls). A full static classification found no safe legacy deletion:
 remaining direct lookups are infrastructure, standalone-scene compatibility or
-manager lifecycle/transaction coordination.
+manager lifecycle/transaction coordination. The audited direct-reference count
+is 127, down from 176 at the start of the final migration.
 
 ## Preserved systems
 
