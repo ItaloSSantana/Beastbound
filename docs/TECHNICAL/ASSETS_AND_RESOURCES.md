@@ -244,3 +244,33 @@ UIDs canônicos: cristal `uid://dpghui8qqv16d`, experiência `uid://bom62er5rdoj
 | `map_assets/branding/forest_emblem.svg` | `branding/forest_emblem.svg` |
 
 Oito importações equivalentes; duas referências corrigidas. Inspeção direcionada em 20 consumidores, Godot pendente.
+
+### Lote 6 — cabeçalho
+
+| Caminho removido (e respectivo .import) | Canônico |
+|---|---|
+| `equipment_ui_assets/equipment_screen/ui/avatar_domador.svg` | `ui/avatar_domador.svg` |
+| `equipment_ui_assets/ui/avatar_domador.svg` | `ui/avatar_domador.svg` |
+| `inventory_ui/Components/beastbound/ui/avatar_domador.svg` | `ui/avatar_domador.svg` |
+| `map_assets/ui/avatar_domador.svg` | `ui/avatar_domador.svg` |
+| `equipment_ui_assets/equipment_screen/ui/bar_fill.svg` | `ui/bar_fill.svg` |
+| `equipment_ui_assets/ui/bar_fill.svg` | `ui/bar_fill.svg` |
+| `map_assets/ui/bar_fill.svg` | `ui/bar_fill.svg` |
+| `equipment_ui_assets/equipment_screen/ui/bar_track.svg` | `ui/bar_track.svg` |
+| `equipment_ui_assets/ui/bar_track.svg` | `ui/bar_track.svg` |
+| `inventory_ui/Components/beastbound/ui/bar_track.svg` | `ui/bar_track.svg` |
+| `map_assets/ui/bar_track.svg` | `ui/bar_track.svg` |
+| `equipment_ui_assets/equipment_screen/ui/bar_xp_fill.svg` | `ui/bar_xp_fill.svg` |
+| `equipment_ui_assets/ui/bar_xp_fill.svg` | `ui/bar_xp_fill.svg` |
+| `inventory_ui/Components/beastbound/ui/bar_xp_fill.svg` | `ui/bar_xp_fill.svg` |
+| `map_assets/ui/bar_xp_fill.svg` | `ui/bar_xp_fill.svg` |
+| `equipment_ui_assets/equipment_screen/ui/chip_currency.svg` | `ui/chip_currency.svg` |
+| `equipment_ui_assets/ui/chip_currency.svg` | `ui/chip_currency.svg` |
+| `inventory_ui/Components/beastbound/ui/chip_currency.svg` | `ui/chip_currency.svg` |
+| `map_assets/ui/chip_currency.svg` | `ui/chip_currency.svg` |
+| `equipment_ui_assets/equipment_screen/ui/chip_level.svg` | `ui/chip_level.svg` |
+| `equipment_ui_assets/ui/chip_level.svg` | `ui/chip_level.svg` |
+| `inventory_ui/Components/beastbound/ui/chip_level.svg` | `ui/chip_level.svg` |
+| `map_assets/ui/chip_level.svg` | `ui/chip_level.svg` |
+
+29 importações equivalentes; 12 referências corrigidas. Inspeção direcionada de 20 consumidores; Godot pendente.

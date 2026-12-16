@@ -147,13 +147,13 @@ func _build_overhaul_layout() -> void:
 	track.position = Vector2(59.4, 240.3)
 	track.size = Vector2(961.2, 21.06)
 	track.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	track.texture = load("res://inventory_ui/Components/beastbound/ui/bar_track.svg") as Texture2D
+	track.texture = load("res://ui/bar_track.svg") as Texture2D
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(track)
 	_capacity_fill = TextureRect.new()
 	_capacity_fill.name = "Fill"
 	_capacity_fill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_capacity_fill.texture = load("res://inventory_ui/Components/beastbound/ui/bar_xp_fill.svg") as Texture2D
+	_capacity_fill.texture = load("res://ui/bar_xp_fill.svg") as Texture2D
 	_capacity_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_child(_capacity_fill)
 	_add_bulk_label(content, "Capacidade atual do inventário", Vector2(59.4, 280.0), Vector2(700.0, 34.0), 25, Color(0.77, 0.68, 0.80), false)

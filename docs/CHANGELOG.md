@@ -2,6 +2,17 @@
 
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
+## 2026-12-16 — Saneamento gráfico (lote 6: cabeçalho)
+
+### Alterado
+- 12 referências em Equipment.tscn, scenes/map/Map.tscn e scripts/ui/inventory_visual_feedback.gd passam a usar os seis SVGs canônicos de cabeçalho em ui/.
+
+### Removido
+- 23 SVGs duplicados e 23 metadados .import (33414 bytes).
+
+### Validação e pendências
+- 29 importações comparadas, parâmetros equivalentes. Inspeção de 20 consumidores em grupos de até dez consultas; nenhum UID retirado encontrado no conjunto. Caminhos dinâmicos de capítulos e retratos do mapa preservados. Restam 137 duplicatas gráficas; auditoria global e Godot pendentes. Sem alteração intencional de arte, gameplay ou saves.
+
 ## 2026-12-16 — Saneamento gráfico (lote 5: fundo e emblema)
 
 ### Alterado
