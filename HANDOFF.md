@@ -17,7 +17,8 @@ coordinator; repositories/providers hide account paths and identity storage.
 `AppServices` (`scripts/core/application_services.gd`) is the composition root for
 the existing autoloads. It resolves services by name without duplicating them and
 supports standalone-scene fallback. Persistent shell, combat UI and profile view
-use it for their primary dependencies. Other direct autoload lookups are an
+use it for their primary dependencies. Transfer, Bestiary, Settings, Records and
+Forge views use `ServiceAccess` for the same contract. Other direct autoload lookups are an
 explicit migration backlog, not safe deletion candidates.
 
 ## Preserved systems

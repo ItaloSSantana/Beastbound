@@ -10,6 +10,7 @@ const Premium = preload("res://scripts/ui/emerald_premium.gd")
 const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
 const ForgeRecipes = preload("res://scripts/ui/forge_catalog.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 const RARITY_COLORS := [Color("#b5aebd"), Color("#96ce8d"), Color("#8eb2ed"), Color("#bd8be6"), Color("#e8ba66"), Color("#e9869d")]
 var selected: Array[StringName] = []
 var guaranteed := ""
@@ -32,7 +33,7 @@ var _disassembly_rarity_filter := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_rewards = get_node("/root/RewardManager")
+	_rewards = Services.resolve(self, &"RewardManager")
 	_vm.configure(_rewards)
 	_rewards.connect("inventory_changed", _on_inventory)
 	_rewards.connect("item_lock_changed", _on_inventory)

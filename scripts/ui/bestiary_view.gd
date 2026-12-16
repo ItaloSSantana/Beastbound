@@ -8,6 +8,7 @@ const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const CATEGORIES: Array[StringName] = [&"all", &"common", &"elite", &"boss"]
 const CATEGORY_LABELS := {&"all": "TODOS", &"common": "COMUNS", &"elite": "ELITES", &"boss": "CHEFES"}
+const Services = preload("res://scripts/core/service_access.gd")
 
 const BestiaryVM = preload("res://scripts/ui/bestiary_view_model.gd")
 var _vm := BestiaryVM.new()
@@ -19,7 +20,7 @@ var _filter_buttons: Dictionary = {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_vm.configure(get_node_or_null("/root/BestiaryManager"))
+	_vm.configure(Services.resolve(self, &"BestiaryManager"))
 	_build()
 	_vm.state_changed.connect(_refresh)
 

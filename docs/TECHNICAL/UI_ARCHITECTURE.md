@@ -53,8 +53,9 @@ after autoload initialization and exposes them by stable service name. It does n
 own manager state, persistence, or business rules. Views migrated to it retain a
 fallback to the legacy path so standalone scenes and fixtures remain compatible.
 
-The persistent shell, combat view and profile view now resolve their primary
-dependencies through `AppServices`. Remaining `/root/...` lookups are tracked as
+The persistent shell, combat view, profile view, transfer modal, Bestiário,
+Configurações, registros e Ferreiro now resolve their primary dependencies through
+`AppServices` via the small `ServiceAccess` adapter where appropriate. Remaining `/root/...` lookups are tracked as
 incremental migration work for managers and secondary views; removing them all in
 one pass would change lifecycle ordering and is not safe without dedicated tests.
 

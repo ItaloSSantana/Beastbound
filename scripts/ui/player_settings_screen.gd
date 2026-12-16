@@ -7,6 +7,7 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 const ViewModel = preload("res://scripts/settings/settings_view_model.gd")
 var _vm := ViewModel.new()
@@ -21,7 +22,7 @@ var _file_dialog: FileDialog
 var _restore_confirm: ConfirmationDialog
 
 func _ready() -> void:
-	_vm.configure(get_node_or_null("/root/SettingsManager"), get_node_or_null("/root/AuthBootstrap"))
+	_vm.configure(Services.resolve(self, &"SettingsManager"), Services.resolve(self, &"AuthBootstrap"))
 	_build()
 	_vm.state_changed.connect(_sync_from_manager)
 	_vm.message_requested.connect(_on_operation_message)

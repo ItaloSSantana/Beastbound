@@ -8,6 +8,7 @@ const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const ItemCatalog = preload("res://scripts/rewards/item_catalog.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 const RecordsVM = preload("res://scripts/ui/records_view_model.gd")
 var _vm := RecordsVM.new()
@@ -26,7 +27,7 @@ func setup(view_mode: StringName) -> void:
 		_build()
 
 func _ready() -> void:
-	_vm.configure(get_node_or_null("/root/PermanentProgressManager"), get_node_or_null("/root/CollectionManager"), get_node_or_null("/root/BattleHistoryManager"), get_node_or_null("/root/HeroRoster"))
+	_vm.configure(Services.resolve(self, &"PermanentProgressManager"), Services.resolve(self, &"CollectionManager"), Services.resolve(self, &"BattleHistoryManager"), Services.resolve(self, &"HeroRoster"))
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()

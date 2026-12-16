@@ -7,6 +7,7 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 var item_id: StringName = &""
 var source_hero_id: StringName = &""
@@ -21,7 +22,7 @@ var _busy := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_vm.configure(get_node("/root/RewardManager"), get_node("/root/HeroRoster"))
+	_vm.configure(Services.resolve(self, &"RewardManager"), Services.resolve(self, &"HeroRoster"))
 	_build()
 
 func _build() -> void:
