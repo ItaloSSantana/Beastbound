@@ -103,8 +103,7 @@ func _build_account_section(parent: VBoxContainer) -> void:
 	var bootstrap := get_node_or_null("/root/AuthBootstrap")
 	if bootstrap == null or not bool(bootstrap.get("enabled")) or bootstrap.call("active_account").is_empty():
 		return
-	var live_switch := bool(bootstrap.call("live_switch_enabled"))
-	var panel := _section(parent, "CONTA", "Sessão local de desenvolvimento. Sair retorna ao login." if live_switch else "Sessão local de desenvolvimento. Sair encerra o jogo com segurança.")
+	var panel := _section(parent, "CONTA", "Sessão local de desenvolvimento. Sair retorna ao login.")
 	var logout_button := _button("Sair da conta", false)
 	logout_button.pressed.connect(func():
 		if _manager != null and not bool(_manager.call("save_settings")):
@@ -112,8 +111,7 @@ func _build_account_section(parent: VBoxContainer) -> void:
 			return
 		if is_instance_valid(_save_timer):
 			_save_timer.stop()
-		var method := "request_logout_to_login" if live_switch else "logout_and_close"
-		if not bool(bootstrap.call(method)):
+		if not bool(bootstrap.call("request_logout_to_login")):
 			_status.text = "Não foi possível encerrar a sessão com segurança."
 	)
 	panel.add_child(logout_button)

@@ -11,7 +11,7 @@ foreach ($stage in $stages) {
     $info.WorkingDirectory = $root
     $info.Arguments = "--headless --path . res://tests/auth_runtime_fixture.tscn -- --auth-scoped-dev --auth-fixture=$token --fixture-stage=$stage"
     if ($LiveSwitch) {
-        $info.Arguments = "--headless --path . res://tests/auth_live_switch_fixture.tscn -- --auth-scoped-dev --auth-live-switch-dev --auth-fixture=$token"
+        $info.Arguments = "--headless --path . res://tests/auth_live_switch_fixture.tscn -- --auth-scoped-dev --auth-fixture=$token"
     }
     $info.UseShellExecute = $false
     $info.RedirectStandardOutput = $true

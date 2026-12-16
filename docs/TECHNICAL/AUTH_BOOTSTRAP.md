@@ -24,3 +24,6 @@ The runtime fixture launcher accepts -LiveSwitch, uses a fresh isolated namespac
 
 ## Live switch timeout diagnostics
 The first live-switch execution timed out; the four cross-process stages passed again. The launcher now prints and retains stdout/stderr even when killed, and requires the explicit completion marker. The runner is a root sibling created by a disposable launch scene, not a former current_scene. A watchdog and transition traces locate incomplete runs. The underlying timeout cause is not yet confirmed; runtime validation remains required.
+
+## Consolidated logout
+At 1989341 the user reported the four-process fixture and the A/B/A single-process fixture passing, including all 16 manager replacements. Logout to login is now the only production logout path in scoped development mode. The extra --auth-live-switch-dev option and logout_and_close method are removed. Cross-process tests explicitly terminate their own process after flush and session removal; the live fixture exercises production teardown. Normal legacy launch and the debug-only mock-provider restriction remain unchanged. Android manual validation and full regression remain outstanding.

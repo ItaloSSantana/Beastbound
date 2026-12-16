@@ -87,22 +87,8 @@ func can_enter(account: Dictionary) -> bool:
 func active_account() -> Dictionary:
 	return result.get("account", {}).duplicate(true) if result.get("ok", false) else {}
 
-func logout_and_close() -> bool:
-	if not is_account_prepared() or auth == null:
-		return false
-	if not _runtime.flush(get_tree().root):
-		return false
-	if not bool(auth.call("logout")):
-		return false
-	# Keep the namespace immutable until process exit; never reuse live managers.
-	get_tree().quit()
-	return true
-
-func live_switch_enabled() -> bool:
-	return enabled and OS.get_cmdline_user_args().has("--auth-live-switch-dev")
-
 func request_logout_to_login() -> bool:
-	if not live_switch_enabled() or _switching or not is_account_prepared() or auth == null:
+	if not enabled or _switching or not is_account_prepared() or auth == null:
 		return false
 	var login_scene := load("res://scenes/auth/login_screen.tscn") as PackedScene
 	var scripts := _runtime.capture_scripts(get_tree().root)

@@ -84,7 +84,8 @@ func _run() -> void:
 			return
 		get_tree().quit()
 		return
-	# Production shutdown path flushes state, clears session and exits.
-	if not bool(bootstrap.call("logout_and_close")):
+	# Cross-process fixture intentionally ends after a verified logout.
+	# Keep this test-only process exit separate from the production UI.
+	if not bool(get_node("/root/PlayerProfile").call("flush_profile")) or not bool(get_node("/root/OfflineProgression").call("handle_shutdown")) or not bool(saver.call("flush_backups")) or not bool(service.call("logout")):
 		_check(false, "logout flush failed")
-		get_tree().quit(1)
+	get_tree().quit(1 if failures else 0)

@@ -1,5 +1,5 @@
 extends RefCounted
-## Central registry for account runtime. Live recreation is experimental.
+## Central registry for account runtime and session teardown.
 const MANAGER_NAMES: Array[String] = ["SaveManager", "HeroRoster", "RewardManager", "MapProgression", "BondManager", "GameManager", "OfflineProgression", "PlayerProfile", "SettingsManager", "TutorialManager", "BestiaryManager", "BattleHistoryManager", "PermanentProgressManager", "CollectionManager", "BuildPresets", "Stage6EventBridge"]
 
 func preflight(root: Window) -> bool:

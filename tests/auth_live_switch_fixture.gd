@@ -18,7 +18,7 @@ func _run() -> void:
 		if argument.begins_with("--auth-fixture="):
 			has_fixture = true
 			break
-	if not _check(bool(bootstrap.call("live_switch_enabled")) and has_fixture and not str(bootstrap.get("_fixture_root")).is_empty(), "isolated live switch mode"):
+	if not _check(bool(bootstrap.get("enabled")) and has_fixture and not str(bootstrap.get("_fixture_root")).is_empty(), "isolated live switch mode"):
 		tree.quit(1)
 		return
 	# Runner is a root sibling of the disposable launch scene.

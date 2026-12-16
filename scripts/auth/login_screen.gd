@@ -88,7 +88,7 @@ func _layout() -> void:
 func _process(delta: float) -> void:
 	# When Android opens its native keyboard, keep the focused editor visible.
 	var wanted := 0.0
-	var keyboard_height := DisplayServer.virtual_keyboard_get_height()
+	var keyboard_height := DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
 	var focus := get_viewport().gui_get_focus_owner()
 	if keyboard_height > 0 and focus is LineEdit and is_ancestor_of(focus):
 		var window_height := maxf(1.0, float(DisplayServer.window_get_size().y))
