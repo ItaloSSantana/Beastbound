@@ -35,7 +35,12 @@ func _run() -> void:
 						break
 				_check(is_instance_valid(controller), "Heroes controller missing")
 				if is_instance_valid(controller):
-					_check(controller.get("_roster") == root.get_node_or_null("HeroRoster"), "Heroes roster not initialized")
+					var view_model: RefCounted = controller.get("_heroes_vm")
+					var roster := root.get_node_or_null("HeroRoster")
+					_check(is_instance_valid(view_model), "Heroes view model not initialized")
+					if is_instance_valid(view_model):
+						_check(view_model.get("_roster") == roster, "Heroes roster not injected into view model")
+						_check(view_model.call("selected_id") == roster.call("get_selected_hero_id"), "Heroes view model selection differs from roster")
 					_check(is_instance_valid(controller.get("_action_button")), "Heroes initialization did not finish")
 			if route == &"equipment" and container.get_child_count() == 1:
 				var feedback := container.get_child(0).get_node_or_null("VisualFeedback")
