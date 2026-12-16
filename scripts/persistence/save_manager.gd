@@ -164,7 +164,9 @@ func transaction(transaction_id: String, paths: PackedStringArray, operation: Ca
 	return {"ok": true, "result": raw_result}
 
 func flush_backups() -> bool:
-	if _transaction_active or not _snapshot_dirty:
+	if _transaction_active:
+		return false
+	if not _snapshot_dirty:
 		return true
 	var files := _capture_files(_domain_files())
 	if files.is_empty():

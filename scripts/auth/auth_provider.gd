@@ -18,3 +18,6 @@ func restore(_account_id: String) -> Dictionary:
 
 func link_guest(_account_id: String, _email: String, _password: String, _display_name: String) -> Dictionary:
 	return {"ok": false, "code": "not_implemented"}
+
+func request_password_recovery(_email: String) -> Dictionary:
+	return {"ok": false, "code": "not_implemented"}

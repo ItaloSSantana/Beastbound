@@ -15,7 +15,7 @@ func _enter_tree() -> void:
 		return
 	enabled = true
 	# Select a namespace before later autoloads can read or write saves.
-	# If restoration fails, use a disposable namespace, never the legacy files.
+	# Without a valid session, gameplay initialization remains deferred.
 	var provider := Provider.new()
 	auth = Service.new()
 	auth.call("initialize", provider)
@@ -62,17 +62,21 @@ func active_account() -> Dictionary:
 	return result.get("account", {}).duplicate(true) if result.get("ok", false) else {}
 
 func logout_and_close() -> bool:
-	if not enabled or not result.get("ok", false) or auth == null:
+	if not is_account_prepared() or auth == null:
 		return false
 	var saver := get_node_or_null("/root/SaveManager")
-	if saver == null:
-		return false
 	var offline := get_node_or_null("/root/OfflineProgression")
-	if offline != null and offline.has_method("handle_shutdown"):
-		offline.call("handle_shutdown")
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if saver == null or offline == null or profile == null:
+		return false
+	if not bool(profile.call("flush_profile")):
+		return false
+	if not bool(offline.call("handle_shutdown")):
+		return false
 	if not bool(saver.call("flush_backups")):
 		return false
 	if not bool(auth.call("logout")):
 		return false
+	# Keep the namespace immutable until process exit; never reuse live managers.
 	get_tree().quit()
 	return true

@@ -75,7 +75,18 @@ func submit_recovery(email: String) -> void:
 	if not _valid_email(email):
 		_notice("Confira o e-mail", "Informe um e-mail válido para testar o formulário.")
 		return
-	_notice("Recuperação de senha", "O fluxo de recuperação é apenas visual nesta versão. Nenhum e-mail foi enviado.")
+	if _service == null:
+		_notice("Recuperação de senha", "O fluxo de recuperação é apenas visual nesta versão. Nenhum e-mail foi enviado.")
+		return
+	busy = true
+	busy_changed.emit(true)
+	var result: Dictionary = _service.call("request_password_recovery", email)
+	busy = false
+	busy_changed.emit(false)
+	if result.get("ok", false):
+		_notice("Recuperação de senha", "Solicitação simulada. Nenhum e-mail foi enviado e nenhuma senha foi alterada.")
+	else:
+		_notice("Não foi possível continuar", "Não foi possível simular a recuperação. Confira os dados ou tente novamente.")
 
 func _execute(method: String, args: Array) -> void:
 	busy = true

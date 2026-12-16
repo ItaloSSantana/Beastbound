@@ -1,6 +1,5 @@
 extends RefCounted
-## Intentionally not an autoload yet: account-specific gameplay saves must be
-## selected before the existing gameplay managers initialize.
+## Session service owned by AuthBootstrap; no scene or UI dependencies.
 var _provider: RefCounted
 const SessionRepository = preload("res://scripts/auth/session_repository.gd")
 var _sessions := SessionRepository.new()
@@ -58,3 +57,6 @@ func logout() -> bool:
 		return false
 	_account.clear()
 	return true
+
+func request_password_recovery(email: String) -> Dictionary:
+	return _provider.call("request_password_recovery", email)

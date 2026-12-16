@@ -299,12 +299,16 @@ func handle_foreground() -> void:
 	if get_pending_report().is_empty() and _game_manager != null and not _was_paused_before_background:
 		_game_manager.call("set_paused", false)
 
-func handle_shutdown() -> void:
+func handle_shutdown() -> bool:
+	if not _initialized or _state.is_empty():
+		return false
 	if not _backgrounded:
 		handle_background()
+	# Retry a failed checkpoint write rather than silently losing progress.
+	if not _save_state():
+		return false
 	var saver := get_node_or_null("/root/SaveManager")
-	if saver != null:
-		saver.call("flush_backups")
+	return saver != null and bool(saver.call("flush_backups"))
 
 func _process_return(start_utc: int, end_utc: int, checkpoint: Dictionary) -> void:
 	_state["awaiting_return"] = false

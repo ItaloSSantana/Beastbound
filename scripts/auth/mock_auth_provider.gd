@@ -162,3 +162,12 @@ func link_guest(account_id: String, email: String, password: String, display_nam
 		return _fail("email_exists")
 	var salt := _random_id()
 	return _store({"id": account_id, "kind": "registered", "provider": "email", "email": email, "display_name": display_name.strip_edges(), "salt": salt, "verifier": _verifier(password, salt)})
+
+func request_password_recovery(email: String) -> Dictionary:
+	if not _available():
+		return _fail("unavailable")
+	if not _valid_email(_email(email)):
+		return _fail("invalid_fields")
+	# Simulate acceptance only. No email delivery, account disclosure, or
+	# password mutation without a verified recovery channel.
+	return {"ok": true, "code": "recovery_simulated"}
