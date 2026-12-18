@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wdv613bbsvfl"
-path="res://.godot/imported/social.png-b00fa7e07716e72f260f8e80a462a29c.ctex"
+uid="uid://cvn2f4p735a8u"
+path="res://.godot/imported/field.png-b420099d3ec29986bfcf7d4fb558c50a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/auth/native/social.png"
-dest_files=["res://.godot/imported/social.png-b00fa7e07716e72f260f8e80a462a29c.ctex"]
+source_file="res://ui/emerald/auth/field.png"
+dest_files=["res://.godot/imported/field.png-b420099d3ec29986bfcf7d4fb558c50a.ctex"]
 
 [params]
 

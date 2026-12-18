@@ -1,0 +1,9 @@
+Beastbound — Emerald UI de autenticação
+Nove PNGs RGBA sem textos, conforme manifest.json.
+O login e o cadastro usam primary_button_simple, tab, field, social_button,
+guest_button, secondary_button e divider. primary_button e emerald_gem
+permanecem disponíveis no Design System.
+Campos, botões, textos e ícones nativos são compostos por login_screen.gd.
+Os estados luminosos são controlados por shader e tweens, sem trocar a geometria.
+Integração e microanimações aprovadas manualmente em 18/12/2026.
+Validação em dispositivo Android físico pendente.

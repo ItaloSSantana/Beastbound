@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qj87qeae5rjr"
-path="res://.godot/imported/tab_idle.png-8ee52596424157ee12d67c43acbd64ac.ctex"
+uid="uid://cxk68qrf3v3as"
+path="res://.godot/imported/emerald_gem.png-9c1cbeb11c966d13dd08f52d66d3b90e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/auth/native/tab_idle.png"
-dest_files=["res://.godot/imported/tab_idle.png-8ee52596424157ee12d67c43acbd64ac.ctex"]
+source_file="res://ui/emerald/auth/emerald_gem.png"
+dest_files=["res://.godot/imported/emerald_gem.png-9c1cbeb11c966d13dd08f52d66d3b90e.ctex"]
 
 [params]
 

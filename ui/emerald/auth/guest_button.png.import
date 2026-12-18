@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bcnebu1cvbi37"
-path="res://.godot/imported/primary.png-c6f55a3f20783418b92b0259ec056432.ctex"
+uid="uid://bcmw4jhh77a0m"
+path="res://.godot/imported/guest_button.png-70f3447d5428eb3b57bde4be561a17ff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/auth/native/primary.png"
-dest_files=["res://.godot/imported/primary.png-c6f55a3f20783418b92b0259ec056432.ctex"]
+source_file="res://ui/emerald/auth/guest_button.png"
+dest_files=["res://.godot/imported/guest_button.png-70f3447d5428eb3b57bde4be561a17ff.ctex"]
 
 [params]
 

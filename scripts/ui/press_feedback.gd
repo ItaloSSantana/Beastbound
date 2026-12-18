@@ -16,7 +16,7 @@ func _ready() -> void:
 	tree_exiting.connect(_restore_all)
 
 
-func press(target: Control, pointer_id: String, scale_factor: Vector2 = DEFAULT_PRESS_SCALE) -> void:
+func press(target: Control, pointer_id: String, scale_factor: Vector2 = DEFAULT_PRESS_SCALE, duration: float = PRESS_DURATION, gentle_back: bool = false) -> void:
 	if not is_instance_valid(target):
 		return
 	var target_id := target.get_instance_id()
@@ -26,10 +26,10 @@ func press(target: Control, pointer_id: String, scale_factor: Vector2 = DEFAULT_
 	_active_pointers[target_id] = pointers
 	target.pivot_offset = target.size * 0.5
 	var original_scale: Vector2 = _original_transforms[target_id]["scale"]
-	_animate_scale(target, original_scale * scale_factor, PRESS_DURATION)
+	_animate_scale(target, original_scale * scale_factor, duration, gentle_back)
 
 
-func release(target: Control, pointer_id: String) -> void:
+func release(target: Control, pointer_id: String, duration: float = RELEASE_DURATION, gentle_back: bool = false) -> void:
 	if not is_instance_valid(target):
 		return
 	var target_id := target.get_instance_id()
@@ -41,7 +41,7 @@ func release(target: Control, pointer_id: String) -> void:
 		_active_pointers[target_id] = pointers
 		return
 	_active_pointers.erase(target_id)
-	_animate_scale(target, _original_transforms[target_id]["scale"], RELEASE_DURATION)
+	_animate_scale(target, _original_transforms[target_id]["scale"], duration, gentle_back)
 
 
 func cancel(target: Control) -> void:
@@ -64,10 +64,12 @@ func _capture_transform(target: Control) -> void:
 	}
 
 
-func _animate_scale(target: Control, destination: Vector2, duration: float) -> void:
+func _animate_scale(target: Control, destination: Vector2, duration: float, gentle_back: bool = false) -> void:
 	var target_id := target.get_instance_id()
 	_kill_tween(target_id)
 	var tween := ModernDesign.motion(self, target)
+	if gentle_back:
+		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_active_tweens[target_id] = tween
 	tween.tween_property(target, "scale", destination, duration)
 	tween.finished.connect(_on_tween_finished.bind(target_id, tween))

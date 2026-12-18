@@ -9,18 +9,23 @@ const ART_TEXTURES := {
 	"eye_off": preload("res://ui/auth/native/eye_off.png"),
 	"eye_on": preload("res://ui/auth/native/eye_on.png"),
 	"facebook": preload("res://ui/auth/native/facebook.png"),
-	"field": preload("res://ui/auth/native/field.png"),
+	"field": preload("res://ui/emerald/auth/field.png"),
 	"glow": preload("res://ui/auth/native/glow.png"),
 	"google": preload("res://ui/auth/native/google.png"),
-	"guest": preload("res://ui/auth/native/guest.png"),
+	"guest": preload("res://ui/emerald/auth/guest_button.png"),
 	"lock": preload("res://ui/auth/native/lock.png"),
 	"mail": preload("res://ui/auth/native/mail.png"),
-	"primary": preload("res://ui/auth/native/primary.png"),
-	"social": preload("res://ui/auth/native/social.png"),
-	"tab_active": preload("res://ui/auth/native/tab_active.png"),
-	"tab_idle": preload("res://ui/auth/native/tab_idle.png"),
+	"primary": preload("res://ui/emerald/auth/primary_button_simple.png"),
+	"social": preload("res://ui/emerald/auth/social_button.png"),
+	"tab": preload("res://ui/emerald/auth/tab.png"),
+	"secondary": preload("res://ui/emerald/auth/secondary_button.png"),
+	"divider": preload("res://ui/emerald/auth/divider.png"),
 	"user": preload("res://ui/auth/native/user.png"),
 }
+const TOP_LIGHT := preload("res://scripts/auth/auth_top_light.gdshader")
+const PressFeedback = preload("res://scripts/ui/press_feedback.gd")
+const ButtonFeedback = preload("res://scripts/auth/auth_button_feedback.gd")
+const Design = preload("res://scripts/ui/modern_design.gd")
 const MAIN_SCENE := "res://Main.tscn"
 const DESIGN_SIZE := Vector2(928.0, 1648.0)
 const Type = preload("res://scripts/ui/emerald_typography.gd")
@@ -42,8 +47,10 @@ var _transition: Tween
 var _keyboard_shift := 0.0
 var _glow: TextureRect
 var _focus_before_modal: Control
+var _press_feedback := PressFeedback.new()
 
 func _ready() -> void:
+	add_child(_press_feedback)
 	_view_model.mode_changed.connect(func(_mode: String): _rebuild_form(true))
 	_view_model.notice_requested.connect(_notice)
 	_view_model.entry_requested.connect(_on_entry_requested)
@@ -63,8 +70,8 @@ func _ready() -> void:
 	var pulse := create_tween().set_loops()
 	pulse.tween_property(_glow, "modulate:a", 0.85, 2.0).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(_glow, "modulate:a", 0.30, 2.0).set_trans(Tween.TRANS_SINE)
-	_enter_tab = _button(_canvas, "LoginTab", "ENTRAR", Rect2(145, 397, 319, 93), "tab_active", 34, func(): _set_mode("login"))
-	_register_tab = _button(_canvas, "RegisterTab", "REGISTRAR", Rect2(464, 397, 315, 93), "tab_idle", 32, func(): _set_mode("register"))
+	_enter_tab = _button(_canvas, "LoginTab", "ENTRAR", Rect2(145, 414, 319, 0), "tab", 32, func(): _set_mode("login"))
+	_register_tab = _button(_canvas, "RegisterTab", "REGISTRAR", Rect2(464, 414, 319, 0), "tab", 32, func(): _set_mode("register"))
 	_link(_canvas, "Privacy", "Política de Privacidade", Rect2(184, 1545, 240, 53), func(): _notice("Privacidade", "A política de privacidade será disponibilizada antes do lançamento. Nenhum dado é enviado nesta versão."), 23)
 	_label(_canvas, "FooterDivider1", "|", Rect2(426, 1545, 36, 53), 24, GOLD)
 	_link(_canvas, "Terms", "Termos de Uso", Rect2(470, 1545, 180, 53), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."), 23)
@@ -106,7 +113,7 @@ func _texture(key: String) -> Texture2D:
 	return texture
 
 func verify_art() -> bool:
-	if ART_TEXTURES.size() != 15:
+	if ART_TEXTURES.size() != 16:
 		return false
 	for key in ART_TEXTURES:
 		var texture := ART_TEXTURES[key] as Texture2D
@@ -156,13 +163,21 @@ func _outline(color: Color, thickness: int = 2) -> StyleBoxFlat:
 
 func _button_skin(button: Button, key: String) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var skin: StyleBox = StyleBoxEmpty.new() if key.is_empty() else _style(key)
+		var skin: StyleBox = StyleBoxEmpty.new()
+		if not key.is_empty():
+			var texture_style := _style(key)
+			if state == "disabled":
+				texture_style.modulate_color = Color(0.58, 0.61, 0.58)
+			skin = texture_style
 		button.add_theme_stylebox_override(state, skin)
-	button.add_theme_stylebox_override("focus", _outline(Color(0.72, 1.0, 0.78, 0.72)))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new() if not key.is_empty() else _outline(Color(0.72, 1.0, 0.78, 0.72)))
 
 func _button(parent: Control, node_name: String, value: String, rect: Rect2, key: String, font_size: int, action: Callable, body: bool = false) -> Button:
 	var button := Button.new()
 	button.text = value
+	if not key.is_empty():
+		var art_size := _texture(key).get_size()
+		rect.size.y = rect.size.x * art_size.y / art_size.x
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font", Type.FONT_BODY if body else Type.FONT_DISPLAY)
 	button.add_theme_font_size_override("font_size", font_size)
@@ -172,36 +187,79 @@ func _button(parent: Control, node_name: String, value: String, rect: Rect2, key
 	button.add_theme_constant_override("outline_size", 2)
 	_button_skin(button, key)
 	_place(parent, button, node_name, rect)
-	button.pivot_offset = rect.size * 0.5
-	button.pressed.connect(action)
-	button.mouse_entered.connect(func(): _animate_button(button, 1.012, 1.10))
-	button.mouse_exited.connect(func(): _animate_button(button, 1.0, 1.0))
-	button.button_down.connect(func(): _animate_button(button, 0.975, 0.90))
-	button.button_up.connect(func(): _animate_button(button, 1.0, 1.0))
+	# Keep the native Button's event rectangle fixed. Only its presentation
+	# child scales, with the original art below native text and icons.
+	button.self_modulate.a = 0.0
+	var visual := Control.new()
+	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(button, visual, "Visual", Rect2(Vector2.ZERO, button.size))
+	var effect: ShaderMaterial
+	if not key.is_empty():
+		var surface := _image(visual, "TopLight", key, Rect2(Vector2.ZERO, button.size))
+		effect = _set_up_light(surface)
+	else:
+		var focus := Panel.new()
+		focus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus.add_theme_stylebox_override("panel", button.get_theme_stylebox("focus"))
+		_place(visual, focus, "Focus", Rect2(Vector2.ZERO, button.size))
+		focus.hide()
+		button.focus_entered.connect(focus.show)
+		button.focus_exited.connect(focus.hide)
+	if not value.is_empty():
+		var caption := Label.new()
+		caption.text = value
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		caption.add_theme_font_override("font", button.get_theme_font("font"))
+		caption.add_theme_font_size_override("font_size", font_size)
+		caption.add_theme_color_override("font_color", WHITE if body else GOLD)
+		caption.add_theme_color_override("font_outline_color", Color(0.0, 0.07, 0.04, 0.85))
+		caption.add_theme_constant_override("outline_size", 2)
+		_place(visual, caption, "Caption", Rect2(Vector2.ZERO, button.size))
+	var driver := ButtonFeedback.new()
+	driver.name = "Interaction"
+	button.add_child(driver)
+	driver.configure(button, visual, effect, _press_feedback, key)
+	button.pressed.connect(func():
+		if driver.allows_activation():
+			action.call())
 	return button
 
-func _animate_button(button: Button, factor: float, brightness: float) -> void:
-	if not is_instance_valid(button) or button.disabled:
-		return
-	var previous: Tween = button.get_meta("motion") as Tween if button.has_meta("motion") else null
+func _set_up_light(control: Control) -> ShaderMaterial:
+	var effect := ShaderMaterial.new()
+	effect.shader = TOP_LIGHT
+	effect.set_shader_parameter("strength", 0.0)
+	effect.set_shader_parameter("hover_amount", 0.0)
+	effect.set_shader_parameter("pressed_amount", 0.0)
+	effect.set_shader_parameter("ripple_progress", 1.0)
+	effect.set_shader_parameter("sweep_progress", 1.0)
+	effect.set_shader_parameter("sweep_amount", 0.0)
+	effect.set_shader_parameter("aspect", control.size.x / maxf(1.0, control.size.y))
+	control.material = effect
+	return effect
+
+func _animate_light(control: Control, effect: ShaderMaterial, strength: float) -> void:
+	var previous := control.get_meta("light_tween", null) as Tween if control.has_meta("light_tween") else null
 	if previous != null and previous.is_valid():
 		previous.kill()
-	if button == _enter_tab or button == _register_tab:
-		factor = 1.0 # Do not overlap the adjacent tab during hover.
-	var tween := button.create_tween().set_parallel(true)
-	button.set_meta("motion", tween)
-	tween.tween_property(button, "scale", Vector2.ONE * factor, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(button, "modulate", Color(brightness, brightness, brightness, 1.0), 0.13)
+	var tween := Design.motion(control)
+	control.set_meta("light_tween", tween)
+	var current := float(effect.get_shader_parameter("strength"))
+	var apply_strength := func(value: float): effect.set_shader_parameter("strength", value)
+	tween.tween_method(apply_strength, current, strength, 0.15 if strength > 0.0 else 0.18).set_trans(Tween.TRANS_SINE)
 
 func _link(parent: Control, node_name: String, value: String, rect: Rect2, action: Callable, font_size: int = 25) -> Button:
 	var button := _button(parent, node_name, value, rect, "", font_size, action)
 	button.add_theme_font_override("font", SERIF)
+	var visual := button.get_node("Visual") as Control
+	(visual.get_node("Caption") as Label).add_theme_font_override("font", SERIF)
 	var underline := ColorRect.new()
 	underline.name = "Underline"
 	underline.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.8)
 	underline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var text_width := SERIF.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	_place(button, underline, "Underline", Rect2((rect.size.x - text_width) * 0.5, rect.size.y * 0.5 + float(font_size) * 0.55, text_width, 1.5))
+	_place(visual, underline, "Underline", Rect2((rect.size.x - text_width) * 0.5, rect.size.y * 0.5 + float(font_size) * 0.55, text_width, 1.5))
 	return button
 
 func _scoped_enabled() -> bool:
@@ -250,8 +308,8 @@ func _rebuild_form(animate: bool) -> void:
 	_form.size = DESIGN_SIZE
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
-	_button_skin(_enter_tab, "tab_active" if _view_model.mode != "register" else "tab_idle")
-	_button_skin(_register_tab, "tab_active" if _view_model.mode == "register" else "tab_idle")
+	_enter_tab.get_node("Interaction").set_selected(_view_model.mode != "register")
+	_register_tab.get_node("Interaction").set_selected(_view_model.mode == "register")
 	match _view_model.mode:
 		"register": _build_register()
 		"recovery": _build_recovery()
@@ -268,14 +326,18 @@ func _field(node_name: String, hint: String, icon: String, y: float, height: flo
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(_form, holder, node_name + "Field", rect)
-	_image(holder, "Frame", "field", Rect2(0, 0, rect.size.x, height))
+	var frame := NinePatchRect.new()
+	frame.texture = _texture("field")
+	# Scale the end caps uniformly, extending only the middle of the field.
+	var factor := height / frame.texture.get_height()
+	frame.patch_margin_left = 220
+	frame.patch_margin_right = 220
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(holder, frame, "Frame", Rect2(Vector2.ZERO, rect.size / factor))
+	frame.scale = Vector2.ONE * factor
+	var effect := _set_up_light(frame)
 	if not icon.is_empty():
-		_image(holder, "Icon", icon, Rect2(29, (height - 42) * 0.5, 45, 42))
-	var focus_border := Panel.new()
-	focus_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	focus_border.add_theme_stylebox_override("panel", _outline(Color("#7cffe1"), 3))
-	_place(holder, focus_border, "FocusBorder", Rect2(3, 3, rect.size.x - 6, height - 6))
-	focus_border.modulate.a = 0.0
+		_image(holder, "Icon", icon, Rect2(45, (height - 36) * 0.5, 38, 36))
 	var input := LineEdit.new()
 	input.placeholder_text = hint
 	input.secret = password
@@ -294,26 +356,20 @@ func _field(node_name: String, hint: String, icon: String, y: float, height: flo
 	input.add_theme_color_override("selection_color", Color("#226d55"))
 	for state in ["normal", "focus", "read_only"]:
 		input.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_place(holder, input, node_name, Rect2(99, 5, 406 if password else 473, height - 10))
-	input.focus_entered.connect(func(): _animate_focus(focus_border, 1.0))
-	input.focus_exited.connect(func(): _animate_focus(focus_border, 0.0))
+	_place(holder, input, node_name, Rect2(105, 5, 376 if password else 416, height - 10))
+	input.focus_entered.connect(func(): _animate_light(frame, effect, 0.62))
+	input.focus_exited.connect(func(): _animate_light(frame, effect, 0.0))
+	var reset_focus_light := func(): _animate_light(frame, effect, 0.0)
+	get_tree().root.focus_exited.connect(reset_focus_light)
+	frame.tree_exiting.connect(func():
+		get_tree().root.focus_exited.disconnect(reset_focus_light))
 	_fields[node_name] = input
 	if password:
-		var toggle := _button(holder, "ShowPassword", "", Rect2(511, 5, 73, height - 10), "", 24, func(): _toggle_secret(input))
-		var eye := _image(toggle, "Eye", "eye_off", Rect2(14, (height - 10 - 40) * 0.5, 45, 40))
+		var toggle := _button(holder, "ShowPassword", "", Rect2(482, 5, 63, height - 10), "", 24, func(): _toggle_secret(input))
+		var eye := _image(toggle.get_node("Visual") as Control, "Eye", "eye_off", Rect2(13, (height - 10 - 32) * 0.5, 37, 32))
 		input.set_meta("eye", eye)
 		toggle.tooltip_text = "Mostrar ou ocultar senha"
 	return input
-
-func _animate_focus(border: Control, alpha: float) -> void:
-	if not is_instance_valid(border):
-		return
-	var previous: Tween = border.get_meta("motion") as Tween if border.has_meta("motion") else null
-	if previous != null and previous.is_valid():
-		previous.kill()
-	var tween := border.create_tween()
-	border.set_meta("motion", tween)
-	tween.tween_property(border, "modulate:a", alpha, 0.15)
 
 func _toggle_secret(input: LineEdit) -> void:
 	input.secret = not input.secret
@@ -327,8 +383,8 @@ func _build_login() -> void:
 	_field("Email", "E-mail", "mail", 523)
 	var password := _field("Password", "Senha", "lock", 630, 84, true)
 	password.text_submitted.connect(func(_value: String): _submit_login())
-	_button(_form, "EnterButton", "ENTRAR", Rect2(155, 736, 618, 133), "primary", 43, _submit_login)
-	_link(_form, "ForgotPassword", "Esqueci minha senha", Rect2(300, 867, 328, 54), func(): _set_mode("recovery"), 30)
+	_button(_form, "EnterButton", "ENTRAR", Rect2(171, 741, 586, 0), "primary", 43, _submit_login)
+	_link(_form, "ForgotPassword", "Esqueci minha senha", Rect2(300, 877, 328, 46), func(): _set_mode("recovery"), 28)
 	_social_and_guest(930, 997, 1094, 1212)
 
 func _build_register() -> void:
@@ -337,7 +393,7 @@ func _build_register() -> void:
 	_field("Password", "Senha", "lock", 667, 70, true)
 	var confirm := _field("ConfirmPassword", "Confirmar senha", "lock", 748, 70, true)
 	confirm.text_submitted.connect(func(_value: String): _preview_registration())
-	_button(_form, "CreateAccount", "CRIAR CONTA", Rect2(155, 833, 618, 111), "primary", 36, _preview_registration)
+	_button(_form, "CreateAccount", "CRIAR CONTA", Rect2(199, 822, 530, 0), "primary", 36, _preview_registration)
 	_social_and_guest(951, 1002, 1092, 1212)
 
 func _build_recovery() -> void:
@@ -346,26 +402,36 @@ func _build_recovery() -> void:
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var email := _field("Email", "E-mail", "mail", 738)
 	email.text_submitted.connect(func(_value: String): _preview_recovery())
-	_button(_form, "SendRecovery", "RECUPERAR SENHA", Rect2(155, 850, 618, 120), "primary", 30, _preview_recovery)
+	_button(_form, "SendRecovery", "RECUPERAR SENHA", Rect2(199, 839, 530, 0), "secondary", 30, _preview_recovery)
 	_link(_form, "BackToLogin", "Voltar para entrar", Rect2(220, 992, 488, 70), func(): _set_mode("login"), 28)
 	_label(_form, "RecoveryNote", "Interface de demonstração • nenhum e-mail será enviado.", Rect2(185, 1100, 558, 100), 25, MUTED, true).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _social_and_guest(divider_y: float, google_y: float, facebook_y: float, guest_y: float) -> void:
+	var divider := _texture("divider")
+	var source_size := divider.get_size()
 	for side in [0, 1]:
-		var line := ColorRect.new()
-		line.color = Color(0.90, 0.73, 0.39, 0.96)
+		var end_piece := AtlasTexture.new()
+		end_piece.atlas = divider
+		var end_width := floorf(source_size.x * 0.26)
+		end_piece.region = Rect2(0.0 if side == 0 else source_size.x - end_width, 105, end_width, 105)
+		end_piece.filter_clip = true
+		var line := TextureRect.new()
+		line.texture = end_piece
+		line.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		line.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place(_form, line, "Divider" + str(side), Rect2(175 if side == 0 else 590, divider_y + 24, 160, 3))
+		_place(_form, line, "Divider" + str(side), Rect2(175 if side == 0 else 590, divider_y + 8, 160, 34))
 	_label(_form, "SocialCaption", "ou continue com", Rect2(339, divider_y, 250, 50), 27)
 	_social_button("GoogleButton", "Continuar com Google", "google", google_y)
 	_social_button("FacebookButton", "Continuar com Facebook", "facebook", facebook_y)
-	_button(_form, "GuestButton", "Entrar como visitante", Rect2(213, guest_y, 501, 69), "guest", 31, func(): _view_model.submit_guest())
-	_label(_form, "GuestNote", "Você poderá vincular sua conta depois.", Rect2(181, guest_y + 75, 566, 50), 25, WHITE)
+	_button(_form, "GuestButton", "Entrar como visitante", Rect2(222, guest_y, 484, 0), "guest", 30, func(): _view_model.submit_guest())
+	_label(_form, "GuestNote", "Você poderá vincular sua conta depois.", Rect2(181, guest_y + 110, 566, 50), 25, WHITE)
 
 func _social_button(node_name: String, caption: String, icon: String, y: float) -> void:
-	var button := _button(_form, node_name, "", Rect2(175, y, 578, 84), "social", 28, func(): _view_model.submit_social(icon), true)
-	_image(button, "ProviderIcon", icon, Rect2(55, 15, 55, 55))
-	_label(button, "ProviderText", caption, Rect2(135, 0, 410, 84), 32, WHITE, true)
+	var button := _button(_form, node_name, "", Rect2(175, y, 578, 94), "social", 28, func(): _view_model.submit_social(icon), true)
+	var visual := button.get_node("Visual") as Control
+	_image(visual, "ProviderIcon", icon, Rect2(65, 21, 49, 50))
+	_label(visual, "ProviderText", caption, Rect2(177, 0, 335, 94), 27, WHITE)
 
 func _submit_login() -> void:
 	_view_model.submit_login(_field_text("Email"), _field_text("Password"))
@@ -398,7 +464,7 @@ func _notice(title: String, message: String) -> void:
 	_label(panel, "DialogTitle", title, Rect2(22, 22, 594, 68), 32)
 	var message_label := _label(panel, "DialogMessage", message, Rect2(38, 102, 562, 180), 26, WHITE, true)
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var close := _button(panel, "CloseDialog", "OK", Rect2(102, 300, 434, 90), "guest", 28, _close_notice)
+	var close := _button(panel, "CloseDialog", "OK", Rect2(125, 300, 388, 0), "secondary", 28, _close_notice)
 	_modal.modulate.a = 0.0
 	_modal.create_tween().tween_property(_modal, "modulate:a", 1.0, 0.15)
 	close.focus_next = NodePath(".")

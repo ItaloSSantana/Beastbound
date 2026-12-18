@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fuj5sjmsoxj6"
-path="res://.godot/imported/tab_active.png-59b127afa8d58fa45978b022d58a4da0.ctex"
+uid="uid://dx5c8anfeimqi"
+path="res://.godot/imported/primary_button_simple.png-8e34d73dd253c384ff74e7c33892dfa6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/auth/native/tab_active.png"
-dest_files=["res://.godot/imported/tab_active.png-59b127afa8d58fa45978b022d58a4da0.ctex"]
+source_file="res://ui/emerald/auth/primary_button_simple.png"
+dest_files=["res://.godot/imported/primary_button_simple.png-8e34d73dd253c384ff74e7c33892dfa6.ctex"]
 
 [params]
 

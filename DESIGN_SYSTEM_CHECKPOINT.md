@@ -5,6 +5,14 @@
 ## Etapa 1
 Validação manual do usuário: 8/8 OK (mapa, bloqueios, dificuldade, confirmação, vitória/derrota, recompensas, descarte, navegação). Commits d1ed4e4, 9c3a613, 2f61f7a.
 
+## Auth — componentes Emerald Royal
+
+A tela de autenticação utiliza as molduras fornecidas em `ui/emerald/auth/`.
+Os controles `Button` e `LineEdit` mantêm texto e ícones independentes.
+Os campos preservam os chanfros com NinePatchRect e iluminam a mesma
+moldura no foco. A interface e as microanimações foram aprovadas manualmente
+em 18/12/2026. Validação em Android físico pendente.
+
 ## Etapa 2 — Consolidação de tokens
 Fonte principal: `scripts/ui/modern_design.gd`. Fundo #201a2b, superfície #2c2438, elevado #372d44, borda #483c54, ouro #c5a06b, texto #f2edf6, secundário #a99db8. Usar tokens semânticos para sucesso, destruição, ofensivo, defensivo e utilidade. Nunito Bold/ExtraBold para leitura; Exo 2 para títulos. Os valores existentes foram preservados para evitar regressões visuais.
 
