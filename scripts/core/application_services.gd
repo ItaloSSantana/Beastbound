@@ -30,7 +30,7 @@ func bind_tree(root: Node) -> void:
 
 func get_service(service_name: StringName) -> Node:
 	var service: Variant = _services.get(service_name)
-	return service as Node if service is Node and is_instance_valid(service) else null
+	return service as Node if is_instance_valid(service) and service is Node else null
 
 func has_service(service_name: StringName) -> bool:
 	return get_service(service_name) != null

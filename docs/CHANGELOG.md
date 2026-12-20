@@ -1,5 +1,46 @@
 # Changelog
 
+## 2026-12-20 — Aprovação do gerenciamento de conta
+
+### Validação e pendências
+- Validação manual da interface e dos fluxos locais aprovada pelo usuário.
+- Android físico continua pendente. Backend real, OAuth e nuvem permanecem fora do escopo.
+- Nenhuma alteração funcional nesta consolidação.
+
+
+## 2026-12-18 — Gerenciamento de conta local
+
+### Adicionado
+- Tela Royal Esmeralda em Configurações para consultar identidade e ações disponíveis.
+  Visitantes podem vincular o mesmo ID; contas com senha podem alterá-la,
+  solicitar recuperação simulada, trocar sessão ou excluir a conta.
+- Exclusão local com confirmação explícita, journal de recuperação e limpeza
+  restrita ao diretório da conta selecionada. Testes de integração e recuperação
+  de exclusão, além de duas capturas reais do Godot.
+
+### Alterado
+- A saída e a troca salvam o progresso antes de retornar ao login.
+  Visitantes devem vincular a conta antes de sair. Conflitos de e-mail
+  preservam ambas as contas sem transferir progresso.
+- Removido o encerramento de sessão duplicado do ViewModel de configurações.
+  O gerenciamento usa AuthBootstrap e o MockAuthProvider existentes.
+
+### Corrigido
+- A composição de serviços verifica a validade de nós antes de testar seu tipo
+  durante a recriação dos gerenciadores.
+- Vincular um visitante não regrava desnecessariamente o ID da sessão.
+
+### Validação e pendências
+- Regressão completa com 103 scripts, zero falhas e zero timeouts.
+  Após a limpeza localizada do ViewModel, seu teste e a integração de conta
+  passaram novamente. Teste adicional de armazenamento e recuperação de
+  exclusão aprovado. Fixtures de reinício em quatro processos e troca A/B/A
+  gráfica e headless aprovadas.
+- Godot 4.7.2 gráfico capturou a visão geral e o formulário de senha em
+  `docs/screenshots/account-management/`. Aprovação visual e Android físico pendentes.
+- Autenticação isolada continua opt-in no debug com `-- --auth-scoped-dev`.
+  Recuperação não envia e-mail nem altera senha. Backend, OAuth e nuvem fora do escopo.
+
 ## 2026-12-18 — Microanimações da autenticação
 
 ### Alterado

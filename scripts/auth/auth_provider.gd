@@ -21,3 +21,9 @@ func link_guest(_account_id: String, _email: String, _password: String, _display
 
 func request_password_recovery(_email: String) -> Dictionary:
 	return {"ok": false, "code": "not_implemented"}
+
+func change_password(_account_id: String, _old: String, _new: String) -> Dictionary:
+	return {"ok": false, "code": "not_implemented"}
+
+func delete_account(_account_id: String, _password: String) -> Dictionary:
+	return {"ok": false, "code": "not_implemented"}

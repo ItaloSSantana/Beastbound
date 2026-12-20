@@ -22,7 +22,7 @@ var _file_dialog: FileDialog
 var _restore_confirm: ConfirmationDialog
 
 func _ready() -> void:
-	_vm.configure(Services.resolve(self, &"SettingsManager"), Services.resolve(self, &"AuthBootstrap"))
+	_vm.configure(Services.resolve(self, &"SettingsManager"))
 	_build()
 	_vm.state_changed.connect(_sync_from_manager)
 	_vm.message_requested.connect(_on_operation_message)
@@ -101,15 +101,26 @@ func _build() -> void:
 	_setup_file_dialogs()
 
 func _build_account_section(parent: VBoxContainer) -> void:
-	if not _vm.has_account():
+	var panel := _section(parent, "CONTA", "Identidade e acesso à conta local.")
+	var manage := _button("Gerenciar conta", false)
+	manage.pressed.connect(_open_account_management)
+	panel.add_child(manage)
+
+func _open_account_management() -> void:
+	if is_instance_valid(get_node_or_null("AccountManagement")):
 		return
-	var panel := _section(parent, "CONTA", "Sessão local de desenvolvimento. Sair retorna ao login.")
-	var logout_button := _button("Sair da conta", false)
-	logout_button.pressed.connect(func():
-		if _vm.logout() and is_instance_valid(_save_timer):
-			_save_timer.stop()
+	if is_instance_valid(_save_timer) and _save_timer.time_left > 0.0:
+		_save_timer.stop()
+		if not _vm.save_pending():
+			return
+	var packed := preload("res://scenes/auth/account_management.tscn")
+	var screen := packed.instantiate() as Control
+	screen.call("configure", Services.resolve(self, &"AuthBootstrap"), Services.resolve(self, &"PlayerProfile"))
+	screen.connect("close_requested", func():
+		remove_child(screen)
+		screen.queue_free()
 	)
-	panel.add_child(logout_button)
+	add_child(screen)
 
 
 func _build_audio_section(parent: VBoxContainer) -> void:

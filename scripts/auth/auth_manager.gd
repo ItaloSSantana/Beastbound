@@ -40,7 +40,11 @@ func social(provider: String, subject: String) -> Dictionary:
 func link_guest(email: String, password: String, display_name: String) -> Dictionary:
 	if not has_session():
 		return {"ok": false, "code": "session_invalid"}
-	return _commit(_provider.call("link_guest", str(_account["id"]), email, password, display_name))
+	var result: Dictionary = _provider.call("link_guest", str(_account["id"]), email, password, display_name)
+	# Linking keeps the same ID and existing session file.
+	if result.get("ok", false):
+		_account = result["account"].duplicate(true)
+	return result
 
 func restore_session() -> Dictionary:
 	_account.clear()
@@ -60,3 +64,23 @@ func logout() -> bool:
 
 func request_password_recovery(email: String) -> Dictionary:
 	return _provider.call("request_password_recovery", email)
+
+func change_password(old_password: String, new_password: String) -> Dictionary:
+	if not has_session():
+		return {"ok": false, "code": "session_invalid"}
+	return _provider.call("change_password", str(_account["id"]), old_password, new_password)
+
+func delete_current(password: String) -> Dictionary:
+	if not has_session():
+		return {"ok": false, "code": "session_invalid"}
+	var id := str(_account["id"])
+	# Clear the session first; restore it if the provider refuses deletion.
+	if not _sessions.clear():
+		return {"ok": false, "code": "session_storage_error"}
+	var result: Dictionary = _provider.call("delete_account", id, password)
+	if not result.get("ok", false):
+		if not _sessions.save_account_id(id):
+			return {"ok": false, "code": "session_restore_failed"}
+		return result
+	_account.clear()
+	return result

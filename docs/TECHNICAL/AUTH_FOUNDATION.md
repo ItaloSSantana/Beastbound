@@ -1,5 +1,45 @@
 # Auth foundation (development only)
 
+## Gerenciamento de conta local
+
+A tela secundária fica em Configurações → Conta → Gerenciar conta. O ViewModel
+consulta a sessão do AuthBootstrap e o nome do PlayerProfile. A interface
+reutiliza os componentes Royal Esmeralda e PressFeedback. A sessão de
+autenticação com dados isolados continua sendo ativada explicitamente no
+debug com `-- --auth-scoped-dev`. Sem essa opção o gerenciamento informa que
+não há conta disponível e o fluxo legado permanece intacto.
+
+O MockAuthProvider altera a senha mediante verificação da senha atual.
+A vinculação de visitante mantém o mesmo ID e diretório, rejeitando e-mails
+já cadastrados sem mesclar progressos. Visitantes devem vincular a conta antes
+de sair ou trocar de sessão, pois não possuem credenciais de retorno.
+Trocar conta salva e encerra a sessão, voltando ao login existente.
+A recuperação aceita uma solicitação simulada, sem enviar e-mail nem alterar
+a senha. Não há autenticação externa ou segurança de produção.
+
+A exclusão exige a palavra EXCLUIR e, para contas com senha, a senha atual.
+Após salvar, o repositório registra um journal e move apenas o diretório da
+conta selecionada para uma área temporária. A remoção da identidade local
+precede a limpeza após desmontar os gerenciadores. Uma falha de identidade
+restaura o diretório; a recuperação na inicialização restaura ou conclui a
+limpeza conforme a existência da identidade. O journal é preservado se a
+limpeza falhar. Dados legados fora da conta não são excluídos.
+
+### Validação e uso
+
+Inicie o Godot 4.7.2 com `--path . -- --auth-scoped-dev`, registre uma conta
+fictícia ou entre como visitante e abra Configurações → Gerenciar conta.
+Para testes isolados, use também `--auth-fixture=<token_alfanumerico>`;
+esse modo guarda os dados em um namespace de teste separado.
+Os testes dedicados são `tests/test_account_management_storage.gd` e
+`tests/account_management_fixture.tscn`. O segundo exige
+`-- --auth-scoped-dev --auth-fixture=<token_novo>`.
+Capturas gráficas estão em `docs/screenshots/account-management/`.
+A validação manual foi aprovada em 20/12/2026. A validação em Android físico permanece pendente.
+
+## Histórico da fundação
+
+
 - AuthProvider is a synchronous local contract for this first mock. Remote providers will need asynchronous operations and server-issued tokens; never treat mock IDs or local session files as authentication proof.
 - MockAuthProvider persists isolated fixture identities in user://auth/mock_accounts.cfg, with normalized email uniqueness, salted iterative mock verifiers, guest and provider-subject identities, guest linking preserving the ID, and simulated unavailability.
 - AuthManager persists the mock account identifier separately in user://auth/session.cfg and supports restoration and logout. No real passwords or personal information should be used. The local verifier and session are not production security.

@@ -171,3 +171,32 @@ func request_password_recovery(email: String) -> Dictionary:
 	# Simulate acceptance only. No email delivery, account disclosure, or
 	# password mutation without a verified recovery channel.
 	return {"ok": true, "code": "recovery_simulated"}
+
+func change_password(account_id: String, old: String, new_password: String) -> Dictionary:
+	if not _available():
+		return _fail("unavailable")
+	if not _accounts.has(account_id) or _accounts[account_id].get("kind") != "registered":
+		return _fail("not_registered")
+	if not _valid_password(new_password):
+		return _fail("invalid_fields")
+	var account: Dictionary = _accounts[account_id].duplicate(true)
+	if str(account.get("verifier", "")) != _verifier(old, str(account.get("salt", ""))):
+		return _fail("invalid_credentials")
+	var salt := _random_id()
+	account["salt"] = salt
+	account["verifier"] = _verifier(new_password, salt)
+	return _store(account)
+
+func delete_account(account_id: String, password: String) -> Dictionary:
+	if not _available():
+		return _fail("unavailable")
+	if not _accounts.has(account_id):
+		return _fail("session_invalid")
+	var account: Dictionary = _accounts[account_id]
+	if account.get("kind") == "registered" and str(account.get("verifier", "")) != _verifier(password, str(account.get("salt", ""))):
+		return _fail("invalid_credentials")
+	var candidate := _accounts.duplicate(true)
+	candidate.erase(account_id)
+	if not _save(candidate):
+		return _fail("storage_error")
+	return {"ok": true, "code": "deleted"}

@@ -6,6 +6,8 @@ const Service = preload("res://scripts/auth/auth_manager.gd")
 const Bootstrap = preload("res://scripts/auth/account_bootstrap_service.gd")
 const Paths = preload("res://scripts/persistence/save_path_repository.gd")
 const Runtime = preload("res://scripts/auth/gameplay_runtime_service.gd")
+const Deletions = preload("res://scripts/auth/account_deletion_repository.gd")
+var _deletions := Deletions.new()
 var _runtime := Runtime.new()
 var auth: RefCounted
 var enabled := false
@@ -44,13 +46,16 @@ func _enter_tree() -> void:
 	auth = Service.new()
 	var auth_root := "user://auth/" if _fixture_root.is_empty() else _fixture_root + "auth/"
 	auth.call("initialize", provider, auth_root + "session.cfg")
-	if provider.initialize(auth_root + "mock_accounts.cfg"):
+	_deletions.configure(_fixture_root if not _fixture_root.is_empty() else "user://")
+	if not provider.initialize(auth_root + "mock_accounts.cfg"):
+		result = {"ok": false, "code": "provider_storage_error"}
+	elif not _deletions.recover(provider):
+		result = {"ok": false, "code": "account_deletion_recovery_required"}
+	else:
 		login_available = true
 		var bootstrap := Bootstrap.new()
 		bootstrap.configure(auth)
 		result = bootstrap.prepare_account(_claim_legacy_pending)
-	else:
-		result = {"ok": false, "code": "provider_storage_error"}
 	if result.get("ok", false):
 		_claim_legacy_pending = false
 	if not result.get("ok", false):
@@ -127,7 +132,7 @@ func request_logout_to_login() -> bool:
 	call_deferred("_finish_live_logout", login_scene, scripts)
 	return true
 
-func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
+func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary, deleted_id: String = "") -> void:
 	var tree := get_tree()
 	var old_id := Paths.current_account_id()
 	_trace_switch("begin teardown")
@@ -144,6 +149,9 @@ func _finish_live_logout(login_scene: PackedScene, scripts: Dictionary) -> void:
 		tree.quit(2)
 		return
 	_trace_switch("old managers removed; namespace released")
+	if not deleted_id.is_empty() and not _deletions.finish(deleted_id, true):
+		# The journal remains for recovery on the next launch.
+		push_error("Account removed; pending account data cleanup will be retried at boot.")
 	if not _runtime.recreate_dormant(tree.root, scripts):
 		push_error("Account runtime recreation failed.")
 		tree.quit(2)
@@ -164,3 +172,47 @@ func _rebind_application_services() -> void:
 	var services := get_node_or_null("/root/AppServices")
 	if services != null and services.has_method("bind_tree"):
 		services.call("bind_tree", get_tree().root)
+
+func link_current_guest(email: String, password: String, display_name: String) -> Dictionary:
+	if not is_account_prepared() or _switching:
+		return {"ok": false, "code": "session_invalid"}
+	var response: Dictionary = auth.call("link_guest", email, password, display_name)
+	if response.get("ok", false):
+		var account: Dictionary = response.get("account", {})
+		if str(account.get("id", "")) != Paths.current_account_id():
+			return {"ok": false, "code": "account_mismatch"}
+		result = {"ok": true, "code": "ready", "account": account}
+	return response
+
+func change_current_password(old_password: String, new_password: String) -> Dictionary:
+	if not is_account_prepared() or _switching:
+		return {"ok": false, "code": "session_invalid"}
+	return auth.call("change_password", old_password, new_password)
+
+func request_delete_account(password: String) -> Dictionary:
+	if not is_account_prepared() or _switching or auth == null:
+		return {"ok": false, "code": "session_invalid"}
+	var scene := load("res://scenes/auth/login_screen.tscn") as PackedScene
+	var scripts := _runtime.capture_scripts(get_tree().root)
+	if scene == null or scripts.is_empty() or not _runtime.owns_runtime(get_tree().root):
+		return {"ok": false, "code": "manager_unavailable"}
+	if not _runtime.flush(get_tree().root):
+		return {"ok": false, "code": "save_failed"}
+	var id := Paths.current_account_id()
+	if not _deletions.stage(id):
+		return {"ok": false, "code": "storage_error"}
+	var response: Dictionary = auth.call("delete_current", password)
+	if not response.get("ok", false):
+		if not _deletions.finish(id, false):
+			return {"ok": false, "code": "recovery_required"}
+		return response
+	_switching = true
+	login_available = false
+	call_deferred("_finish_live_logout", scene, scripts, id)
+	return {"ok": true, "code": "deletion_started"}
+
+func request_current_recovery() -> Dictionary:
+	var account := active_account()
+	if account.is_empty() or account.get("kind") != "registered" or _switching:
+		return {"ok": false, "code": "not_registered"}
+	return auth.call("request_password_recovery", str(account.get("email", "")))

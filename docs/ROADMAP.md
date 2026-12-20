@@ -20,3 +20,10 @@ PvP, guildas, monetização e expansão ampla de elenco não são prioridades at
 - Próximos: revisar Beastbond e interface; demais sistemas conforme lacunas reais, sem duplicar funcionalidades já implementadas nas etapas 1–6; depois conteúdo dos capítulos restantes.
 - Adiados por custo/prioridade: VFX elaborados, áudio, loja e monetização. Balanceamento permanece pausado; atualizar simulador antes de retomá-lo.
 - Documentação e changelog obrigatórios em cada lote. Android e aprovação final continuam pendentes.
+
+## Gerenciamento de conta — 18/12/2026
+
+- Implementada a gestão local com vínculo de visitante, troca via login,
+  alteração de senha, recuperação simulada e exclusão isolada recuperável.
+- Validação manual aprovada em 20/12/2026. Testes em Android físico pendentes. Integrações
+  externas, OAuth e sincronização em nuvem continuam fora desta etapa.

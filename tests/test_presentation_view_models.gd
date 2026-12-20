@@ -46,7 +46,7 @@ func _run() -> void:
 	svm.set_fps(90)
 	_check(states.size() == 1 and settings.fps == 90, "settings observable")
 	_check(svm.backup_path("test") == "test.bbbackup", "backup extension")
-	_check(svm.save_pending() and not svm.has_account(), "save and unavailable account")
+	_check(svm.save_pending(), "settings saved")
 	var profile := ProfileFixture.new()
 	var pvm := Profile.new()
 	var messages: Array[bool] = []
