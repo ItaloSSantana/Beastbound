@@ -1,5 +1,8 @@
 class_name PlayerProfileManager
 extends Node
+
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const ProfileRepositoryScript = preload("res://scripts/profile/profile_repository.gd")
 ## Local account profile and account-level progression. Gameplay systems call
 ## these event APIs; presentation does not mutate profile data directly.
 
@@ -28,7 +31,20 @@ var _backgrounded := false
 var _read_only_profile := false
 var created_on_this_launch := false
 
+var _account_initialized := false
+var _profile_repository: RefCounted = ProfileRepositoryScript.new()
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_profile()
 	if _profile.is_empty():
@@ -39,6 +55,8 @@ func _ready() -> void:
 			_save_profile()
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	if _backgrounded:
 		return
 	_dirty_active_seconds += maxf(0.0, delta)
@@ -46,6 +64,8 @@ func _process(delta: float) -> void:
 		flush_profile()
 
 func _notification(what: int) -> void:
+	if not _account_initialized:
+		return
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_backgrounded = true
 		flush_profile()
@@ -223,10 +243,9 @@ func _create_default_profile() -> void:
 	_profile = {"schema_version": SCHEMA_VERSION, "profile_id": profile_id, "display_name": "Aventureiro", "avatar_id": "tigran", "level": 1, "experience": 0, "created_utc": now, "last_active_utc": now, "time_active_seconds": 0, "time_offline_seconds": 0, "statistics": {}, "processed_events": {}}
 
 func _load_profile() -> void:
-	var config := ConfigFile.new()
 	var existed := FileAccess.file_exists(_save_path())
-	var load_error := config.load(_save_path())
-	if load_error != OK:
+	var config: ConfigFile = _profile_repository.load_config(_save_path())
+	if config == null:
 		if existed:
 			_read_only_profile = true
 			push_error("Player profile file is unreadable; preserving it and using a read-only session profile.")
@@ -270,10 +289,10 @@ func _save_profile() -> bool:
 	config.set_value("profile", "data", _profile.duplicate(true))
 	var target := _save_path()
 	var saver := get_node_or_null("/root/SaveManager")
-	return bool(saver.call("save_config_atomic", config, target)) if saver != null else config.save(target) == OK
+	return _profile_repository.save_config(config, target, saver)
 
 func _save_path() -> String:
-	return SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _valid_event_id(event_id: String) -> bool:
 	return not event_id.strip_edges().is_empty() and event_id.length() <= MAX_EVENT_ID_LENGTH

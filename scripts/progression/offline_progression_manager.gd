@@ -1,5 +1,9 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const StateCodec = preload("res://scripts/progression/offline_progression_state_codec.gd")
+const Services = preload("res://scripts/core/service_access.gd")
+
 ## Offline rewards are estimated only from successful live phase runs made by
 ## the same team configuration. No combat scene or per-frame simulation runs here.
 signal pending_report_changed(report: Dictionary)
@@ -31,7 +35,19 @@ var last_clock_anomaly := ""
 var simulation_unix_time := -1
 var simulation_ticks_msec := -1
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _running_as_script() and not OS.get_cmdline_user_args().has("--offline-test"):
 		return
@@ -41,11 +57,11 @@ func _initialize_after_autoloads() -> void:
 	if _initialized:
 		return
 	_initialized = true
-	_game_manager = get_node_or_null("/root/GameManager")
-	_hero_roster = get_node_or_null("/root/HeroRoster")
-	_reward_manager = get_node_or_null("/root/RewardManager")
-	_map_progression = get_node_or_null("/root/MapProgression")
-	_bond_manager = get_node_or_null("/root/BondManager")
+	_game_manager = Services.resolve(self, &"GameManager")
+	_hero_roster = Services.resolve(self, &"HeroRoster")
+	_reward_manager = Services.resolve(self, &"RewardManager")
+	_map_progression = Services.resolve(self, &"MapProgression")
+	_bond_manager = Services.resolve(self, &"BondManager")
 	_load_state()
 	_connect_combat_events()
 	_attempt_started_msec = _ticks_msec()
@@ -72,20 +88,10 @@ func _running_as_script() -> bool:
 	return OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
 
 func _save_target() -> String:
-	return SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 
 func _new_state() -> Dictionary:
-	return {
-		"version": 1,
-		"session_id": _new_session_id(),
-		"awaiting_return": false,
-		"checkpoint_utc": 0,
-		"checkpoint": {},
-		"pending_report": {},
-		"samples": [],
-		"processed_periods": [],
-		"last_clock_anomaly": "",
-	}
+	return StateCodec.new_state(_new_session_id())
 
 func _new_session_id() -> String:
 	var rng := RandomNumberGenerator.new()
@@ -98,19 +104,14 @@ func _load_state() -> void:
 		_state = {}
 		return
 	var raw: Variant = config.get_value("offline", "state", {})
-	if not raw is Dictionary or int(raw.get("version", 0)) != 1:
-		_state = {}
-		return
-	_state = raw.duplicate(true)
-	if not _state.get("samples", []) is Array or not _state.get("processed_periods", []) is Array or not _state.get("pending_report", {}) is Dictionary:
-		_state = {}
+	_state = StateCodec.decode(raw)
 
 func _save_state() -> bool:
 	if _state.is_empty():
 		return false
 	var config := ConfigFile.new()
 	config.set_value("offline", "state", _state)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	return bool(saver.call("save_config_atomic", config, _save_target())) if saver != null else config.save(_save_target()) == OK
 
 func _connect_combat_events() -> void:
@@ -285,12 +286,16 @@ func handle_foreground() -> void:
 	if get_pending_report().is_empty() and _game_manager != null and not _was_paused_before_background:
 		_game_manager.call("set_paused", false)
 
-func handle_shutdown() -> void:
+func handle_shutdown() -> bool:
+	if not _initialized or _state.is_empty():
+		return false
 	if not _backgrounded:
 		handle_background()
+	# Retry a failed checkpoint write rather than silently losing progress.
+	if not _save_state():
+		return false
 	var saver := get_node_or_null("/root/SaveManager")
-	if saver != null:
-		saver.call("flush_backups")
+	return saver != null and bool(saver.call("flush_backups"))
 
 func _process_return(start_utc: int, end_utc: int, checkpoint: Dictionary) -> void:
 	_state["awaiting_return"] = false
@@ -586,12 +591,12 @@ func _reload_after_rollback() -> void:
 	_load_state()
 
 func _transaction_paths() -> PackedStringArray:
-	var economy_path := "user://economy.cfg" if str(_reward_manager.get("persistence_test_path")).is_empty() else str(_reward_manager.get("persistence_test_path"))
-	var roster_path := "user://hero_roster.cfg" if str(_hero_roster.get("persistence_test_path")).is_empty() else str(_hero_roster.get("persistence_test_path"))
-	var campaign_path := "user://map_progression.cfg" if str(_map_progression.get("persistence_test_path")).is_empty() else str(_map_progression.get("persistence_test_path"))
-	var bond_path := "user://beastbond.cfg" if str(_bond_manager.get("persistence_test_path")).is_empty() else str(_bond_manager.get("persistence_test_path"))
+	var economy_path := SavePaths.resolve("user://economy.cfg") if str(_reward_manager.get("persistence_test_path")).is_empty() else str(_reward_manager.get("persistence_test_path"))
+	var roster_path := SavePaths.resolve("user://hero_roster.cfg") if str(_hero_roster.get("persistence_test_path")).is_empty() else str(_hero_roster.get("persistence_test_path"))
+	var campaign_path := SavePaths.resolve("user://map_progression.cfg") if str(_map_progression.get("persistence_test_path")).is_empty() else str(_map_progression.get("persistence_test_path"))
+	var bond_path := SavePaths.resolve("user://beastbond.cfg") if str(_bond_manager.get("persistence_test_path")).is_empty() else str(_bond_manager.get("persistence_test_path"))
 	var profile := get_node_or_null("/root/PlayerProfile")
-	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var profile_path := SavePaths.resolve("user://player_profile.cfg") if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
 	return PackedStringArray([economy_path, roster_path, campaign_path, bond_path, profile_path, _save_target()])
 
 func _now_utc() -> int:

@@ -15,7 +15,8 @@ const SPACE_FILTERS := ["any", "has_space", "no_space"]
 const SLOT_FILTERS := ["", "weapon", "offhand", "helmet", "armor", "boots", "pants", "amulet", "ring"]
 const RARITY_FILTERS := ["any", "common", "uncommon", "rare", "epic", "legendary", "mythic"]
 
-var _rules_model: RefCounted
+const AutoLootVM = preload("res://scripts/ui/auto_loot_view_model.gd")
+var _vm := AutoLootVM.new()
 ## Optional shared RewardManager model; tests and isolated previews may inject a private model.
 var rules_model: RefCounted
 var persistence_test_path := ""
@@ -28,8 +29,8 @@ var _feedback: Label
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_rules_model = rules_model if rules_model != null else RulesScript.new(persistence_test_path)
-	_working_rules = _rules_model.call("get_rules")
+	_vm.configure(rules_model if rules_model != null else RulesScript.new(persistence_test_path))
+	_working_rules = _vm.rules()
 	_build()
 
 func _build() -> void:
@@ -69,7 +70,7 @@ func _build() -> void:
 	_destructive_toggle = CheckBox.new()
 	_destructive_toggle.name = "AllowAutomaticDisassembly"
 	_destructive_toggle.text = "Permitir desmontagem automática (ação destrutiva)"
-	_destructive_toggle.button_pressed = bool(_rules_model.get("destruction_enabled"))
+	_destructive_toggle.button_pressed = _vm.destruction_enabled()
 	_destructive_toggle.add_theme_font_override("font", Type.FONT_BODY)
 	_destructive_toggle.add_theme_font_size_override("font_size", 24)
 	_destructive_toggle.add_theme_color_override("font_color", Type.INK)
@@ -105,29 +106,10 @@ func _build() -> void:
 	_rebuild_rows()
 
 func _add_rule() -> void:
-	if _working_rules.size() >= int(RulesScript.MAX_RULES):
+	if not _vm.can_add(_working_rules.size()):
 		_feedback.text = "Limite de regras atingido."
 		return
-	var serial := Time.get_ticks_usec()
-	_working_rules.append({
-		"id": "loot_%d" % serial,
-		"enabled": true,
-		"priority": 0,
-		"category": "any",
-		"item_type": "any",
-		"destination": "reserve",
-		"rarity_min": -1,
-		"rarity_max": 5,
-		"level_min": 0,
-		"level_max": 0,
-		"inventory_space": "any",
-		"reserve_space": "any",
-		"slot": "",
-		"weapon_family": "",
-		"material_id": "",
-		"material_family": "",
-		"allow_destructive": false,
-	})
+	_working_rules.append(_vm.new_rule())
 	_feedback.text = "Nova regra: ajuste os filtros e destino, depois salve."
 	_rebuild_rows()
 
@@ -319,11 +301,11 @@ func _rarity_value(value: String) -> int:
 
 func _save() -> void:
 	var captured := _capture_rules()
-	if not _rules_model.call("set_rules", captured):
+	var result := _vm.save(captured, _destructive_toggle.button_pressed)
+	if result == &"invalid":
 		_feedback.text = "Confira os intervalos de raridade e nível das regras."
 		return
-	_rules_model.call("set_destruction_enabled", _destructive_toggle.button_pressed)
-	if not bool(_rules_model.call("save_rules")):
+	if result != &"ok":
 		_feedback.text = "Não foi possível salvar as regras. Nenhuma alteração foi aplicada ao jogo."
 		return
 	closed.emit()

@@ -4,6 +4,7 @@ extends Control
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 const MAIN_SCENE_PATH := "res://Main.tscn"
 
 var _status_label: Label
@@ -17,15 +18,15 @@ var _can_enter_automatically := false
 func _ready() -> void:
 	_build()
 	set_process(false)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	if saver != null:
 		var validation: Dictionary = saver.call("validate_all_domain_saves")
 		_status_label.text = "Dados locais verificados." if bool(validation.get("ok", false)) else "Recuperação de dados necessária."
-	var tutorial := get_node_or_null("/root/TutorialManager")
+	var tutorial := Services.resolve(self, &"TutorialManager")
 	_can_enter_automatically = tutorial != null and bool(tutorial.call("has_seen_onboarding"))
 	if saver != null:
 		_can_enter_automatically = _can_enter_automatically and bool(saver.call("validate_all_domain_saves").get("ok", false))
-	var profile := get_node_or_null("/root/PlayerProfile")
+	var profile := Services.resolve(self, &"PlayerProfile")
 	if profile != null:
 		var data: Dictionary = profile.call("get_profile")
 		_status_label.text = "Perfil de %s carregado." % str(data.get("display_name", "Aventureiro"))

@@ -1,0 +1,101 @@
+{
+  "primary_button": {
+    "size": [
+      2110,
+      649
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/primary_button.png"
+  },
+  "tab": {
+    "size": [
+      2093,
+      376
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/tab.png"
+  },
+  "field": {
+    "size": [
+      1998,
+      213
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/field.png"
+  },
+  "social_button": {
+    "size": [
+      2102,
+      339
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/social_button.png"
+  },
+  "guest_button": {
+    "size": [
+      1464,
+      337
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/guest_button.png"
+  },
+  "divider": {
+    "size": [
+      1979,
+      293
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/divider.png"
+  },
+  "secondary_button": {
+    "size": [
+      1423,
+      316
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/secondary_button.png"
+  },
+  "emerald_gem": {
+    "size": [
+      695,
+      859
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/emerald_gem.png"
+  },
+  "primary_button_simple": {
+    "size": [
+      1936,
+      437
+    ],
+    "alpha_range": [
+      0,
+      255
+    ],
+    "path": "res://ui/emerald/auth/primary_button_simple.png"
+  }
+}

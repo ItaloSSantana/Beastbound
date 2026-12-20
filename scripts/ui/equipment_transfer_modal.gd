@@ -7,13 +7,13 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Catalog = preload("res://scripts/rewards/item_catalog.gd")
-const Presentation = preload("res://scripts/ui/equipment_presentation.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 var item_id: StringName = &""
 var source_hero_id: StringName = &""
 var _destination_id: StringName = &""
-var _rewards: Node
-var _roster: Node
+const ViewModel = preload("res://scripts/ui/equipment_transfer_view_model.gd")
+var _vm := ViewModel.new()
 var _preview_label: Label
 var _message_label: Label
 var _confirm_button: Button
@@ -22,8 +22,7 @@ var _busy := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_rewards = get_node("/root/RewardManager")
-	_roster = get_node("/root/HeroRoster")
+	_vm.configure(Services.resolve(self, &"RewardManager"), Services.resolve(self, &"HeroRoster"))
 	_build()
 
 func _build() -> void:
@@ -57,7 +56,7 @@ func _build() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	margin.add_child(stack)
 	var item := Catalog.get_item(item_id)
-	var item_label := _label("%s · Origem: %s" % [item.display_name if item != null else "Equipamento indisponível", _hero_name(source_hero_id)], 29, Type.INK)
+	var item_label := _label("%s · Origem: %s" % [item.display_name if item != null else "Equipamento indisponível", _vm.hero_name(source_hero_id)], 29, Type.INK)
 	item_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(item_label)
@@ -72,9 +71,7 @@ func _build() -> void:
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("separation", 10)
 	scroll.add_child(choices)
-	for profile in _roster.call("get_roster"):
-		if not profile.is_unlocked or profile.id == source_hero_id:
-			continue
+	for profile in _vm.destinations(source_hero_id):
 		var button := Button.new()
 		button.name = "Destination_%s" % String(profile.id)
 		button.custom_minimum_size.y = 84
@@ -105,7 +102,7 @@ func _build() -> void:
 	_confirm_button.disabled = true
 	actions.add_child(_confirm_button)
 	_confirm_button.pressed.connect(_confirm)
-	if item == null or not _rewards.has_method("preview_equipment_transfer"):
+	if item == null or not _vm.available():
 		_message_label.text = "Transferência indisponível para este item."
 
 func _label(value: String, size: int, color: Color) -> Label:
@@ -126,30 +123,15 @@ func _button(value: String) -> Button:
 	return button
 
 func _select_destination(hero_id: StringName) -> void:
-	if _busy or not _rewards.has_method("preview_equipment_transfer"):
+	if _busy or not _vm.available():
 		return
 	_destination_id = hero_id
-	var result: Dictionary = _rewards.call("preview_equipment_transfer", source_hero_id, hero_id, item_id)
+	var result: Dictionary = _vm.preview(source_hero_id, hero_id, item_id)
 	if not bool(result.get("ok", false)):
 		_preview_label.text = str(result.get("error", "Transferência indisponível."))
 		_confirm_button.disabled = true
 		return
-	var lines := PackedStringArray(["Origem · %s" % _hero_name(source_hero_id), "Destino · %s" % _hero_name(hero_id)])
-	var source_before: Dictionary = result.get("source_before", {})
-	var source_after: Dictionary = result.get("source_after", {})
-	var destination_before: Dictionary = result.get("destination_before", {})
-	var destination_after: Dictionary = result.get("destination_after", {})
-	for stat in ["hp", "physical", "magic", "armor", "magic_defense"]:
-		var source_delta := float(source_after.get(stat, 0.0)) - float(source_before.get(stat, 0.0))
-		var destination_delta := float(destination_after.get(stat, 0.0)) - float(destination_before.get(stat, 0.0))
-		if is_zero_approx(source_delta) and is_zero_approx(destination_delta):
-			continue
-		lines.append("%s: origem %s · destino %s" % [Catalog.STAT_LABELS.get(stat, stat), Presentation.stat_value(stat, source_delta, true), Presentation.stat_value(stat, destination_delta, true)])
-	for displaced in result.get("displaced_item_ids", []):
-		var displaced_item := Catalog.get_item(StringName(displaced))
-		if displaced_item != null:
-			lines.append("Retorna ao inventário: %s" % displaced_item.display_name)
-	_preview_label.text = "\n".join(lines)
+	_preview_label.text = str(result.get("text", ""))
 	_message_label.text = "O item mantém seus atributos e aprimoramento."
 	_confirm_button.disabled = false
 	_build_target_selection_state()
@@ -162,21 +144,17 @@ func _build_target_selection_state() -> void:
 			RoyalArt.adapted_button(button, StringName(button.name.trim_prefix("Destination_")) == _destination_id)
 
 func _confirm() -> void:
-	if _busy or _destination_id == &"" or not _rewards.has_method("transfer_equipment"):
+	if _busy or _destination_id == &"" or not _vm.available():
 		return
 	_busy = true
 	_confirm_button.disabled = true
-	var result: Dictionary = _rewards.call("transfer_equipment", source_hero_id, _destination_id, item_id)
+	var result: Dictionary = _vm.confirm(source_hero_id, _destination_id, item_id)
 	_busy = false
 	if bool(result.get("ok", false)):
 		_close()
 		return
 	_message_label.text = str(result.get("error", "A transferência não foi concluída. Confira novamente."))
 	_confirm_button.disabled = false
-
-func _hero_name(hero_id: StringName) -> String:
-	var profile := _roster.call("get_profile", hero_id) as HeroProfile
-	return profile.display_name if profile != null else String(hero_id)
 
 func _close() -> void:
 	closed.emit()

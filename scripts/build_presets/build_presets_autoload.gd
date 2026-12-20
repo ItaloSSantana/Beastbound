@@ -1,13 +1,29 @@
 extends Node
 
+const Services = preload("res://scripts/core/service_access.gd")
+
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 const Core = preload("res://scripts/build_presets/build_preset_manager.gd")
 const TRANSACTION_PATHS: Array[String] = ["user://hero_roster.cfg", "user://economy.cfg"]
 const TalentCatalog = preload("res://scripts/heroes/talent_catalog.gd")
 
 var _core = Core.new()
 
+var _account_initialized := false
+
 func _ready() -> void:
-	_core.configure(get_node_or_null("/root/HeroRoster"), get_node_or_null("/root/RewardManager"), get_node_or_null("/root/SaveManager"))
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
+	_core.configure(Services.resolve(self, &"HeroRoster"), Services.resolve(self, &"RewardManager"), Services.resolve(self, &"SaveManager"))
 	_core.set_apply_handler(Callable(self, "_apply_atomically"))
 
 func list_presets(hero_id: StringName) -> Array[Dictionary]:
@@ -38,14 +54,14 @@ func apply_preset(hero_id: StringName, preset_id: StringName) -> Dictionary:
 	return _core.apply_preset(hero_id, preset_id)
 
 func _apply_atomically(hero_id: StringName, preset: Dictionary, preview: Dictionary) -> Dictionary:
-	var roster := get_node_or_null("/root/HeroRoster")
-	var rewards := get_node_or_null("/root/RewardManager")
-	var saver := get_node_or_null("/root/SaveManager")
+	var roster := Services.resolve(self, &"HeroRoster")
+	var rewards := Services.resolve(self, &"RewardManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	if roster == null or rewards == null or saver == null:
 		return {"ok": false, "error": "systems_unavailable"}
 	var operation := func() -> Dictionary:
 		return {"ok": _apply_loadout(hero_id, preset)}
-	var result: Dictionary = saver.call("transaction", "build-preset-%s-%d" % [String(hero_id), Time.get_ticks_usec()], PackedStringArray(TRANSACTION_PATHS), operation)
+	var result: Dictionary = saver.call("transaction", "build-preset-%s-%d" % [String(hero_id), Time.get_ticks_usec()], SavePaths.resolve_many(PackedStringArray(TRANSACTION_PATHS)), operation)
 	if not bool(result.get("ok", false)):
 		rewards.call("_load_economy")
 		roster.call("_load_roster")
@@ -54,8 +70,8 @@ func _apply_atomically(hero_id: StringName, preset: Dictionary, preview: Diction
 	return {"ok": true, "preview": preview}
 
 func _apply_loadout(hero_id: StringName, preset: Dictionary) -> bool:
-	var roster := get_node("/root/HeroRoster")
-	var rewards := get_node("/root/RewardManager")
+	var roster := Services.resolve(self, &"HeroRoster")
+	var rewards := Services.resolve(self, &"RewardManager")
 	var profile = roster.call("get_profile", hero_id)
 	if profile == null:
 		return false

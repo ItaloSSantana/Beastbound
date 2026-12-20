@@ -10,6 +10,7 @@ const ItemDetailSkin = preload("res://scripts/ui/item_detail_skin.gd")
 const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
 const AutoLootConfigModalScript = preload("res://scripts/ui/auto_loot_config_modal.gd")
 const EquipmentTransferModalScript = preload("res://scripts/ui/equipment_transfer_modal.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
@@ -54,6 +55,8 @@ const ItemCatalogScript = preload("res://scripts/rewards/item_catalog.gd")
 @onready var _selected_item_name: Label = _screen.get_node("Conteudo/SelectedItemName") as Label
 @onready var _selected_quantity: Label = _screen.get_node("Conteudo/SelectedQuantity") as Label
 
+const InventoryVM = preload("res://scripts/ui/inventory_view_model.gd")
+var _inventory_vm := InventoryVM.new()
 var _reward_manager: Node
 var _card_template: Control
 var _font_exo: Font
@@ -98,7 +101,8 @@ var _emerald_header_panel: Control
 
 func _ready() -> void:
 	_emerald_enabled = _screen.has_meta("emerald_shared_header")
-	_reward_manager = get_node("/root/RewardManager")
+	_reward_manager = _service(&"RewardManager")
+	_inventory_vm.configure(_reward_manager)
 	_font_exo = load("res://inventory_ui/Components/beastbound/fonts/Exo2.ttf") as Font
 	_font_nunito = load("res://inventory_ui/Components/beastbound/fonts/Nunito.ttf") as Font
 	_card_template = _item_grid.get_node_or_null("ItemCard01") as Control
@@ -117,7 +121,6 @@ func _ready() -> void:
 	_connect_reward_signals()
 	_refresh_inventory()
 	_update_mode_visuals()
-
 	var vertical_bar := _item_viewport.get_v_scroll_bar()
 	if not vertical_bar.value_changed.is_connected(_sync_scroll_indicator):
 		vertical_bar.value_changed.connect(_sync_scroll_indicator)
@@ -129,6 +132,9 @@ func _ready() -> void:
 	get_tree().root.focus_exited.connect(_cancel_presses)
 	tree_exiting.connect(_cancel_presses)
 	tree_exiting.connect(_close_confirmation_overlay)
+
+func _service(service_name: StringName) -> Node:
+	return Services.resolve(self, service_name)
 
 
 func _build_overhaul_layout() -> void:
@@ -569,9 +575,9 @@ func _activate_target(target: Dictionary) -> void:
 			if preview_mode == 0 and _is_reserve_view:
 				var moved := false
 				if _multi_select and not _selected_item_ids.is_empty():
-					moved = bool(_reward_manager.call("withdraw_reserved_items", get_selected_item_ids()))
+					moved = _inventory_vm.withdraw(get_selected_item_ids(), true)
 				elif not _multi_select and _selected_item_id != &"":
-					moved = bool(_reward_manager.call("withdraw_reserved_item", _selected_item_id))
+					moved = _inventory_vm.withdraw([_selected_item_id], false)
 				if moved:
 					_selected_item_ids.clear()
 					_selected_item_id = &""
@@ -587,7 +593,7 @@ func _activate_target(target: Dictionary) -> void:
 				_open_expansion_confirmation()
 		"confirm_expand_inventory":
 			if preview_mode == 0:
-				var expanded := bool(_reward_manager.call("expand_inventory_capacity"))
+				var expanded := _inventory_vm.expand()
 				_close_confirmation_overlay()
 				if expanded:
 					_queue_refresh()
@@ -619,7 +625,7 @@ func _activate_target(target: Dictionary) -> void:
 			_remove_inline_panel()
 			request_discard_selected()
 		"inline_withdraw":
-			var moved := bool(_reward_manager.call("withdraw_reserved_item", _selected_item_id))
+			var moved := _inventory_vm.withdraw([_selected_item_id], false)
 			if moved:
 				_selected_item_id = &""
 				_remove_inline_panel()
@@ -627,15 +633,11 @@ func _activate_target(target: Dictionary) -> void:
 		"inline_equip":
 			if _is_reserve_view:
 				return
-			var roster := get_node("/root/HeroRoster")
+			var roster := _service(&"HeroRoster")
 			var hero_id := StringName(roster.call("get_selected_hero_id"))
 			var definition := ItemCatalogScript.get_item(_selected_item_id)
 			if definition != null and definition.equipment_slot != &"":
-				var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
-				if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id:
-					_reward_manager.call("unequip_item", hero_id, definition.equipment_slot)
-				else:
-					_reward_manager.call("equip_item", hero_id, _selected_item_id)
+				_inventory_vm.toggle_equipment(hero_id, _selected_item_id)
 				_apply_card_states()
 				_open_item_sheet()
 		"inline_transfer":
@@ -673,7 +675,7 @@ func _activate_target(target: Dictionary) -> void:
 		"bulk_withdraw":
 			if preview_mode == 0 and _multi_select:
 				var ids := get_selected_item_ids()
-				if bool(_reward_manager.call("withdraw_reserved_items", ids)):
+				if _inventory_vm.withdraw(ids, true):
 					_selected_item_ids.clear()
 					_multi_select = false
 					_update_mode_visuals()
@@ -747,27 +749,18 @@ func is_reserve_view_active() -> bool:
 	return _is_reserve_view
 
 func _current_storage_inventory() -> Dictionary:
-	return _reward_manager.call("get_reserved_inventory") if _is_reserve_view else _reward_manager.call("get_inventory")
+	return _inventory_vm.inventory(_is_reserve_view)
 
 func _current_storage_quantity(item_id: StringName) -> int:
-	return int(_reward_manager.call("get_reserved_item_quantity", item_id)) if _is_reserve_view else int(_reward_manager.call("get_item_quantity", item_id))
+	return _inventory_vm.quantity(item_id, _is_reserve_view)
 
 func _can_withdraw_selected_items() -> bool:
 	var ids: Array[StringName] = []
 	if _multi_select:
 		ids = get_selected_item_ids()
-	if not _multi_select and _selected_item_id != &"":
+	elif _selected_item_id != &"":
 		ids.append(_selected_item_id)
-	if ids.is_empty():
-		return false
-	var inventory: Dictionary = _reward_manager.call("get_inventory")
-	var slots_needed := 0
-	for item_id in ids:
-		if not inventory.has(item_id):
-			slots_needed += 1
-	var available := int(_reward_manager.call("get_inventory_capacity")) - int(_reward_manager.call("get_inventory_used_slots"))
-	return slots_needed <= available
-
+	return _inventory_vm.can_withdraw(ids)
 
 func _on_item_lock_changed(_item_id: StringName, _is_locked: bool) -> void:
 	_queue_refresh()
@@ -1076,7 +1069,7 @@ func set_filter(filter_id: String) -> void:
 func select_item(item_id: StringName) -> bool:
 	if not _card_by_item_id.has(item_id):
 		return false
-	if _multi_select and (bool(_reward_manager.call("is_item_locked", item_id)) or int(_reward_manager.call("equipped_count", item_id)) > 0):
+	if _multi_select and not _inventory_vm.eligible(item_id):
 		return false
 	if _multi_select:
 		if _selected_item_ids.has(item_id):
@@ -1132,20 +1125,10 @@ func select_all_visible() -> void:
 
 
 func _eligible_visible_ids() -> Array[StringName]:
-	var result: Array[StringName] = []
-	for item_id_variant in _card_by_item_id.keys():
-		var item_id := StringName(item_id_variant)
-		if not bool(_reward_manager.call("is_item_locked", item_id)) and int(_reward_manager.call("equipped_count", item_id)) == 0:
-			result.append(item_id)
-	return result
-
+	return _inventory_vm.eligible_ids(_card_by_item_id.keys())
 
 func toggle_selected_lock() -> bool:
-	if _multi_select or _selected_item_id == &"":
-		return false
-	var locked := bool(_reward_manager.call("is_item_locked", _selected_item_id))
-	return bool(_reward_manager.call("set_item_locked", _selected_item_id, not locked))
-
+	return not _multi_select and _inventory_vm.toggle_lock(_selected_item_id)
 
 func request_discard_selected() -> bool:
 	var ids: Array[StringName] = []
@@ -1163,19 +1146,11 @@ func _open_discard_confirmation(item_ids: Array[StringName]) -> bool:
 	if item_ids.is_empty() or _confirmation_overlay != null:
 		return false
 	_confirmation_items.clear()
-	for item_id in item_ids:
-		var quantity := _current_storage_quantity(item_id)
-		if quantity <= 0 or bool(_reward_manager.call("is_item_locked", item_id)):
-			continue
-		var definition := ItemCatalogScript.get_item(item_id) as ItemDefinition
-		if definition == null:
-			continue
-		_confirmation_items.append({"id": item_id, "name": definition.display_name, "quantity": quantity, "reserve": _is_reserve_view})
+	_confirmation_items.append_array(_inventory_vm.discard_preview(item_ids, _is_reserve_view))
 	if _confirmation_items.is_empty():
 		return false
 	_create_confirmation_overlay()
 	return true
-
 
 func _create_confirmation_overlay() -> void:
 	var viewport_size := _screen.get_viewport_rect().size
@@ -1316,24 +1291,7 @@ func _new_modal_label(text_value: String, font_size: int, color: Color, use_exo:
 
 
 func confirm_pending_discard() -> bool:
-	if _confirmation_overlay == null or _confirmation_items.is_empty():
-		return false
-	for entry in _confirmation_items:
-		var id := StringName(entry["id"])
-		var current_quantity := int(_reward_manager.call("get_reserved_item_quantity", id)) if bool(entry.get("reserve", false)) else int(_reward_manager.call("get_item_quantity", id))
-		var confirmed_quantity := int(entry["quantity"])
-		if bool(_reward_manager.call("is_item_locked", id)) or current_quantity < confirmed_quantity or (_multi_select and current_quantity != confirmed_quantity):
-			return false
-	var success := false
-	if _multi_select:
-		var ids: Array[StringName] = []
-		for item in _confirmation_items:
-			ids.append(StringName(item["id"]))
-		success = bool(_reward_manager.call("discard_reserved_items" if _is_reserve_view else "discard_items", ids))
-	else:
-		var item: Dictionary = _confirmation_items[0]
-		success = bool(_reward_manager.call("discard_reserved_item" if _is_reserve_view else "discard_item", StringName(item["id"]), int(item["quantity"])))
-	if not success:
+	if _confirmation_overlay == null or not _inventory_vm.confirm_discard(_confirmation_items, _is_reserve_view, _multi_select):
 		return false
 	_close_confirmation_overlay()
 	if _multi_select:
@@ -1427,8 +1385,7 @@ func _update_mode_visuals() -> void:
 
 
 func _is_selected_item_locked() -> bool:
-	return _selected_item_id != &"" and bool(_reward_manager.call("is_item_locked", _selected_item_id))
-
+	return _inventory_vm.is_locked(_selected_item_id)
 
 func _update_filter_visuals(animate: bool = false) -> void:
 	if is_instance_valid(_visible_count_label):
@@ -1933,7 +1890,7 @@ func _open_expansion_confirmation() -> void:
 func _open_equipment_transfer() -> void:
 	if is_instance_valid(_equipment_transfer_modal) or _selected_item_id == &"":
 		return
-	var source_hero := StringName(_reward_manager.call("get_equipment_owner", _selected_item_id))
+	var source_hero := _inventory_vm.equipment_owner(_selected_item_id)
 	if source_hero.is_empty():
 		return
 	_remove_inline_panel()
@@ -2036,9 +1993,9 @@ func _open_item_sheet() -> void:
 		item_name += " +%d" % int(item.get("enhancement", 0))
 	_add_bulk_label(panel, item_name, Vector2(150, 54), Vector2(680, 54), 35, ModernDesign.TEXT, true)
 	var detail_line := "Nível %d" % int(item["level"]) if item.has("level") else "%d unidade(s)" % int(item["quantity"])
-	var owner_id := StringName(_reward_manager.call("get_equipment_owner", _selected_item_id)) if _reward_manager.has_method("get_equipment_owner") else &""
+	var owner_id := _inventory_vm.equipment_owner(_selected_item_id) if _reward_manager.has_method("get_equipment_owner") else &""
 	if not owner_id.is_empty():
-		var owner_profile := get_node("/root/HeroRoster").call("get_profile", owner_id) as HeroProfile
+		var owner_profile := _service(&"HeroRoster").call("get_profile", owner_id) as HeroProfile
 		detail_line += " · Equipado por %s" % (owner_profile.display_name if owner_profile != null else String(owner_id))
 	_add_bulk_label(panel, detail_line, Vector2(150, 110), Vector2(700, 36), 26, ModernDesign.MUTED, false)
 	var close := Control.new()
@@ -2054,9 +2011,9 @@ func _open_item_sheet() -> void:
 	if preview_mode == 0 and _is_reserve_view:
 		actions.push_front(["Retirar", "inline_withdraw"])
 	if preview_mode == 0 and not _is_reserve_view and definition.category == "equipment" and definition.equipment_slot != &"":
-		var hero_id := StringName(get_node("/root/HeroRoster").call("get_selected_hero_id"))
+		var hero_id := StringName(_service(&"HeroRoster").call("get_selected_hero_id"))
 		var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
-		var profile := get_node("/root/HeroRoster").call("get_profile", hero_id) as HeroProfile
+		var profile := _service(&"HeroRoster").call("get_profile", hero_id) as HeroProfile
 		equip_reason = EquipmentPresentation.equip_block_reason(definition, profile, _reward_manager, slots)
 		actions.push_front(["Desequipar" if StringName(slots.get(definition.equipment_slot, &"")) == _selected_item_id else "Equipar", "inline_equip"])
 		if not equip_reason.is_empty():
@@ -2105,7 +2062,7 @@ func _open_live_item_details() -> void:
 		return
 	var viewport_size := _screen.get_viewport_rect().size
 	var width := minf(viewport_size.x - 48.0, 1032.0)
-	var roster := get_node("/root/HeroRoster")
+	var roster := _service(&"HeroRoster")
 	var hero_id := StringName(roster.call("get_selected_hero_id"))
 	var slots: Dictionary = _reward_manager.call("get_equipment", hero_id)
 	var profile := roster.call("get_profile", hero_id) as HeroProfile

@@ -1,5 +1,7 @@
 extends Control
 
+const Services = preload("res://scripts/core/service_access.gd")
+
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
@@ -60,7 +62,7 @@ func _ready() -> void:
 	if _has_pending_state:
 		set_control_state(_pending_paused, _pending_repeat)
 		return
-	var manager := get_node_or_null("/root/GameManager") as Node
+	var manager := Services.resolve(self, &"GameManager")
 	if manager != null:
 		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
 
@@ -71,7 +73,7 @@ func _on_pause_button_up() -> void:
 	animate_button_scale(_pause_button, Vector2.ONE, RELEASE_DURATION)
 
 func _on_pause_button_pressed() -> void:
-	var manager := get_node_or_null("/root/GameManager") as Node
+	var manager := Services.resolve(self, &"GameManager")
 	if manager != null:
 		manager.call("toggle_pause")
 
@@ -82,7 +84,7 @@ func _on_repeat_button_up() -> void:
 	animate_button_scale(_repeat_button, Vector2.ONE, RELEASE_DURATION)
 
 func _on_repeat_button_pressed() -> void:
-	var manager := get_node_or_null("/root/GameManager") as Node
+	var manager := Services.resolve(self, &"GameManager")
 	if manager != null:
 		manager.call("toggle_repeat")
 

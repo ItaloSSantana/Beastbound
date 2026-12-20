@@ -1,5 +1,128 @@
 # Changelog
 
+## 2026-12-20 — Aprovação do gerenciamento de conta
+
+### Validação e pendências
+- Validação manual da interface e dos fluxos locais aprovada pelo usuário.
+- Android físico continua pendente. Backend real, OAuth e nuvem permanecem fora do escopo.
+- Nenhuma alteração funcional nesta consolidação.
+
+
+## 2026-12-18 — Gerenciamento de conta local
+
+### Adicionado
+- Tela Royal Esmeralda em Configurações para consultar identidade e ações disponíveis.
+  Visitantes podem vincular o mesmo ID; contas com senha podem alterá-la,
+  solicitar recuperação simulada, trocar sessão ou excluir a conta.
+- Exclusão local com confirmação explícita, journal de recuperação e limpeza
+  restrita ao diretório da conta selecionada. Testes de integração e recuperação
+  de exclusão, além de duas capturas reais do Godot.
+
+### Alterado
+- A saída e a troca salvam o progresso antes de retornar ao login.
+  Visitantes devem vincular a conta antes de sair. Conflitos de e-mail
+  preservam ambas as contas sem transferir progresso.
+- Removido o encerramento de sessão duplicado do ViewModel de configurações.
+  O gerenciamento usa AuthBootstrap e o MockAuthProvider existentes.
+
+### Corrigido
+- A composição de serviços verifica a validade de nós antes de testar seu tipo
+  durante a recriação dos gerenciadores.
+- Vincular um visitante não regrava desnecessariamente o ID da sessão.
+
+### Validação e pendências
+- Regressão completa com 103 scripts, zero falhas e zero timeouts.
+  Após a limpeza localizada do ViewModel, seu teste e a integração de conta
+  passaram novamente. Teste adicional de armazenamento e recuperação de
+  exclusão aprovado. Fixtures de reinício em quatro processos e troca A/B/A
+  gráfica e headless aprovadas.
+- Godot 4.7.2 gráfico capturou a visão geral e o formulário de senha em
+  `docs/screenshots/account-management/`. Aprovação visual e Android físico pendentes.
+- Autenticação isolada continua opt-in no debug com `-- --auth-scoped-dev`.
+  Recuperação não envia e-mail nem altera senha. Backend, OAuth e nuvem fora do escopo.
+
+## 2026-12-18 — Microanimações da autenticação
+
+### Alterado
+- A autenticação reutiliza `PressFeedback` e a política de tweens de
+  `ModernDesign`. O botão nativo conserva seu retângulo de entrada;
+  somente a composição visual escala (1,015 no hover, 0,97 na pressão).
+- Hover de 150 ms, pressão de 80 ms e dissipação em 180 ms. Abas não
+  escalam e preservam a seleção iluminada. Links, modais e visibilidade de
+  senha também recebem feedback.
+- Shader CanvasItem sobre a textura da moldura, abaixo dos textos e ícones:
+  brilho superior dourado, iluminação esmeralda, pulso radial de 350 ms
+  na coordenada local e reflexo único de 450 ms nas ações principais.
+  Efeitos temporários cancelam tweens anteriores e respeitam o alfa.
+- `press_feedback.gd` aceita duração e retorno elástico opcionais,
+  preservando os valores anteriores dos consumidores existentes.
+
+### Validação e pendências
+- Godot 4.7.2 gráfico: eventos de mouse pelo viewport confirmaram escala
+  1,015, pressão 0,97, origem radial (0,27; 0,55) e retorno a 1,0
+  ao soltar fora do botão. Capturas de login, hover, pressão, cadastro e foco.
+  Toque emulado confirmou escala 0,97, origem (0,72; 0,34), ausência de
+  hover e restauração imediata no cancelamento, sem ativação residual.
+- `test_auth_ui_preview.gd`, `test_equipment_finish.gd` e
+  `test_login_view_model.gd`: zero falhas. Cobertura de toque emulado,
+  cancelamento, foco, botão desabilitado e área de clique fixa.
+- Aprovação manual das microanimações confirmada pelo usuário em 18/12/2026.
+  Teste em dispositivo Android físico permanece pendente.
+  Assets em uso, layout, regras e saves preservados.
+
+### Removido
+- Arquivados fora do projeto os instaladores de prévias de autenticação,
+  seus manifestos e instruções antigos, a imagem conceitual não consumida
+  pelo jogo, e as sete peças antigas sem referências em `ui/emerald/auth/`
+  (close_button, diamond_button, eye_on/off, ornament_left/center/right)
+  com seus metadados de importação. Os ícones nativos em uso permanecem.
+- O manifesto vigente descreve somente os nove PNGs finais, mantendo
+  primary_button e emerald_gem disponíveis no Design System.
+
+## 2026-12-16 — Integração final dos assets de autenticação
+
+### Alterado
+- Login e cadastro usam `primary_button_simple.png`, a mesma `tab.png` nas
+  duas abas, `field.png`, `social_button.png` para ambos os provedores,
+  `guest_button.png`, `secondary_button.png` e as pontas de `divider.png`.
+- Brilho localizado na parte superior para seleção, foco, hover e
+  pressionamento. O shader preserva o canal alfa e as dimensões das molduras.
+- O botão ornamentado e o cristal independente seguem disponíveis no Design
+  System. Cenário, logotipo, ícones existentes e fluxos de autenticação foram
+  preservados.
+
+### Removido
+- `field_normal.png`, `field_focused.png`, `tab_active.png`,
+  `tab_inactive.png`, `social_green.png`, `social_blue.png` e seus
+  metadados de importação. As molduras PNG e SVG anteriores já removidas no
+  lote anterior continuam fora da implementação.
+
+### Validação e pendências
+- Capturas gráficas de login e cadastro revisadas no Godot 4.7.2.
+- Testes da prévia, ViewModel, autenticação e recuperação aprovados. A
+  aprovação visual permanece pendente.
+
+## 2026-12-16 — Assets Emerald da autenticação
+
+### Adicionado
+- Molduras fornecidas em `ui/emerald/auth/` para botões, abas e campos.
+
+### Alterado
+- Login e registro usam os PNGs fornecidos com texto, ícones e entradas nativas.
+- Os campos usam NinePatchRect para preservar os chanfros. O foco ilumina a
+  mesma moldura, pois a imagem de foco do pacote tem geometria diferente.
+
+### Removido
+- Seis molduras PNG anteriores e seis SVGs da tentativa local, com seus
+  metadados de importação. Cenário e ícones em uso foram preservados.
+
+### Validação e pendências
+- Capturas de login e registro renderizadas no Godot 4.7.2 para revisão visual.
+  Os ornamentos seguem as variantes fornecidas no pacote. Aprovação visual
+  pendente.
+- Importação e testes de prévia da interface, ViewModel de login, autenticação
+  local e recuperação aprovados com dados isolados.
+
 Formato a partir de 15/12/2026: Adicionado, Alterado, Removido, Corrigido, Validação e pendências. Entradas retrospectivas abaixo registram o trabalho recente na branch `feature/balance-lab-v2`; não equivalem a uma release aprovada.
 
 ## 2026-12-16 — Saneamento gráfico (lote 8: consolidação final)

@@ -30,12 +30,14 @@ const WaveManagerScript = preload("res://scripts/combat/wave_manager.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 const SkillCatalogScript = preload("res://scripts/combat/skill_catalog.gd")
 const ContentCatalogScript = preload("res://scripts/combat/enemy_content_catalog.gd")
+const CombatHitServiceScript = preload("res://scripts/combat/combat_hit_service.gd")
 
 var _bond_manager: Node
 var _hero_roster: Node
 var _wave_manager: Node
 var _reward_manager: Node
 var _map_progression: Node
+var _hit_service := CombatHitServiceScript.new()
 var _encounter_timer
 var _victory_exit_timer
 var _lab_clock
@@ -77,12 +79,25 @@ var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
 var _pending_enemy_abilities: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_bond_manager = get_node("/root/BondManager")
 	_hero_roster = get_node("/root/HeroRoster")
 	_reward_manager = get_node("/root/RewardManager")
 	_map_progression = get_node("/root/MapProgression")
+	_hit_service.configure(_bond_manager)
 	_active_difficulty_id = StringName(_map_progression.call("get_active_difficulty"))
 	_active_phase_id = StringName(_map_progression.call("get_current_phase_id_for", _active_difficulty_id))
 	_wave_manager = Node.new()
@@ -660,6 +675,8 @@ func is_hero_approaching(hero_id: StringName) -> bool:
 	return hero != null and hero.is_alive() and target != null and _hero_positions.has(hero_id) and not _melee_ready(hero_id, target) and float(_melee_recovery.get(hero_id, 0.0)) <= 0.0
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	if balance_lab_trace:
 		lab_last_process_delta = delta
 	if _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
@@ -994,12 +1011,7 @@ func _refresh_living_allies() -> void:
 			member.attack_rate_revision = -1
 
 func _resolve_bond_hit(attacker: CombatantData, target: CombatantData, multiplier: float = 1.0) -> Dictionary:
-	var defense_scale: float = _bond_manager.call("defense_scale", _party, attacker, target)
-	if target.is_enemy:
-		defense_scale *= target.boss_defense_multiplier
-	var attack_multiplier := multiplier * attacker.boss_attack_multiplier if attacker.is_enemy else multiplier
-	var result := attacker.resolve_against(target, attack_multiplier, defense_scale)
-	return _bond_manager.call("modify_hit", _party, attacker, target, result)
+	return _hit_service.resolve(_party, attacker, target, multiplier)
 
 func _on_attack_timer_timeout(unit_id: StringName) -> void:
 	if not balance_lab_profile:

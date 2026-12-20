@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal progression_changed
 signal phase_completed(difficulty_id: StringName, phase_id: StringName, first_clear: bool, chapter_complete: bool, difficulty_complete: bool)
 signal difficulty_unlocked(difficulty_id: StringName)
@@ -11,6 +13,7 @@ const DIFFICULTY_IDS: Array[StringName] = [&"normal", &"hard", &"extreme"]
 const DIFFICULTY_NAMES := {&"normal": "Normal", &"hard": "Difícil", &"extreme": "Extremo"}
 var persistence_test_path := ""
 const MapDataScript = preload("res://scripts/map/map_data.gd")
+const StateCodec = preload("res://scripts/map/map_progression_state_codec.gd")
 
 var _chapters: Dictionary = {}
 var _campaigns: Dictionary = {}
@@ -19,7 +22,19 @@ var _difficulty_by_phase: Dictionary = {}
 var _pending_milestones: Array[Dictionary] = []
 var _active_difficulty: StringName = &"normal"
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://map_progression_talent_test.cfg"
 	reset_session()
@@ -381,42 +396,20 @@ func _save_progress() -> void:
 	cfg.set_value("campaign", "states", _serialize_campaigns())
 	cfg.set_value("campaign", "selection", _difficulty_by_phase)
 	cfg.set_value("campaign", "pending_milestones", _pending_milestones)
-	var target := SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager") if is_inside_tree() else null
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
 		push_warning("Campaign save failed: %s" % target)
 
 func _serialize_campaigns() -> Dictionary:
-	var encoded := {}
-	for difficulty_id in DIFFICULTY_IDS:
-		var state := _get_campaign(difficulty_id)
-		var completed: Array[String] = []
-		for phase_id in state["completed_phases"]:
-			completed.append(String(phase_id))
-		var unlocked_chapters: Array[int] = []
-		for chapter_id in state["unlocked_chapters"]:
-			unlocked_chapters.append(int(chapter_id))
-		var completed_chapters: Array[int] = []
-		for chapter_id in state["completed_chapters"]:
-			completed_chapters.append(int(chapter_id))
-		var claimed_rewards: Array[String] = []
-		for phase_id in state["rewards_claimed"]:
-			claimed_rewards.append(String(phase_id))
-		encoded[String(difficulty_id)] = {
-			"current": String(state["current_phase"]),
-			"completed_phases": completed,
-			"unlocked_chapters": unlocked_chapters,
-			"completed_chapters": completed_chapters,
-			"rewards_claimed": claimed_rewards,
-		}
-	return encoded
+	return StateCodec.encode_campaigns(_campaigns, DIFFICULTY_IDS)
 
 func _load_progress() -> void:
 	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):
 		return
 	var cfg := ConfigFile.new()
-	var path := SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var path := SavePaths.resolve(SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	if cfg.load(path) != OK:
 		return
 	var version: Variant = cfg.get_value("campaign", "version", 0)

@@ -42,6 +42,8 @@ var category_nodes: Dictionary = {}
 var category_tweens: Dictionary = {}
 var press_tweens: Dictionary = {}
 var closing := false
+const BondVM = preload("res://scripts/ui/bond_view_model.gd")
+var _bond_vm := BondVM.new()
 var selected_profile: HeroProfile
 var bonds_expanded := false
 var _build_presets_overlay: Control
@@ -66,6 +68,7 @@ const CATEGORIES := [
 ]
 
 func _ready() -> void:
+	_bond_vm.configure(get_node_or_null("/root/HeroRoster"), get_node_or_null("/root/BondManager"))
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if not Engine.is_editor_hint() and name == "HeroDetailsModal":
 		interactive_mode = true
@@ -443,9 +446,7 @@ func _label(parent: Node, value: String, rect: Rect2, font_size: int, color: Col
 	return label
 
 func _build_bonds_section(stack: VBoxContainer, selected: HeroProfile) -> void:
-	var manager := get_node_or_null("/root/BondManager")
-	var roster := get_node_or_null("/root/HeroRoster")
-	if manager == null or roster == null:
+	if not _bond_vm.available():
 		return
 	var heading := _block(stack, Vector2(925, 88))
 	heading.name = "BondHeading"
@@ -465,10 +466,10 @@ func _build_bonds_section(stack: VBoxContainer, selected: HeroProfile) -> void:
 		var partner_id := StringName(raw_id)
 		if partner_id == selected.id:
 			continue
-		var partner := roster.call("get_profile", partner_id) as HeroProfile
+		var partner := _bond_vm.profile(partner_id)
 		if partner == null:
 			continue
-		var bond: Dictionary = manager.call("describe", selected.id, partner_id)
+		var bond: Dictionary = _bond_vm.describe(selected.id, partner_id)
 		var card := _block(rows, Vector2(925, 222))
 		var portrait := _texture(card, HeroVisuals.portrait(partner_id), Rect2(16, 16, 104, 104))
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal history_changed
 signal current_report_changed(report: Dictionary)
 signal report_saved(report: Dictionary)
@@ -21,7 +23,19 @@ var _last_finish_msec := 0
 var _persistence_dirty := false
 var last_error := ""
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_load()
 	var rewards := get_node_or_null("/root/RewardManager")
 	if rewards != null:
@@ -47,11 +61,13 @@ func _ready() -> void:
 	add_child(retry)
 
 func _notification(what: int) -> void:
+	if not _account_initialized:
+		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree() and not _current.is_empty():
 		finish_battle("abandoned", int(_current.get("waves_completed", 0)), int(_current.get("current_wave", 0)))
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func request_history() -> void:
 	history_requested.emit()

@@ -59,15 +59,21 @@ var _tutorial_overlay: Control
 var _stage6_overlay: Control
 var _goal_toast: Control
 var _help_index_requested := false
+var _services: Node
+
+const HudVM = preload("res://scripts/ui/hud_view_model.gd")
+var _hud_vm := HudVM.new()
 
 func _ready() -> void:
+	_services = get_node_or_null("/root/AppServices")
+	_hud_vm.configure(_service(&"RewardManager"), _service(&"GameManager"), _service(&"MapProgression"))
 	var source := (load(ROUTES[&"equipment"]) as PackedScene).instantiate()
 	global_header = source.get_node("Cabecalho").duplicate() as Control
 	global_header.name = "GlobalHeader"
 	add_child(global_header)
 	global_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	global_header.clip_contents = false
-	var rewards := get_node("/root/RewardManager")
+	var rewards := _service(&"RewardManager")
 	rewards.currency_changed.connect(_refresh_currency)
 	_refresh_currency(rewards.get_currency_balance())
 	_setup_energy_header()
@@ -86,7 +92,7 @@ func _ready() -> void:
 	_queue_mission_badge()
 	_apply_emerald_shell(true)
 	_setup_player_experience()
-	var manager := get_node("/root/GameManager")
+	var manager := _service(&"GameManager")
 	manager.connect("wave_changed", _refresh_shared_stage)
 	var navigation := preload("res://scripts/ui/scene_navigation.gd").new()
 	navigation.name = "GlobalNavigation"
@@ -96,18 +102,25 @@ func _ready() -> void:
 	add_child(navigation)
 	navigate(&"adventure")
 	_setup_tutorial()
-	var offline := get_node_or_null("/root/OfflineProgression")
+	var offline := _service(&"OfflineProgression")
 	if offline != null and offline.has_signal("pending_report_changed"):
 		var report_callback := Callable(self, "_on_offline_report_changed")
 		if not offline.is_connected("pending_report_changed", report_callback):
 			offline.connect("pending_report_changed", report_callback)
 	call_deferred("_open_pending_offline_report")
-	var history := get_node_or_null("/root/BattleHistoryManager")
+	var history := _service(&"BattleHistoryManager")
 	if history != null and history.has_signal("history_requested"):
 		history.connect("history_requested", Callable(self, "_open_battle_history"))
-	var goals := get_node_or_null("/root/PermanentProgressManager")
+	var goals := _service(&"PermanentProgressManager")
 	if goals != null and goals.has_signal("goal_milestone_completed"):
 		goals.connect("goal_milestone_completed", Callable(self, "_on_goal_milestone_completed"))
+
+func _service(service_name: StringName) -> Node:
+	if _services != null and _services.has_method("get_service"):
+		var composed := _services.call("get_service", service_name) as Node
+		if composed != null:
+			return composed
+	return get_node_or_null(NodePath("/root/" + String(service_name)))
 
 func navigate(route: StringName) -> void:
 	if navigation_blocked():
@@ -267,8 +280,7 @@ func _refresh_profile_header(data: Dictionary) -> void:
 	var track := global_header.get_node_or_null("ExperienceTrack") as Control
 	var fill := global_header.get_node_or_null("ExperienceFill") as Control
 	if track != null and fill != null:
-		var need := maxi(1, int(data.get("experience_required", 1)))
-		var ratio := clampf(float(data.get("experience", 0)) / float(need), 0.0, 1.0)
+		var ratio := HudVM.experience_ratio(data)
 		var pad := 8.0 if not _compact_adventure else 10.0
 		fill.size.x = maxf(0.0, (track.size.x - pad) * ratio)
 	var avatar := global_header.get_node_or_null("Avatar") as TextureRect
@@ -758,12 +770,7 @@ func _refresh_mission_badge() -> void:
 	_mission_badge_pending = false
 	if not is_instance_valid(_mission_badge):
 		return
-	var rewards := get_node("/root/RewardManager")
-	var ready := 0
-	for category in ["daily", "weekly", "journey"]:
-		for mission in rewards.call("get_missions", category):
-			if bool(mission.get("ready", false)) and not bool(mission.get("claimed", false)):
-				ready += 1
+	var ready := _hud_vm.pending_missions()
 	_mission_badge.text = "9+" if ready > 9 else str(ready)
 	_mission_badge.visible = ready > 0
 
@@ -963,18 +970,15 @@ func _build_shared_stage() -> void:
 func _refresh_shared_stage(current: int, total: int) -> void:
 	if not is_instance_valid(_shared_stage) or not _shared_stage.visible:
 		return
-	var manager := get_node("/root/GameManager")
-	var phase_id := StringName(manager.call("get_active_phase_id"))
-	var progression := get_node("/root/MapProgression")
-	var phase: Variant = progression.call("get_phase", phase_id)
+	var stage := _hud_vm.stage()
+	var phase_id := StringName(stage["phase_id"])
+	var chapter: Variant = stage["chapter"]
 	var region_name := "Aventura"
-	if phase != null:
-		var chapter: Variant = progression.call("get_chapter", int(phase.chapter_id))
-		if chapter != null:
-			region_name = str(chapter.display_name)
-			var emblem_path := "res://map_assets/chapters/" + String(chapter.emblem_asset)
-			if ResourceLoader.exists(emblem_path, "Texture2D"):
-				_shared_stage_emblem.texture = Emerald.art("forest_emblem" if int(chapter.chapter_id) == 1 else "", load(emblem_path) as Texture2D)
+	if chapter != null:
+		region_name = str(chapter.display_name)
+		var emblem_path := "res://map_assets/chapters/" + String(chapter.emblem_asset)
+		if ResourceLoader.exists(emblem_path, "Texture2D"):
+			_shared_stage_emblem.texture = Emerald.art("forest_emblem" if int(chapter.chapter_id) == 1 else "", load(emblem_path) as Texture2D)
 	_shared_stage_title.text = "%s · %s" % [region_name, str(phase_id)]
 	Type.fit_width(_shared_stage_title, 305.0, 35, 21)
 	_shared_wave_label.text = "Onda %d/%d" % [current, total]
@@ -1068,13 +1072,5 @@ func _toggle_energy_popup() -> void:
 	_energy_popup.popup(Rect2i(Vector2i(maxf(0, rect.end.x - 340), rect.end.y + 8), Vector2i(340, 160)))
 
 func _update_energy_countdown() -> void:
-	if not is_instance_valid(_energy_details):
-		return
-	var rewards := get_node("/root/RewardManager")
-	var balance := int(rewards.call("get_energy"))
-	var seconds := int(rewards.call("get_energy_seconds_left"))
-	if balance >= 100:
-		_energy_details.text = "Energia: 100/100\nEnergia completa"
-		return
-	var total := seconds + (99 - balance) * 300
-	_energy_details.text = "Energia: %d/100\nPróxima: %02d:%02d\nCompleta em: %dh %02dmin" % [balance, floori(float(seconds) / 60.0), seconds % 60, floori(float(total) / 3600.0), floori(float(total % 3600) / 60.0)]
+	if is_instance_valid(_energy_details):
+		_energy_details.text = _hud_vm.energy_text()

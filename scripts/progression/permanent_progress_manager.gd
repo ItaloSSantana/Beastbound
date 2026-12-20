@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal progress_changed
 signal goal_milestone_completed(goal_id: StringName, milestone_index: int, completed_at: int)
 
@@ -16,9 +18,21 @@ var _completed: Dictionary = {}
 var last_load_error := ""
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
+
+var _account_initialized := false
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	load_state()
 
 func load_state() -> bool:

@@ -1,5 +1,9 @@
 extends Node
 
+const LoadoutService = preload("res://scripts/heroes/hero_loadout_service.gd")
+const TeamService = preload("res://scripts/heroes/hero_team_service.gd")
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal selected_hero_changed(hero_id: StringName)
 signal team_changed
 signal hero_progress_changed(hero_id: StringName)
@@ -25,7 +29,19 @@ var _team_ids: Array[StringName] = [&"tigran", &"fyra"]
 var _pending_recruits: Array[StringName] = []
 var _loaded_legacy_roster := false
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://hero_roster_talent_test.cfg"
 		print("TALENT TEST MODE: 100 extra points per hero; separate save.")
@@ -108,18 +124,10 @@ func reset_talents(hero_id: StringName) -> bool:
 
 func set_equipped_skills(hero_id: StringName, slots: Array) -> bool:
 	var profile := get_profile(hero_id)
-	if profile == null or not profile.is_unlocked or slots.size() > 2:
+	var validation := LoadoutService.validate(profile, slots)
+	if not bool(validation["ok"]):
 		return false
-	var valid: Array[StringName] = []
-	for raw in slots:
-		if not (raw is String or raw is StringName):
-			return false
-		var id := StringName(raw)
-		if id == &"":
-			continue
-		if SkillCatalogScript.get_skill(id).is_empty() or not TalentCatalog.active_unlocked(profile.talent_ranks, id) or valid.has(id):
-			return false
-		valid.append(id)
+	var valid: Array[StringName] = validation["slots"]
 	profile.equipped_skills = valid
 	_save_roster()
 	hero_progress_changed.emit(hero_id)
@@ -277,7 +285,12 @@ func select_hero(hero_id: StringName) -> bool:
 	return true
 
 func can_add_to_team(hero_id: StringName) -> bool:
-	return is_unlocked(hero_id) and not is_in_team(hero_id) and _team_ids.size() < MAX_TEAM_SIZE
+	var unlocked: Array[StringName] = []
+	for profile in _profiles.values():
+		var hero := profile as HeroProfile
+		if hero != null and hero.is_unlocked:
+			unlocked.append(hero.id)
+	return TeamService.can_add(_team_ids, unlocked, hero_id, MAX_TEAM_SIZE)
 
 func add_to_team(hero_id: StringName) -> bool:
 	if not can_add_to_team(hero_id):
@@ -336,7 +349,7 @@ func _save_roster() -> void:
 		cfg.set_value("progress", String(profile.id), [profile.level, profile.experience])
 		cfg.set_value("skills", String(profile.id), {"equipped": profile.equipped_skills, "modes": profile.skill_modes})
 		cfg.set_value("talents", String(profile.id), profile.talent_ranks)
-	var target := ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(ROSTER_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager")
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
@@ -347,7 +360,7 @@ func _load_roster() -> void:
 	if not _roster_persistence_enabled():
 		return
 	var cfg := ConfigFile.new()
-	if cfg.load(ROSTER_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+	if cfg.load(SavePaths.resolve(ROSTER_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path) != OK:
 		if persistence_test_path.is_empty():
 			_load_legacy_skill_loadouts()
 			_save_roster()
@@ -382,7 +395,7 @@ func _load_roster() -> void:
 
 	var legacy_skill_cfg := ConfigFile.new()
 	var legacy_loadouts: Variant = {}
-	if persistence_test_path.is_empty() and legacy_skill_cfg.load("user://skill_loadouts.cfg") == OK:
+	if persistence_test_path.is_empty() and legacy_skill_cfg.load(SavePaths.resolve("user://skill_loadouts.cfg")) == OK:
 		legacy_loadouts = legacy_skill_cfg.get_value("skills", "loadouts", {})
 	for profile in get_roster():
 		var progress: Variant = cfg.get_value("progress", String(profile.id), [])
@@ -467,7 +480,7 @@ func _has_legacy_hero_investment(profile: HeroProfile) -> bool:
 
 func _load_legacy_skill_loadouts() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load("user://skill_loadouts.cfg") != OK:
+	if cfg.load(SavePaths.resolve("user://skill_loadouts.cfg")) != OK:
 		return
 	var loadouts: Variant = cfg.get_value("skills", "loadouts", {})
 	if not loadouts is Dictionary:

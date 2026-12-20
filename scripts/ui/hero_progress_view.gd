@@ -1,8 +1,9 @@
 extends Node
+const Services = preload("res://scripts/core/service_access.gd")
 # HeroesController owns level and XP presentation. Only the standalone header
 # needs this adapter; the persistent shell owns its own currency label.
 @onready var _root: Control = get_parent() as Control
-@onready var _reward_manager: Node = get_node("/root/RewardManager")
+@onready var _reward_manager: Node = Services.resolve(self, &"RewardManager")
 var _currency_label: Label
 
 func _ready() -> void:

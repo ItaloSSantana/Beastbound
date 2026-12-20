@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 ## Event-driven onboarding progress. Active screens resolve semantic anchors and
 ## own presentation; this manager owns eligibility, progress, and persistence.
 signal step_presented(tutorial_id: StringName, step_index: int, step: Dictionary, target: Control)
@@ -17,7 +19,19 @@ var _screen_id: StringName = &""
 var _anchors: Dictionary = {}
 var _active_definition: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_load_state()
 
 func has_seen_onboarding() -> bool:
@@ -182,4 +196,4 @@ func _persist() -> bool:
 	return config.save(target) == OK
 
 func _save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)

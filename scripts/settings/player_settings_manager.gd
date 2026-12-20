@@ -1,5 +1,8 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const Services = preload("res://scripts/core/service_access.gd")
+
 signal settings_changed(settings: Dictionary)
 signal backup_restored(restart_required: bool)
 signal operation_message(message: String, is_error: bool)
@@ -31,11 +34,23 @@ const FPS_OPTIONS: Array[int] = [30, 60, 90, 120, 0]
 var _settings: Dictionary = {"master_volume": 0.8, "fps_limit": 60, "combat_live_stats_enabled": false}
 var last_error := ""
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	load_settings()
 
 func settings_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func get_settings() -> Dictionary:
 	return _settings.duplicate(true)
@@ -192,7 +207,7 @@ func import_backup(path: String) -> Dictionary:
 	var manager := _save_manager()
 	if manager == null or not manager.has_method("transaction"):
 		return _failure("O serviço de salvamento transacional não está disponível.")
-	var pre_restore_path := "user://save_backups/pre_restore_%d_%d.bbbackup" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
+	var pre_restore_path := SavePaths.resolve("user://save_backups/pre_restore_%d_%d.bbbackup" % [int(Time.get_unix_time_from_system()), Time.get_ticks_usec()])
 	var backup_result := export_backup(pre_restore_path)
 	if not bool(backup_result.get("ok", false)):
 		return _failure("Não foi possível criar o backup de segurança antes da restauração.")
@@ -208,7 +223,7 @@ func import_backup(path: String) -> Dictionary:
 func _capture_domains() -> Dictionary:
 	var files := {}
 	for path in _domain_paths():
-		var source_path := settings_path() if path == SAVE_PATH else path
+		var source_path := settings_path() if path == SavePaths.resolve(SAVE_PATH) else path
 		var exists := FileAccess.file_exists(source_path)
 		var bytes := FileAccess.get_file_as_bytes(source_path) if exists else PackedByteArray()
 		files[path] = {"exists": exists, "data": Marshalls.raw_to_base64(bytes) if exists else ""}
@@ -233,7 +248,7 @@ func _validate_backup_files(files: Dictionary) -> bool:
 	return true
 
 func _config_bytes_are_valid(bytes: PackedByteArray, original_path: String) -> bool:
-	var temp_path := "user://restore_validate_%s.cfg" % str(abs(hash(original_path)))
+	var temp_path := SavePaths.resolve("user://restore_validate_%s.cfg" % str(abs(hash(original_path))))
 	var temp := FileAccess.open(temp_path, FileAccess.WRITE)
 	if temp == null:
 		return false
@@ -250,13 +265,13 @@ func _apply_backup_files(files: Dictionary) -> bool:
 		return false
 	for path_variant in files:
 		var archive_path := str(path_variant)
-		var path := settings_path() if archive_path == SAVE_PATH else archive_path
+		var path := settings_path() if archive_path == SavePaths.resolve(SAVE_PATH) else archive_path
 		var entry: Dictionary = files[path_variant]
 		if not bool(entry.get("exists", false)):
 			if FileAccess.file_exists(path) and DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) != OK:
 				return false
 			continue
-		var temp_path := "user://restore_apply_%s.cfg" % str(abs(hash(path)))
+		var temp_path := SavePaths.resolve("user://restore_apply_%s.cfg" % str(abs(hash(path))))
 		var temp := FileAccess.open(temp_path, FileAccess.WRITE)
 		if temp == null:
 			return false
@@ -273,12 +288,12 @@ func _apply_backup_files(files: Dictionary) -> bool:
 	return true
 
 func _domain_paths() -> PackedStringArray:
-	return PackedStringArray(DOMAIN_PATHS)
+	return SavePaths.resolve_many(PackedStringArray(DOMAIN_PATHS))
 
 func _transaction_paths() -> PackedStringArray:
 	var paths := _domain_paths()
-	if settings_path() != SAVE_PATH:
-		paths[paths.find(SAVE_PATH)] = settings_path()
+	if settings_path() != SavePaths.resolve(SAVE_PATH):
+		paths[paths.find(SavePaths.resolve(SAVE_PATH))] = settings_path()
 	return paths
 
 func _preserve_corrupt_file(path: String) -> void:

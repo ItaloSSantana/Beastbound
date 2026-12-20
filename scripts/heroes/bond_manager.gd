@@ -1,5 +1,7 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal bond_changed(key: String)
 const Catalog = preload("res://scripts/heroes/bond_catalog.gd")
 const TestMode = preload("res://scripts/heroes/talent_test_mode.gd")
@@ -16,7 +18,19 @@ func set_simulation_effects_enabled(enabled: bool) -> void:
 		_simulation_effects_enabled = enabled
 		clear_combat()
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	if TestMode.enabled():
 		persistence_test_path = "user://beastbond_talent_test.cfg"
 	_load_progress()
@@ -194,7 +208,7 @@ func effect_multiplier(party: Array, caster: CombatantData) -> float:
 	return 1.0
 
 func _save_path() -> String:
-	return "user://beastbond.cfg" if persistence_test_path.is_empty() else persistence_test_path
+	return SavePaths.resolve("user://beastbond.cfg") if persistence_test_path.is_empty() else persistence_test_path
 
 func _persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))

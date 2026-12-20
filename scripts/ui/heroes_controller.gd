@@ -7,6 +7,7 @@ const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const EmeraldHeroes = preload("res://scripts/ui/emerald_heroes_skin.gd")
+const Services = preload("res://scripts/core/service_access.gd")
 
 @export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
 @export_range(1, 15) var equipment_preview_enhancement: int = 15
@@ -59,7 +60,8 @@ const NUNITO_BOLD = ModernDesign.FONT_BODY
 const NUNITO_EXTRA_BOLD = ModernDesign.FONT_EMPHASIS
 const EXO_VARIABLE = ModernDesign.FONT_DISPLAY
 
-var _roster: Node
+const HeroesVM = preload("res://scripts/ui/heroes_view_model.gd")
+var _heroes_vm := HeroesVM.new()
 var _viewed_hero_id: StringName = &""
 var _portrait_nodes: Dictionary = {}
 var _pressed_targets: Dictionary = {}
@@ -93,8 +95,8 @@ var _emerald_bond_progress: ProgressBar
 const BondScreen = preload("res://scripts/ui/beastbond_view.gd")
 
 func _ready() -> void:
-	_roster = get_node("/root/HeroRoster")
-	_viewed_hero_id = StringName(_roster.call("get_selected_hero_id"))
+	_heroes_vm.configure(_service(&"HeroRoster"))
+	_viewed_hero_id = StringName(_heroes_vm.selected_id())
 	_emerald_enabled = get_parent().has_meta("emerald_shared_header")
 	_build_scroll_layout()
 	_press_feedback = preload("res://scripts/ui/press_feedback.gd").new()
@@ -110,17 +112,20 @@ func _ready() -> void:
 		var portrait_name: String = PORTRAIT_NAMES[hero_id]
 		_portrait_nodes[hero_id] = get_node("../Conteudo/Escolha_Seu_Heroi/%s" % portrait_name) as Control
 
-	_roster.selected_hero_changed.connect(_on_selected_hero_changed)
-	_roster.team_changed.connect(_on_team_changed)
-	_roster.hero_progress_changed.connect(_on_modern_hero_progress_changed)
-	get_node("/root/RewardManager").equipment_changed.connect(_on_equipment_changed)
+	_heroes_vm.selected_hero_changed.connect(_on_selected_hero_changed)
+	_heroes_vm.team_changed.connect(_on_team_changed)
+	_heroes_vm.hero_progress_changed.connect(_on_modern_hero_progress_changed)
+	_service(&"RewardManager").equipment_changed.connect(_on_equipment_changed)
 	_scroll_container.get_v_scroll_bar().value_changed.connect(_update_scroll_thumb)
 	_scroll_container.resized.connect(_update_scroll_thumb)
 	if _emerald_enabled:
 		_build_emerald_summary()
-		get_node("/root/BondManager").connect("bond_changed", _on_emerald_bond_changed)
+		_service(&"BondManager").connect("bond_changed", _on_emerald_bond_changed)
 	_refresh_all()
 	_update_scroll_thumb()
+
+func _service(service_name: StringName) -> Node:
+	return Services.resolve(self, service_name)
 
 func _build_scroll_layout() -> void:
 	var content := get_node("../Conteudo") as Control
@@ -545,8 +550,8 @@ func _build_equipment_slots(sanctuary: Control) -> void:
 	var rarity_names := ["Comum", "Raro", "Incomum", "Épico", "Lendário", "Mítico", "Raro", "Épico"]
 	var rarity_colors := [Color("c6bfcb"), Color("9dcbf3"), Color("a8d7a2"), Color("d4a4f2"), Color("f2d3a0"), Color("f39b9d"), Color("9dcbf3"), Color("d4a4f2")]
 	var slot_ids := [&"helmet", &"weapon", &"armor", &"offhand", &"pants", &"ring", &"boots", &"amulet"]
-	var viewed_unlocked := bool(_roster.call("is_unlocked", _viewed_hero_id))
-	var actual_equipment: Dictionary = get_node("/root/RewardManager").call("get_equipment", _viewed_hero_id) if equipment_preview == 0 and viewed_unlocked else {}
+	var viewed_unlocked := bool(_heroes_vm.unlocked(_viewed_hero_id))
+	var actual_equipment: Dictionary = _service(&"RewardManager").call("get_equipment", _viewed_hero_id) if equipment_preview == 0 and viewed_unlocked else {}
 	for index in slots.size():
 		var slot_variant: Variant = slots[index]
 		var slot: Dictionary = slot_variant
@@ -859,16 +864,14 @@ func _transition_label(label: Label, color: Color, immediate: bool) -> void:
 
 func _select_hero_if_needed(hero_id: StringName) -> void:
 	_viewed_hero_id = hero_id
-	if bool(_roster.call("is_unlocked", hero_id)):
-		_roster.call("select_hero", hero_id)
-	else:
+	if not _heroes_vm.select(hero_id):
 		_refresh_selection()
 		_refresh_equipment_slots()
 		_refresh_action_state()
 
 func _select_team_slot(target: Dictionary) -> void:
 	var slot_index := int(target.get("slot_index", -1))
-	var team_ids: Array = _roster.call("get_team_ids")
+	var team_ids: Array = _heroes_vm.team_ids()
 	if slot_index < 0 or slot_index >= team_ids.size():
 		return
 
@@ -886,7 +889,7 @@ func _target_at(point: Vector2) -> Dictionary:
 			return {"kind": &"emerald_manage", "node": _emerald_manage}
 		if _emerald_action.visible and not _emerald_action.disabled and _emerald_action.get_global_rect().has_point(point):
 			return {"kind": &"emerald_action", "node": _emerald_action}
-		var members: Array = _roster.call("get_team_ids")
+		var members: Array = _heroes_vm.team_ids()
 		for i in range(mini(members.size(), _emerald_members.size())):
 			if _emerald_members[i].get_global_rect().has_point(point):
 				return {"kind": &"team_slot", "id": members[i], "slot_index": i, "node": _emerald_members[i]}
@@ -904,12 +907,12 @@ func _target_at(point: Vector2) -> Dictionary:
 				return {"kind": &"hero", "id": hero_id, "node": portrait}
 		return {}
 	var equipment := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/EquipmentAction") as Control
-	if bool(_roster.call("is_unlocked", _viewed_hero_id)) and _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
+	if bool(_heroes_vm.unlocked(_viewed_hero_id)) and _scroll_container.get_global_rect().has_point(point) and equipment.get_global_rect().has_point(point):
 		return {"kind": &"open_inventory" if equipment_preview == 0 else &"visual_only", "node": equipment}
 	var sanctuary := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque/Santuario") as Control
 	for child in sanctuary.get_children():
 		if child is Control and String(child.name).begins_with("Slot_") and child.get_global_rect().has_point(point) and _scroll_container.get_global_rect().has_point(point):
-			if not bool(_roster.call("is_unlocked", _viewed_hero_id)):
+			if not bool(_heroes_vm.unlocked(_viewed_hero_id)):
 				return {}
 			if equipment_preview == 4 and child.name == "Slot_Mão_secundária":
 				return {}
@@ -935,7 +938,7 @@ func _target_at(point: Vector2) -> Dictionary:
 		if portrait.get_global_rect().has_point(point):
 			return {"kind": &"hero", "id": hero_id, "node": portrait}
 
-	var team_ids: Array = _roster.call("get_team_ids")
+	var team_ids: Array = _heroes_vm.team_ids()
 	for slot_index in range(mini(TEAM_SLOT_PATHS.size(), team_ids.size())):
 		var slot := get_node(TEAM_SLOT_PATHS[slot_index]) as Control
 		if slot.is_visible_in_tree() and slot.get_global_rect().has_point(point):
@@ -948,7 +951,7 @@ func _target_at(point: Vector2) -> Dictionary:
 
 	if is_instance_valid(_team_manage_button) and _team_manage_button.is_visible_in_tree() and _team_manage_button.get_global_rect().has_point(point):
 		return {"kind": &"manage_team", "node": _team_manage_button}
-	if _action_button.is_visible_in_tree() and _action_button.get_global_rect().has_point(point) and StringName(_roster.call("get_action_state", _roster.call("get_selected_hero_id"))) not in [&"full", &"locked"]:
+	if _action_button.is_visible_in_tree() and _action_button.get_global_rect().has_point(point) and StringName(_heroes_vm.action_state(_heroes_vm.selected_id())) not in [&"full", &"locked"]:
 		return {"kind": &"action", "node": _action_button}
 	return {}
 
@@ -984,9 +987,9 @@ func _open_live_equipment_details(item_id: StringName) -> void:
 	var panel := Panel.new()
 	var viewport_size := get_viewport().get_visible_rect().size
 	var width := minf(1032.0, viewport_size.x - 48.0)
-	var rewards := get_node("/root/RewardManager")
-	var hero_id := StringName(_roster.call("get_selected_hero_id"))
-	var profile := _roster.call("get_profile", hero_id) as HeroProfile
+	var rewards := _service(&"RewardManager")
+	var hero_id := StringName(_heroes_vm.selected_id())
+	var profile := _heroes_vm.profile(hero_id) as HeroProfile
 	var slots: Dictionary = rewards.call("get_equipment", hero_id)
 	var skin = preload("res://scripts/ui/item_detail_skin.gd")
 	var height: float = skin.sheet_height(item, slots, viewport_size)
@@ -1028,7 +1031,7 @@ func _open_skills() -> void:
 	preview.name = "SkillTreePreview"
 	preview.z_index = 100
 	preview.set("preview_hero_id", _viewed_hero_id)
-	preview.set("read_only_preview", not bool(_roster.call("is_unlocked", _viewed_hero_id)))
+	preview.set("read_only_preview", not bool(_heroes_vm.unlocked(_viewed_hero_id)))
 	set_process_input(false)
 	preview.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(preview)
@@ -1074,12 +1077,7 @@ func _target_contains(target: Dictionary, point: Vector2) -> bool:
 	return is_instance_valid(target_node) and target_node.get_global_rect().has_point(point)
 
 func _apply_action() -> void:
-	var hero_id: StringName = _roster.call("get_selected_hero_id")
-	match _roster.call("get_action_state", hero_id):
-		&"in_team":
-			_roster.call("remove_from_team", hero_id)
-		&"add":
-			_roster.call("add_to_team", hero_id)
+	_heroes_vm.apply_selected_action()
 
 func _on_selected_hero_changed(_hero_id: StringName) -> void:
 	_viewed_hero_id = _hero_id
@@ -1087,7 +1085,7 @@ func _on_selected_hero_changed(_hero_id: StringName) -> void:
 	_refresh_equipment_slots()
 
 func _on_equipment_changed(hero_id: StringName) -> void:
-	if hero_id == StringName(_roster.call("get_selected_hero_id")):
+	if hero_id == StringName(_heroes_vm.selected_id()):
 		_refresh_equipment_slots()
 
 func _refresh_equipment_slots() -> void:
@@ -1112,16 +1110,16 @@ func _refresh_all() -> void:
 	_refresh_emerald_summary()
 
 func _refresh_selection() -> void:
-	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_roster.call("get_selected_hero_id"))
-	var profile := _roster.call("get_profile", hero_id) as HeroProfile
+	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_heroes_vm.selected_id())
+	var profile := _heroes_vm.profile(hero_id) as HeroProfile
 	if profile == null:
 		return
-	if bool(_roster.call("is_unlocked", hero_id)):
+	if bool(_heroes_vm.unlocked(hero_id)):
 		_update_modern_roster_indicator(hero_id)
 
 	var focus := get_node("../Conteudo/HeroScroll/ScrollContent/Destaque")
-	var viewed_unlocked := bool(_roster.call("is_unlocked", hero_id))
-	var recruitment: Dictionary = _roster.call("get_recruitment_details", hero_id)
+	var viewed_unlocked := bool(_heroes_vm.unlocked(hero_id))
+	var recruitment: Dictionary = _heroes_vm.recruitment(hero_id)
 	(focus.get_node("EquipmentSubtitle") as Label).text = "Oito slots · %s" % profile.display_name if viewed_unlocked else "RECRUTAMENTO · %s" % String(recruitment.get("requirement_text", "Herói bloqueado"))
 	(focus.get_node("EquipmentAction") as Control).visible = viewed_unlocked
 	(focus.get_node("Identidade/BondsAction") as Control).visible = viewed_unlocked
@@ -1163,7 +1161,7 @@ func _refresh_selection() -> void:
 
 	for portrait_id in HERO_IDS:
 		var portrait := _portrait_nodes[portrait_id] as Control
-		var unlocked: bool = _roster.call("is_unlocked", portrait_id)
+		var unlocked: bool = _heroes_vm.unlocked(portrait_id)
 		var frame := portrait.get_child(0) as TextureRect
 		var lock_icon := portrait.get_node_or_null("heroes_lock") as TextureRect
 		if lock_icon != null:
@@ -1185,7 +1183,7 @@ func _refresh_selection() -> void:
 				placeholder.texture = _portrait_texture(portrait_id)
 				_set_ink_centered(placeholder, Rect2(35, 6, 90, 90))
 			placeholder.modulate = Color.WHITE if unlocked else LOCKED_PLACEHOLDER_MODULATE
-		var card_profile := _roster.call("get_profile", portrait_id) as HeroProfile
+		var card_profile := _heroes_vm.profile(portrait_id) as HeroProfile
 		if card_profile != null:
 			for child in portrait.get_children():
 				if child is Label:
@@ -1216,9 +1214,9 @@ func _refresh_selection() -> void:
 		portrait.set_meta("last_selected", portrait_id == hero_id)
 
 func _refresh_team() -> void:
-	var team_ids: Array = _roster.call("get_team_ids")
+	var team_ids: Array = _heroes_vm.team_ids()
 	var count_label := get_node("../Conteudo/HeroScroll/ScrollContent/Minha_Equipe/Ocupacao/2_2") as Label
-	count_label.text = "%d/%d ativos" % [team_ids.size(), _roster.call("get_max_team_size")]
+	count_label.text = "%d/%d ativos" % [team_ids.size(), _heroes_vm.team_capacity()]
 
 	for slot_index in TEAM_SLOT_PATHS.size():
 		var slot := get_node(TEAM_SLOT_PATHS[slot_index]) as Control
@@ -1239,9 +1237,9 @@ func _refresh_team() -> void:
 
 		if slot_index < team_ids.size():
 			var member_id: StringName = team_ids[slot_index]
-			var profile := _roster.call("get_profile", member_id) as HeroProfile
+			var profile := _heroes_vm.profile(member_id) as HeroProfile
 			if profile != null:
-				var selected := member_id == StringName(_roster.call("get_selected_hero_id"))
+				var selected := member_id == StringName(_heroes_vm.selected_id())
 				var changed := bool(slot.get_meta("last_selected", selected)) != selected
 				if changed or not slot.has_meta("last_selected"):
 					_transition_highlight(selected_frame, selected, not changed)
@@ -1265,9 +1263,9 @@ func _refresh_team() -> void:
 			status.visible = false
 
 func _refresh_action_state() -> void:
-	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_roster.call("get_selected_hero_id"))
-	var state: StringName = _roster.call("get_action_state", hero_id)
-	var unlocked := bool(_roster.call("is_unlocked", hero_id))
+	var hero_id: StringName = _viewed_hero_id if not _viewed_hero_id.is_empty() else StringName(_heroes_vm.selected_id())
+	var state: StringName = _heroes_vm.action_state(hero_id)
+	var unlocked := bool(_heroes_vm.unlocked(hero_id))
 	_action_button.visible = unlocked
 	if not unlocked:
 		_action_background.texture = ACTION_ADD
@@ -1528,7 +1526,7 @@ func _modern_roster_finish(roster: Control) -> void:
 		dot.size = Vector2(14, 14)
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roster.add_child(dot)
-	_update_modern_roster_indicator(StringName(_roster.call("get_selected_hero_id")))
+	_update_modern_roster_indicator(StringName(_heroes_vm.selected_id()))
 
 
 func _update_modern_roster_indicator(hero_id: StringName) -> void:
@@ -1567,7 +1565,7 @@ func _modern_symbol(parent: Control, kind: String, rect: Rect2) -> void:
 
 
 func _on_modern_hero_progress_changed(hero_id: StringName) -> void:
-	if hero_id == StringName(_roster.call("get_selected_hero_id")):
+	if hero_id == StringName(_heroes_vm.selected_id()):
 		_refresh_selection()
 
 # Keep the team summary directly after the hero carousel, before the scrollable details.
@@ -1654,9 +1652,9 @@ func _on_emerald_bond_changed(_key: String) -> void:
 func _refresh_emerald_summary() -> void:
 	if not is_instance_valid(_emerald_summary):
 		return
-	var team: Array = _roster.call("get_team_ids")
-	var selected := StringName(_roster.call("get_selected_hero_id"))
-	_emerald_count.text = "%d/%d ativos" % [team.size(), int(_roster.call("get_max_team_size"))]
+	var team: Array = _heroes_vm.team_ids()
+	var selected := StringName(_heroes_vm.selected_id())
+	_emerald_count.text = "%d/%d ativos" % [team.size(), int(_heroes_vm.team_capacity())]
 	for i in range(_emerald_members.size()):
 		var member := _emerald_members[i]
 		var image := member.get_node("Portrait") as TextureRect
@@ -1664,7 +1662,7 @@ func _refresh_emerald_summary() -> void:
 		var frame := member.get_node("Frame") as TextureRect
 		if i < team.size():
 			var id := StringName(team[i])
-			var profile := _roster.call("get_profile", id) as HeroProfile
+			var profile := _heroes_vm.profile(id) as HeroProfile
 			image.texture = _emerald_portrait(id)
 			caption.text = profile.display_name if profile != null else String(id)
 			frame.texture = EmeraldHeroes.SELECTED if id == selected else EmeraldHeroes.AVAILABLE
@@ -1675,7 +1673,7 @@ func _refresh_emerald_summary() -> void:
 			frame.texture = EmeraldHeroes.AVAILABLE
 			(member.get_node("EmeraldFX") as Control).hide()
 	if team.size() == 2:
-		var bond: Dictionary = get_node("/root/BondManager").call("describe", StringName(team[0]), StringName(team[1]))
+		var bond: Dictionary = _service(&"BondManager").call("describe", StringName(team[0]), StringName(team[1]))
 		_emerald_bond_name.text = str(bond.get("name", "Vínculo Beastbond"))
 		var bond_level: int = int(bond.get("level", 1))
 		_emerald_bond_detail.text = "Nv. %d/5 · Potência +%s%%" % [bond_level, str(snappedf(float(bond.get("power", 0.0)) * 100.0, 0.1))]
@@ -1691,8 +1689,8 @@ func _refresh_emerald_summary() -> void:
 	_emerald_bond_progress.visible = team.size() == 2 and not _emerald_managing
 	_emerald_manage.text = "Concluir" if _emerald_managing else "Gerenciar equipe"
 	_emerald_action.visible = _emerald_managing
-	var state := StringName(_roster.call("get_action_state", selected))
-	var profile := _roster.call("get_profile", selected) as HeroProfile
+	var state := StringName(_heroes_vm.action_state(selected))
+	var profile := _heroes_vm.profile(selected) as HeroProfile
 	var display_name := profile.display_name if profile != null else String(selected)
 	match state:
 		&"in_team":

@@ -1,5 +1,13 @@
 extends Node
 
+const StorageService = preload("res://scripts/rewards/storage_service.gd")
+const EnergyService = preload("res://scripts/rewards/energy_service.gd")
+const DropService = preload("res://scripts/rewards/drop_service.gd")
+const RewardSettlementService = preload("res://scripts/rewards/reward_settlement_service.gd")
+const EconomyRepositoryScript = preload("res://scripts/rewards/economy_repository.gd")
+const Services = preload("res://scripts/core/service_access.gd")
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal enemy_rewards_awarded(enemy_id: StringName, rewards: Dictionary)
 signal forge_operation_completed(operation_id: StringName, operation_kind: StringName, affected_items: Array)
 signal wave_summary_ready(summary: Dictionary)
@@ -47,7 +55,7 @@ const AutoLootRulesScript = preload("res://scripts/rewards/auto_loot_rules.gd")
 const AutoLootRouterScript = preload("res://scripts/rewards/auto_loot_router.gd")
 const EquipmentComparisonScript = preload("res://scripts/rewards/equipment_comparison.gd")
 
-@onready var _hero_roster: Node = get_node("/root/HeroRoster")
+@onready var _hero_roster: Node = Services.resolve(self, &"HeroRoster")
 
 var _rng := RandomNumberGenerator.new()
 var _currency_balance := STARTING_CURRENCY
@@ -72,12 +80,26 @@ var _wave_participants: Array[StringName] = []
 var _last_wave_summary: Dictionary = {}
 var _campaign_reward_receipts: Dictionary = {}
 var _offline_reward_periods: Array[String] = []
-var _auto_loot_rules: RefCounted = AutoLootRulesScript.new()
+var _auto_loot_rules: RefCounted = AutoLootRulesScript.new("", false)
 var _auto_loot_router: RefCounted = AutoLootRouterScript.new(_auto_loot_rules)
 var _unlocked_recipes: Dictionary = {}
 var _forge_statistics := {"crafted": 0, "disassembled": 0, "transferred": 0}
+var _economy_repository: RefCounted = EconomyRepositoryScript.new()
+
+var _account_initialized := false
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
+	_auto_loot_rules.call("load_rules")
 	if preload("res://scripts/heroes/talent_test_mode.gd").enabled():
 		persistence_test_path = "user://economy_talent_test.cfg"
 	_rng.randomize()
@@ -182,7 +204,7 @@ func apply_offline_enemy_rewards(period_id: String, coins: int, items: Dictionar
 		additions[item_id] = quantity
 	for returned_id in disassembly_returns:
 		additions[returned_id] = int(additions.get(returned_id, 0)) + int(disassembly_returns[returned_id])
-	var plan := _plan_storage_additions(additions, preferred)
+	var plan := RewardSettlementService.plan(_currency_balance, _inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, coins, additions, preferred)
 	if not bool(plan.get("success", false)):
 		storage_operation_failed.emit(StringName(plan.get("reason", &"storage_full")))
 		return false
@@ -190,7 +212,7 @@ func apply_offline_enemy_rewards(period_id: String, coins: int, items: Dictionar
 	var old_inventory := _inventory
 	var old_reserve := _reserved_inventory
 	var was_full := get_inventory_used_slots() >= _inventory_capacity
-	_currency_balance += coins
+	_currency_balance = int(plan["currency"])
 	_inventory = plan["inventory"]
 	_reserved_inventory = plan["reserve"]
 	_offline_reward_periods.append(period_id)
@@ -216,6 +238,8 @@ func get_energy_seconds_left() -> int:
 	return maxi(0, _next_energy_at - _energy_now())
 
 func _process(delta: float) -> void:
+	if not _account_initialized:
+		return
 	_energy_poll_elapsed += delta
 	if _energy_poll_elapsed >= 1.0:
 		_energy_poll_elapsed = 0.0
@@ -227,20 +251,13 @@ func _process(delta: float) -> void:
 func refresh_energy(now: int = -1) -> void:
 	if now < 0:
 		now = _energy_now()
-	if _energy >= MAX_ENERGY:
-		_next_energy_at = 0
-		return
-	if _next_energy_at <= 0 or _next_energy_at > now + ENERGY_REGEN_SECONDS:
-		_next_energy_at = now + ENERGY_REGEN_SECONDS
+	var state := EnergyService.refresh(_energy, _next_energy_at, now, MAX_ENERGY, ENERGY_REGEN_SECONDS)
+	_energy = int(state["balance"])
+	_next_energy_at = int(state["next_at"])
+	if bool(state["save"]):
 		_save_economy()
-		return
-	if now < _next_energy_at:
-		return
-	var recovered := mini(MAX_ENERGY - _energy, 1 + floori(float(now - _next_energy_at) / ENERGY_REGEN_SECONDS))
-	_energy += recovered
-	_next_energy_at = 0 if _energy >= MAX_ENERGY else _next_energy_at + recovered * ENERGY_REGEN_SECONDS
-	_save_economy()
-	energy_changed.emit(_energy)
+	if bool(state["changed"]):
+		energy_changed.emit(_energy)
 
 
 func get_chests() -> Dictionary:
@@ -337,18 +354,7 @@ func resolve_drop_rolls(
 	drop_roll_percent: float,
 	critical_roll_percent: float
 ) -> Dictionary:
-	var item_id := StringName(drop_definition.get("item_id", &""))
-	var quantity_base := maxi(0, int(drop_definition.get("quantity_base", 0)))
-	var drop_chance := clampf(float(drop_definition.get("drop_chance_percent", 0.0)), 0.0, 100.0)
-	if quantity_base <= 0 or drop_roll_percent >= drop_chance:
-		return {"item_id": item_id, "quantity": 0, "critical": false}
-	var critical_chance := clampf(float(drop_definition.get("critical_chance_percent", 0.0)), 0.0, 100.0)
-	var is_critical := critical_roll_percent < critical_chance
-	return {
-		"item_id": item_id,
-		"quantity": quantity_base * (2 if is_critical else 1),
-		"critical": is_critical,
-	}
+	return DropService.resolve_drop_rolls(drop_definition, drop_roll_percent, critical_roll_percent)
 
 func register_enemy_defeat(
 	enemy_id: StringName,
@@ -422,7 +428,8 @@ func register_enemy_defeat(
 		routed_reward_items.append(item_reward)
 		additions[item_id] = int(additions.get(item_id, 0)) + quantity
 	var was_inventory_full := get_inventory_used_slots() >= _inventory_capacity
-	var plan := _plan_storage_additions(additions, preferred_destinations)
+	var coin_amount := int(rewards.get("coins", 0))
+	var plan := RewardSettlementService.plan(_currency_balance, _inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, coin_amount, additions, preferred_destinations)
 	if not bool(plan.get("success", false)):
 		if StringName(plan.get("reason", &"")) in [&"storage_full", &"inventory_full", &"reserve_full"]:
 			if pending.is_empty():
@@ -450,8 +457,7 @@ func register_enemy_defeat(
 	var old_missions: Dictionary = _missions.data.duplicate(true)
 	_inventory = plan["inventory"]
 	_reserved_inventory = plan["reserve"]
-	var coin_amount := int(rewards.get("coins", 0))
-	_currency_balance += coin_amount
+	_currency_balance = int(plan["currency"])
 	if on_same_open_wave:
 		_wave_coin_total += coin_amount
 	var committed_items: Array[Dictionary] = []
@@ -541,10 +547,10 @@ func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items:
 		if not _save_economy():
 			return false
 		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
-	var economy_path := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
-	var profile_path := "user://player_profile.cfg" if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
+	var economy_path := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
+	var profile_path := SavePaths.resolve("user://player_profile.cfg") if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
 	var bestiary := get_node_or_null("/root/BestiaryManager")
-	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else "user://bestiary_state.cfg"
+	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else SavePaths.resolve("user://bestiary_state.cfg")
 	var paths := PackedStringArray([economy_path])
 	if profile != null:
 		paths.append(profile_path)
@@ -1181,39 +1187,7 @@ func preview_auto_loot_route(item_id: StringName) -> StringName:
 	return route if route in [&"inventory", &"reserve", &"disassembly"] else &"inventory"
 
 func _plan_storage_additions(additions: Dictionary, preferred_destinations: Dictionary = {}) -> Dictionary:
-	var inventory := _inventory.duplicate(true)
-	var reserved := _reserved_inventory.duplicate(true)
-	var destinations := {}
-	for raw_id in additions:
-		var item_id := StringName(raw_id)
-		var quantity_variant: Variant = additions[raw_id]
-		if not ItemCatalogScript.has_item(item_id) or not quantity_variant is int or int(quantity_variant) <= 0:
-			return _storage_failure(&"invalid_item")
-		var quantity := int(quantity_variant)
-		if ItemCatalogScript.instances.has(item_id):
-			if quantity != 1 or inventory.has(item_id) or reserved.has(item_id):
-				return _storage_failure(&"duplicate_unique_item")
-		if inventory.has(item_id):
-			inventory[item_id] = int(inventory[item_id]) + quantity
-			destinations[item_id] = &"inventory"
-		elif reserved.has(item_id):
-			reserved[item_id] = int(reserved[item_id]) + quantity
-			destinations[item_id] = &"reserve"
-		elif StringName(preferred_destinations.get(item_id, &"")) == &"inventory" and _used_slots(inventory) < _inventory_capacity:
-			inventory[item_id] = quantity
-			destinations[item_id] = &"inventory"
-		elif StringName(preferred_destinations.get(item_id, &"")) == &"reserve" and _used_slots(reserved) < _reserve_capacity:
-			reserved[item_id] = quantity
-			destinations[item_id] = &"reserve"
-		elif _used_slots(inventory) < _inventory_capacity:
-			inventory[item_id] = quantity
-			destinations[item_id] = &"inventory"
-		elif _used_slots(reserved) < _reserve_capacity:
-			reserved[item_id] = quantity
-			destinations[item_id] = &"reserve"
-		else:
-			return _storage_failure(&"storage_full")
-	return {"success": true, "inventory": inventory, "reserve": reserved, "destinations": destinations}
+	return StorageService.plan_additions(_inventory, _reserved_inventory, _inventory_capacity, _reserve_capacity, additions, preferred_destinations)
 
 func _apply_storage_plan(plan: Dictionary) -> bool:
 	var changed: Array[StringName] = []
@@ -1253,33 +1227,19 @@ func _publish_storage_changes(changed_ids: Array[StringName], was_full: bool = f
 	storage_changed.emit(get_storage_state())
 
 func _string_name_keys(dictionary: Dictionary) -> Array[StringName]:
-	var result: Array[StringName] = []
-	for raw_id in dictionary:
-		result.append(StringName(raw_id))
-	return result
+	return StorageService.string_name_keys(dictionary)
 
 func _used_slots(storage: Dictionary) -> int:
-	var used := 0
-	for quantity in storage.values():
-		if int(quantity) > 0:
-			used += 1
-	return used
+	return StorageService.used_slots(storage)
 
 func _can_add_quantity_to(storage: Dictionary, capacity: int, item_id: StringName, quantity: int) -> bool:
-	if quantity <= 0 or not ItemCatalogScript.has_item(item_id):
-		return false
-	if ItemCatalogScript.instances.has(item_id) and (quantity != 1 or storage.has(item_id)):
-		return false
-	return storage.has(item_id) or _used_slots(storage) < capacity
+	return StorageService.can_add_quantity_to(storage, capacity, item_id, quantity)
 
 func _set_quantity(storage: Dictionary, item_id: StringName, quantity: int) -> void:
-	if quantity <= 0:
-		storage.erase(item_id)
-	else:
-		storage[item_id] = quantity
+	StorageService.set_quantity(storage, item_id, quantity)
 
 func _storage_failure(reason: StringName) -> Dictionary:
-	return {"success": false, "reason": reason, "storage_full": reason == &"storage_full" or reason == &"inventory_full" or reason == &"reserve_full"}
+	return StorageService.storage_failure(reason)
 
 func _emit_storage_failure(reason: StringName) -> bool:
 	storage_operation_failed.emit(reason)
@@ -1930,9 +1890,9 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
 	cfg.set_value("economy", "forge_statistics", _forge_statistics)
 	cfg.set_value("missions", "state", _missions.data)
-	var target := ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path
+	var target := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var saver := get_node_or_null("/root/SaveManager")
-	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
+	var saved: bool = bool(_economy_repository.save_config(cfg, target, saver))
 	if not saved:
 		push_warning("Economy save failed for %s" % target)
 	return saved
@@ -1941,8 +1901,9 @@ func _load_economy() -> void:
 	if not _economy_persistence_enabled():
 		return
 	_offline_reward_periods.clear()
-	var cfg := ConfigFile.new()
-	if cfg.load(ECONOMY_SAVE_PATH if persistence_test_path.is_empty() else persistence_test_path) != OK:
+	var target := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
+	var cfg: ConfigFile = _economy_repository.load_config(target)
+	if cfg == null:
 		return
 	var save_version: Variant = cfg.get_value("economy", "version", 0)
 	if save_version not in [1, 2, 3]:

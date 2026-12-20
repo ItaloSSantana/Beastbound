@@ -1,5 +1,9 @@
 extends Node
 
+const Services = preload("res://scripts/core/service_access.gd")
+
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+
 signal state_changed
 
 const SAVE_PATH := "user://bestiary_state.cfg"
@@ -13,11 +17,23 @@ var _defeats: Dictionary = {}
 var _processed_events: Dictionary = {}
 var last_load_error := ""
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := Services.resolve(self, &"AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	_load_state()
 
 func save_path() -> String:
-	return persistence_test_path if not persistence_test_path.is_empty() else SAVE_PATH
+	return persistence_test_path if not persistence_test_path.is_empty() else SavePaths.resolve(SAVE_PATH)
 
 func _load_state() -> bool:
 	_discovered.clear()
@@ -141,7 +157,7 @@ func _save_state() -> bool:
 	config.set_value("bestiary", "discovered", _discovered)
 	config.set_value("bestiary", "defeats", _defeats)
 	config.set_value("bestiary", "processed_events", _processed_events)
-	var saver := get_node_or_null("/root/SaveManager")
+	var saver := Services.resolve(self, &"SaveManager")
 	if saver != null and saver.has_method("save_config_atomic"):
 		return bool(saver.call("save_config_atomic", config, save_path()))
 	return config.save(save_path()) == OK

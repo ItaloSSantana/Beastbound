@@ -1,5 +1,8 @@
 extends Node
 
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const EnvelopeProvider = preload("res://scripts/persistence/save_envelope_provider.gd")
+
 ## Coordinates the legacy domain saves without forcing a risky data-format rewrite.
 ## Journaled transactions provide rollback across files; snapshots are recovery copies.
 signal recovery_completed(recovered: bool, source: String)
@@ -24,7 +27,7 @@ const DOMAIN_FILES := [
 var test_domain_files: PackedStringArray = []
 
 func _domain_files() -> PackedStringArray:
-	return test_domain_files if not test_domain_files.is_empty() else PackedStringArray(DOMAIN_FILES)
+	return test_domain_files if not test_domain_files.is_empty() else SavePaths.resolve_many(PackedStringArray(DOMAIN_FILES))
 
 const JOURNAL_PATH := "user://save_transaction.json"
 
@@ -38,8 +41,22 @@ var _snapshot_dirty := false
 var last_recovery: Dictionary = {}
 var domain_files_present_at_launch: Dictionary = {}
 
+var _account_initialized := false
+
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		var bootstrap := get_node_or_null("/root/AuthBootstrap")
+		if bootstrap == null or not bool(bootstrap.call("is_account_prepared")):
+			return
+	initialize_account_runtime()
+
+func initialize_account_runtime() -> void:
+	if _account_initialized:
+		return
+	_account_initialized = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	backup_directory = SavePaths.resolve(backup_directory)
+	transaction_journal_path = SavePaths.resolve(transaction_journal_path)
 	for path in _domain_files():
 		domain_files_present_at_launch[path] = FileAccess.file_exists(path)
 	_snapshot_generation = _find_latest_generation()
@@ -61,6 +78,8 @@ func had_persistent_data_at_launch() -> bool:
 	return false
 
 func _notification(what: int) -> void:
+	if not _account_initialized:
+		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.root == null:
 		return
@@ -80,6 +99,10 @@ func _notification(what: int) -> void:
 		flush_backups()
 
 func save_config_atomic(config: ConfigFile, path: String) -> bool:
+	if not _account_initialized and OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		return false
+	if not SavePaths.permits_domain(path):
+		return false
 	if not path.begins_with("user://"):
 		return config.save(path) == OK
 	var absolute := ProjectSettings.globalize_path(path)
@@ -106,6 +129,8 @@ func save_config_atomic(config: ConfigFile, path: String) -> bool:
 	return true
 
 func transaction(transaction_id: String, paths: PackedStringArray, operation: Callable) -> Dictionary:
+	if not _account_initialized and OS.get_cmdline_user_args().has("--auth-scoped-dev"):
+		return {"ok": false, "code": "account_not_ready"}
 	if _transaction_active or transaction_id.strip_edges().is_empty() or not operation.is_valid():
 		return {"ok": false, "error": "transaction_unavailable"}
 	var journal_files := _capture_files(paths)
@@ -144,7 +169,9 @@ func transaction(transaction_id: String, paths: PackedStringArray, operation: Ca
 	return {"ok": true, "result": raw_result}
 
 func flush_backups() -> bool:
-	if _transaction_active or not _snapshot_dirty:
+	if _transaction_active:
+		return false
+	if not _snapshot_dirty:
 		return true
 	var files := _capture_files(_domain_files())
 	if files.is_empty():
@@ -191,6 +218,10 @@ func _capture_files(paths: PackedStringArray) -> Dictionary:
 	return result
 
 func _restore_files(files: Dictionary) -> bool:
+	# Reject an invalid archive as a whole before touching any file.
+	for key in files:
+		if not _safe_user_path(str(key)) or not files[key] is Dictionary:
+			return false
 	var success := true
 	for path_variant in files:
 		var path := str(path_variant)
@@ -280,7 +311,12 @@ func _valid_snapshots() -> Array[Dictionary]:
 	for slot in maxi(2, snapshot_limit):
 		var body := _read_envelope(_snapshot_path(slot))
 		if int(body.get("version", 0)) == 1 and body.get("files", {}) is Dictionary:
-			valid.append(body)
+			var safe := true
+			for path in body["files"]:
+				if not _safe_user_path(str(path)) or not body["files"][path] is Dictionary:
+					safe = false
+			if safe:
+				valid.append(body)
 	valid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("generation", 0)) > int(b.get("generation", 0)))
 	return valid
 
@@ -301,39 +337,12 @@ func _validate_domain_file(path: String) -> bool:
 	return config.load(path) == OK
 
 func _write_envelope(path: String, body: Dictionary) -> bool:
-	var payload_json := JSON.stringify(body)
-	var envelope := {"payload_json": payload_json, "sha256": _hash_text(payload_json)}
-	return _write_bytes_atomic(path, JSON.stringify(envelope).to_utf8_buffer())
+	return _write_bytes_atomic(path, EnvelopeProvider.encode(body))
 
 func _read_envelope(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var parser := JSON.new()
-	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
-		return {}
-	var envelope: Variant = parser.data
-	if not envelope is Dictionary:
-		return {}
-	if envelope.get("payload_json", null) is String:
-		var payload_json := str(envelope["payload_json"])
-		if str(envelope.get("sha256", "")) != _hash_text(payload_json):
-			return {}
-		var payload_parser := JSON.new()
-		if payload_parser.parse(payload_json) != OK or not payload_parser.data is Dictionary:
-			return {}
-		return payload_parser.data
-	# Read the early dictionary envelope format for compatibility with snapshots
-	# written during development before the payload was made deterministic.
-	if not envelope.get("payload", {}) is Dictionary:
-		return {}
-	var legacy_body: Dictionary = envelope["payload"]
-	return legacy_body if str(envelope.get("sha256", "")) == _hash_text(JSON.stringify(legacy_body)) else {}
-
-func _hash_text(value: String) -> String:
-	var context := HashingContext.new()
-	context.start(HashingContext.HASH_SHA256)
-	context.update(value.to_utf8_buffer())
-	return context.finish().hex_encode()
+	return EnvelopeProvider.decode(FileAccess.get_file_as_string(path))
 
 func _write_bytes_atomic(path: String, bytes: PackedByteArray) -> bool:
 	var absolute := ProjectSettings.globalize_path(path)
@@ -371,7 +380,7 @@ func _ensure_parent(absolute_path: String) -> bool:
 	return DirAccess.make_dir_recursive_absolute(parent) == OK or DirAccess.dir_exists_absolute(parent)
 
 func _safe_user_path(path: String) -> bool:
-	return path.begins_with("user://") and not path.contains("..") and not path.substr(7).contains(":")
+	return path.begins_with("user://") and not path.contains("..") and not path.substr(7).contains(":") and SavePaths.permits_domain(path)
 
 func _remove_if_exists(path: String) -> void:
 	if FileAccess.file_exists(path):

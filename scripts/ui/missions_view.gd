@@ -1,5 +1,7 @@
 extends Control
 
+const Services = preload("res://scripts/core/service_access.gd")
+
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
@@ -19,6 +21,8 @@ const REWARD_ART = preload("res://ui/emerald/premium/mission_reward_slot.svg")
 const PROGRESS_ART = preload("res://ui/emerald/premium/mission_progress.svg")
 const CLAIM_CHEST = preload("res://ui/emerald/premium/mission_claim_chest.svg")
 var category := "daily"
+const MissionVM = preload("res://scripts/ui/missions_view_model.gd")
+var _vm := MissionVM.new()
 var _rewards: Node
 var _scroll: ScrollContainer
 var _stack: VBoxContainer
@@ -53,7 +57,8 @@ var _ready_style: StyleBoxTexture
 var _elapsed := 0.0
 
 func _ready() -> void:
-	_rewards = get_node("/root/RewardManager")
+	_rewards = Services.resolve(self, &"RewardManager")
+	_vm.configure(_rewards)
 	_gold_style = _texture_style(GOLD_ART)
 	_gold_hover = _gold_style.duplicate() as StyleBoxTexture
 	_gold_hover.modulate_color = Color(1.08, 1.06, 1.02)
@@ -150,7 +155,7 @@ func _ready() -> void:
 	_rewards.connect("missions_changed", _refresh)
 	_rewards.connect("inventory_changed", _on_inventory)
 	_rewards.connect("energy_changed", _on_energy)
-	_rewards.call("refresh_mission_journey")
+	_vm.refresh_journey()
 	select_category("daily")
 	apply_shared_header_layout(0.0, 0.0)
 
@@ -239,7 +244,7 @@ func select_category(next: String) -> void:
 				_tabs[index].add_theme_stylebox_override(state, _tab_style)
 			_tabs[index].add_theme_color_override("font_color", Type.GOLD_INK)
 	_scroll.scroll_vertical = 0
-	var entries: Array = _rewards.call("get_missions", category)
+	var entries: Array = _vm.entries(category)
 	_build_milestones(entries.size())
 	for entry in entries:
 		_build_row(entry)
@@ -364,23 +369,14 @@ func _build_row(entry: Dictionary) -> void:
 	claim.add_child(ready_dot)
 	Emerald.rect(ready_dot, Rect2(155, 3, 18, 18))
 	ready_dot.hide()
-	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": _mission_route(metric), "ready_dot": ready_dot, "heading": heading}
+	_rows[id] = {"bar": bar, "counter": counter, "button": claim, "card": card, "state": "", "route": MissionVM.route_for(metric), "ready_dot": ready_dot, "heading": heading}
 
-func _mission_route(metric: String) -> StringName:
-	match metric:
-		"kills", "waves", "phases", "unique_phases", "chapters", "chests":
-			return &"adventure"
-		"hero_level", "talents", "bond_level":
-			return &"heroes"
-		"reforges", "enhancements":
-			return &"equipment"
-		_:
-			return &""
+
 
 func _refresh() -> void:
 	if not is_instance_valid(_summary) or _rows.is_empty():
 		return
-	var entries: Array = _rewards.call("get_missions", category)
+	var entries: Array = _vm.entries(category)
 	var ready := 0
 	var claimed := 0
 	var ready_cards: Array[Control] = []
@@ -439,35 +435,24 @@ func _refresh() -> void:
 		(_milestones[index].get_node("MilestoneNumber") as Label).add_theme_color_override("font_color", Color("#b6e49e") if done else Type.GOLD_INK)
 		_milestones[index].tooltip_text = "Missão resgatada" if done else "Marco de resgate pendente"
 	for index in range(Categories.size()):
-		var group: Array = entries if Categories[index] == category else _rewards.call("get_missions", Categories[index])
-		var pending := false
-		for mission in group:
-			if bool(mission["ready"]) and not bool(mission["claimed"]):
-				pending = true
-				break
-		_tab_dots[index].visible = pending
-	if category == "journey":
-		_reset.text = "Objetivos permanentes · sem prazo"
-	else:
-		var seconds := int(_rewards.call("mission_reset_seconds", category))
-		_reset.text = "Renova em %dd %02dh %02dm" % [floori(float(seconds) / 86400.0), floori(float(seconds % 86400) / 3600.0), floori(float(seconds % 3600) / 60.0)]
+		var group: Array = entries if Categories[index] == category else _vm.entries(Categories[index])
+		_tab_dots[index].visible = _vm.has_pending(group)
+	_reset.text = _vm.reset_text(category)
 
 func _on_action(id: String) -> void:
-	# Re-read live state; don't grant rewards or navigate from a stale visual state.
-	for entry in _rewards.call("get_missions", category):
-		if str(entry["id"]) != id or bool(entry["claimed"]):
-			continue
-		if bool(entry["ready"]):
-			_claim(id)
-		else:
-			var route := _mission_route(str(entry.get("metric", "")))
-			var shell := get_tree().current_scene
-			if not route.is_empty() and is_instance_valid(shell) and shell.has_method("navigate"):
-				shell.call_deferred("navigate", route)
+	var action := _vm.action(category, id)
+	if action.is_empty():
 		return
+	if bool(action.get("claim", false)):
+		_claim(id)
+	else:
+		var route := StringName(action.get("route", &""))
+		var shell := get_tree().current_scene
+		if not route.is_empty() and is_instance_valid(shell) and shell.has_method("navigate"):
+			shell.call_deferred("navigate", route)
 
 func _claim(id: String) -> void:
-	var result: Dictionary = _rewards.call("claim_mission", id)
+	var result: Dictionary = _vm.claim(id)
 	_feedback.text = "Recompensa recebida!" if result.get("ok", false) else str(result.get("error", "Não foi possível resgatar."))
 	_feedback.add_theme_color_override("font_color", Design.SUCCESS_TEXT if result.get("ok", false) else Design.OFFENSE)
 	Type.fit_width(_feedback, 960, 28, 20)
