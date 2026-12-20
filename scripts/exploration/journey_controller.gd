@@ -528,7 +528,7 @@ func _animate_lunge(sprite: TextureRect, base_position: Vector2, distance: float
 	tween.set_ease(Tween.EASE_OUT)
 	tween.tween_property(sprite, "position:x", base_position.x + distance, 0.07)
 	tween.tween_property(sprite, "position:x", base_position.x, 0.1)
-	tween.finished.connect(_forget_attack_tween.bind(sprite, tween))
+	tween.finished.connect(_forget_attack_tween.bind(sprite, tween.get_instance_id()))
 
 func _kill_attack_tween(sprite: TextureRect) -> void:
 	var tween := _attack_tweens.get(sprite) as Tween
@@ -544,8 +544,8 @@ func _stop_attack_animations() -> void:
 		if sprite != null:
 			_kill_attack_tween(sprite)
 
-func _forget_attack_tween(sprite: TextureRect, tween: Tween) -> void:
-	if _attack_tweens.get(sprite) == tween:
+func _forget_attack_tween(sprite: TextureRect, tween_id: int) -> void:
+	if is_instance_valid(_attack_tweens.get(sprite)) and (_attack_tweens.get(sprite) as Tween).get_instance_id() == tween_id:
 		_attack_tweens.erase(sprite)
 
 func _sprite_id(sprite: TextureRect) -> StringName:

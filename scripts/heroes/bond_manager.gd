@@ -76,9 +76,9 @@ func award_phase(party: Array, total_waves: int, boss: bool = false) -> int:
 	var previous := get_xp(key)
 	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + Catalog.phase_xp(total_waves, boss))
 	if next != previous:
-		_xp[key] = next
-		_save_progress()
-		bond_changed.emit(key)
+		if not _commit_bond(key, next):
+			_phase_awarded = false
+			return 0
 	return next - previous
 
 ## Applies affinity for already completed offline phases as one batched save.
@@ -102,10 +102,35 @@ func award_offline_phase(hero_ids: Array, amount: int) -> bool:
 	var next := mini(int(Catalog.THRESHOLDS[-1]), previous + amount)
 	if next == previous:
 		return true
-	_xp[key] = next
-	_save_progress()
-	bond_changed.emit(key)
-	return true
+	return _commit_bond(key, next)
+
+func _commit_bond(key: String, next: int) -> bool:
+	var previous := _xp.duplicate(true)
+	var operation := func() -> bool:
+		_xp[key] = next
+		if not _save_progress():
+			return false
+		bond_changed.emit(key)
+		return true
+	var saver := get_node_or_null("/root/SaveManager")
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or bool(saver.call("is_transaction_active")) or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		var ok := bool(operation.call())
+		if not ok:
+			_xp = previous
+		return ok
+	if not _save_progress():
+		return false
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "bond:" + key, paths, operation)
+	if bool(result.get("ok", false)):
+		return true
+	_xp = previous
+	for entry in [["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null:
+			consumer.call(String(entry[1]))
+	return false
 
 func active(party: Array) -> Dictionary:
 	if not _simulation_effects_enabled or party.size() != 2:
@@ -213,9 +238,9 @@ func _save_path() -> String:
 func _persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
-func _save_progress() -> void:
+func _save_progress() -> bool:
 	if not _persistence_enabled():
-		return
+		return true
 	var cfg := ConfigFile.new()
 	cfg.set_value("beastbond", "version", 1)
 	cfg.set_value("beastbond", "xp", _xp)
@@ -224,6 +249,7 @@ func _save_progress() -> void:
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
 		push_error("Beastbond save failed: %s" % target)
+	return saved
 
 func _load_progress() -> void:
 	_xp.clear()

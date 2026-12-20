@@ -1,4 +1,57 @@
 # Changelog
+
+## 2026-12-20 — Fechamento da auditoria funcional
+
+### Corrigido
+- Integradas transações de vitória, baú, forja, heróis e vínculos com recuperação de estados e recibos idempotentes.
+- Eventos de coleção repetidos são reconhecidos sem duplicação.
+
+### Adicionado
+- Testes de encerramento forçado em processos isolados e sondas gráficas prolongadas.
+
+### Validação e pendências
+- Regressão 105/105, 29/29 interrupções de gameplay/journal e 1/1 troca de conta aprovadas.
+- Medições gráficas de 5, 15 e 30 minutos concluídas. Crescimento de objetos segue sem causa demonstrada.
+- Validação humana e Android físico permanecem pendentes. Sem alteração de assets, estética ou balanceamento.
+
+## 2026-12-20 — Transação de recompensa e validação ampliada
+
+### Corrigido
+- Registro de conquistas de inimigos incluído na transação da recompensa; falha do perfil provoca rollback.
+
+### Alterado
+- Sonda registra timers, conexões, tweens e escritas atômicas.
+
+### Validação e pendências
+- Regressão 105/105. Sonda headless e OpenGL executada com dados isolados.
+- Atomicidade integral de produtores secundários e validação humana do primeiro acesso permanecem pendentes.
+
+## 2026-12-20 — Recuperação de eventos e medição
+
+### Alterado
+- Fila de reenvio persistida por conta e incluída nos snapshots.
+- Teste de armazenamento atualizado para os domínios atuais.
+
+### Adicionado
+- Teste de recuperação da fila e sonda headless de navegação e recursos.
+
+### Validação e pendências
+- Testes focados de eventos, persistência, contas, passivas, talentos, recompensas e tutorial passaram.
+- Atomicidade entre todos os produtores e a fila, medição gráfica e validação humana de primeiro acesso permanecem pendentes.
+- Nenhum asset removido sem comprovação de equivalência de referências.
+
+
+## 2026-12-20 — Auditoria geral de qualidade
+
+### Adicionado
+- Relatório de diagnóstico e backlog priorizado em `docs/AUDITS/`, com evidências, critérios de aceitação e limites da análise.
+- Revisão de UX focada em operação, clareza e navegação. Qualidade estética da UI fora do escopo.
+
+### Validação e pendências
+- Auditoria estática. A regressão histórica 104/104 não foi repetida.
+- Riscos de performance e hipóteses de UX aguardam medição ou validação manual. Android físico permanece pendente.
+- Sem alterações de gameplay, assets, saves ou balanceamento. Backlog aguarda aprovação.
+
 ## 2026-12-20 — Integração da autenticação na dev
 
 ### Alterado
@@ -423,3 +476,21 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 - Recompensas offline passam a usar os catálogos reais de moedas/itens e o roteador existente, sem baús pagos, first-clear ou ações destrutivas.
 - Correção do carregamento threaded: dependências GDScript da cena principal não são subcarregadas em paralelo; o boot e o shell inicializam no Godot 4.7.2.
 - Testes focados: perfil 31 asserts, configurações 15, tutorial 16, recompensas 28, integração offline, shell e boot aprovados em `APPDATA` isolado. Sem simulação massiva, Android, merge ou push.
+
+## 2026-12-20 — Retenção de animações
+
+### Corrigido
+- Callbacks de conclusão não retêm mais o próprio Tween. A identidade é verificada por ID, preservando os efeitos existentes.
+
+### Validação
+- Testes focados de ciclo de vida, feedback e navegação aprovados. Combate gráfico de 5 min e navegação/descarregamento de 90 s medidos. Comparação e limites documentados na auditoria.
+- Validação Android e experiência manual continuam pendentes.
+
+## 2026-12-20 — Validação final de retenção de Tweens
+
+- Sessões gráficas de 15 e 30 min concluídas. Contagem de objetos estável na faixa amostrada, com recursos constantes; memória estática ainda cresceu gradualmente.
+- Regressão de confirmação 106/106 aprovada. Falha intermitente inicial de iluminação na prévia de autenticação passou em três repetições isoladas e na confirmação.
+- Auditoria técnica de retenção encerrada. UX manual e Android físico permanecem pendentes.
+
+### Aprovação
+- Encerramento da auditoria técnica aprovado. Resultados finais: 106/106 scripts e 30/30 interrupções reais. UX manual e Android físico permanecem pendentes.

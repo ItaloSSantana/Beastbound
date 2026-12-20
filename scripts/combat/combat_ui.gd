@@ -749,7 +749,7 @@ func _animate_health_bar(view: Dictionary, current_hp: int, max_hp: int) -> void
 	tween.set_ease(Tween.EASE_OUT)
 	_bar_tweens[fill] = tween
 	tween.tween_property(fill, "size", destination, BAR_TWEEN_DURATION)
-	tween.finished.connect(_forget_tween.bind(_bar_tweens, fill, tween))
+	tween.finished.connect(_forget_tween.bind(_bar_tweens, fill, tween.get_instance_id()))
 	if _paused_visual:
 		tween.pause()
 
@@ -766,7 +766,7 @@ func _animate_sprite(sprite: TextureRect, takes_damage: bool) -> void:
 	tween.tween_property(sprite, "scale", base_scale, 0.12)
 	if takes_damage:
 		tween.parallel().tween_property(sprite, "modulate", Color.WHITE, 0.12)
-	tween.finished.connect(_forget_tween.bind(_sprite_tweens, sprite, tween))
+	tween.finished.connect(_forget_tween.bind(_sprite_tweens, sprite, tween.get_instance_id()))
 
 func _unit_id_for_sprite(sprite: TextureRect) -> StringName:
 	for unit_id in _sprites:
@@ -782,8 +782,8 @@ func _kill_tween(tween_map: Dictionary, target: Control) -> void:
 	if tween != null and tween.is_valid():
 		tween.kill()
 
-func _forget_tween(tween_map: Dictionary, target: Control, tween: Tween) -> void:
-	if tween_map.get(target) == tween:
+func _forget_tween(tween_map: Dictionary, target: Control, tween_id: int) -> void:
+	if is_instance_valid(tween_map.get(target)) and (tween_map.get(target) as Tween).get_instance_id() == tween_id:
 		tween_map.erase(target)
 
 # Presentation only: preserve the original node paths and dynamic wave textures.

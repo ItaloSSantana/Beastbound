@@ -100,7 +100,48 @@ func _preserve_legacy_bond_heroes() -> void:
 func get_profile(hero_id: StringName) -> HeroProfile:
 	return _profiles.get(hero_id) as HeroProfile
 
+func _roster_transaction(operation: Callable) -> bool:
+	var saver := get_node_or_null("/root/SaveManager")
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or bool(saver.call("is_transaction_active")) or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		return bool(operation.call())
+	var previous := {}
+	for profile in get_roster():
+		previous[profile.id] = {"unlocked": profile.is_unlocked, "level": profile.level, "xp": profile.experience, "hp": profile.current_hp,
+			"talents": profile.talent_ranks.duplicate(true), "skills": profile.equipped_skills.duplicate(),
+			"modes": profile.skill_modes.duplicate(true)}
+	var pending := _pending_recruits.duplicate()
+	if not _save_roster():
+		return false
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "hero_progress", paths, operation)
+	if bool(result.get("ok", false)):
+		return true
+	for hero_id in previous:
+		var profile := get_profile(hero_id)
+		var state: Dictionary = previous[hero_id]
+		profile.is_unlocked = state.unlocked
+		profile.level = state.level
+		profile.experience = state.xp
+		profile.equipped_skills.assign(state.skills)
+		profile.skill_modes = state.modes
+		profile.refresh_level_stats()
+		profile.restore_talents(state.talents)
+		profile.current_hp = state.hp
+	_pending_recruits = pending
+	for entry in [["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null:
+			consumer.call(String(entry[1]))
+	var bridge := get_node_or_null("/root/Stage6EventBridge")
+	if bridge != null:
+		bridge.call("resync_after_rollback")
+	return false
+
 func invest_talent(hero_id: StringName, talent_id: String) -> bool:
+	return _roster_transaction(func() -> bool: return _invest_talent(hero_id, talent_id))
+
+func _invest_talent(hero_id: StringName, talent_id: String) -> bool:
 	var profile := get_profile(hero_id)
 	if profile == null or not profile.is_unlocked or not profile.invest_talent(talent_id):
 		return false
@@ -109,6 +150,9 @@ func invest_talent(hero_id: StringName, talent_id: String) -> bool:
 	return true
 
 func reset_talents(hero_id: StringName) -> bool:
+	return _roster_transaction(func() -> bool: return _reset_talents(hero_id))
+
+func _reset_talents(hero_id: StringName) -> bool:
 	var profile := get_profile(hero_id)
 	if profile == null or not profile.is_unlocked or profile.talent_ranks.is_empty():
 		return false
@@ -146,11 +190,19 @@ func award_experience(hero_id: StringName, amount: int) -> Dictionary:
 	var profile := get_profile(hero_id)
 	if profile == null or not profile.is_unlocked or amount <= 0:
 		return {}
+	var old_level := profile.level
+	var old_xp := profile.experience
+	var old_hp := profile.current_hp
 	var result := profile.award_experience(amount)
 	result["hero_id"] = hero_id
 	result["display_name"] = profile.display_name
 	if int(result.get("experience_gained", 0)) > 0:
-		_save_roster()
+		if not _save_roster():
+			profile.level = old_level
+			profile.experience = old_xp
+			profile.refresh_level_stats()
+			profile.current_hp = old_hp
+			return {}
 		hero_progress_changed.emit(hero_id)
 	return result
 
@@ -258,6 +310,9 @@ func _requirement_is_met(requirement: Dictionary) -> bool:
 	))
 
 func _recruit_hero(hero_id: StringName, queue_presentation: bool) -> bool:
+	return _roster_transaction(func() -> bool: return _commit_recruit_hero(hero_id, queue_presentation))
+
+func _commit_recruit_hero(hero_id: StringName, queue_presentation: bool) -> bool:
 	var profile := get_profile(hero_id)
 	if profile == null or profile.is_unlocked:
 		return false
@@ -332,9 +387,9 @@ var persistence_test_path := ""
 func _roster_persistence_enabled() -> bool:
 	return not persistence_test_path.is_empty() or (not OS.get_cmdline_args().has("--script") and not OS.get_cmdline_args().has("-s"))
 
-func _save_roster() -> void:
+func _save_roster() -> bool:
 	if not _roster_persistence_enabled():
-		return
+		return true
 	var cfg := ConfigFile.new()
 	cfg.set_value("roster", "version", 4)
 	cfg.set_value("roster", "team", _team_ids)
@@ -354,6 +409,7 @@ func _save_roster() -> void:
 	var saved := bool(saver.call("save_config_atomic", cfg, target)) if saver != null else cfg.save(target) == OK
 	if not saved:
 		push_warning("Roster save failed: %s" % target)
+	return saved
 
 func _load_roster() -> void:
 	_loaded_legacy_roster = false

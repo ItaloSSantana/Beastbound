@@ -23,6 +23,7 @@ const DOMAIN_FILES := [
 	"user://permanent_progress.cfg",
 	"user://collection_state.cfg",
 	"user://build_presets.cfg",
+	"user://event_delivery.cfg",
 ]
 var test_domain_files: PackedStringArray = []
 
@@ -37,7 +38,16 @@ var backup_directory := "user://save_backups"
 var transaction_journal_path := JOURNAL_PATH
 var _snapshot_generation := 0
 var _transaction_active := false
+var _transaction_write_failed := false
+
+func is_transaction_active() -> bool:
+	return _transaction_active
+
+func fail_current_transaction() -> void:
+	if _transaction_active:
+		_transaction_write_failed = true
 var _snapshot_dirty := false
+var successful_atomic_writes := 0
 var last_recovery: Dictionary = {}
 var domain_files_present_at_launch: Dictionary = {}
 
@@ -99,6 +109,12 @@ func _notification(what: int) -> void:
 		flush_backups()
 
 func save_config_atomic(config: ConfigFile, path: String) -> bool:
+	var saved := _save_config_atomic(config, path)
+	if _transaction_active and not saved:
+		_transaction_write_failed = true
+	return saved
+
+func _save_config_atomic(config: ConfigFile, path: String) -> bool:
 	if not _account_initialized and OS.get_cmdline_user_args().has("--auth-scoped-dev"):
 		return false
 	if not SavePaths.permits_domain(path):
@@ -126,6 +142,7 @@ func save_config_atomic(config: ConfigFile, path: String) -> bool:
 		return false
 	if _domain_files().has(path):
 		_mark_snapshot_dirty()
+	successful_atomic_writes += 1
 	return true
 
 func transaction(transaction_id: String, paths: PackedStringArray, operation: Callable) -> Dictionary:
@@ -146,9 +163,10 @@ func transaction(transaction_id: String, paths: PackedStringArray, operation: Ca
 	if not _write_envelope(transaction_journal_path, journal_body):
 		return {"ok": false, "error": "journal_write_failed"}
 	_transaction_active = true
+	_transaction_write_failed = false
 	_snapshot_timer.stop() if is_instance_valid(_snapshot_timer) else null
 	var raw_result: Variant = operation.call()
-	var succeeded := bool(raw_result.get("ok", false)) if raw_result is Dictionary else bool(raw_result)
+	var succeeded := (bool(raw_result.get("ok", false)) if raw_result is Dictionary else bool(raw_result)) and not _transaction_write_failed
 	if succeeded:
 		var committed := journal_body.duplicate(true)
 		committed["state"] = "committed"

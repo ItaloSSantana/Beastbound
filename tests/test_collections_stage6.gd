@@ -36,7 +36,7 @@ func _run() -> void:
 	_check(not manager.call("record_item_obtained", &"invalid_item", 1, "bad:item"), "ID inexistente não entra na coleção")
 	_check(not manager.call("record_item_obtained", &"slime_jelly", 0, "bad:quantity"), "quantidade inválida não entra na coleção")
 	_check(manager.call("record_item_obtained", &"slime_jelly", 3, "loot:one"), "aquisição real de material é registrada")
-	_check(not manager.call("record_item_obtained", &"slime_jelly", 3, "loot:one"), "evento repetido não duplica histórico")
+	_check(manager.call("record_item_obtained", &"slime_jelly", 3, "loot:one"), "evento repetido é reconhecido sem duplicar histórico")
 	var material: Dictionary = manager.call("get_entry", &"materials", &"slime_jelly")
 	_check(bool(material.get("discovered", false)) and int(material.get("obtained_count", 0)) == 3, "descoberta e histórico permanecem separados da posse atual")
 	_check(economy.call("grant_item", &"slime_jelly", 2), "fixture adiciona posse pelo RewardManager isolado")

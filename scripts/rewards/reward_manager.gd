@@ -29,6 +29,7 @@ var _missions = preload("res://scripts/missions/mission_state.gd").new()
 var _random_chests_offered := 0
 var _energy := MAX_ENERGY
 var _chests: Dictionary = {}
+var _pending_victory: Dictionary = {}
 var _final_offered := false
 var _gear_serial := 0
 signal inventory_changed(item_id: StringName, quantity: int)
@@ -118,6 +119,12 @@ func initialize_account_runtime() -> void:
 
 func begin_run() -> void:
 	_run_id += 1
+	# Phase receipts use this counter across launches. Publish the new run
+	# before emitting events that reference it.
+	if not _save_economy():
+		_run_id -= 1
+		push_error("Cannot persist new combat run.")
+		return
 	_chests.clear()
 	_final_offered = false
 	_random_chests_offered = 0
@@ -268,6 +275,36 @@ func offer_final_chest(level: int = 1) -> void:
 		return
 	_final_offered = true
 	_offer_chest("final", true, level)
+
+# The offer is generated once and stored with the victory. Reopening the game
+# restores the same choice and never grants the chest automatically.
+func stage_victory(phase_id: StringName, difficulty_id: StringName, level: int) -> bool:
+	if not _pending_victory.is_empty():
+		return false
+	offer_final_chest(level)
+	if not _chests.has("final"):
+		return false
+	_pending_victory = {"phase_id": phase_id, "difficulty_id": difficulty_id, "run_id": _run_id, "chest": _chests["final"].duplicate(true)}
+	return _save_economy()
+
+func get_pending_victory() -> Dictionary:
+	return _pending_victory.duplicate(true)
+
+func capture_wave_runtime() -> Dictionary:
+	return {"open": _active_wave_open, "summary": _last_wave_summary.duplicate(true),
+		"chests": _chests.duplicate(true), "offered": _final_offered, "random_count": _random_chests_offered}
+
+func restore_wave_runtime(state: Dictionary) -> void:
+	_active_wave_open = bool(state["open"])
+	_last_wave_summary = state["summary"].duplicate(true)
+	_chests = state["chests"].duplicate(true)
+	_final_offered = bool(state["offered"])
+	_random_chests_offered = int(state["random_count"])
+	chests_changed.emit()
+
+func clear_pending_victory() -> bool:
+	_pending_victory.clear()
+	return _save_economy()
 
 func _offer_chest(id: String, final: bool, level: int = 1) -> void:
 	var materials: Array[StringName] = [&"slime_jelly", &"mushroom_spore"]
@@ -512,7 +549,10 @@ func register_enemy_defeat(
 	_pending_enemy_rewards.erase(reward_key)
 	_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	var mission_changed: bool = _missions.record("kills", 1, _mission_now())
-	if not _commit_enemy_reward_state(reward_key, enemy_id, committed_items):
+	var direct_awards: Array[Dictionary] = []
+	if not on_same_open_wave:
+		direct_awards = experience_awards
+	if not _commit_enemy_reward_state(reward_key, enemy_id, committed_items, direct_awards):
 		_inventory = old_inventory
 		_reserved_inventory = old_reserved
 		_currency_balance = old_currency
@@ -531,39 +571,69 @@ func register_enemy_defeat(
 		missions_changed.emit()
 	# Persist the reward idempotency marker before applying direct XP for a late
 	# delivery, so a failed economy save cannot make that XP repeat on retry.
-	if not on_same_open_wave and experience_amount > 0:
-		for award in experience_awards:
-			var direct_result: Dictionary = _hero_roster.call("award_experience", StringName(award["hero_id"]), experience_amount)
-			award["levels_gained"] = int(direct_result.get("levels_gained", 0))
 		rewards["experience_by_hero"] = experience_awards
 		_processed_enemy_rewards[reward_key] = rewards.duplicate(true)
 	enemy_rewards_awarded.emit(enemy_id if visual_enemy_id.is_empty() else visual_enemy_id, rewards.duplicate(true))
 	return rewards
 
-func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items: Array[Dictionary]) -> bool:
+func _commit_enemy_reward_state(reward_key: String, enemy_id: StringName, items: Array[Dictionary], direct_awards: Array[Dictionary]) -> bool:
 	var saver := get_node_or_null("/root/SaveManager")
 	var profile := get_node_or_null("/root/PlayerProfile")
 	if saver == null or not saver.has_method("transaction"):
 		if not _save_economy():
 			return false
-		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
+		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key) and _apply_direct_awards(direct_awards)
 	var economy_path := SavePaths.resolve(ECONOMY_SAVE_PATH) if persistence_test_path.is_empty() else persistence_test_path
 	var profile_path := SavePaths.resolve("user://player_profile.cfg") if profile == null or str(profile.get("persistence_test_path")).is_empty() else str(profile.get("persistence_test_path"))
 	var bestiary := get_node_or_null("/root/BestiaryManager")
+	var goals := get_node_or_null("/root/PermanentProgressManager")
 	var bestiary_path := str(bestiary.call("save_path")) if bestiary != null and bestiary.has_method("save_path") else SavePaths.resolve("user://bestiary_state.cfg")
 	var paths := PackedStringArray([economy_path])
 	if profile != null:
 		paths.append(profile_path)
 	paths.append(bestiary_path)
+	if goals != null and goals.has_method("save_path"):
+		paths.append(str(goals.call("save_path")))
+	if not direct_awards.is_empty():
+		if not bool(_hero_roster.call("_save_roster")):
+			return false
+		var roster_test_path := str(_hero_roster.get("persistence_test_path"))
+		paths.append(SavePaths.resolve("user://hero_roster.cfg") if roster_test_path.is_empty() else roster_test_path)
 	var transaction_id := "enemy_reward:%s" % reward_key
 	var result: Dictionary = saver.call("transaction", transaction_id, paths, func() -> bool:
 		if not _save_economy():
 			return false
-		return _record_enemy_account_event(reward_key, enemy_id, items) and _record_bestiary_defeat(enemy_id, reward_key)
+		if not _record_enemy_account_event(reward_key, enemy_id, items) or not _record_bestiary_defeat(enemy_id, reward_key):
+			return false
+		if not _apply_direct_awards(direct_awards):
+			return false
+		if goals != null:
+			var metrics := {"enemies_defeated": 1}
+			var definition := EnemyContentCatalogScript.get_enemy(enemy_id)
+			if definition != null and definition.role == &"boss":
+				metrics["bosses_defeated"] = 1
+			var recorded: Dictionary = goals.call("record_event", "enemy_reward:" + reward_key, metrics)
+			return bool(recorded.get("ok", false))
+		return true
 	)
 	if not bool(result.get("ok", false)) and profile != null and profile.has_method("_load_profile"):
 		profile.call("_load_profile")
+	if not bool(result.get("ok", false)):
+		if not direct_awards.is_empty():
+			_hero_roster.call("_load_roster")
+		if goals != null:
+			goals.call("load_state")
+		if bestiary != null:
+			bestiary.call("_load_state")
 	return bool(result.get("ok", false))
+
+func _apply_direct_awards(awards: Array[Dictionary]) -> bool:
+	for award in awards:
+		var result: Dictionary = _hero_roster.call("award_experience", StringName(award["hero_id"]), int(award["experience"]))
+		if result.is_empty():
+			return false
+		award["levels_gained"] = int(result.get("levels_gained", 0))
+	return true
 
 func _record_enemy_account_event(reward_key: String, enemy_id: StringName, items: Array[Dictionary]) -> bool:
 	var profile := get_node_or_null("/root/PlayerProfile")
@@ -583,8 +653,8 @@ func _record_enemy_account_event(reward_key: String, enemy_id: StringName, items
 		metrics["equipment_obtained"] = equipment_count
 	var result: Dictionary = profile.call("record_gameplay_event", "enemy:" + reward_key, &"boss_victory" if is_boss else &"enemy_defeat", xp, metrics)
 	if not bool(result.get("ok", false)):
-		push_warning("Recompensa de combate salva, mas o evento do perfil não pôde ser registrado: %s" % str(result.get("reason", "unknown")))
-		return true
+		push_warning("Evento de perfil não registrado: %s" % str(result.get("reason", "unknown")))
+		return false
 	return true
 
 func _record_bestiary_defeat(enemy_id: StringName, event_id: String) -> bool:
@@ -744,7 +814,29 @@ func _storage_after_costs(costs: Dictionary) -> Dictionary:
 func _has_slot_for_unique_output(inventory: Dictionary, reserved: Dictionary) -> bool:
 	return _used_slots(inventory) < _inventory_capacity or _used_slots(reserved) < _reserve_capacity
 
+func _forge_transaction(operation: Callable) -> Dictionary:
+	var saver := get_node_or_null("/root/SaveManager")
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		return operation.call()
+	# Establish an initial economy image even on a brand-new account.
+	if not _save_economy():
+		return {"ok": false, "error": "save_failed"}
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "forge", paths, operation)
+	if bool(result.get("ok", false)):
+		return result.get("result", {}) as Dictionary
+	_load_economy()
+	for entry in [["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null:
+			consumer.call(String(entry[1]))
+	return {"ok": false, "error": "save_failed"}
+
 func craft_item(recipe_id: StringName) -> Dictionary:
+	return _forge_transaction(func() -> Dictionary: return _craft_item(recipe_id))
+
+func _craft_item(recipe_id: StringName) -> Dictionary:
 	var preview := preview_craft(recipe_id)
 	if not bool(preview.get("ok", false)) or not bool(preview.get("affordable", false)):
 		return {"ok": false, "error": str(preview.get("error", "Receita não pode ser fabricada."))}
@@ -844,6 +936,9 @@ func preview_disassembly(item_ids: Array) -> Dictionary:
 	return {"ok": not eligible.is_empty(), "eligible_ids": eligible, "protected_ids": protected, "returns": returns, "inventory_after": next_inventory, "reserve_after": next_reserve, "removed": eligible.size(), "error": "Seleção vazia." if eligible.is_empty() else ""}
 
 func disassemble_items(item_ids: Array) -> Dictionary:
+	return _forge_transaction(func() -> Dictionary: return _disassemble_items(item_ids))
+
+func _disassemble_items(item_ids: Array) -> Dictionary:
 	var preview := preview_disassembly(item_ids)
 	if not bool(preview.get("ok", false)):
 		return {"ok": false, "error": str(preview.get("error", "Seleção inválida."))}
@@ -944,6 +1039,38 @@ func transfer_equipment(source_hero_id: StringName, destination_hero_id: StringN
 
 func complete_wave(wave_number: int) -> Dictionary:
 	var wave_key := "%d:%d" % [_run_id, wave_number]
+	if _finalized_waves.has(wave_key) or not _active_wave_open or _active_wave != wave_number:
+		return _complete_wave(wave_number)
+	var saver := get_node_or_null("/root/SaveManager")
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or bool(saver.call("is_transaction_active")) or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		return _complete_wave(wave_number)
+	if not _save_economy():
+		return {"duplicate": true, "error": "save_failed", "wave": wave_number}
+	var previous_finalized := _finalized_waves.duplicate(true)
+	var previous_summary := _last_wave_summary.duplicate(true)
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "wave:" + wave_key, paths, func() -> Dictionary:
+		var summary := _complete_wave(wave_number)
+		return {"ok": _save_economy(), "summary": summary}
+	)
+	if bool(result.get("ok", false)):
+		return result["result"]["summary"] as Dictionary
+	_load_economy()
+	_finalized_waves = previous_finalized
+	_last_wave_summary = previous_summary
+	_active_wave_open = true
+	for entry in [["HeroRoster", "_load_roster"], ["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null:
+			consumer.call(String(entry[1]))
+	var bridge := get_node_or_null("/root/Stage6EventBridge")
+	if bridge != null:
+		bridge.call("resync_after_rollback")
+	return {"duplicate": true, "error": "save_failed", "wave": wave_number}
+
+func _complete_wave(wave_number: int) -> Dictionary:
+	var wave_key := "%d:%d" % [_run_id, wave_number]
 	if _finalized_waves.has(wave_key):
 		var previous: Dictionary = _finalized_waves[wave_key].duplicate(true)
 		previous["duplicate"] = true
@@ -999,7 +1126,9 @@ func spend_currency(amount: int) -> bool:
 	if amount <= 0 or amount > _currency_balance:
 		return false
 	_currency_balance -= amount
-	_save_economy()
+	if not _save_economy():
+		_currency_balance += amount
+		return false
 	currency_changed.emit(_currency_balance)
 	return true
 
@@ -1438,6 +1567,9 @@ func preview_enhancement(item_id: StringName) -> Dictionary:
 	return {"ok": true, "current": current, "next": next, "cost": cost, "materials": materials, "affordable": affordable, "before": data["modifiers"].duplicate(true), "after": ItemCatalogScript.enhanced_modifiers(item_id, next)}
 
 func enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
+	return _forge_transaction(func() -> Dictionary: return _enhance_item(item_id, expected_level))
+
+func _enhance_item(item_id: StringName, expected_level: int = -1) -> Dictionary:
 	var preview := preview_enhancement(item_id)
 	if not bool(preview.get("ok", false)):
 		return preview
@@ -1513,6 +1645,9 @@ func preview_reforge(ids: Array, guaranteed: String = "") -> Dictionary:
 	return {"ok": true, "template": template, "rank": rank, "level": level, "options": options, "cost": cost, "affordable": _currency_balance >= cost, "chance": float(ItemCatalogScript.UPGRADE_CHANCES[rank])}
 
 func reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
+	return _forge_transaction(func() -> Dictionary: return _reforge_items(ids, guaranteed))
+
+func _reforge_items(ids: Array, guaranteed: String = "") -> Dictionary:
 	var preview := preview_reforge(ids, guaranteed)
 	if not bool(preview.get("ok", false)):
 		return preview
@@ -1871,6 +2006,12 @@ func _save_economy() -> bool:
 			var pending_item_id := StringName(pending_item.get("item_id", &""))
 			if ItemCatalogScript.instances.has(pending_item_id):
 				owned_ids[pending_item_id] = true
+	if _pending_victory.get("chest", {}) is Dictionary:
+		var victory_chest: Dictionary = _pending_victory.get("chest", {})
+		var victory_items: Dictionary = victory_chest.get("items", {})
+		for id in victory_items:
+			if ItemCatalogScript.instances.has(StringName(id)):
+				owned_ids[StringName(id)] = true
 	for id in owned_ids:
 		if ItemCatalogScript.instances.has(id):
 			owned_gear[id] = ItemCatalogScript.instances[id]
@@ -1887,6 +2028,12 @@ func _save_economy() -> bool:
 	cfg.set_value("economy", "campaign_reward_receipts", _campaign_reward_receipts)
 	cfg.set_value("economy", "offline_reward_periods", _offline_reward_periods)
 	cfg.set_value("economy", "pending_enemy_rewards", _pending_enemy_rewards)
+	cfg.set_value("economy", "pending_victory", _pending_victory)
+	# Persist only receipt IDs; reward payloads are not needed for replay
+	# prevention and would substantially enlarge every economy write.
+	cfg.set_value("economy", "processed_enemy_reward_ids", PackedStringArray(_processed_enemy_rewards.keys()))
+	cfg.set_value("economy", "run_id", _run_id)
+	cfg.set_value("economy", "finalized_wave_keys", PackedStringArray(_finalized_waves.keys()))
 	cfg.set_value("economy", "unlocked_recipes", _unlocked_recipes)
 	cfg.set_value("economy", "forge_statistics", _forge_statistics)
 	cfg.set_value("missions", "state", _missions.data)
@@ -1948,6 +2095,32 @@ func _load_economy() -> void:
 		for statistic in _forge_statistics:
 			_forge_statistics[statistic] = maxi(0, int(saved_forge_statistics.get(statistic, 0)))
 	var pending_rewards: Variant = cfg.get_value("economy", "pending_enemy_rewards", {}) if save_version >= 2 else {}
+	var processed_rewards: Variant = cfg.get_value("economy", "processed_enemy_rewards", {})
+	_run_id = maxi(0, int(cfg.get_value("economy", "run_id", 0)))
+	_pending_victory.clear()
+	_chests.erase("final")
+	_final_offered = false
+	var saved_victory: Variant = cfg.get_value("economy", "pending_victory", {})
+	if saved_victory is Dictionary and saved_victory.get("chest") is Dictionary and saved_victory.has("phase_id") and saved_victory.has("difficulty_id"):
+		_pending_victory = saved_victory.duplicate(true)
+		_chests["final"] = _pending_victory["chest"].duplicate(true)
+		_final_offered = true
+	_finalized_waves.clear()
+	var wave_keys: Variant = cfg.get_value("economy", "finalized_wave_keys", PackedStringArray())
+	if wave_keys is PackedStringArray or wave_keys is Array:
+		for key in wave_keys:
+			_finalized_waves[str(key)] = {"duplicate": true}
+	_processed_enemy_rewards.clear()
+	if processed_rewards is Dictionary:
+		for receipt in processed_rewards:
+			if processed_rewards[receipt] is Dictionary:
+				_processed_enemy_rewards[str(receipt)] = processed_rewards[receipt].duplicate(true)
+	var receipt_ids: Variant = cfg.get_value("economy", "processed_enemy_reward_ids", PackedStringArray())
+	if receipt_ids is PackedStringArray or receipt_ids is Array:
+		for receipt in receipt_ids:
+			var key := str(receipt)
+			if not key.is_empty() and not _processed_enemy_rewards.has(key):
+				_processed_enemy_rewards[key] = {"accepted": true, "reward_key": key}
 	if pending_rewards is Dictionary:
 		for reward_key_variant in pending_rewards:
 			var reward_key := str(reward_key_variant)

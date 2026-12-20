@@ -73,10 +73,12 @@ var _is_paused := false
 var _repeat_enabled := false
 var _formation_change_pending := false
 var _victory_resolving := false
+var _pending_victory_stage: StringName = &""
 var _battle_generation := 0
 var _active_phase_id: StringName = &"1-1"
 var _active_difficulty_id: StringName = &"normal"
 var _enemy_reward_serial := 0
+var _reward_session_id := Crypto.new().generate_random_bytes(16).hex_encode()
 var _pending_enemy_abilities: Dictionary = {}
 
 var _account_initialized := false
@@ -118,6 +120,13 @@ func initialize_account_runtime() -> void:
 			var first_chapter: Variant = _map_progression.call("get_chapter", int(chapter_ids[0]))
 			if first_chapter != null and not first_chapter.phases.is_empty():
 				_active_phase_id = StringName(first_chapter.phases[0].phase_id)
+	var pending: Dictionary = _reward_manager.call("get_pending_victory")
+	if not pending.is_empty():
+		_active_phase_id = StringName(pending["phase_id"])
+		_active_difficulty_id = StringName(pending["difficulty_id"])
+		_set_battle_status(&"victory")
+		_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
+		return
 	_start_new_battle(true)
 
 func _create_timer(timer_name: String, timeout_callback: Callable) -> Timer:
@@ -387,6 +396,14 @@ func set_paused(paused: bool) -> void:
 	if is_instance_valid(_wave_manager):
 		_wave_manager.call("set_paused", paused)
 	pause_changed.emit(_is_paused)
+	if not paused and not _pending_victory_stage.is_empty():
+		var stage := _pending_victory_stage
+		_pending_victory_stage = &""
+		if stage == &"before_chest":
+			call_deferred("_on_campaign_completed")
+		elif stage == &"final_wave":
+			_victory_resolving = true
+			call_deferred("_on_victory_exit_timer_timeout")
 
 func toggle_pause() -> bool:
 	set_paused(not _is_paused)
@@ -681,7 +698,8 @@ func _process(delta: float) -> void:
 		lab_last_process_delta = delta
 	if _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
 		_final_chest_deadline_msec = 0
-		resolve_final_chest(false)
+		if not resolve_final_chest(false):
+			_final_chest_deadline_msec = Time.get_ticks_msec() + 1000
 	# The global simulation owns positions, even while Adventure is unloaded.
 	if not _battle_active or _is_paused:
 		return
@@ -1258,7 +1276,7 @@ func _handle_unit_defeat(target: CombatantData) -> void:
 			if Battlefield.is_melee(hero.id) and not _melee_ready(hero.id, _melee_target()):
 				_stop_attack_timer(hero.id)
 		_enemy_reward_serial += 1
-		var reward_key := "%d:%d:%d:%s" % [_battle_generation, get_current_wave(), _enemy_reward_serial, String(target.id)]
+		var reward_key := "%s:%d:%d:%d:%s" % [_reward_session_id, _battle_generation, get_current_wave(), _enemy_reward_serial, String(target.id)]
 		var reward_id := target.enemy_reward_id if not target.enemy_reward_id.is_empty() else target.species_id
 		_reward_manager.call("register_enemy_defeat", reward_id, get_current_wave(), reward_key, _unit_ids(_party), null, target.id)
 		if _are_all_defeated(_enemies):
@@ -1306,11 +1324,32 @@ func _on_victory_exit_timer_timeout() -> void:
 	_victory_resolving = false
 	var wave_number := get_current_wave()
 	var old_enemy_ids := _unit_ids(_enemies)
-	var summary: Dictionary = _reward_manager.call("complete_wave", wave_number)
+	var summary: Dictionary = {}
+	if wave_number >= get_total_waves():
+		var runtime_state: Dictionary = _reward_manager.call("capture_wave_runtime")
+		if not _victory_transaction(func() -> bool:
+			summary.merge(_reward_manager.call("complete_wave", wave_number), true)
+			if bool(summary.get("duplicate", false)) and summary.has("error"):
+				return false
+			if not bool(summary.get("duplicate", false)) and not bool(_reward_manager.call("record_mission_events", {"waves": 1})):
+				return false
+			return _stage_campaign_victory()
+		):
+			_reward_manager.call("restore_wave_runtime", runtime_state)
+			_pending_victory_stage = &"final_wave"
+			set_paused(true)
+			return
+	else:
+		summary = _reward_manager.call("complete_wave", wave_number)
+		if summary.has("error"):
+			_victory_resolving = true
+			_victory_exit_timer.start(1.0)
+			return
 	if not bool(summary.get("duplicate", false)):
 		# Affinity is granted once, after the entire phase is won.
 		summary["bond_xp"] = 0
-		_reward_manager.call("record_mission_event", "waves")
+		if wave_number < get_total_waves():
+			_reward_manager.call("record_mission_event", "waves")
 		_reward_manager.call("refresh_mission_journey")
 	wave_completed.emit(wave_number, summary, old_enemy_ids)
 	var history := _optional_battle_history()
@@ -1384,50 +1423,77 @@ func _record_healing(caster_id: StringName, target_id: StringName, attempted: in
 const FINAL_CHEST_TIMEOUT_SECONDS := 10.0
 var _final_chest_deadline_msec: int = 0
 
+func _victory_transaction(operation: Callable) -> bool:
+	var saver := get_node_or_null("/root/SaveManager")
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or bool(saver.call("is_transaction_active")) or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		return bool(operation.call())
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "victory:%s:%s" % [String(_active_difficulty_id), String(_active_phase_id)], paths, operation)
+	if bool(result.get("ok", false)):
+		return true
+	for entry in [["RewardManager", "_load_economy"], ["HeroRoster", "_load_roster"], ["MapProgression", "_load_progress"], ["BondManager", "_load_progress"], ["PlayerProfile", "_load_profile"], ["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"], ["BestiaryManager", "_load_state"], ["Stage6EventBridge", "resync_after_rollback"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null and consumer.has_method(String(entry[1])):
+			consumer.call(String(entry[1]))
+	return false
+
 func get_final_chest_seconds_left() -> int:
 	return maxi(0, ceili(float(_final_chest_deadline_msec - Time.get_ticks_msec()) / 1000.0))
 
 func _on_campaign_completed() -> void:
 	if not _battle_active:
 		return
-	var phase_parts := str(_active_phase_id).split("-")
-	var boss_phase := phase_parts.size() == 2 and int(phase_parts[1]) == 10
-	_bond_manager.call("award_phase", _party, get_total_waves(), boss_phase)
+	if (_reward_manager.call("get_pending_victory") as Dictionary).is_empty() and not _victory_transaction(_stage_campaign_victory):
+		_pending_victory_stage = &"before_chest"
+		set_paused(true)
+		return
 	_finish_battle(true)
-	_reward_manager.call("record_mission_event", "phases")
 	_reward_manager.call("refresh_mission_journey")
 	_final_chest_deadline_msec = Time.get_ticks_msec() + int(FINAL_CHEST_TIMEOUT_SECONDS * 1000.0)
-	var gear_parts := str(_active_phase_id).split("-")
+
+func _stage_campaign_victory() -> bool:
+	var phase_parts := str(_active_phase_id).split("-")
+	var boss_phase := phase_parts.size() == 2 and int(phase_parts[1]) == 10
 	var gear_level := 1
-	if gear_parts.size() == 2:
-		gear_level = maxi(1, (int(gear_parts[0]) - 1) * 10 + int(gear_parts[1]))
-	_reward_manager.call("offer_final_chest", gear_level)
+	if phase_parts.size() == 2:
+		gear_level = maxi(1, (int(phase_parts[0]) - 1) * 10 + int(phase_parts[1]))
+	_bond_manager.call("award_phase", _party, get_total_waves(), boss_phase)
+	if not bool(_reward_manager.call("record_mission_events", {"phases": 1})):
+		return false
+	return bool(_reward_manager.call("stage_victory", _active_phase_id, _active_difficulty_id, gear_level))
 
 func resolve_final_chest(claim: bool) -> bool:
 	if not (_reward_manager.call("get_chests") as Dictionary).has("final"):
 		return false
 	if claim and _final_chest_deadline_msec > 0 and Time.get_ticks_msec() >= _final_chest_deadline_msec:
 		claim = false
-	if claim:
-		if not bool(_reward_manager.call("claim_chest", "final")):
+	var first_clear := StringName(_map_progression.call("get_phase_state", _active_phase_id, _active_difficulty_id)) != &"completed"
+	var completed_id := _active_phase_id
+	if not _victory_transaction(func() -> bool:
+		if claim:
+			if not bool(_reward_manager.call("claim_chest", "final")):
+				return false
+		else:
+			_reward_manager.call("skip_final_chest")
+		if first_clear and not bool(_map_progression.call("complete_phase", completed_id, _active_difficulty_id)):
 			return false
-	else:
-		_reward_manager.call("skip_final_chest")
+		_reward_manager.call("refresh_mission_journey")
+		var account_profile := get_node_or_null("/root/PlayerProfile")
+		if account_profile != null and account_profile.has_method("record_gameplay_event"):
+			var account_xp := int(account_profile.get("account_xp_per_phase"))
+			var run_id := int(_reward_manager.call("get_active_run_id"))
+			var result: Dictionary = account_profile.call("record_gameplay_event", "phase:%s:%s:run:%d" % [String(_active_difficulty_id), String(completed_id), run_id], &"phase_victory", account_xp, {"phases_won": 1})
+			if not bool(result.get("ok", false)):
+				return false
+		return bool(_reward_manager.call("clear_pending_victory"))
+	):
+		return false
 	_final_chest_deadline_msec = 0
-	_advance_after_chest()
+	_advance_after_chest(completed_id, first_clear)
 	return true
 
-func _advance_after_chest() -> void:
-	var first_clear := StringName(_map_progression.call("get_phase_state", _active_phase_id, _active_difficulty_id)) != &"completed"
-	if first_clear:
-		_map_progression.call("complete_phase", _active_phase_id, _active_difficulty_id)
-		_reward_manager.call("refresh_mission_journey")
-	var completed_id := _active_phase_id
-	var account_profile := get_node_or_null("/root/PlayerProfile")
-	if account_profile != null and account_profile.has_method("record_gameplay_event"):
-		var account_xp := int(account_profile.get("account_xp_per_phase"))
-		var run_id := int(_reward_manager.call("get_active_run_id")) if _reward_manager.has_method("get_active_run_id") else 0
-		account_profile.call("record_gameplay_event", "phase:%s:%s:run:%d" % [String(_active_difficulty_id), String(completed_id), run_id], &"phase_victory", account_xp, {"phases_won": 1})
+func _advance_after_chest(completed_id: StringName, first_clear: bool) -> void:
 	if not balance_lab_quiet:
 		print("Battle result: victory, phase=%s, difficulty=%s, next_unlocked=%s, repeat=%s" % [completed_id, _active_difficulty_id, _map_progression.call("get_current_phase_id_for", _active_difficulty_id), _repeat_enabled])
 	var phase: Variant = _map_progression.call("get_phase", completed_id)

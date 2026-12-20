@@ -72,7 +72,7 @@ func _animate_scale(target: Control, destination: Vector2, duration: float, gent
 		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_active_tweens[target_id] = tween
 	tween.tween_property(target, "scale", destination, duration)
-	tween.finished.connect(_on_tween_finished.bind(target_id, tween))
+	tween.finished.connect(_on_tween_finished.bind(target_id, tween.get_instance_id()))
 
 
 func _kill_tween(target_id: int) -> void:
@@ -84,8 +84,8 @@ func _kill_tween(target_id: int) -> void:
 	_active_tweens.erase(target_id)
 
 
-func _on_tween_finished(target_id: int, tween: Tween) -> void:
-	if _active_tweens.get(target_id) != tween:
+func _on_tween_finished(target_id: int, tween_id: int) -> void:
+	if not is_instance_valid(_active_tweens.get(target_id)) or (_active_tweens.get(target_id) as Tween).get_instance_id() != tween_id:
 		return
 	_active_tweens.erase(target_id)
 	if not _active_pointers.has(target_id):
