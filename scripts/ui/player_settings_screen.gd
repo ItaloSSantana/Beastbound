@@ -318,4 +318,3 @@ func _on_backup_path_selected(path: String) -> void:
 
 func _confirm_restore() -> void:
 	_vm.import_backup(_restore_path)
-

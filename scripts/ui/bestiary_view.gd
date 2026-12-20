@@ -165,11 +165,3 @@ func _entry_card(entry: Dictionary) -> Control:
 			child.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
-
-
-
-
-
-
-
-

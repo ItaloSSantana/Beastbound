@@ -1,4 +1,15 @@
 # Changelog
+## 2026-12-20 — Integração da autenticação na dev
+
+### Alterado
+- Integrada a autenticação aprovada, incluindo gerenciamento local de conta.
+- Removidas apenas linhas vazias finais em dois scripts durante a integração.
+
+### Validação e pendências
+- Godot 4.7.2: regressão completa 104/104, sem falhas ou timeouts.
+- Persistência entre quatro processos, troca A/B/A e gerenciamento de conta aprovados em fixtures isoladas.
+- Aprovação visual manual registrada anteriormente. Android físico permanece pendente.
+
 
 ## 2026-12-20 — Aprovação do gerenciamento de conta
 

@@ -27,3 +27,8 @@ PvP, guildas, monetização e expansão ampla de elenco não são prioridades at
   alteração de senha, recuperação simulada e exclusão isolada recuperável.
 - Validação manual aprovada em 20/12/2026. Testes em Android físico pendentes. Integrações
   externas, OAuth e sincronização em nuvem continuam fora desta etapa.
+
+## Integração na dev — 20/12/2026
+
+- Autenticação e gerenciamento local integrados. Regressão 104/104 aprovada.
+- Validação Android física, backend real, OAuth e nuvem permanecem pendentes.
