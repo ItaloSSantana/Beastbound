@@ -169,7 +169,7 @@ func _animate_scale(target: Control, destination: Vector2, duration: float) -> v
 	tween.set_ease(Tween.EASE_OUT)
 	_active_tweens[target] = tween
 	tween.tween_property(target, "scale", destination, duration)
-	tween.finished.connect(_forget_tween.bind(target, tween))
+	tween.finished.connect(_forget_tween.bind(target, tween.get_instance_id()))
 
 func _prepare_navigation_highlight() -> void:
 	# Keep the existing Figma marker art, but place it behind all tab icons and labels.
@@ -197,7 +197,7 @@ func _select_navigation(item: Control) -> void:
 	tween.tween_property(_selection_highlight, "position", item.position, NAV_TRANSITION_DURATION)
 	tween.parallel().tween_property(_selection_highlight, "scale", HIGHLIGHT_PULSE_SCALE, 0.08)
 	tween.chain().tween_property(_selection_highlight, "scale", Vector2.ONE, 0.12)
-	tween.finished.connect(_forget_tween.bind(_selection_highlight, tween))
+	tween.finished.connect(_forget_tween.bind(_selection_highlight, tween.get_instance_id()))
 
 func _pulse_highlight() -> void:
 	_kill_tween(_selection_highlight)
@@ -208,7 +208,7 @@ func _pulse_highlight() -> void:
 	_active_tweens[_selection_highlight] = tween
 	tween.tween_property(_selection_highlight, "scale", HIGHLIGHT_PULSE_SCALE, 0.08)
 	tween.tween_property(_selection_highlight, "scale", Vector2.ONE, 0.12)
-	tween.finished.connect(_forget_tween.bind(_selection_highlight, tween))
+	tween.finished.connect(_forget_tween.bind(_selection_highlight, tween.get_instance_id()))
 
 func _apply_navigation_label_colors() -> void:
 	for index in range(_navigation_items.size()):
@@ -225,8 +225,8 @@ func _kill_tween(target: Control) -> void:
 		tween.kill()
 	_active_tweens.erase(target)
 
-func _forget_tween(target: Control, tween: Tween) -> void:
-	if _active_tweens.get(target) == tween:
+func _forget_tween(target: Control, tween_id: int) -> void:
+	if is_instance_valid(_active_tweens.get(target)) and (_active_tweens.get(target) as Tween).get_instance_id() == tween_id:
 		_active_tweens.erase(target)
 
 

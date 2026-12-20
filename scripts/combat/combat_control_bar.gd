@@ -98,7 +98,7 @@ func animate_button_scale(button: Control, destination: Vector2, duration: float
 	var tween := Design.motion(self, button)
 	_button_scale_tweens[button] = tween
 	tween.tween_property(button, "scale", destination, duration)
-	tween.finished.connect(_forget_button_scale_tween.bind(button, tween))
+	tween.finished.connect(_forget_button_scale_tween.bind(button, tween.get_instance_id()))
 
 func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	if not _controls_ready:
@@ -126,8 +126,8 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		Type.fit_width(caption, 130.0, 28, 20)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 
-func _forget_button_scale_tween(button: Control, tween: Tween) -> void:
-	if _button_scale_tweens.get(button) == tween:
+func _forget_button_scale_tween(button: Control, tween_id: int) -> void:
+	if is_instance_valid(_button_scale_tweens.get(button)) and (_button_scale_tweens.get(button) as Tween).get_instance_id() == tween_id:
 		_button_scale_tweens.erase(button)
 
 func _on_visibility_changed() -> void:

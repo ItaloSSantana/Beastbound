@@ -38,7 +38,7 @@ func _run() -> void:
 	var b := "b".repeat(48)
 	_check(storage.account_directory("../escape").is_empty(), "unsafe account id rejected")
 	_check(storage.domain_path(a, "../escape.cfg").is_empty(), "unsafe domain rejected")
-	_check(storage.domain_paths(a).size() == 14, "all current save domains scoped")
+	_check(storage.domain_paths(a).size() == Storage.DOMAINS.size() - 1, "all current save domains scoped")
 	_check(storage.backup_directory(a) != storage.backup_directory(b), "backups scoped")
 	_check(storage.journal_path(a) != storage.journal_path(b), "journals scoped")
 	_check(_write(folder + "/economy.cfg", 123), "legacy economy fixture")

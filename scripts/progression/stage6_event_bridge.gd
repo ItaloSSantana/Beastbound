@@ -2,6 +2,8 @@ extends Node
 
 const ItemCatalog = preload("res://scripts/rewards/item_catalog.gd")
 const EnemyCatalog = preload("res://scripts/combat/enemy_content_catalog.gd")
+const SavePaths = preload("res://scripts/persistence/save_path_repository.gd")
+const DELIVERY_PATH := "user://event_delivery.cfg"
 
 var _known_levels: Dictionary = {}
 var _known_talents: Dictionary = {}
@@ -11,6 +13,7 @@ var _known_equipment: Dictionary = {}
 var _known_enemies: Dictionary = {}
 var _formation_receipts: Dictionary = {}
 var _pending_deliveries: Array[Dictionary] = []
+var _delivery_dirty := false
 var _session_token := ""
 var _event_serial := 0
 
@@ -28,6 +31,7 @@ func initialize_account_runtime() -> void:
 		return
 	_account_initialized = true
 	_session_token = "%d-%d" % [Time.get_unix_time_from_system(), Time.get_ticks_usec()]
+	_load_deliveries()
 	_capture_baselines()
 	_connect_events()
 	var retry_timer := Timer.new()
@@ -64,6 +68,15 @@ func _capture_baselines() -> void:
 		for entry in bestiary.call("get_catalog_entries", &"all"):
 			if bool(entry.get("discovered", false)):
 				_known_enemies[String(entry.get("enemy_id", &""))] = true
+
+func resync_after_rollback() -> void:
+	_known_levels.clear()
+	_known_talents.clear()
+	_known_bonds.clear()
+	_known_items.clear()
+	_known_equipment.clear()
+	_known_enemies.clear()
+	_capture_baselines()
 
 func _connect_events() -> void:
 	var rewards := get_node_or_null("/root/RewardManager")
@@ -116,10 +129,11 @@ func _on_recruited(hero_id: StringName) -> void:
 	_record_goals(event_id, {"heroes_recruited": 1})
 	var collections := get_node_or_null("/root/CollectionManager")
 	if collections != null:
-		collections.call("record_hero_recruited", hero_id, event_id)
+		if not bool(collections.call("record_hero_recruited", hero_id, event_id)):
+			_queue_delivery("CollectionManager", "record_hero_recruited", [hero_id, event_id], event_id + ":collection")
 
 func _on_hero_progress(hero_id: StringName) -> void:
-	call_deferred("_process_hero_progress", hero_id)
+	_process_hero_progress(hero_id)
 
 func _process_hero_progress(hero_id: StringName) -> void:
 	var roster := get_node_or_null("/root/HeroRoster")
@@ -176,7 +190,8 @@ func _on_bond_changed(bond_key: String) -> void:
 	var event_id := "bond_developed:" + bond_key
 	_record_goals(event_id, {"bonds_developed": 1})
 	if collections != null:
-		collections.call("record_bond_progress", StringName(bond_key), event_id)
+		if not bool(collections.call("record_bond_progress", StringName(bond_key), event_id)):
+			_queue_delivery("CollectionManager", "record_bond_progress", [StringName(bond_key), event_id], event_id + ":collection")
 
 func _on_phase_completed(difficulty_id: StringName, phase_id: StringName, _first_clear: bool, chapter_complete: bool, difficulty_complete: bool) -> void:
 	var rewards := get_node_or_null("/root/RewardManager")
@@ -308,12 +323,53 @@ func _record_goals(event_id: String, metrics: Dictionary) -> void:
 			_queue_delivery("PermanentProgressManager", "record_event", [event_id, metrics.duplicate(true)], event_id + ":goal")
 
 func _queue_delivery(target_name: String, method_name: String, arguments: Array, receipt: String) -> void:
+	var saver := get_node_or_null("/root/SaveManager")
+	if saver != null and bool(saver.call("is_transaction_active")):
+		saver.call("fail_current_transaction")
+		return
 	for delivery in _pending_deliveries:
 		if String(delivery.get("receipt", "")) == receipt:
 			return
 	_pending_deliveries.append({"target": target_name, "method": method_name, "arguments": arguments.duplicate(true), "receipt": receipt})
+	_delivery_dirty = true
+	_save_deliveries()
+
+func _load_deliveries() -> void:
+	var cfg := ConfigFile.new()
+	var path := SavePaths.resolve(DELIVERY_PATH)
+	if not FileAccess.file_exists(path):
+		return
+	if cfg.load(path) != OK:
+		push_error("Event delivery queue could not be loaded: " + path)
+		return
+	var entries: Variant = cfg.get_value("queue", "entries", [])
+	if entries is Array:
+		for entry in entries:
+			if entry is Dictionary and _valid_delivery(entry):
+				_pending_deliveries.append(entry)
+
+func _valid_delivery(entry: Dictionary) -> bool:
+	var target := String(entry.get("target", ""))
+	var method := String(entry.get("method", ""))
+	var args: Variant = entry.get("arguments")
+	return ((target == "PermanentProgressManager" and method == "record_event")
+		or (target == "CollectionManager" and method in ["record_item_obtained", "record_hero_recruited", "record_bond_progress"])) and args is Array and not String(entry.get("receipt", "")).is_empty()
+
+func _save_deliveries() -> bool:
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves == null:
+		return false
+	var cfg := ConfigFile.new()
+	cfg.set_value("queue", "entries", _pending_deliveries)
+	if not bool(saves.call("save_config_atomic", cfg, SavePaths.resolve(DELIVERY_PATH))):
+		return false
+	_delivery_dirty = false
+	return true
 
 func _retry_pending_deliveries() -> void:
+	# Do not deliver an unpersisted queue: a restart must be able to retry it.
+	if _delivery_dirty and not _save_deliveries():
+		return
 	for index in range(_pending_deliveries.size() - 1, -1, -1):
 		var delivery: Dictionary = _pending_deliveries[index]
 		var target := get_node_or_null("/root/" + String(delivery.get("target", "")))
@@ -323,3 +379,6 @@ func _retry_pending_deliveries() -> void:
 		var delivered := bool(result.get("ok", false)) if result is Dictionary else bool(result)
 		if delivered:
 			_pending_deliveries.remove_at(index)
+			_delivery_dirty = true
+	if _delivery_dirty:
+		_save_deliveries()

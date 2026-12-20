@@ -262,6 +262,39 @@ func get_difficulty_summary(difficulty_id: StringName) -> Dictionary:
 	}
 
 func complete_phase(phase_id: StringName, difficulty_id: StringName = &"") -> bool:
+	# Phase completion synchronously triggers campaign rewards and recruitment.
+	# Include those writes in the same journal as the map cursor.
+	var saver := get_node_or_null("/root/SaveManager") if is_inside_tree() else null
+	var script_fixture := OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")
+	if saver == null or bool(saver.call("is_transaction_active")) or (script_fixture and not OS.get_cmdline_user_args().has("--quality-transactions")):
+		return _complete_phase(phase_id, difficulty_id)
+	var previous_campaigns := _campaigns.duplicate(true)
+	var previous_unlocks := _unlocked_difficulties.duplicate(true)
+	var previous_selection := _difficulty_by_phase.duplicate(true)
+	var previous_milestones := _pending_milestones.duplicate(true)
+	var previous_difficulty := _active_difficulty
+	var paths: PackedStringArray = saver.call("_domain_files")
+	var result: Dictionary = saver.call("transaction", "phase:" + String(difficulty_id) + ":" + String(phase_id), paths, func() -> bool:
+		return _complete_phase(phase_id, difficulty_id)
+	)
+	if bool(result.get("ok", false)):
+		return true
+	# Restore all synchronous consumers from the rolled-back files.
+	_campaigns = previous_campaigns
+	_unlocked_difficulties = previous_unlocks
+	_difficulty_by_phase = previous_selection
+	_pending_milestones = previous_milestones
+	_active_difficulty = previous_difficulty
+	for entry in [["RewardManager", "_load_economy"], ["HeroRoster", "_load_roster"], ["PlayerProfile", "_load_profile"], ["PermanentProgressManager", "load_state"], ["CollectionManager", "_load_state"], ["BestiaryManager", "_load_state"]]:
+		var consumer := get_node_or_null("/root/" + String(entry[0]))
+		if consumer != null and consumer.has_method(String(entry[1])):
+			consumer.call(String(entry[1]))
+	var bridge := get_node_or_null("/root/Stage6EventBridge")
+	if bridge != null:
+		bridge.call("resync_after_rollback")
+	return false
+
+func _complete_phase(phase_id: StringName, difficulty_id: StringName) -> bool:
 	var selected_difficulty := _resolve_difficulty(difficulty_id)
 	var phase: Variant = get_phase(phase_id)
 	if not is_difficulty_unlocked(selected_difficulty) or phase == null:
@@ -387,7 +420,7 @@ func _get_campaign(difficulty_id: StringName) -> Dictionary:
 	return _campaigns.get(difficulty_id, {}) as Dictionary
 
 func _save_progress() -> void:
-	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")):
+	if persistence_test_path.is_empty() and (OS.get_cmdline_args().has("--script") or OS.get_cmdline_args().has("-s")) and not OS.get_cmdline_user_args().has("--quality-transactions"):
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("campaign", "version", SAVE_VERSION)

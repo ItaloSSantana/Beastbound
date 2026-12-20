@@ -6,7 +6,7 @@ const DOMAINS := [
 	"auto_loot_rules.cfg", "offline_progression.cfg", "player_profile.cfg",
 	"player_settings.cfg", "tutorial_state.cfg", "bestiary_state.cfg",
 	"battle_history.cfg", "permanent_progress.cfg", "collection_state.cfg",
-	"build_presets.cfg", "skill_loadouts.cfg"
+	"build_presets.cfg", "skill_loadouts.cfg", "event_delivery.cfg"
 ]
 const CLAIM := "legacy_migration_claim.cfg"
 const MANIFEST := "legacy_migration.cfg"

@@ -120,7 +120,8 @@ func _record_obtained(category: StringName, entry_id: StringName, amount: int, e
 	if not _valid_category(category) or not _entry_exists(category, entry_id) or amount <= 0 or event_id.strip_edges().is_empty():
 		return false
 	if _processed_events.has(event_id):
-		return false
+		# Replayed deliveries are already durable and can be acknowledged.
+		return true
 	var key := _key(category, entry_id)
 	var was_discovered := _discovered.has(key)
 	var previous_count := int(_obtained_counts.get(key, 0))
