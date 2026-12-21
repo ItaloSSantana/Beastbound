@@ -350,3 +350,5 @@ A variante Cartoon Esmeralda remapeia em memória os tons cromáticos dos PNGs D
 Layout experimental seguinte: faixa de capítulo separada do cabeçalho, campo de combate de 1080 × 950 na camada de apresentação, controles alinhados em uma linha e dois cartões de heróis com retrato, nível e HP atualizados a partir dos mesmos eventos do CombatUI. Os slots de habilidades mantêm os nós e ações originais; o atalho Ferreiro permanece acessível. Não muda o modelo de combate nem a interface das outras rotas. Teste integrado e validação visual pendentes.
 
 Acabamento Cartoon Esmeralda: barras compactas no campo, dados completos nos cartões, retratos por ID de herói e molduras de habilidades alinhadas. A base da tela experimental usa a cor esmeralda do tema. As outras rotas mantêm seus estilos.
+
+Teste de paleta verde floresta na Aventura: fundo `#142B22`, cartões `#203D2F`, botões `#347D50`, destaque `#49A86D`, dourado `#B6A36A` e texto `#FFF1D0`. A recoloração ocorre em memória e mantém os assets originais. A navegação e os controles experimentais acompanham a paleta.

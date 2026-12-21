@@ -16,6 +16,12 @@ func _run() -> void:
 	for pixel in [Cartoon.recolor_pixel(navy, false), Cartoon.recolor_pixel(lime, true)]:
 		if not (pixel.g > pixel.r and pixel.g > pixel.b):
 			failures += 1
+	var sample := Color(0.9, 0.15, 0.2, 0.4)
+	var normal := Cartoon.recolor_pixel(sample, false)
+	var active := Cartoon.recolor_pixel(sample, true)
+	var muted := Cartoon.recolor_pixel(sample, false, true)
+	if active.g <= normal.g or normal.g <= muted.g or not is_equal_approx(active.a, sample.a):
+		failures += 1
 	var neutral := Color(1.0, 1.0, 1.0, 0.5)
 	if Cartoon.recolor_pixel(neutral, true) != neutral:
 		failures += 1

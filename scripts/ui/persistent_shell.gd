@@ -1092,7 +1092,7 @@ func _apply_cartoon_shell() -> void:
 	if is_instance_valid(_compact_header):
 		Cartoon.apply_panel(_compact_header, Cartoon.surface())
 	if is_instance_valid(_compact_resources):
-		Cartoon.apply_panel(_compact_resources, Cartoon.button())
+		Cartoon.apply_panel(_compact_resources, Cartoon.textured(Cartoon.CONTAINER, 20.0, 12.0))
 	if is_instance_valid(_emerald_nav_surface):
 		Cartoon.apply_panel(_emerald_nav_surface, Cartoon.surface())
 	if is_instance_valid(_emerald_nav_line):

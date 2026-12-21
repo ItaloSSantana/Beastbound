@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Teste da paleta verde floresta
+
+- A Aventura experimental usa fundo verde floresta profundo, cartões mais escuros, botões verdes e destaques mais vivos.
+- Bordas recebem um toque dourado suave e textos usam creme. Os PNGs locais permanecem intactos.
+
 ## 2026-12-21 — Acabamento do Cartoon Esmeralda
 
 - Remove fundos roxos e placas antigas na Aventura, compacta as barras dos heróis no campo e corrige retratos pela identidade do herói.

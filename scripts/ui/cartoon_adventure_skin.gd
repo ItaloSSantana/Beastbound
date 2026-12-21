@@ -9,10 +9,14 @@ const BANNER := "Header2_ultramarine.png"
 const CONTAINER := "Container3_default.png"
 const TRACK := "ProgressBarBackground4.png"
 const FILL := "ProgressBarMaxFill5_yellow.png"
-const INK := Color("#f2efdc")
-const DARK_INK := Color("#10282d")
-const BASE := Color("#193638")
-const EDGE := Color("#51675b")
+const INK := Color("#fff1d0")
+const DARK_INK := Color("#142b22")
+const BASE := Color("#142b22")
+const CARD := Color("#203d2f")
+const BUTTON_GREEN := Color("#347d50")
+const HIGHLIGHT := Color("#49a86d")
+const EDGE := Color("#49674a")
+const GOLD := Color("#b6a36a")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, SELECTED, BANNER, CONTAINER, TRACK, FILL]
 static var _textures: Dictionary = {}
 
@@ -25,21 +29,26 @@ static func art(file_name: String) -> Texture2D:
 	var source := load(path) as Texture2D
 	if source == null:
 		return null
-	var result := _recolor(source, file_name in [ACTIVE, SELECTED, FILL])
+	var result := _recolor(source, file_name in [ACTIVE, SELECTED, FILL], file_name in [SLOT, BANNER, CONTAINER, TRACK])
 	_textures[file_name] = result
 	return result
 
 # Recolor once on demand in memory. Never edit or export the licensed PNG files.
 # Preserve transparent pixels, black outlines and neutral specular highlights.
-static func recolor_pixel(pixel: Color, bright: bool) -> Color:
+static func recolor_pixel(pixel: Color, bright: bool, muted: bool = false) -> Color:
 	if pixel.a <= 0.0 or pixel.s < 0.12 or pixel.v < 0.065:
 		return pixel
-	var hue := 0.43 if not bright else 0.405
-	var saturation := clampf(pixel.s * (0.84 if bright else 1.1), 0.28, 0.72)
-	var value := clampf(pixel.v * (0.73 if bright else 1.12), 0.0, 1.0)
-	return Color.from_hsv(hue, saturation, value, pixel.a)
+	# Map the source shading onto the forest palette while preserving alpha.
+	var middle := CARD if muted else BUTTON_GREEN
+	var high := EDGE if muted else (HIGHLIGHT if bright else BUTTON_GREEN.lerp(HIGHLIGHT, 0.48))
+	var ink: Color
+	if pixel.v < 0.60:
+		ink = BASE.darkened(0.45).lerp(middle, clampf((pixel.v - 0.065) / 0.535, 0.0, 1.0))
+	else:
+		ink = middle.lerp(high, clampf((pixel.v - 0.60) / 0.40, 0.0, 1.0))
+	return Color(ink.r, ink.g, ink.b, pixel.a)
 
-static func _recolor(source: Texture2D, bright: bool) -> Texture2D:
+static func _recolor(source: Texture2D, bright: bool, muted: bool) -> Texture2D:
 	var bitmap := source.get_image()
 	if bitmap == null or bitmap.is_empty():
 		return source
@@ -48,7 +57,7 @@ static func _recolor(source: Texture2D, bright: bool) -> Texture2D:
 	bitmap.convert(Image.FORMAT_RGBA8)
 	for y in range(bitmap.get_height()):
 		for x in range(bitmap.get_width()):
-			bitmap.set_pixel(x, y, recolor_pixel(bitmap.get_pixel(x, y), bright))
+			bitmap.set_pixel(x, y, recolor_pixel(bitmap.get_pixel(x, y), bright, muted))
 	return ImageTexture.create_from_image(bitmap)
 
 static func available() -> bool:
@@ -59,8 +68,8 @@ static func available() -> bool:
 
 static func surface() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = BASE
-	style.border_color = EDGE
+	style.bg_color = CARD
+	style.border_color = EDGE.lerp(GOLD, 0.18)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
 	return style
@@ -88,7 +97,10 @@ static func restyle_children(node: Control, style: StyleBox) -> void:
 
 static func caption(label: Label, active: bool = false) -> void:
 	if is_instance_valid(label):
-		label.add_theme_color_override("font_color", DARK_INK if active else INK)
+		label.add_theme_color_override("font_color", INK)
+		if active:
+			label.add_theme_color_override("font_outline_color", BASE)
+			label.add_theme_constant_override("outline_size", 3)
 
 static func compact_actor_status(health: Control) -> void:
 	# Detailed HP remains in the party cards below the battlefield.
@@ -158,7 +170,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		forge.add_theme_stylebox_override("normal", button())
 		forge.add_theme_stylebox_override("pressed", button(true))
 		forge.add_theme_color_override("font_color", INK)
-		forge.add_theme_color_override("font_pressed_color", DARK_INK)
+		forge.add_theme_color_override("font_pressed_color", INK)
 
 # Layout close to the portrait mockup, retaining all existing input nodes.
 # The battle area's local coordinate system remains 1080 x 950.
