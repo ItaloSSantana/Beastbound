@@ -20,11 +20,12 @@ const PLATE_TEXTURES := {
 const SPARK_TEXTURE := preload("res://ui/beast_concept/spark.svg")
 const FRAME_TEXTURE := preload("res://ui/beast_concept/avatar_frame.svg")
 const LayeredStyle = preload("res://scripts/ui/beast_concept_style.gd")
-const INK := Color("#fff2db")
+const DISPLAY_FONT := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
+const INK := Color("#fff8e8")
 const DARK_INK := Color("#20212b")
-const BASE := Color("#102b3b")
+const BASE := Color("#122638")
 const CARD := Color("#193649")
-const EDGE := Color("#47788d")
+const EDGE := Color("#56859b")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL]
 static var _textures: Dictionary = {}
 
@@ -104,7 +105,10 @@ static func restyle_children(node: Control, style: StyleBox) -> void:
 
 static func caption(label: Label, active: bool = false) -> void:
 	if is_instance_valid(label):
+		label.add_theme_font_override("font", DISPLAY_FONT)
 		label.add_theme_color_override("font_color", INK)
+		label.add_theme_color_override("font_outline_color", Color("#102637"))
+		label.add_theme_constant_override("outline_size", 2)
 
 static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> void:
 	(root.get_node("Fundo_Base") as ColorRect).color = BASE
@@ -136,6 +140,9 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		caption(view["level_label"] as Label)
 		caption(view["current_hp_label"] as Label)
 		caption(view["maximum_hp_label"] as Label)
+		(view["level_label"] as Label).add_theme_font_size_override("font_size", 24)
+		(view["current_hp_label"] as Label).add_theme_font_size_override("font_size", 26)
+		(view["maximum_hp_label"] as Label).add_theme_font_size_override("font_size", 26)
 	var skills := root.get_node("Habilidades/Painel_Habilidades") as Control
 	var glass := skills.get_node_or_null("EmeraldSkillGlass") as TextureRect
 	if glass != null:
@@ -157,6 +164,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	if forge != null:
 		forge.add_theme_stylebox_override("normal", button())
 		forge.add_theme_stylebox_override("pressed", button(true))
+		forge.add_theme_font_override("font", DISPLAY_FONT)
+		forge.add_theme_font_size_override("font_size", 29)
 		forge.add_theme_color_override("font_color", INK)
 		forge.add_theme_color_override("font_pressed_color", INK)
 
@@ -167,7 +176,7 @@ const HEADER_BOTTOM := 170.0
 const REGION_HEIGHT := 150.0
 const FIELD_HEIGHT := 950.0
 const ACTION_HEIGHT := 100.0
-const SKILLS_HEIGHT := 354.0
+const SKILLS_HEIGHT := 414.0
 const NAV_TOP := 1765.0
 
 static func bounds(node: Control, rect: Rect2) -> void:
@@ -216,7 +225,15 @@ static func prepare_layout(root: Control) -> void:
 		if child is CanvasItem:
 			(child as CanvasItem).hide()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	bounds(title, Rect2(48, 0, 620, 44))
+	bounds(title, Rect2(48, 0, 620, 50))
+	title.add_theme_font_size_override("font_size", 38)
+	var section_frame := Panel.new()
+	section_frame.name = "ConceptSkillsFrame"
+	section_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_panel(section_frame, surface())
+	skills.add_child(section_frame)
+	skills.move_child(section_frame, 0)
+	bounds(section_frame, Rect2(0, 0, 1024, SKILLS_HEIGHT))
 	spark(skills, Rect2(12, 8, 28, 28))
 	for index in range(2):
 		var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
@@ -242,6 +259,7 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var phase := panel.get_node("PhaseWaveText") as Label
 	bounds(phase, Rect2(32, 82, 240, 52))
+	phase.add_theme_font_size_override("font_size", 34)
 	var progress := panel.get_node("Progresso") as Control
 	bounds(progress, Rect2(292, 91, 692, 42))
 	bounds(progress.get_node("EmeraldWaveBar") as Control, Rect2(0, 0, 644, 34))
@@ -268,14 +286,14 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 		elif child is Label:
 			bounds(child, Rect2(110, 0, 190, ACTION_HEIGHT))
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			child.add_theme_font_size_override("font_size", 32)
+			child.add_theme_font_size_override("font_size", 36)
 	var section := root.get_node("Habilidades") as Control
 	bounds(section, Rect2(0, skills_top, 1080, SKILLS_HEIGHT))
 	var skills := section.get_node("Painel_Habilidades") as Control
 	bounds(skills, Rect2(28, 0, 1024, SKILLS_HEIGHT))
 	for index in range(2):
 		var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
-		bounds(skills.get_node(key) as Control, Rect2(0, 48 + index * 152, 1024, 144))
+		bounds(skills.get_node(key) as Control, Rect2(0, 54 + index * 180, 1024, 174))
 	var forge := section.get_node_or_null("EmeraldForgeShortcut") as Button
 	if forge != null:
 		bounds(forge, Rect2(812, 0, 240, 44))
@@ -311,8 +329,8 @@ static func add_text(parent: Control, node_name: String, rect: Rect2, font_size:
 	var label := Label.new()
 	label.name = node_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption(label)
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", INK)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	parent.add_child(label)
 	bounds(label, rect)
@@ -326,12 +344,12 @@ static func build_party_row(group: Control) -> void:
 	group.add_child(plate)
 	group.move_child(plate, 0)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var frame := fill_image(group, "CartoonPortraitFrame", FRAME_TEXTURE, Rect2(14, 12, 120, 120))
+	var frame := fill_image(group, "CartoonPortraitFrame", FRAME_TEXTURE, Rect2(10, 12, 146, 150))
 	frame.stretch_mode = TextureRect.STRETCH_SCALE
 	frame.self_modulate = Color.WHITE
-	fill_image(group, "CartoonPortrait", null, Rect2(20, 18, 108, 108))
-	add_text(group, "CartoonLevel", Rect2(158, 46, 400, 30), 25)
-	add_text(group, "CartoonHPText", Rect2(158, 105, 420, 30), 24)
+	fill_image(group, "CartoonPortrait", null, Rect2(18, 20, 130, 134))
+	add_text(group, "CartoonLevel", Rect2(168, 50, 440, 38), 32)
+	add_text(group, "CartoonHPText", Rect2(168, 119, 440, 43), 30)
 	var bar := ProgressBar.new()
 	bar.name = "CartoonHP"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -345,23 +363,24 @@ static func build_party_row(group: Control) -> void:
 	bar.add_theme_stylebox_override("background", track)
 	bar.add_theme_stylebox_override("fill", fill)
 	group.add_child(bar)
-	bounds(bar, Rect2(158, 80, 420, 20))
+	bounds(bar, Rect2(168, 94, 438, 23))
 	var index := 0
 	for child in group.get_children():
 		if child is Label and child.name in [&"TIGRAN", &"FYRA"]:
-			bounds(child, Rect2(158, 6, 440, 40))
+			bounds(child, Rect2(168, 3, 440, 48))
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			child.add_theme_font_size_override("font_size", 34)
+			child.add_theme_font_size_override("font_size", 42)
 			child.clip_text = true
 		elif child.name == &"divider_heroes" or String(child.name).begins_with("marker_"):
 			(child as CanvasItem).hide()
 		elif String(child.name).begins_with("Habilidade_"):
-			bounds(child as Control, Rect2(682 + index * 164, 2, 156, 140))
+			bounds(child as Control, Rect2(634 + index * 188, 2, 184, 172))
 			var slot := child.get_node("Espaco_da_Habilidade") as Control
-			bounds(slot, Rect2(34, 0, 88, 88))
+			bounds(slot, Rect2(42, 2, 100, 100))
 			for caption_node in child.get_children():
 				if caption_node is Label:
-					bounds(caption_node as Control, Rect2(0, 88, 156, 50))
+					bounds(caption_node as Control, Rect2(0, 102, 184, 72))
+					caption_node.add_theme_font_size_override("font_size", 30)
 					caption_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 					caption_node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					caption_node.max_lines_visible = 2

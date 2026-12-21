@@ -82,7 +82,7 @@ theme_override_constants/separation = 8
 mouse_filter = 2
 
 [node name="PauseIcon" type="TextureRect" parent="ContentMargin/ButtonRow/Pausa/Content/PauseRow"]
-custom_minimum_size = Vector2(54, 54)
+custom_minimum_size = Vector2(62, 62)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("3_pause_icon")
@@ -146,7 +146,7 @@ theme_override_constants/separation = 8
 mouse_filter = 2
 
 [node name="RepeatIcon" type="TextureRect" parent="ContentMargin/ButtonRow/RepetirCombate/Content/RepeatRow"]
-custom_minimum_size = Vector2(54, 54)
+custom_minimum_size = Vector2(62, 62)
 layout_mode = 2
 mouse_filter = 2
 texture = ExtResource("5_repeat_icon")

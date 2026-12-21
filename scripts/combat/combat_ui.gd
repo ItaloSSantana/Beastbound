@@ -1235,8 +1235,8 @@ func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
 	if _cartoon_adventure:
-		Type.fit_width(_region_heading, 620.0, 38, 24)
-		Type.fit_width(_phase_label, 260.0, 30, 22)
+		Type.fit_width(_region_heading, 620.0, 46, 30)
+		Type.fit_width(_phase_label, 240.0, 34, 26)
 		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)
@@ -1309,12 +1309,14 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 						caption.tooltip_text = str(definition["name"])
 						caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 						caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-						Type.fit_width(caption, 150.0 if _cartoon_adventure else caption.size.x - 6.0, 24, 21)
 						caption.custom_minimum_size = Vector2.ZERO
 						if _cartoon_adventure:
-							caption.position = Vector2(0, 88)
-							caption.size = Vector2(156, 50)
+							Cartoon.caption(caption)
+							caption.position = Vector2(0, 102)
+							caption.size = Vector2(184, 72)
+							Type.fit_width(caption, 178.0, 30, 26)
 						else:
+							Type.fit_width(caption, caption.size.x - 6.0, 24, 21)
 							caption.size = Vector2(180, 52)
 				var button := holder.get_node_or_null("SkillInput") as Button
 				if button != null:

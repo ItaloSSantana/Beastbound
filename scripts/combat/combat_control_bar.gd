@@ -129,8 +129,9 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 		Type.fit_width(caption, 130.0, 28, 20)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 	if _cartoon_adventure:
-		Cartoon.caption(_pause_label, is_paused)
-		Cartoon.caption(_repeat_label, repeat_enabled)
+		for label in [_pause_label, _repeat_label]:
+			Cartoon.caption(label)
+			Type.fit_width(label, 184.0, 36, 29)
 
 func _forget_button_scale_tween(button: Control, tween_id: int) -> void:
 	if is_instance_valid(_button_scale_tweens.get(button)) and (_button_scale_tweens.get(button) as Tween).get_instance_id() == tween_id:

@@ -7,6 +7,7 @@ var _cartoon_shell_styles: Dictionary = {}
 var _cartoon_shell_visibility: Dictionary = {}
 var _cartoon_decor: Array[CanvasItem] = []
 var _cartoon_header_layout: Dictionary = {}
+var _cartoon_label_styles: Dictionary = {}
 var _cartoon_trim_texture: Texture2D
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
@@ -998,6 +999,11 @@ func _refresh_shared_stage(current: int, total: int) -> void:
 	_shared_wave_bar.call("set_wave", current, total)
 
 func _fit_resource_amount(amount: Label) -> void:
+	if active_tab == &"adventure" and not _cartoon_shell_styles.is_empty():
+		var width: float = 85.0 if amount.name == &"CrystalAmount" else (138.0 if amount.name == &"EnergyAmount" else 110.0)
+		Type.fit_width(amount, width - 4.0, 34, 26)
+		amount.size.x = width
+		return
 	var width := RESOURCE_TEXT_WIDTH
 	if _compact_adventure:
 		width = 69.0 if amount.name == &"CrystalAmount" else (85.0 if amount.name == &"EnergyAmount" else 90.0)
@@ -1089,7 +1095,14 @@ func _update_energy_countdown() -> void:
 		_energy_details.text = _hud_vm.energy_text()
 
 # Keep the persistent shell Royal on every other route.
+func _remember_cartoon_label(label: Label) -> void:
+	_cartoon_label_styles[label] = [label.get_theme_font("font"), label.get_theme_font_size("font_size"), label.get_theme_color("font_color"), label.get_theme_color("font_outline_color"), label.get_theme_constant("outline_size"), label.position, label.size]
+
 func _apply_cartoon_shell() -> void:
+	for key in ["PlayerName", "Level", "GoldAmount", "CrystalAmount", "EnergyAmount"]:
+		_remember_cartoon_label(global_header.get_node(key) as Label)
+	for i in range(1, 6):
+		_remember_cartoon_label(tab_bar.get_node("NavTab%d/Caption" % i) as Label)
 	for panel in [_compact_header, _compact_resources, _emerald_nav_surface, _emerald_nav_line, _emerald_selected]:
 		if is_instance_valid(panel):
 			_cartoon_shell_styles[panel] = panel.get_theme_stylebox("panel")
@@ -1127,8 +1140,12 @@ func _apply_cartoon_shell() -> void:
 		shortcut.hide()
 	var player := global_header.get_node("PlayerName") as Label
 	Emerald.rect(player, Rect2(150, 20, 350, 48))
-	Type.fit_width(player, 344, 39, 27)
-	Emerald.rect(global_header.get_node("Level") as Control, Rect2(150, 68, 240, 34))
+	Cartoon.caption(player)
+	Type.fit_width(player, 344, 44, 30)
+	var level := global_header.get_node("Level") as Label
+	Emerald.rect(level, Rect2(150, 68, 240, 38))
+	Cartoon.caption(level)
+	level.add_theme_font_size_override("font_size", 32)
 	var track := global_header.get_node("ExperienceTrack") as TextureRect
 	var fill := global_header.get_node("ExperienceFill") as TextureRect
 	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 10.0), 0.0, 1.0)
@@ -1146,13 +1163,17 @@ func _apply_cartoon_shell() -> void:
 		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
 		Emerald.fit(icon, Rect2(left + 10, 53, 42, 42))
 		Emerald.rect(amount, Rect2(left + 56, 43, width - 61, 62))
-		amount.add_theme_color_override("font_color", Cartoon.INK)
+		Cartoon.caption(amount)
 		_fit_resource_amount(amount)
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(865, 40, 205, 68))
 	_position_avatar_button()
 	for i in range(1, 6):
 		var tab := tab_bar.get_node("NavTab%d" % i) as Control
-		Cartoon.caption(tab.get_node("Caption") as Label, i == 1)
+		var caption := tab.get_node("Caption") as Label
+		Cartoon.caption(caption, i == 1)
+		caption.position = Vector2(0, 94)
+		caption.size = Vector2(216, 50)
+		caption.add_theme_font_size_override("font_size", 34)
 		if i > 1:
 			var card := _shell_surface(tab, Rect2(4, 4, 208, 139), Cartoon.CARD)
 			Cartoon.apply_panel(card, Cartoon.surface())
@@ -1160,6 +1181,17 @@ func _apply_cartoon_shell() -> void:
 			_cartoon_decor.append(card)
 
 func _restore_cartoon_shell() -> void:
+	for label in _cartoon_label_styles:
+		if is_instance_valid(label):
+			var saved: Array = _cartoon_label_styles[label]
+			label.add_theme_font_override("font", saved[0])
+			label.add_theme_font_size_override("font_size", saved[1])
+			label.add_theme_color_override("font_color", saved[2])
+			label.add_theme_color_override("font_outline_color", saved[3])
+			label.add_theme_constant_override("outline_size", saved[4])
+			label.position = saved[5]
+			label.size = saved[6]
+	_cartoon_label_styles.clear()
 	for node in _cartoon_header_layout:
 		if is_instance_valid(node):
 			var rect: Array = _cartoon_header_layout[node]
