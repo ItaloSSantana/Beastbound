@@ -73,7 +73,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var region := root.get_node("Regiao/Painel_Regiao") as Control
 	apply_panel(region.get_node_or_null("CompactRegionTitlePlate") as Panel, textured(BANNER, 80.0, 24.0))
 	caption(region.get_node("Floresta_Encantada") as Label)
-	caption(region.get_node("PhaseWaveText") as Label)
+	caption(root.get_node("Regiao/PhaseWaveText") as Label)
 	var map := region.get_node("Botao_Mapa") as Control
 	apply_panel(map.get_node_or_null("MapActionPlate") as Panel, button())
 	for child in map.get_children():
@@ -119,3 +119,217 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		forge.add_theme_stylebox_override("pressed", button(true))
 		forge.add_theme_color_override("font_color", INK)
 		forge.add_theme_color_override("font_pressed_color", DARK_INK)
+
+
+# Layout uses a fixed 1080 x 950 logical battlefield. Only its presentation
+# scales vertically when safe-area insets reduce the available screen space.
+const HEADER_BOTTOM := 170.0
+const REGION_HEIGHT := 150.0
+const FIELD_HEIGHT := 950.0
+const ACTION_HEIGHT := 100.0
+const SKILLS_HEIGHT := 354.0
+const NAV_TOP := 1765.0
+
+static func bounds(node: Control, rect: Rect2) -> void:
+	node.position = rect.position
+	node.size = rect.size
+
+static func layout_metrics(safe_top: float, safe_bottom: float) -> Dictionary:
+	var field_top := HEADER_BOTTOM + maxf(0.0, safe_top) + REGION_HEIGHT
+	var available := NAV_TOP - maxf(0.0, safe_bottom) - field_top - ACTION_HEIGHT - SKILLS_HEIGHT - 28.0
+	var field_height := clampf(available, 1.0, FIELD_HEIGHT)
+	var actions_top := field_top + field_height + 8.0
+	var skills_top := actions_top + ACTION_HEIGHT + 8.0
+	return {"field_top": field_top, "field_height": field_height, "actions_top": actions_top, "skills_top": skills_top}
+
+static func prepare_layout(root: Control) -> void:
+	root.set_meta("cartoon_layout", true)
+	var region := root.get_node("Regiao") as Control
+	var backdrop := Panel.new()
+	backdrop.name = "CartoonRegionSurface"
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_panel(backdrop, surface())
+	region.add_child(backdrop)
+	region.move_child(backdrop, 0)
+	bounds(backdrop, Rect2(28, 0, 1024, REGION_HEIGHT))
+	var area := root.get_node("Combate") as Control
+	# JourneyController keeps using the original 950-unit battle coordinates.
+	area.size = Vector2(1080, FIELD_HEIGHT)
+	area.pivot_offset = Vector2.ZERO
+	area.clip_contents = false
+	bounds(area.get_node("Fundo") as Control, Rect2(0, 0, 1080, FIELD_HEIGHT))
+	var forest := area.get_node("background_forest") as TextureRect
+	forest.position.y = -REGION_HEIGHT
+	forest.size.y = FIELD_HEIGHT + REGION_HEIGHT
+	for view in root.get_node("Habilidades").get_children():
+		if view is TextureRect or view is Panel:
+			(view as CanvasItem).hide()
+	var skills := root.get_node("Habilidades/Painel_Habilidades") as Control
+	for child in skills.get_children():
+		if child is TextureRect or child is Panel:
+			(child as CanvasItem).hide()
+	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
+	for child in title.get_children():
+		if child is CanvasItem:
+			(child as CanvasItem).hide()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	bounds(title, Rect2(12, 0, 620, 44))
+	for index in range(2):
+		var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
+		build_party_row(skills.get_node(key) as Control)
+	apply_layout(root, 0.0, 0.0)
+
+static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> void:
+	var metrics := layout_metrics(safe_top, safe_bottom)
+	var field_top: float = metrics["field_top"]
+	var field_height: float = metrics["field_height"]
+	var actions_top: float = metrics["actions_top"]
+	var skills_top: float = metrics["skills_top"]
+	var region := root.get_node("Regiao") as Control
+	bounds(region, Rect2(0, HEADER_BOTTOM + maxf(0.0, safe_top), 1080, REGION_HEIGHT))
+	region.clip_contents = false
+	var panel := region.get_node("Painel_Regiao") as Control
+	bounds(panel, Rect2(28, 0, 1024, REGION_HEIGHT))
+	panel.clip_contents = false
+	bounds(panel.get_node("CompactRegionTitlePlate") as Control, Rect2(0, 0, 1024, 72))
+	bounds(panel.get_node("forest_emblem") as Control, Rect2(28, 10, 52, 52))
+	var heading := panel.get_node("Floresta_Encantada") as Label
+	bounds(heading, Rect2(88, 0, 916, 72))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var phase := region.get_node("PhaseWaveText") as Label
+	bounds(phase, Rect2(40, 82, 270, 52))
+	var progress := panel.get_node("Progresso") as Control
+	bounds(progress, Rect2(300, 91, 708, 42))
+	bounds(progress.get_node("EmeraldWaveBar") as Control, Rect2(0, 0, 658, 34))
+	bounds(progress.get_node("badge_boss") as Control, Rect2(670, 0, 34, 34))
+	var area := root.get_node("Combate") as Control
+	var vertical_scale := field_height / FIELD_HEIGHT
+	area.position = Vector2(0, field_top)
+	area.scale = Vector2(1, vertical_scale)
+	var indicators := area.get_node("Indicadores_do_Combate") as Control
+	indicators.scale = Vector2(1, 1.0 / vertical_scale)
+	indicators.position = Vector2(28, FIELD_HEIGHT + 8.0 / vertical_scale)
+	indicators.size = Vector2(1024, ACTION_HEIGHT)
+	bounds(indicators.get_node("Controles") as Control, Rect2(0, 0, 680, ACTION_HEIGHT))
+	bounds(indicators.get_node("chip_combat") as Control, Rect2(0, -58, 260, 52))
+	bounds(indicators.get_node("EM_COMBATE") as Control, Rect2(44, -58, 206, 52))
+	for child in indicators.get_children():
+		if child is Panel:
+			child.position = Vector2(14, -44)
+	var map := panel.get_node("Botao_Mapa") as Control
+	bounds(map, Rect2(694, actions_top - region.position.y, 330, ACTION_HEIGHT))
+	for child in map.get_children():
+		if child is TextureRect and child.visible:
+			bounds(child, Rect2(42, 26, 48, 48))
+		elif child is Label:
+			bounds(child, Rect2(110, 0, 190, ACTION_HEIGHT))
+			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			child.add_theme_font_size_override("font_size", 32)
+	var section := root.get_node("Habilidades") as Control
+	bounds(section, Rect2(0, skills_top, 1080, SKILLS_HEIGHT))
+	var skills := section.get_node("Painel_Habilidades") as Control
+	bounds(skills, Rect2(28, 0, 1024, SKILLS_HEIGHT))
+	for index in range(2):
+		var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
+		bounds(skills.get_node(key) as Control, Rect2(0, 48 + index * 152, 1024, 144))
+	var forge := section.get_node_or_null("EmeraldForgeShortcut") as Button
+	if forge != null:
+		bounds(forge, Rect2(812, 0, 240, 44))
+	for child in section.get_children():
+		if child is Label and (child as Label).text == "Guilda":
+			(child as Label).hide()
+
+static func compact_actor_status(health: Control) -> void:
+	for child in health.get_children():
+		if child is CanvasItem and child.name != &"Barra":
+			(child as CanvasItem).hide()
+	health.size = Vector2(180, 20)
+	var bar := health.get_node("Barra") as Control
+	bounds(bar, Rect2(0, 4, 180, 12))
+	bounds(bar.get_node("bar_track") as Control, Rect2(0, 0, 180, 12))
+	var fill := bar.get_node("bar_hp_fill") as TextureRect
+	fill.position = Vector2.ZERO
+	fill.size.y = 12
+	fill.texture = preload("res://ui/emerald/hp_fill.svg")
+
+static func fill_image(parent: Control, node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
+	var image := TextureRect.new()
+	image.name = node_name
+	image.texture = texture
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(image)
+	bounds(image, rect)
+	return image
+
+static func add_text(parent: Control, node_name: String, rect: Rect2, font_size: int) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", INK)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	bounds(label, rect)
+	return label
+
+static func build_party_row(group: Control) -> void:
+	var plate := Panel.new()
+	plate.name = "CartoonPartyPlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_panel(plate, surface())
+	group.add_child(plate)
+	group.move_child(plate, 0)
+	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fill_image(group, "CartoonPortraitFrame", art(SLOT), Rect2(14, 12, 120, 120)).stretch_mode = TextureRect.STRETCH_SCALE
+	fill_image(group, "CartoonPortrait", null, Rect2(20, 18, 108, 108))
+	add_text(group, "CartoonLevel", Rect2(158, 46, 400, 30), 25)
+	add_text(group, "CartoonHPText", Rect2(158, 105, 420, 30), 24)
+	var bar := ProgressBar.new()
+	bar.name = "CartoonHP"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#18202a")
+	track.set_corner_radius_all(6)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#65bd79")
+	fill.set_corner_radius_all(6)
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	group.add_child(bar)
+	bounds(bar, Rect2(158, 80, 420, 20))
+	var index := 0
+	for child in group.get_children():
+		if child is Label and child.name in [&"TIGRAN", &"FYRA"]:
+			bounds(child, Rect2(158, 6, 440, 40))
+			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			child.add_theme_font_size_override("font_size", 34)
+			child.clip_text = true
+		elif child.name == &"divider_heroes" or String(child.name).begins_with("marker_"):
+			(child as CanvasItem).hide()
+		elif String(child.name).begins_with("Habilidade_"):
+			bounds(child as Control, Rect2(682 + index * 164, 2, 156, 140))
+			var slot := child.get_node("Espaco_da_Habilidade") as Control
+			bounds(slot, Rect2(34, 0, 88, 88))
+			for caption_node in child.get_children():
+				if caption_node is Label:
+					bounds(caption_node as Control, Rect2(0, 88, 156, 50))
+					caption_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					caption_node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					caption_node.max_lines_visible = 2
+			index += 1
+
+static func update_party_row(root: Control, index: int, current_hp: int, max_hp: int, level: int, portrait: Texture2D = null) -> void:
+	var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
+	var group := root.get_node_or_null("Habilidades/Painel_Habilidades/" + key) as Control
+	if group == null or not group.has_node("CartoonHP"):
+		return
+	(group.get_node("CartoonLevel") as Label).text = "NV. %d" % level
+	(group.get_node("CartoonHPText") as Label).text = "%d / %d" % [current_hp, max_hp]
+	var bar := group.get_node("CartoonHP") as ProgressBar
+	bar.max_value = maxi(1, max_hp)
+	bar.value = current_hp
+	if portrait != null:
+		(group.get_node("CartoonPortrait") as TextureRect).texture = portrait

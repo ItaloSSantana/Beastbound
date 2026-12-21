@@ -71,6 +71,7 @@ func _ready() -> void:
 	_apply_emerald_adventure()
 	if _cartoon_adventure:
 		Cartoon.apply_adventure(_root, _party_slot_views)
+		Cartoon.prepare_layout(_root)
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -181,6 +182,8 @@ func configure_party(party: Array) -> void:
 		view["body_rect"] = _stable_body_rect(sprite)
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
+		if _cartoon_adventure:
+			Cartoon.update_party_row(_root, slot_index, unit.current_hp, unit.max_hp, unit.level, HeroVisuals.portrait(unit.id))
 
 func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int) -> void:
 	var fill := view.get("fill") as TextureRect
@@ -211,6 +214,7 @@ func update_unit(unit: CombatantData) -> void:
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_animate_health_bar(view, unit.current_hp, unit.max_hp)
+	_sync_cartoon_party_row(view, unit)
 	_update_enemy_visibility(unit)
 	var sprite := _sprites.get(unit.id) as TextureRect
 	if sprite != null:
@@ -307,6 +311,7 @@ func restore_unit(unit: CombatantData) -> void:
 	if level_label != null:
 		level_label.text = str(unit.level)
 	_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
+	_sync_cartoon_party_row(view, unit)
 	_update_enemy_visibility(unit)
 	var sprite := _sprites.get(unit.id) as TextureRect
 	if sprite != null:
@@ -1229,6 +1234,10 @@ func _apply_emerald_adventure() -> void:
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
+	if _cartoon_adventure:
+		Type.fit_width(_region_heading, 900.0, 38, 24)
+		Type.fit_width(_phase_label, 260.0, 30, 22)
+		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)
 	Type.fit_width(_phase_label, 356.0, 31, 24)
@@ -1300,9 +1309,13 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 						caption.tooltip_text = str(definition["name"])
 						caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 						caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-						Type.fit_width(caption, caption.size.x - 6.0, 24, 21)
+						Type.fit_width(caption, 150.0 if _cartoon_adventure else caption.size.x - 6.0, 24, 21)
 						caption.custom_minimum_size = Vector2.ZERO
-						caption.size = Vector2(180, 52)
+						if _cartoon_adventure:
+							caption.position = Vector2(0, 88)
+							caption.size = Vector2(156, 50)
+						else:
+							caption.size = Vector2(180, 52)
 				var button := holder.get_node_or_null("SkillInput") as Button
 				if button != null:
 					holder.remove_child(button)
@@ -1725,3 +1738,11 @@ func _show_chest_reward(rewards: Dictionary) -> void:
 	tween.tween_interval(2.5)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(panel.queue_free)
+
+func _sync_cartoon_party_row(view: Dictionary, unit: CombatantData) -> void:
+	if not _cartoon_adventure:
+		return
+	for index in range(_party_slot_views.size()):
+		if _party_slot_views[index]["root"] == view["root"]:
+			Cartoon.update_party_row(_root, index, unit.current_hp, unit.max_hp, unit.level)
+			return

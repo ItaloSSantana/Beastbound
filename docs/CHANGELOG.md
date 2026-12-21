@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Composição da Aventura Cartoon
+
+- Separa cabeçalho, região, campo, controles e cartões de habilidades. O mapa fica alinhado aos demais controles.
+- Ajusta a apresentação à área segura e mantém as coordenadas lógicas do combate. HP dos heróis aparece nos cartões e em barras compactas no campo.
+
 ## 2026-12-21 — Estrutura anterior com assets Dobo
 
 - Restaura a composição da Aventura anterior à reorganização do protótipo, incluindo posições do HUD, controles e habilidades.

@@ -586,6 +586,7 @@ func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)
 	if is_instance_valid(tab_bar):
 		tab_bar.position.y = NAV_TOP - _safe_bottom
+	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 
 func _refresh_currency(balance: int) -> void:
@@ -604,7 +605,9 @@ func apply_header_safe_inset(top_inset: float) -> void:
 func _sync_adventure_header_inset() -> void:
 	if _compact_adventure and is_instance_valid(screen):
 		var region := screen.get_node_or_null("Regiao") as Control
-		if region != null:
+		if screen.has_meta("cartoon_layout"):
+			Cartoon.apply_layout(screen as Control, _safe_top, _safe_bottom)
+		elif region != null:
 			region.position.y = _safe_top
 
 func _update_embedded_missions_layout() -> void:
@@ -1097,7 +1100,7 @@ func _apply_cartoon_shell() -> void:
 		line.bg_color = Cartoon.EDGE
 		Cartoon.apply_panel(_emerald_nav_line, line)
 	if is_instance_valid(_emerald_selected):
-		Cartoon.apply_panel(_emerald_selected, Cartoon.textured(Cartoon.SELECTED, 16.0, 16.0))
+		Cartoon.apply_panel(_emerald_selected, Cartoon.button())
 		for child in _emerald_selected.get_children():
 			if child is CanvasItem:
 				_cartoon_shell_visibility[child] = child.visible

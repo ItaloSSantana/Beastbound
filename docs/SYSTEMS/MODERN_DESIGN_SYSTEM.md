@@ -354,3 +354,5 @@ Acabamento Cartoon Esmeralda: barras compactas no campo, dados completos nos car
 Teste de paleta verde floresta na Aventura: fundo `#142B22`, cartões `#203D2F`, botões `#347D50`, destaque `#49A86D`, dourado `#B6A36A` e texto `#FFF1D0`. A recoloração ocorre em memória e mantém os assets originais. A navegação e os controles experimentais acompanham a paleta.
 
 A estrutura da Aventura foi restaurada à composição anterior à reorganização Cartoon. Os assets Dobo locais usam suas cores originais, com superfícies neutras de apoio. O visual Emerald Royal permanece como fallback quando a demo não está instalada.
+
+Na Aventura Cartoon, o cabeçalho e a navegação permanecem no shell. A região, o campo, as ações e os cartões ocupam faixas próprias. O campo mantém 1080 × 950 unidades lógicas e sua apresentação se ajusta às áreas seguras. Os assets Dobo locais permanecem originais.
