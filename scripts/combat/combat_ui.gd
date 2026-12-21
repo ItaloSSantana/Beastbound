@@ -183,7 +183,7 @@ func configure_party(party: Array) -> void:
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
 		if _cartoon_adventure:
-			var portrait := HeroVisuals.portrait(unit.species_id)
+			var portrait := HeroVisuals.portrait(unit.id)
 			Cartoon.update_party_row(_root, slot_index, unit.current_hp, unit.max_hp, unit.level, portrait)
 
 func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int) -> void:
@@ -1301,7 +1301,8 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 						if unit.species_id == &"niko" and skill_id in [&"brutal", &"quake", &"rush"]:
 							fallback = load("res://ui/emerald/dastan_%s.svg" % String(skill_id)) as Texture2D
 						artwork.texture = Emerald.art(reference_icon, fallback)
-						Emerald.fit(artwork, Rect2(Vector2(5, 5), area.size - Vector2(10, 10)))
+						var inset := 14.0 if _cartoon_adventure else 5.0
+						Emerald.fit(artwork, Rect2(Vector2(inset, inset), area.size - Vector2.ONE * inset * 2.0))
 					elif artwork.name == &"indicator_auto":
 						(artwork as Control).visible = bool(unit.skill_modes.get(skill_id, true))
 					elif artwork.name == &"chip_cooldown" or artwork is Label:
@@ -1314,7 +1315,8 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 						caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 						Type.fit_width(caption, caption.size.x - 6.0, 24, 21)
 						caption.custom_minimum_size = Vector2.ZERO
-						caption.size = Vector2(180, 52)
+						caption.position = Vector2(0, 126) if _cartoon_adventure else caption.position
+						caption.size = Vector2(180, 40) if _cartoon_adventure else Vector2(180, 52)
 				var button := holder.get_node_or_null("SkillInput") as Button
 				if button != null:
 					holder.remove_child(button)

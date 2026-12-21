@@ -348,3 +348,5 @@ Na branch `experiment/cartoon-fantasy-ui`, a skin opcional usa a demo gratuita d
 A variante Cartoon Esmeralda remapeia em memória os tons cromáticos dos PNGs Dobo (azul para verde escuro e lima/amarelo para esmeralda mais luminoso). Usa os tokens Royal de base, borda e texto; preserva alfa, contornos pretos e brilhos neutros. Mantém os originais locais intactos e reutiliza texturas recoloridas em cache. Não muda a autenticação ou as demais rotas.
 
 Layout experimental seguinte: faixa de capítulo separada do cabeçalho, campo de combate de 1080 × 950 na camada de apresentação, controles alinhados em uma linha e dois cartões de heróis com retrato, nível e HP atualizados a partir dos mesmos eventos do CombatUI. Os slots de habilidades mantêm os nós e ações originais; o atalho Ferreiro permanece acessível. Não muda o modelo de combate nem a interface das outras rotas. Teste integrado e validação visual pendentes.
+
+Acabamento Cartoon Esmeralda: barras compactas no campo, dados completos nos cartões, retratos por ID de herói e molduras de habilidades alinhadas. A base da tela experimental usa a cor esmeralda do tema. As outras rotas mantêm seus estilos.

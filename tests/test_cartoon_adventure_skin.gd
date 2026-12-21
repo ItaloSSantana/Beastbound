@@ -35,6 +35,19 @@ func _run() -> void:
 	if not is_zero_approx(wave.fill_width()):
 		failures += 1
 	wave.queue_free()
+	var status := Control.new()
+	var bar := Control.new()
+	bar.name = "Barra"
+	status.add_child(bar)
+	var track := TextureRect.new()
+	track.name = "bar_track"
+	bar.add_child(track)
+	var name_label := Label.new()
+	status.add_child(name_label)
+	Cartoon.compact_actor_status(status)
+	if name_label.visible or not bar.visible or status.size != Vector2(180, 20) or track.size != Vector2(180, 12):
+		failures += 1
+	status.free()
 	var scene := Control.new()
 	root.add_child(scene)
 	var section := Control.new()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Acabamento do Cartoon Esmeralda
+
+- Remove fundos roxos e placas antigas na Aventura, compacta as barras dos heróis no campo e corrige retratos pela identidade do herói.
+- Ajusta molduras, alinhamento de habilidades e faixa de capítulo sem alterar os PNGs originais ou as regras de combate.
+
 ## 2026-12-21 — Layout do protótipo Cartoon Esmeralda (Aventura)
 
 ### Alterado

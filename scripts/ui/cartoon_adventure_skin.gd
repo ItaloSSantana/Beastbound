@@ -90,9 +90,25 @@ static func caption(label: Label, active: bool = false) -> void:
 	if is_instance_valid(label):
 		label.add_theme_color_override("font_color", DARK_INK if active else INK)
 
+static func compact_actor_status(health: Control) -> void:
+	# Detailed HP remains in the party cards below the battlefield.
+	for child in health.get_children():
+		if child is CanvasItem and child.name != &"Barra":
+			(child as CanvasItem).hide()
+	health.size = Vector2(180, 20)
+	var bar := health.get_node("Barra") as Control
+	bounds(bar, Rect2(0, 4, 180, 12))
+	bounds(bar.get_node("bar_track") as Control, Rect2(0, 0, 180, 12))
+	var fill := bar.get_node_or_null("bar_hp_fill") as Control
+	if fill != null:
+		fill.position = Vector2.ZERO
+		fill.size.y = 12.0
+	# The fill width continues to be driven by CombatUI.
+
 static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> void:
+	(root.get_node("Fundo_Base") as ColorRect).color = BASE
 	var region := root.get_node("Regiao/Painel_Regiao") as Control
-	apply_panel(region.get_node_or_null("CompactRegionTitlePlate") as Panel, textured(BANNER))
+	apply_panel(region.get_node_or_null("CompactRegionTitlePlate") as Panel, textured(BANNER, 80.0, 24.0))
 	caption(region.get_node("Floresta_Encantada") as Label)
 	caption(region.get_node("PhaseWaveText") as Label)
 	var map := region.get_node("Botao_Mapa") as Control
@@ -109,10 +125,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		ribbon.texture = art(BANNER)
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
-		restyle_children(health, surface())
-		var old_plate := health.get_node_or_null("EmeraldPlate") as CanvasItem
-		if old_plate != null:
-			old_plate.hide()
+		compact_actor_status(health)
 		(view["fill"] as TextureRect).texture = art(FILL)
 		caption(view["name_label"] as Label)
 		caption(view["level_label"] as Label)
@@ -122,6 +135,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var glass := skills.get_node_or_null("EmeraldSkillGlass") as TextureRect
 	if glass != null:
 		glass.texture = art(CONTAINER)
+	for divider in ["divider_heading", "divider_heading_2"]:
+		(skills.get_node(divider) as CanvasItem).hide()
 	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
 	caption(title)
 	for child in title.get_children():
@@ -131,7 +146,11 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
 		var slot := slot_node as Control
-		restyle_children(slot, textured(SLOT, 14.0, 14.0))
+		for backing in slot.get_children():
+			if backing is TextureRect and (String(backing.name).begins_with("slot_") or backing.name == &"skill_slot"):
+				backing.hide()
+		var frame := fill_rect(slot, "CartoonSkillFrame", art(SLOT), Rect2(Vector2.ZERO, slot.size))
+		slot.move_child(frame, 0)
 	for child in skills.find_children("*", "Label", true, false):
 		caption(child as Label)
 	var forge := root.get_node_or_null("Habilidades/EmeraldForgeShortcut") as Button
@@ -207,6 +226,11 @@ static func apply_prototype_layout(root: Control) -> void:
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			child.add_theme_font_size_override("font_size", 32)
 	var section := root.get_node("Habilidades") as Control
+	for child in section.get_children():
+		if child is ColorRect or child is TextureRect:
+			(child as CanvasItem).hide()
+		elif child is Panel:
+			apply_panel(child as Panel, surface())
 	bounds(section, Rect2(0, 1276, 1080, 460))
 	var skills := section.get_node("Painel_Habilidades") as Control
 	bounds(skills, Rect2(28, 0, 1024, 430))
@@ -264,10 +288,12 @@ static func build_party_row(group: Control) -> void:
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			child.add_theme_font_size_override("font_size", 35)
 			child.clip_text = true
-		elif child.name == &"divider_heroes":
+		elif child.name == &"divider_heroes" or String(child.name).begins_with("marker_"):
 			child.hide()
 		elif String(child.name).begins_with("Habilidade_"):
 			bounds(child as Control, Rect2(641 + skill_index * 185, 9, 180, 166))
+			var slot := child.get_node("Espaco_da_Habilidade") as Control
+			slot.position.x = (180.0 - slot.size.x) * 0.5
 			skill_index += 1
 
 static func update_party_row(root: Control, index: int, current_hp: int, max_hp: int, level: int, portrait: Texture2D = null) -> void:
