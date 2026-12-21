@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Estrutura anterior com assets Dobo
+
+- Restaura a composição da Aventura anterior à reorganização do protótipo, incluindo posições do HUD, controles e habilidades.
+- Mantém os assets Dobo e utiliza suas cores originais, sem recoloração verde em memória. Demais telas e regras de combate preservadas.
+
 ## 2026-12-21 — Teste da paleta verde floresta
 
 - A Aventura experimental usa fundo verde floresta profundo, cartões mais escuros, botões verdes e destaques mais vivos.

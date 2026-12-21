@@ -352,3 +352,5 @@ Layout experimental seguinte: faixa de capítulo separada do cabeçalho, campo d
 Acabamento Cartoon Esmeralda: barras compactas no campo, dados completos nos cartões, retratos por ID de herói e molduras de habilidades alinhadas. A base da tela experimental usa a cor esmeralda do tema. As outras rotas mantêm seus estilos.
 
 Teste de paleta verde floresta na Aventura: fundo `#142B22`, cartões `#203D2F`, botões `#347D50`, destaque `#49A86D`, dourado `#B6A36A` e texto `#FFF1D0`. A recoloração ocorre em memória e mantém os assets originais. A navegação e os controles experimentais acompanham a paleta.
+
+A estrutura da Aventura foi restaurada à composição anterior à reorganização Cartoon. Os assets Dobo locais usam suas cores originais, com superfícies neutras de apoio. O visual Emerald Royal permanece como fallback quando a demo não está instalada.

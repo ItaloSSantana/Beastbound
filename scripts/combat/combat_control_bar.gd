@@ -59,9 +59,6 @@ func _ready() -> void:
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.custom_minimum_size.x = 130.0
 		caption.clip_text = true
-	if _cartoon_adventure:
-		_cartoon_horizontal_content(_pause_icon, _pause_label)
-		_cartoon_horizontal_content(_repeat_icon, _repeat_label)
 	get_tree().root.focus_exited.connect(_cancel_button_feedback)
 	visibility_changed.connect(_on_visibility_changed)
 	_controls_ready = true
@@ -129,7 +126,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
-		Type.fit_width(caption, 180.0 if _cartoon_adventure else 130.0, 32 if _cartoon_adventure else 28, 20)
+		Type.fit_width(caption, 130.0, 28, 20)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
 	if _cartoon_adventure:
 		Cartoon.caption(_pause_label, is_paused)
@@ -150,23 +147,3 @@ func _cancel_button_feedback() -> void:
 			tween.kill()
 		button.scale = Vector2.ONE
 	_button_scale_tweens.clear()
-
-# Replace just the layout container, preserving both existing child names,
-# references, event button and scene-tree paths.
-func _cartoon_horizontal_content(icon: TextureRect, caption: Label) -> void:
-	var old_row := icon.get_parent() as BoxContainer
-	var wrapper := old_row.get_parent()
-	var row_name := old_row.name
-	old_row.remove_child(icon)
-	old_row.remove_child(caption)
-	wrapper.remove_child(old_row)
-	old_row.queue_free()
-	var row := HBoxContainer.new()
-	row.name = row_name
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
-	wrapper.add_child(row)
-	row.add_child(icon)
-	row.add_child(caption)
-	icon.custom_minimum_size = Vector2(48, 48)
-	caption.custom_minimum_size.x = 180.0
