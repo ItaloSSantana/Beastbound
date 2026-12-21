@@ -158,14 +158,14 @@ func configure_party(party: Array) -> void:
 			continue
 
 		slot_root.visible = true
-		(slot_root.get_node("Status") as Control).show()
+		(slot_root.get_node("Status") as Control).visible = not _cartoon_adventure
 		var sprite := view["sprite"] as TextureRect
 		_kill_tween(_sprite_tweens, sprite)
 		HeroVisuals.configure(sprite, unit.id)
 		var animated := HeroVisuals.animation(sprite)
 		if animated != null:
 			animated.call("set_alive", unit.is_alive())
-			animated.call("enlarge_presentation", 1.24 if unit.id == &"tigran" else 1.18)
+			animated.call("enlarge_presentation", (1.50 if unit.id == &"tigran" else 1.42) if _cartoon_adventure else (1.24 if unit.id == &"tigran" else 1.18))
 		sprite.scale = Vector2.ONE
 		sprite.modulate = Color.WHITE
 		sprite.pivot_offset = sprite.size * 0.5
@@ -183,7 +183,7 @@ func configure_party(party: Array) -> void:
 		_unit_views[unit.id] = view
 		_set_health_bar_immediately(view, unit.current_hp, unit.max_hp)
 		if _cartoon_adventure:
-			Cartoon.update_party_row(_root, slot_index, unit.current_hp, unit.max_hp, unit.level, HeroVisuals.portrait(unit.id))
+			Cartoon.update_party_row(_root, slot_index, unit.current_hp, unit.max_hp, unit.level, HeroVisuals.portrait(unit.id), unit.id)
 
 func _set_health_bar_immediately(view: Dictionary, current_hp: int, max_hp: int) -> void:
 	var fill := view.get("fill") as TextureRect
@@ -247,6 +247,12 @@ func set_battle_status(status: StringName) -> void:
 		return
 	_battle_status = status
 	var chip := _root.get_node("Combate/Indicadores_do_Combate/chip_combat") as TextureRect
+	if _cartoon_adventure and not _paused_visual and status in [&"combat", &"walking", &"encounter"]:
+		chip.hide()
+		_combat_status_label.hide()
+		_status_dot.hide()
+		return
+	chip.show()
 	var surface := chip.get_child(0) as Panel
 	var victory := status == &"victory" and not _paused_visual
 	if surface != null:
@@ -1235,8 +1241,8 @@ func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
 	if _cartoon_adventure:
-		Type.fit_width(_region_heading, 620.0, 46, 30)
-		Type.fit_width(_phase_label, 240.0, 34, 26)
+		Type.fit_width(_region_heading, 650.0, 42, 28)
+		Type.fit_width(_phase_label, 380.0, 32, 24)
 		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)
@@ -1321,13 +1327,17 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 					button.queue_free()
 				button = Button.new()
 				button.name = "SkillInput"
+				button.tooltip_text = str(definition["name"])
 				button.flat = true
 				button.focus_mode = Control.FOCUS_NONE
 				button.size = holder.size
 				button.pressed.connect(_activate_manual_skill.bind(unit.id, skill_id))
 				holder.add_child(button)
 			slot_index += 1
-	empty.visible = not has_visible_skill
+	if _cartoon_adventure:
+		Emerald.rect(empty, Rect2(140, 82, 350, 112))
+		empty.add_theme_font_size_override("font_size", 24)
+	empty.visible = not has_visible_skill and not _cartoon_adventure
 
 func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
 	_adventure_vm.use_skill(hero_id, skill_id)
@@ -1524,7 +1534,7 @@ func _configure_enemy_visual(unit: CombatantData, sprite: TextureRect) -> bool:
 	sprite.add_child(animated)
 	var hover_height := 48.0 if unit.species_id == &"forest_spirit" else 0.0
 	var hover_amplitude := 9.0 if unit.species_id == &"forest_spirit" else 0.0
-	var visual_scale := 1.25 if unit.species_id == &"wandering_root" else 1.0
+	var visual_scale := (1.25 if unit.species_id == &"wandering_root" else 1.0) * (1.12 if _cartoon_adventure else 1.0)
 	if unit.species_id == &"ancient_treant":
 		visual_scale = 2.35
 	var max_cell_width := 0.0
