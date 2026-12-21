@@ -4,6 +4,8 @@ const Services = preload("res://scripts/core/service_access.gd")
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Cartoon = preload("res://scripts/ui/cartoon_adventure_skin.gd")
+var _cartoon_adventure := false
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 
 const PAUSE_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/pause.png")
@@ -32,6 +34,7 @@ var _pending_paused := false
 var _pending_repeat := false
 
 func _ready() -> void:
+	_cartoon_adventure = Cartoon.available()
 	_pause_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_repeat_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var panel := $Panel as TextureRect
@@ -39,7 +42,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Emerald.secondary_style("button"))
+		surface.add_theme_stylebox_override("panel", Cartoon.button() if _cartoon_adventure else Emerald.secondary_style("button"))
 		_action_surfaces[button] = surface
 		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
@@ -114,17 +117,20 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_icon.texture = REPEAT_ICON
 	_pause_icon.modulate = Color.WHITE
 	_pause_selected_chip.hide()
-	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", is_paused))
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Cartoon.button(is_paused) if _cartoon_adventure else Emerald.secondary_style("button", is_paused))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
-	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", repeat_enabled))
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Cartoon.button(repeat_enabled) if _cartoon_adventure else Emerald.secondary_style("button", repeat_enabled))
 	_repeat_icon.modulate = Color.WHITE
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true
 		Type.fit_width(caption, 130.0, 28, 20)
 	_repeat_label.add_theme_color_override("font_color", ACTIVE_COLOR if repeat_enabled else Type.INK)
+	if _cartoon_adventure:
+		Cartoon.caption(_pause_label, is_paused)
+		Cartoon.caption(_repeat_label, repeat_enabled)
 
 func _forget_button_scale_tween(button: Control, tween_id: int) -> void:
 	if is_instance_valid(_button_scale_tweens.get(button)) and (_button_scale_tweens.get(button) as Tween).get_instance_id() == tween_id:

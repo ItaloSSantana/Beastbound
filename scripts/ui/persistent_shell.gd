@@ -2,6 +2,9 @@ extends Control
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Cartoon = preload("res://scripts/ui/cartoon_adventure_skin.gd")
+var _cartoon_shell_styles: Dictionary = {}
+var _cartoon_shell_visibility: Dictionary = {}
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
 const OVERLAY_Z_BASE := 128
@@ -138,6 +141,7 @@ func navigate(route: StringName) -> void:
 		push_error("Falha ao carregar tela: %s" % ROUTES[route])
 		return
 	var next := packed.instantiate()
+	_restore_cartoon_shell()
 	if screen != null:
 		$ScreenContainer.remove_child(screen)
 		screen.queue_free()
@@ -169,6 +173,8 @@ func navigate(route: StringName) -> void:
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 	_update_selected()
+	if route == &"adventure" and Cartoon.available():
+		_apply_cartoon_shell()
 	call_deferred("_notify_tutorial_screen_ready")
 
 func _update_selected() -> void:
@@ -1074,3 +1080,40 @@ func _toggle_energy_popup() -> void:
 func _update_energy_countdown() -> void:
 	if is_instance_valid(_energy_details):
 		_energy_details.text = _hud_vm.energy_text()
+
+# Keep the persistent shell Royal on every other route.
+func _apply_cartoon_shell() -> void:
+	for panel in [_compact_header, _compact_resources, _emerald_nav_surface, _emerald_nav_line, _emerald_selected]:
+		if is_instance_valid(panel):
+			_cartoon_shell_styles[panel] = panel.get_theme_stylebox("panel")
+	if is_instance_valid(_compact_header):
+		Cartoon.apply_panel(_compact_header, Cartoon.surface())
+	if is_instance_valid(_compact_resources):
+		Cartoon.apply_panel(_compact_resources, Cartoon.button())
+	if is_instance_valid(_emerald_nav_surface):
+		Cartoon.apply_panel(_emerald_nav_surface, Cartoon.surface())
+	if is_instance_valid(_emerald_nav_line):
+		var line := StyleBoxFlat.new()
+		line.bg_color = Color("#4c5475")
+		Cartoon.apply_panel(_emerald_nav_line, line)
+	if is_instance_valid(_emerald_selected):
+		Cartoon.apply_panel(_emerald_selected, Cartoon.textured(Cartoon.SELECTED, 16.0, 16.0))
+		for child in _emerald_selected.get_children():
+			if child is CanvasItem:
+				_cartoon_shell_visibility[child] = child.visible
+				child.hide()
+	if is_instance_valid(_compact_avatar_trim):
+		_cartoon_shell_visibility[_compact_avatar_trim] = _compact_avatar_trim.visible
+		_compact_avatar_trim.hide()
+	for i in range(1, 6):
+		Cartoon.caption(tab_bar.get_node("NavTab%d/Caption" % i) as Label, i == 1)
+
+func _restore_cartoon_shell() -> void:
+	for panel in _cartoon_shell_styles:
+		if is_instance_valid(panel):
+			panel.add_theme_stylebox_override("panel", _cartoon_shell_styles[panel])
+	for child in _cartoon_shell_visibility:
+		if is_instance_valid(child):
+			child.visible = _cartoon_shell_visibility[child]
+	_cartoon_shell_styles.clear()
+	_cartoon_shell_visibility.clear()

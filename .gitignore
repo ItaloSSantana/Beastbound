@@ -25,3 +25,6 @@ resultado_testes.txt
 /reports/independent_balance/audit-*/
 /reports/independent_balance/*.translation
 /reports/independent_balance/*.csv.import
+
+# Local licensed Dobo UI demo assets (never distribute in Git).
+/ui/cartoon_demo/

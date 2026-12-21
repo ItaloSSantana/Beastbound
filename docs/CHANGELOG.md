@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-21 — Experimento Cartoon Fantasy (Aventura)
+
+### Adicionado
+- Skin opcional da Aventura com paleta azul-escura/verde da demo Dobo UI, incluindo superfícies de ação, habilidades, HUD e barra de ondas.
+- Importador local PowerShell dos oito PNGs necessários, ignorados pelo Git por restrição de distribuição do pacote.
+- Teste focado da disponibilidade dos assets, seleção e proporção da barra.
+
+### Alterado
+- Apenas Aventura utiliza o novo visual quando a demo está instalada; outras rotas e a autenticação mantêm o Royal Emerald. Sem mudança de saves, regras, posições ou navegação.
+
+### Validação e pendências
+- Testes isolados de assets/barra e fallback aprovados no Godot 4.8 disponível no ambiente; execução integrada no Godot 4.7.2 e aprovação visual no PC pendentes. Sem publicação dos PNGs no repositório público.
+
 ## 2026-11-29 — Botões de autenticação Royal
 
 ### Adicionado

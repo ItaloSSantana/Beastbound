@@ -339,3 +339,8 @@ A composição de login e registro aprovada pelo usuário na branch experiment/e
 - Preservar o cenário, o logotipo, a moldura externa, os componentes nativos e as microanimações aprovadas. A paleta e os SVGs atuais são a referência para os próximos refinamentos.
 
 Aplicação confirmada na autenticação; aprovação manual em PC registrada. Android físico pendente.
+
+
+## Experimento Cartoon Fantasy — Aventura (21/12/2026)
+
+Na branch `experiment/cartoon-fantasy-ui`, a skin opcional usa a demo gratuita do [Fantasy RPG UI Pack — dobo_ui](https://dobo-ui.itch.io/fantasy-rpg-ui-pack). Não é uma alteração do design aprovado Royal Emerald. A instalação é local: `powershell -ExecutionPolicy Bypass -File .\tools\install_cartoon_demo.ps1 -DemoZip "C:\caminho\DEMO_Fantasy_RPG_UI_doboui.zip"`. Abra o editor para importar os PNGs; sem eles o jogo usa o visual existente. O diretório `ui/cartoon_demo/` é ignorado pelo Git. A Aventura conserva cenário, heróis, layout, recursos, estados de pausa/repetição, ondas, navegação e habilidades reais; nenhuma nova mecânica. A camada do shell compartilhado é restaurada ao sair da Aventura. Teste visual integrado no Android e PC pendente.

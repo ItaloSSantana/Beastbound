@@ -2,6 +2,9 @@ extends Node
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
+const Cartoon = preload("res://scripts/ui/cartoon_adventure_skin.gd")
+const CartoonWaveBar = preload("res://scripts/ui/cartoon_wave_bar.gd")
+var _cartoon_adventure := false
 const RoyalArt = preload("res://scripts/profile/profile_reference_art.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const EnemySpriteAnimation = preload("res://scripts/combat/enemy_sprite_animation.gd")
@@ -64,7 +67,10 @@ func _ready() -> void:
 	_setup_unit_views()
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()
+	_cartoon_adventure = Cartoon.available()
 	_apply_emerald_adventure()
+	if _cartoon_adventure:
+		Cartoon.apply_adventure(_root, _party_slot_views)
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -240,7 +246,10 @@ func set_battle_status(status: StringName) -> void:
 	var surface := chip.get_child(0) as Panel
 	var victory := status == &"victory" and not _paused_visual
 	if surface != null:
-		surface.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#9c6728") if victory else Color("#193b39"), Color("#e9bf75") if victory else Emerald.EDGE))
+		if _cartoon_adventure:
+			surface.add_theme_stylebox_override("panel", Cartoon.button())
+		else:
+			surface.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#9c6728") if victory else Color("#193b39"), Color("#e9bf75") if victory else Emerald.EDGE))
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
@@ -1026,7 +1035,7 @@ func _apply_emerald_adventure() -> void:
 	Emerald.rect(progress, Rect2(12, 109, 345, 29))
 	var segments := progress.get_node("Segmentos") as Control
 	segments.hide()
-	_emerald_wave_bar = EmeraldWaveBar.new()
+	_emerald_wave_bar = CartoonWaveBar.new() if _cartoon_adventure else EmeraldWaveBar.new()
 	_emerald_wave_bar.name = "EmeraldWaveBar"
 	progress.add_child(_emerald_wave_bar)
 	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 309, 23))

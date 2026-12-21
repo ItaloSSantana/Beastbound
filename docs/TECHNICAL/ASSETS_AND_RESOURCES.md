@@ -516,3 +516,8 @@ Arquivos removidos:
 - `Beastbound_UI_Export/Components/beastbound/ui/heroes_action_remove.svg`
 - `Beastbound_UI_Export/Components/beastbound/ui/icon_arrow_right.svg`
 - `Beastbound_UI_Export/Components/beastbound/ui/icon_map_folded.svg`
+
+
+## Demo Dobo UI — uso local experimental
+
+O importador `tools/install_cartoon_demo.ps1` extrai oito PNGs originais da demo Fantasy RPG UI Pack (dobo_ui) para `ui/cartoon_demo/`, sem alterar a arte. Os arquivos não são versionados nem distribuídos junto ao código. A skin consulta recursos importados no Godot e mantém o Royal Emerald quando faltarem arquivos. A licença do pacote restringe a redistribuição dos assets como arquivos; cada desenvolvedor deve obter sua própria cópia autorizada. Nenhuma alteração em assets do Beastbound.
