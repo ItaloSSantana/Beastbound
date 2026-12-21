@@ -605,7 +605,10 @@ func _sync_adventure_header_inset() -> void:
 	if _compact_adventure and is_instance_valid(screen):
 		var region := screen.get_node_or_null("Regiao") as Control
 		if region != null:
-			region.position.y = _safe_top
+			if active_tab == &"adventure" and screen.has_meta("cartoon_layout"):
+				Cartoon.apply_inset(screen as Control, _safe_top)
+			else:
+				region.position.y = _safe_top
 
 func _update_embedded_missions_layout() -> void:
 	if is_instance_valid(screen) and screen.is_node_ready() and screen.has_method("apply_shared_header_layout"):

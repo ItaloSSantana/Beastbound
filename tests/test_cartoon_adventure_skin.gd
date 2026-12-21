@@ -35,6 +35,28 @@ func _run() -> void:
 	if not is_zero_approx(wave.fill_width()):
 		failures += 1
 	wave.queue_free()
+	var scene := Control.new()
+	root.add_child(scene)
+	var section := Control.new()
+	section.name = "Habilidades"
+	scene.add_child(section)
+	var panel := Control.new()
+	panel.name = "Painel_Habilidades"
+	section.add_child(panel)
+	var group := Control.new()
+	group.name = "Habilidades_do_Heroi_Tigran"
+	group.size = Vector2(1024, 188)
+	panel.add_child(group)
+	Cartoon.build_party_row(group)
+	Cartoon.update_party_row(scene, 0, 75, 100, 12)
+	var row_fill := group.get_node("CartoonHPFill") as TextureRect
+	if not is_equal_approx(row_fill.size.x, 309.0):
+		failures += 1
+	if (group.get_node("CartoonHPText") as Label).text != "75 / 100":
+		failures += 1
+	if (group.get_node("CartoonLevel") as Label).text != "NV. 12":
+		failures += 1
+	scene.queue_free()
 	await process_frame
 	print("Cartoon asset and progress checks: ", failures, " failures")
 	quit(failures)

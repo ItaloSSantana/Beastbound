@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-21 — Layout do protótipo Cartoon Esmeralda (Aventura)
+
+### Alterado
+- Capítulo e progresso em faixa própria sob o cabeçalho; campo de combate visual de 1080 × 950, com controles de pausa/repetição/mapa em linha na base.
+- Habilidades em duas linhas de heróis com retrato, nível e HP real; slots e ações existentes preservados. Atalho Ferreiro realocado. Sem alteração de regras, saves ou coordenadas lógicas do combate.
+- Layout restrito à Aventura com a demo importada; outras telas preservadas.
+
+### Validação e pendências
+- Teste isolado de recursos, barra e valores dos cartões no Godot 4.8; validação integrada no Godot 4.7.2 e verificação visual no PC pendentes.
+
 ## 2026-12-21 — Paleta Cartoon Esmeralda (Aventura)
 
 ### Alterado
