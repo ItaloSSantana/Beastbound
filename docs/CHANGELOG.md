@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — Correção da referência de fase Cartoon
+
+- Corrige o caminho do rótulo de fase dentro de `Painel_Regiao`, evitando falha no posicionamento da Aventura.
+- O teste de layout passa a verificar também a hierarquia da cena de jogo.
+
 ## 2026-12-21 — Composição da Aventura Cartoon
 
 - Separa cabeçalho, região, campo, controles e cartões de habilidades. O mapa fica alinhado aos demais controles.

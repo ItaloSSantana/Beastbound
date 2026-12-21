@@ -73,7 +73,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var region := root.get_node("Regiao/Painel_Regiao") as Control
 	apply_panel(region.get_node_or_null("CompactRegionTitlePlate") as Panel, textured(BANNER, 80.0, 24.0))
 	caption(region.get_node("Floresta_Encantada") as Label)
-	caption(root.get_node("Regiao/PhaseWaveText") as Label)
+	caption(region.get_node("PhaseWaveText") as Label)
 	var map := region.get_node("Botao_Mapa") as Control
 	apply_panel(map.get_node_or_null("MapActionPlate") as Panel, button())
 	for child in map.get_children():
@@ -196,8 +196,8 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 	var heading := panel.get_node("Floresta_Encantada") as Label
 	bounds(heading, Rect2(88, 0, 916, 72))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var phase := region.get_node("PhaseWaveText") as Label
-	bounds(phase, Rect2(40, 82, 270, 52))
+	var phase := panel.get_node("PhaseWaveText") as Label
+	bounds(phase, Rect2(12, 82, 270, 52))
 	var progress := panel.get_node("Progresso") as Control
 	bounds(progress, Rect2(300, 91, 708, 42))
 	bounds(progress.get_node("EmeraldWaveBar") as Control, Rect2(0, 0, 658, 34))
