@@ -21,11 +21,12 @@ const SPARK_TEXTURE := preload("res://ui/beast_concept/spark.svg")
 const FRAME_TEXTURE := preload("res://ui/beast_concept/avatar_frame.svg")
 const LayeredStyle = preload("res://scripts/ui/beast_concept_style.gd")
 const DISPLAY_FONT := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
-const INK := Color("#fff8e8")
+const INK := Color("#fff0db")
+const CORAL := Color("#f66b50")
 const DARK_INK := Color("#20212b")
-const BASE := Color("#122638")
-const CARD := Color("#193649")
-const EDGE := Color("#56859b")
+const BASE := Color("#181a2b")
+const CARD := Color("#272940")
+const EDGE := Color("#77729a")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL]
 static var _textures: Dictionary = {}
 
@@ -82,8 +83,8 @@ static func textured(file_name: String, horizontal: float = 0.0, vertical: float
 static func button(active: bool = false) -> StyleBox:
 	var style := LayeredStyle.new()
 	style.base = StyleBoxTexture.new()
-	style.base.texture = art(ACTIVE if active else BUTTON)
-	style.base.modulate_color = Color("#839cb4") if active else Color("#45536a")
+	style.base.texture = art(BUTTON)
+	style.base.modulate_color = Color("#e46a50") if active else Color("#44415c")
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		style.base.set_texture_margin(side, 34.0)
 	for side in [SIDE_TOP, SIDE_BOTTOM]:
@@ -107,7 +108,7 @@ static func caption(label: Label, active: bool = false) -> void:
 	if is_instance_valid(label):
 		label.add_theme_font_override("font", DISPLAY_FONT)
 		label.add_theme_color_override("font_color", INK)
-		label.add_theme_color_override("font_outline_color", Color("#102637"))
+		label.add_theme_color_override("font_outline_color", Color("#18182b"))
 		label.add_theme_constant_override("outline_size", 2)
 
 static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> void:
@@ -355,7 +356,7 @@ static func build_party_row(group: Control) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#102937")
+	track.bg_color = Color("#202036")
 	track.set_corner_radius_all(6)
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = Color("#42e4a2")

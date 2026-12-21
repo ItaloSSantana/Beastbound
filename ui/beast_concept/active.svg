@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="64" viewBox="0 0 192 64">
   <defs>
     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#36c7ff"/>
-      <stop offset=".38" stop-color="#088fce"/>
-      <stop offset=".86" stop-color="#075b9e"/>
-      <stop offset="1" stop-color="#075b9e"/>
+      <stop offset="0" stop-color="#ffab75"/>
+      <stop offset=".38" stop-color="#ff7051"/>
+      <stop offset=".86" stop-color="#d84734"/>
+      <stop offset="1" stop-color="#b3312e"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="188" height="60" rx="18" fill="url(#body)" stroke="#0a2233" stroke-width="3"/>
-  <rect x="5" y="5" width="182" height="54" rx="15" fill="none" stroke="#8fe9ff" stroke-width="2.5" opacity=".8"/>
-  <path d="M30 9 H162" stroke="#19b5ec" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
-  <path d="M26 55 H166" stroke="#0b2639" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <rect x="2" y="2" width="188" height="60" rx="18" fill="url(#body)" stroke="#6d262a" stroke-width="3"/>
+  <rect x="5" y="5" width="182" height="54" rx="15" fill="none" stroke="#ffd0a2" stroke-width="2.5" opacity=".8"/>
+  <path d="M30 9 H162" stroke="#ff9471" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+  <path d="M26 55 H166" stroke="#8c292b" stroke-width="4" stroke-linecap="round" opacity=".8"/>
 </svg>
