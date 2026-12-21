@@ -9,17 +9,7 @@ const CONTAINER := "grey_surface.png"
 const TRACK := "grey_track.png"
 const FILL := "yellow_fill.png"
 const HP_FILL := "green_fill.png"
-const CONCEPT := "res://ui/beast_concept/"
-const PLATE_TEXTURES := {
-	"surface": preload("res://ui/beast_concept/surface.svg"),
-	"button": preload("res://ui/beast_concept/button.svg"),
-	"active": preload("res://ui/beast_concept/active.svg"),
-	"banner": preload("res://ui/beast_concept/banner.svg"),
-	"track": preload("res://ui/beast_concept/track.svg"),
-}
-const SPARK_TEXTURE := preload("res://ui/beast_concept/spark.svg")
-const FRAME_TEXTURE := preload("res://ui/beast_concept/avatar_frame.svg")
-const LayeredStyle = preload("res://scripts/ui/beast_concept_style.gd")
+const STAR := "grey_star.png"
 const DISPLAY_FONT := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const INK := Color("#fff0db")
 const CORAL := Color("#f66b50")
@@ -27,7 +17,7 @@ const DARK_INK := Color("#20212b")
 const BASE := Color("#181a2b")
 const CARD := Color("#272940")
 const EDGE := Color("#77729a")
-const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL]
+const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL, STAR]
 static var _textures: Dictionary = {}
 
 # Original Kenney textures are tinted only when used as dark surfaces.
@@ -50,16 +40,26 @@ static func available() -> bool:
 
 static var _plates: Dictionary = {}
 
+# Every surface uses the downloaded Kenney PNG directly.
 static func plate(kind: String) -> StyleBoxTexture:
 	if _plates.has(kind):
 		return _plates[kind] as StyleBoxTexture
-	var box := StyleBoxTexture.new()
-	box.texture = PLATE_TEXTURES.get(kind) as Texture2D
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		box.set_texture_margin(side, 30.0 if kind != "banner" else 36.0)
-	for side in [SIDE_TOP, SIDE_BOTTOM]:
-		box.set_texture_margin(side, 24.0)
+	var files := {"surface": CONTAINER, "button": BUTTON, "active": BUTTON, "banner": BANNER, "track": TRACK}
+	var tints := {"surface": Color("#525771"), "button": Color("#ed795d"), "active": Color("#ff9b70"), "banner": Color("#666282"), "track": Color("#42465f")}
+	var box := _make_texture(files.get(kind, CONTAINER), tints.get(kind, Color.WHITE), 12.0, 12.0)
 	_plates[kind] = box
+	return box
+
+static func _make_texture(file_name: String, tint: Color, horizontal: float, vertical: float) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = art(file_name)
+	box.modulate_color = tint
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		box.set_texture_margin(side, horizontal)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		box.set_texture_margin(side, vertical)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		box.set_content_margin(side, 0.0)
 	return box
 
 static func surface() -> StyleBoxTexture:
@@ -68,32 +68,19 @@ static func surface() -> StyleBoxTexture:
 static func textured(file_name: String, horizontal: float = 0.0, vertical: float = 0.0) -> StyleBoxTexture:
 	if file_name == BANNER:
 		return plate("banner")
-	if file_name in [CONTAINER, SLOT]:
+	if file_name == CONTAINER:
 		return surface()
 	if file_name == TRACK:
 		return plate("track")
-	var style := StyleBoxTexture.new()
-	style.texture = art(file_name)
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		style.set_texture_margin(side, horizontal)
-	for side in [SIDE_TOP, SIDE_BOTTOM]:
-		style.set_texture_margin(side, vertical)
-	return style
+	var tint := Color("#696582") if file_name == SLOT else Color.WHITE
+	return _make_texture(file_name, tint, minf(horizontal, 12.0), minf(vertical, 12.0))
 
-static func button(active: bool = false) -> StyleBox:
-	var style := LayeredStyle.new()
-	style.base = StyleBoxTexture.new()
-	style.base.texture = art(BUTTON)
-	style.base.modulate_color = Color("#e46a50") if active else Color("#44415c")
-	for side in [SIDE_LEFT, SIDE_RIGHT]:
-		style.base.set_texture_margin(side, 34.0)
-	for side in [SIDE_TOP, SIDE_BOTTOM]:
-		style.base.set_texture_margin(side, 12.0)
-	style.rim = plate("active" if active else "button")
-	return style
+static func button(active: bool = false) -> StyleBoxTexture:
+	return plate("active" if active else "button")
 
 static func spark(parent: Control, rect: Rect2) -> void:
-	fill_image(parent, "Spark", SPARK_TEXTURE, rect)
+	var star := fill_image(parent, "Spark", art(STAR), rect)
+	star.self_modulate = Color("#e6c88d")
 
 static func apply_panel(node: Panel, style: StyleBox) -> void:
 	if is_instance_valid(node):
@@ -128,8 +115,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	restyle_children(chip, button())
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
-		ribbon.texture = PLATE_TEXTURES["banner"] as Texture2D
-		ribbon.self_modulate = Color.WHITE
+		ribbon.texture = art(BANNER)
+		ribbon.self_modulate = Color("#666282")
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		restyle_children(health, surface())
@@ -152,8 +139,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	caption(title)
 	for child in title.get_children():
 		if child is TextureRect:
-			(child as TextureRect).texture = PLATE_TEXTURES["banner"] as Texture2D
-			(child as TextureRect).self_modulate = Color.WHITE
+			(child as TextureRect).texture = art(BANNER)
+			(child as TextureRect).self_modulate = Color("#666282")
 		elif child is Panel:
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -345,9 +332,12 @@ static func build_party_row(group: Control) -> void:
 	group.add_child(plate)
 	group.move_child(plate, 0)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var frame := fill_image(group, "CartoonPortraitFrame", FRAME_TEXTURE, Rect2(10, 12, 146, 150))
-	frame.stretch_mode = TextureRect.STRETCH_SCALE
-	frame.self_modulate = Color.WHITE
+	var frame := Panel.new()
+	frame.name = "CartoonPortraitFrame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_panel(frame, textured(SLOT, 12.0, 12.0))
+	group.add_child(frame)
+	bounds(frame, Rect2(10, 12, 146, 150))
 	fill_image(group, "CartoonPortrait", null, Rect2(18, 20, 130, 134))
 	add_text(group, "CartoonLevel", Rect2(168, 50, 440, 38), 32)
 	add_text(group, "CartoonHPText", Rect2(168, 119, 440, 43), 30)

@@ -12,5 +12,6 @@ Source: user-provided kenney_ui-pack.zip, PNG folders. Original PNG pixels are u
 | grey_track.png | PNG/Grey/Default/button_rectangle_gradient.png |
 | yellow_fill.png | PNG/Yellow/Default/button_rectangle_gradient.png |
 | green_fill.png | PNG/Green/Default/button_rectangle_gradient.png |
+| grey_star.png | PNG/Grey/Default/star.png |
 
-Dark surfaces and selected controls use runtime tinting and nine-slice scaling in the Adventure skin.
+The Adventure skin uses these original PNGs directly through Godot StyleBoxTexture, with runtime tinting and nine-slice scaling. No replacement SVG frames are used.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqbe5rocetxdt"
-path="res://.godot/imported/active.svg-5886d67a8e4f9c60e81f71f6ab9f1bf6.ctex"
+uid="uid://cs5w7h7tlhjcu"
+path="res://.godot/imported/grey_star.png-1ae736cd66edce3dd3bd9da100d76b04.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/beast_concept/active.svg"
-dest_files=["res://.godot/imported/active.svg-5886d67a8e4f9c60e81f71f6ab9f1bf6.ctex"]
+source_file="res://ui/kenney_ui/grey_star.png"
+dest_files=["res://.godot/imported/grey_star.png-1ae736cd66edce3dd3bd9da100d76b04.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

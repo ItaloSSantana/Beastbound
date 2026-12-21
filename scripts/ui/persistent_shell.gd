@@ -8,7 +8,6 @@ var _cartoon_shell_visibility: Dictionary = {}
 var _cartoon_decor: Array[CanvasItem] = []
 var _cartoon_header_layout: Dictionary = {}
 var _cartoon_label_styles: Dictionary = {}
-var _cartoon_trim_texture: Texture2D
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
 const OVERLAY_Z_BASE := 128
@@ -895,7 +894,6 @@ func _apply_compact_adventure_header() -> void:
 		global_header.move_child(_compact_resources, 1)
 		_compact_avatar_trim = TextureRect.new()
 		_compact_avatar_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_cartoon_trim_texture = _compact_avatar_trim.texture
 		_compact_avatar_trim.texture = preload("res://ui/emerald/compact_avatar_trim.svg")
 		global_header.add_child(_compact_avatar_trim)
 		Emerald.fit(_compact_avatar_trim, Rect2(12, 12, 128, 136))
@@ -1124,11 +1122,16 @@ func _apply_cartoon_shell() -> void:
 				_cartoon_shell_visibility[child] = child.visible
 				child.hide()
 		for x in [10, 182]:
-			var sparkle := Cartoon.fill_image(_emerald_selected, "SelectionSpark", preload("res://ui/beast_concept/spark.svg"), Rect2(x, 15, 24, 24))
+			var sparkle := Cartoon.fill_image(_emerald_selected, "SelectionSpark", Cartoon.art(Cartoon.STAR), Rect2(x, 15, 24, 24))
+			sparkle.self_modulate = Color("#e6c88d")
 			_cartoon_decor.append(sparkle)
 	if is_instance_valid(_compact_avatar_trim):
-		_compact_avatar_trim.texture = preload("res://ui/beast_concept/avatar_frame.svg")
-		_compact_avatar_trim.show()
+		_cartoon_shell_visibility[_compact_avatar_trim] = _compact_avatar_trim.visible
+		_compact_avatar_trim.hide()
+	var avatar_plate := _shell_surface(global_header, Rect2(12, 12, 128, 136), Cartoon.CARD)
+	Cartoon.apply_panel(avatar_plate, Cartoon.textured(Cartoon.SLOT, 12.0, 12.0))
+	global_header.move_child(avatar_plate, 1)
+	_cartoon_decor.append(avatar_plate)
 	# Restore the shared header when leaving the experimental route.
 	for key in ["PlayerName", "Level", "ExperienceTrack", "ExperienceFill", "ExperienceIcon", "GoldIcon", "CrystalIcon", "EnergyIcon", "GoldAmount", "CrystalAmount", "EnergyAmount", "EnergyButton"]:
 		var node := global_header.get_node(key) as Control
@@ -1198,9 +1201,6 @@ func _restore_cartoon_shell() -> void:
 			node.position = rect[0]
 			node.size = rect[1]
 	_cartoon_header_layout.clear()
-	if is_instance_valid(_compact_avatar_trim) and _cartoon_trim_texture != null:
-		_compact_avatar_trim.texture = _cartoon_trim_texture
-	_cartoon_trim_texture = null
 	for decor in _cartoon_decor:
 		if is_instance_valid(decor):
 			decor.hide()

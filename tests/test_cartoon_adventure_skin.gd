@@ -18,7 +18,9 @@ func _run() -> void:
 		failures += 1
 	if Cartoon.plate("active").texture == null:
 		failures += 1
-	if Cartoon.button().get("base") == null or Cartoon.button(true).get("rim") == null:
+	if Cartoon.button().texture != original or Cartoon.button(true).texture != original:
+		failures += 1
+	if Cartoon.button().modulate_color == Cartoon.button(true).modulate_color:
 		failures += 1
 	var sample := Panel.new()
 	root.add_child(sample)
