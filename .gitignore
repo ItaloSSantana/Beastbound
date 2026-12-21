@@ -28,6 +28,3 @@ resultado_testes.txt
 
 # Local licensed Dobo UI demo assets (never distribute in Git).
 /ui/cartoon_demo/
-
-# Dobo UI demo assets imported locally
-/ui/dobo_ui/

@@ -1,6 +1,6 @@
 extends RefCounted
-## Adventure presentation using the local Dobo UI demo textures.
-const ROOT := "res://ui/dobo_ui/"
+## Adventure presentation using the original Kenney UI textures.
+const ROOT := "res://ui/kenney_ui/"
 const BUTTON := "grey_button.png"
 const ACTIVE := "blue_button.png"
 const SLOT := "grey_square.png"
@@ -12,7 +12,7 @@ const HP_FILL := "green_fill.png"
 const STAR := "grey_star.png"
 const DISPLAY_FONT := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const INK := Color("#fff0db")
-const CORAL := Color.WHITE
+const CORAL := Color("#ef8968")
 const DARK_INK := Color("#20212b")
 const BASE := Color("#171b2b")
 const CARD := Color("#282d43")
@@ -34,14 +34,9 @@ static func art(file_name: String) -> Texture2D:
 		_textures[file_name] = source
 	return source
 
-static var _missing_assets_reported := false
-
 static func available() -> bool:
 	for file_name in REQUIRED:
 		if art(file_name) == null:
-			if not _missing_assets_reported:
-				_missing_assets_reported = true
-				push_warning("Dobo UI ausente. Importe a demo com tools/import_dobo_ui.ps1 e reabra o editor.")
 			return false
 	return true
 
@@ -51,10 +46,10 @@ static var _plates: Dictionary = {}
 static func plate(kind: String) -> StyleBoxTexture:
 	if _plates.has(kind):
 		return _plates[kind] as StyleBoxTexture
-	var files := {"surface": ROUND_BORDER, "button": ROUND_BUTTON, "active": ACTIVE, "banner": BANNER, "track": TRACK}
-	var tints := {"surface": Color("#555b73"), "button": Color.WHITE, "active": Color.WHITE, "banner": Color.WHITE, "track": Color.WHITE}
+	var files := {"surface": ROUND_BORDER, "button": ROUND_BUTTON, "active": ROUND_BUTTON, "banner": ROUND_BORDER, "track": TRACK}
+	var tints := {"surface": Color("#535875"), "button": Color("#db593c"), "active": Color("#ed6848"), "banner": Color("#dc9165"), "track": Color("#30364e")}
 	var file_name: String = files.get(kind, CONTAINER)
-	var margin := 36.0 if file_name == ROUND_BUTTON else (24.0 if file_name == ACTIVE else 18.0)
+	var margin := 24.0 if file_name in [ROUND_BUTTON, ROUND_BORDER] else 12.0
 	var box := _make_texture(file_name, tints.get(kind, Color.WHITE), margin, margin)
 	_plates[kind] = box
 	return box
@@ -75,7 +70,7 @@ static func surface() -> StyleBoxTexture:
 	return plate("surface")
 
 static func portrait_frame() -> StyleBoxTexture:
-	return _make_texture(CONTAINER, Color.WHITE, 18.0, 18.0)
+	return _make_texture(ROUND_BORDER, Color("#d3a76a"), 24.0, 24.0)
 
 static func textured(file_name: String, horizontal: float = 0.0, vertical: float = 0.0) -> StyleBoxTexture:
 	if file_name == BANNER:
@@ -84,7 +79,7 @@ static func textured(file_name: String, horizontal: float = 0.0, vertical: float
 		return surface()
 	if file_name == TRACK:
 		return plate("track")
-	var tint := Color.WHITE
+	var tint := Color("#626b85") if file_name == SLOT else Color.WHITE
 	return _make_texture(file_name, tint, minf(horizontal, 12.0), minf(vertical, 12.0))
 
 static func button(active: bool = false) -> StyleBoxTexture:
@@ -128,7 +123,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.texture = art(BANNER)
-		ribbon.self_modulate = Color.WHITE
+		ribbon.self_modulate = Color("#60617e")
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		restyle_children(health, surface())
@@ -136,7 +131,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		if old_plate != null:
 			old_plate.hide()
 		(view["track"] as TextureRect).texture = art(TRACK)
-		(view["track"] as TextureRect).self_modulate = Color.WHITE
+		(view["track"] as TextureRect).self_modulate = Color("#39415b")
 		(view["fill"] as TextureRect).texture = art(HP_FILL)
 		caption(view["name_label"] as Label)
 		caption(view["level_label"] as Label)
@@ -154,7 +149,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	for child in title.get_children():
 		if child is TextureRect:
 			(child as TextureRect).texture = art(BANNER)
-			(child as TextureRect).self_modulate = Color.WHITE
+			(child as TextureRect).self_modulate = Color("#60617e")
 		elif child is Panel:
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -226,9 +221,6 @@ static func prepare_layout(root: Control) -> void:
 	area.clip_contents = false
 	bounds(area.get_node("Fundo") as Control, Rect2(0, 0, 1080, FIELD_HEIGHT))
 	var forest := area.get_node("background_forest") as TextureRect
-	(area.get_node("Fundo") as CanvasItem).z_index = 0
-	forest.z_index = 1
-	(area.get_node("background_decorations") as CanvasItem).z_index = 2
 	bounds(forest, Rect2(0, -REGION_HEIGHT, 1080, FIELD_HEIGHT + REGION_HEIGHT))
 	for view in root.get_node("Habilidades").get_children():
 		if view is TextureRect or view is Panel:
@@ -249,7 +241,6 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 	var actions_top: float = metrics["actions_top"]
 	var skills_top: float = metrics["skills_top"]
 	var region := root.get_node("Regiao") as Control
-	region.z_index = 60
 	bounds(region, Rect2(0, HEADER_BOTTOM + maxf(0.0, safe_top), 1080, REGION_HEIGHT))
 	region.clip_contents = false
 	var panel := region.get_node("Painel_Regiao") as Control
@@ -372,7 +363,7 @@ static func build_party_row(group: Control) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
 	bar.add_theme_stylebox_override("background", plate("track"))
-	bar.add_theme_stylebox_override("fill", _make_texture(HP_FILL, Color.WHITE, 8.0, 8.0))
+	bar.add_theme_stylebox_override("fill", _make_texture(ROUND_BUTTON, Color("#a5e943"), 24.0, 24.0))
 	group.add_child(bar)
 	bounds(bar, Rect2(140, 140, 350, 48))
 	var hp_label := add_text(group, "CartoonHPText", Rect2(143, 140, 344, 48), 26)
@@ -447,4 +438,3 @@ static func update_party_row(root: Control, index: int, current_hp: int, max_hp:
 			if String(child.name).begins_with("Habilidade_") and (child as Control).visible:
 				has_skill = true
 		role_icon.visible = not has_skill and role_icon.texture != null
-
