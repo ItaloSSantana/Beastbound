@@ -1094,7 +1094,7 @@ func _apply_cartoon_shell() -> void:
 		Cartoon.apply_panel(_emerald_nav_surface, Cartoon.surface())
 	if is_instance_valid(_emerald_nav_line):
 		var line := StyleBoxFlat.new()
-		line.bg_color = Color("#4c5475")
+		line.bg_color = Cartoon.EDGE
 		Cartoon.apply_panel(_emerald_nav_line, line)
 	if is_instance_valid(_emerald_selected):
 		Cartoon.apply_panel(_emerald_selected, Cartoon.textured(Cartoon.SELECTED, 16.0, 16.0))

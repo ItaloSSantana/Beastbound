@@ -9,9 +9,10 @@ const BANNER := "Header2_ultramarine.png"
 const CONTAINER := "Container3_default.png"
 const TRACK := "ProgressBarBackground4.png"
 const FILL := "ProgressBarMaxFill5_yellow.png"
-const INK := Color("#f2f4ff")
-const DARK_INK := Color("#20300f")
-const BASE := Color("#191d33")
+const INK := Color("#f2efdc")
+const DARK_INK := Color("#10282d")
+const BASE := Color("#193638")
+const EDGE := Color("#51675b")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, SELECTED, BANNER, CONTAINER, TRACK, FILL]
 static var _textures: Dictionary = {}
 
@@ -21,10 +22,34 @@ static func art(file_name: String) -> Texture2D:
 	var path := ROOT + file_name
 	if not ResourceLoader.exists(path, "Texture2D"):
 		return null
-	var result := load(path) as Texture2D
-	if result != null:
-		_textures[file_name] = result
+	var source := load(path) as Texture2D
+	if source == null:
+		return null
+	var result := _recolor(source, file_name in [ACTIVE, SELECTED, FILL])
+	_textures[file_name] = result
 	return result
+
+# Recolor once on demand in memory. Never edit or export the licensed PNG files.
+# Preserve transparent pixels, black outlines and neutral specular highlights.
+static func recolor_pixel(pixel: Color, bright: bool) -> Color:
+	if pixel.a <= 0.0 or pixel.s < 0.12 or pixel.v < 0.065:
+		return pixel
+	var hue := 0.43 if not bright else 0.405
+	var saturation := clampf(pixel.s * (0.84 if bright else 1.1), 0.28, 0.72)
+	var value := clampf(pixel.v * (0.73 if bright else 1.12), 0.0, 1.0)
+	return Color.from_hsv(hue, saturation, value, pixel.a)
+
+static func _recolor(source: Texture2D, bright: bool) -> Texture2D:
+	var bitmap := source.get_image()
+	if bitmap == null or bitmap.is_empty():
+		return source
+	if bitmap.is_compressed() and bitmap.decompress() != OK:
+		return source
+	bitmap.convert(Image.FORMAT_RGBA8)
+	for y in range(bitmap.get_height()):
+		for x in range(bitmap.get_width()):
+			bitmap.set_pixel(x, y, recolor_pixel(bitmap.get_pixel(x, y), bright))
+	return ImageTexture.create_from_image(bitmap)
 
 static func available() -> bool:
 	for file_name in REQUIRED:
@@ -35,7 +60,7 @@ static func available() -> bool:
 static func surface() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = BASE
-	style.border_color = Color("#4c5475")
+	style.border_color = EDGE
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(14)
 	return style

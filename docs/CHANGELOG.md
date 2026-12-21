@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 — Paleta Cartoon Esmeralda (Aventura)
+
+### Alterado
+- Azul/verde-lima da demo Dobo substituídos, em memória e apenas na Aventura, por tons esmeralda próximos dos tokens Royal. Os PNGs locais permanecem intactos; o cache reutiliza texturas recoloridas.
+- Molduras, estados, sprites e dimensões existentes preservados. Sem alteração de saves ou mecânicas.
+
+### Validação e pendências
+- Teste isolado da paleta, cache de texturas, barra e fallback no Godot 4.8; validação integrada no Godot 4.7.2 e aprovação visual no PC pendentes.
+
 ## 2026-12-21 — Experimento Cartoon Fantasy (Aventura)
 
 ### Adicionado

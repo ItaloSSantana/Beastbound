@@ -11,6 +11,16 @@ func _run() -> void:
 		quit(0)
 		return
 	var failures := 0
+	var navy := Color("#20263c")
+	var lime := Color("#b4e82a")
+	for pixel in [Cartoon.recolor_pixel(navy, false), Cartoon.recolor_pixel(lime, true)]:
+		if not (pixel.g > pixel.r and pixel.g > pixel.b):
+			failures += 1
+	var neutral := Color(1.0, 1.0, 1.0, 0.5)
+	if Cartoon.recolor_pixel(neutral, true) != neutral:
+		failures += 1
+	if not is_equal_approx(Cartoon.recolor_pixel(Color(0.2, 0.3, 0.8, 0.4), false).a, 0.4):
+		failures += 1
 	if Cartoon.button().texture != Cartoon.art(Cartoon.BUTTON):
 		failures += 1
 	if Cartoon.button(true).texture != Cartoon.art(Cartoon.ACTIVE):
