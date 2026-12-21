@@ -5,6 +5,9 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Cartoon = preload("res://scripts/ui/cartoon_adventure_skin.gd")
 var _cartoon_shell_styles: Dictionary = {}
 var _cartoon_shell_visibility: Dictionary = {}
+var _cartoon_decor: Array[CanvasItem] = []
+var _cartoon_header_layout: Dictionary = {}
+var _cartoon_trim_texture: Texture2D
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
 const OVERLAY_Z_BASE := 128
@@ -280,7 +283,7 @@ func _refresh_profile_header(data: Dictionary) -> void:
 	if name_label != null:
 		name_label.text = str(data.get("display_name", "Aventureiro"))
 		if _emerald_mode:
-			Type.fit_width(name_label, 228.0 if not _compact_adventure else 188.0, 43.0 if not _compact_adventure else 39.0, 26.0)
+			Type.fit_width(name_label, 228.0 if not _compact_adventure else (344.0 if active_tab == &"adventure" and Cartoon.available() else 188.0), 43.0 if not _compact_adventure else 39.0, 26.0)
 	if level_label != null:
 		level_label.text = "NV. %d" % int(data.get("level", 1))
 	var track := global_header.get_node_or_null("ExperienceTrack") as Control
@@ -891,6 +894,7 @@ func _apply_compact_adventure_header() -> void:
 		global_header.move_child(_compact_resources, 1)
 		_compact_avatar_trim = TextureRect.new()
 		_compact_avatar_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cartoon_trim_texture = _compact_avatar_trim.texture
 		_compact_avatar_trim.texture = preload("res://ui/emerald/compact_avatar_trim.svg")
 		global_header.add_child(_compact_avatar_trim)
 		Emerald.fit(_compact_avatar_trim, Rect2(12, 12, 128, 136))
@@ -1092,7 +1096,8 @@ func _apply_cartoon_shell() -> void:
 	if is_instance_valid(_compact_header):
 		Cartoon.apply_panel(_compact_header, Cartoon.surface())
 	if is_instance_valid(_compact_resources):
-		Cartoon.apply_panel(_compact_resources, Cartoon.textured(Cartoon.CONTAINER, 20.0, 12.0))
+		_cartoon_shell_visibility[_compact_resources] = _compact_resources.visible
+		_compact_resources.hide()
 	if is_instance_valid(_emerald_nav_surface):
 		Cartoon.apply_panel(_emerald_nav_surface, Cartoon.surface())
 	if is_instance_valid(_emerald_nav_line):
@@ -1105,13 +1110,70 @@ func _apply_cartoon_shell() -> void:
 			if child is CanvasItem:
 				_cartoon_shell_visibility[child] = child.visible
 				child.hide()
+		for x in [10, 182]:
+			var sparkle := Cartoon.fill_image(_emerald_selected, "SelectionSpark", preload("res://ui/beast_concept/spark.svg"), Rect2(x, 15, 24, 24))
+			_cartoon_decor.append(sparkle)
 	if is_instance_valid(_compact_avatar_trim):
-		_cartoon_shell_visibility[_compact_avatar_trim] = _compact_avatar_trim.visible
-		_compact_avatar_trim.hide()
+		_compact_avatar_trim.texture = preload("res://ui/beast_concept/avatar_frame.svg")
+		_compact_avatar_trim.show()
+	# Restore the shared header when leaving the experimental route.
+	for key in ["PlayerName", "Level", "ExperienceTrack", "ExperienceFill", "ExperienceIcon", "GoldIcon", "CrystalIcon", "EnergyIcon", "GoldAmount", "CrystalAmount", "EnergyAmount", "EnergyButton"]:
+		var node := global_header.get_node(key) as Control
+		_cartoon_header_layout[node] = [node.position, node.size]
+	# The compact header presents the three resources as individual capsules.
+	for i in range(4, _emerald_header_extras.size()):
+		var shortcut := _emerald_header_extras[i]
+		_cartoon_shell_visibility[shortcut] = shortcut.visible
+		shortcut.hide()
+	var player := global_header.get_node("PlayerName") as Label
+	Emerald.rect(player, Rect2(150, 20, 350, 48))
+	Type.fit_width(player, 344, 39, 27)
+	Emerald.rect(global_header.get_node("Level") as Control, Rect2(150, 68, 240, 34))
+	var track := global_header.get_node("ExperienceTrack") as TextureRect
+	var fill := global_header.get_node("ExperienceFill") as TextureRect
+	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 10.0), 0.0, 1.0)
+	Emerald.rect(track, Rect2(150, 112, 280, 24))
+	Emerald.rect(fill, Rect2(155, 117, 270 * ratio, 14))
+	Emerald.rect(global_header.get_node("ExperienceIcon") as Control, Rect2(135, 109, 28, 28))
+	for i in range(3):
+		var left: float = [520.0, 705.0, 865.0][i]
+		var width: float = [175.0, 150.0, 205.0][i]
+		var chip := _shell_surface(global_header, Rect2(left, 40, width, 68), Cartoon.CARD)
+		Cartoon.apply_panel(chip, Cartoon.plate("track"))
+		global_header.move_child(chip, 1)
+		_cartoon_decor.append(chip)
+		var icon := global_header.get_node(["GoldIcon", "CrystalIcon", "EnergyIcon"][i]) as TextureRect
+		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
+		Emerald.fit(icon, Rect2(left + 10, 53, 42, 42))
+		Emerald.rect(amount, Rect2(left + 56, 43, width - 61, 62))
+		amount.add_theme_color_override("font_color", Cartoon.INK)
+		_fit_resource_amount(amount)
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(865, 40, 205, 68))
+	_position_avatar_button()
 	for i in range(1, 6):
-		Cartoon.caption(tab_bar.get_node("NavTab%d/Caption" % i) as Label, i == 1)
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		Cartoon.caption(tab.get_node("Caption") as Label, i == 1)
+		if i > 1:
+			var card := _shell_surface(tab, Rect2(4, 4, 208, 139), Cartoon.CARD)
+			Cartoon.apply_panel(card, Cartoon.surface())
+			tab.move_child(card, 0)
+			_cartoon_decor.append(card)
 
 func _restore_cartoon_shell() -> void:
+	for node in _cartoon_header_layout:
+		if is_instance_valid(node):
+			var rect: Array = _cartoon_header_layout[node]
+			node.position = rect[0]
+			node.size = rect[1]
+	_cartoon_header_layout.clear()
+	if is_instance_valid(_compact_avatar_trim) and _cartoon_trim_texture != null:
+		_compact_avatar_trim.texture = _cartoon_trim_texture
+	_cartoon_trim_texture = null
+	for decor in _cartoon_decor:
+		if is_instance_valid(decor):
+			decor.hide()
+			decor.queue_free()
+	_cartoon_decor.clear()
 	for panel in _cartoon_shell_styles:
 		if is_instance_valid(panel):
 			panel.add_theme_stylebox_override("panel", _cartoon_shell_styles[panel])

@@ -1,5 +1,5 @@
 extends RefCounted
-## Presentation-only Kenney UI Pack skin for the Adventure screen.
+## Adventure presentation. Kenney controls with reusable Beastbound bevels.
 const ROOT := "res://ui/kenney_ui/"
 const BUTTON := "grey_button.png"
 const ACTIVE := "blue_button.png"
@@ -9,11 +9,22 @@ const CONTAINER := "grey_surface.png"
 const TRACK := "grey_track.png"
 const FILL := "yellow_fill.png"
 const HP_FILL := "green_fill.png"
-const INK := Color("#f2efdc")
+const CONCEPT := "res://ui/beast_concept/"
+const PLATE_TEXTURES := {
+	"surface": preload("res://ui/beast_concept/surface.svg"),
+	"button": preload("res://ui/beast_concept/button.svg"),
+	"active": preload("res://ui/beast_concept/active.svg"),
+	"banner": preload("res://ui/beast_concept/banner.svg"),
+	"track": preload("res://ui/beast_concept/track.svg"),
+}
+const SPARK_TEXTURE := preload("res://ui/beast_concept/spark.svg")
+const FRAME_TEXTURE := preload("res://ui/beast_concept/avatar_frame.svg")
+const LayeredStyle = preload("res://scripts/ui/beast_concept_style.gd")
+const INK := Color("#fff2db")
 const DARK_INK := Color("#20212b")
-const BASE := Color("#282933")
-const CARD := Color("#30323e")
-const EDGE := Color("#515466")
+const BASE := Color("#102b3b")
+const CARD := Color("#193649")
+const EDGE := Color("#47788d")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL]
 static var _textures: Dictionary = {}
 
@@ -35,24 +46,52 @@ static func available() -> bool:
 			return false
 	return true
 
+static var _plates: Dictionary = {}
+
+static func plate(kind: String) -> StyleBoxTexture:
+	if _plates.has(kind):
+		return _plates[kind] as StyleBoxTexture
+	var box := StyleBoxTexture.new()
+	box.texture = PLATE_TEXTURES.get(kind) as Texture2D
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		box.set_texture_margin(side, 30.0 if kind != "banner" else 36.0)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		box.set_texture_margin(side, 24.0)
+	_plates[kind] = box
+	return box
+
 static func surface() -> StyleBoxTexture:
-	return textured(CONTAINER, 12.0, 12.0)
+	return plate("surface")
 
 static func textured(file_name: String, horizontal: float = 0.0, vertical: float = 0.0) -> StyleBoxTexture:
+	if file_name == BANNER:
+		return plate("banner")
+	if file_name in [CONTAINER, SLOT]:
+		return surface()
+	if file_name == TRACK:
+		return plate("track")
 	var style := StyleBoxTexture.new()
 	style.texture = art(file_name)
-	if file_name in [BUTTON, SLOT, BANNER, CONTAINER, TRACK]:
-		style.modulate_color = Color("#45536a") if file_name == BUTTON else Color("#354052")
-	elif file_name == ACTIVE:
-		style.modulate_color = Color("#839cb4")
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		style.set_texture_margin(side, horizontal)
 	for side in [SIDE_TOP, SIDE_BOTTOM]:
 		style.set_texture_margin(side, vertical)
 	return style
 
-static func button(active: bool = false) -> StyleBoxTexture:
-	return textured(ACTIVE if active else BUTTON, 34.0, 12.0)
+static func button(active: bool = false) -> StyleBox:
+	var style := LayeredStyle.new()
+	style.base = StyleBoxTexture.new()
+	style.base.texture = art(ACTIVE if active else BUTTON)
+	style.base.modulate_color = Color("#839cb4") if active else Color("#45536a")
+	for side in [SIDE_LEFT, SIDE_RIGHT]:
+		style.base.set_texture_margin(side, 34.0)
+	for side in [SIDE_TOP, SIDE_BOTTOM]:
+		style.base.set_texture_margin(side, 12.0)
+	style.rim = plate("active" if active else "button")
+	return style
+
+static func spark(parent: Control, rect: Rect2) -> void:
+	fill_image(parent, "Spark", SPARK_TEXTURE, rect)
 
 static func apply_panel(node: Panel, style: StyleBox) -> void:
 	if is_instance_valid(node):
@@ -84,8 +123,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	restyle_children(chip, button())
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
-		ribbon.texture = art(BANNER)
-		ribbon.self_modulate = Color("#354052")
+		ribbon.texture = PLATE_TEXTURES["banner"] as Texture2D
+		ribbon.self_modulate = Color.WHITE
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		restyle_children(health, surface())
@@ -105,8 +144,8 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	caption(title)
 	for child in title.get_children():
 		if child is TextureRect:
-			(child as TextureRect).texture = art(BANNER)
-			(child as TextureRect).self_modulate = Color("#354052")
+			(child as TextureRect).texture = PLATE_TEXTURES["banner"] as Texture2D
+			(child as TextureRect).self_modulate = Color.WHITE
 		elif child is Panel:
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -119,7 +158,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 		forge.add_theme_stylebox_override("normal", button())
 		forge.add_theme_stylebox_override("pressed", button(true))
 		forge.add_theme_color_override("font_color", INK)
-		forge.add_theme_color_override("font_pressed_color", DARK_INK)
+		forge.add_theme_color_override("font_pressed_color", INK)
 
 
 # Layout uses a fixed 1080 x 950 logical battlefield. Only its presentation
@@ -152,7 +191,10 @@ static func prepare_layout(root: Control) -> void:
 	apply_panel(backdrop, surface())
 	region.add_child(backdrop)
 	region.move_child(backdrop, 0)
-	bounds(backdrop, Rect2(28, 0, 1024, REGION_HEIGHT))
+	bounds(backdrop, Rect2(28, 36, 1024, REGION_HEIGHT - 36))
+	var panel := region.get_node("Painel_Regiao") as Control
+	spark(panel, Rect2(194, 23, 24, 24))
+	spark(panel, Rect2(862, 23, 24, 24))
 	var area := root.get_node("Combate") as Control
 	# JourneyController keeps using the original 950-unit battle coordinates.
 	area.size = Vector2(1080, FIELD_HEIGHT)
@@ -174,7 +216,8 @@ static func prepare_layout(root: Control) -> void:
 		if child is CanvasItem:
 			(child as CanvasItem).hide()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	bounds(title, Rect2(12, 0, 620, 44))
+	bounds(title, Rect2(48, 0, 620, 44))
+	spark(skills, Rect2(12, 8, 28, 28))
 	for index in range(2):
 		var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"
 		build_party_row(skills.get_node(key) as Control)
@@ -192,17 +235,17 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 	var panel := region.get_node("Painel_Regiao") as Control
 	bounds(panel, Rect2(28, 0, 1024, REGION_HEIGHT))
 	panel.clip_contents = false
-	bounds(panel.get_node("CompactRegionTitlePlate") as Control, Rect2(0, 0, 1024, 72))
-	bounds(panel.get_node("forest_emblem") as Control, Rect2(28, 10, 52, 52))
+	bounds(panel.get_node("CompactRegionTitlePlate") as Control, Rect2(106, 0, 868, 72))
+	bounds(panel.get_node("forest_emblem") as Control, Rect2(126, 8, 56, 56))
 	var heading := panel.get_node("Floresta_Encantada") as Label
-	bounds(heading, Rect2(88, 0, 916, 72))
+	bounds(heading, Rect2(224, 0, 630, 72))
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var phase := panel.get_node("PhaseWaveText") as Label
-	bounds(phase, Rect2(12, 82, 270, 52))
+	bounds(phase, Rect2(32, 82, 240, 52))
 	var progress := panel.get_node("Progresso") as Control
-	bounds(progress, Rect2(300, 91, 708, 42))
-	bounds(progress.get_node("EmeraldWaveBar") as Control, Rect2(0, 0, 658, 34))
-	bounds(progress.get_node("badge_boss") as Control, Rect2(670, 0, 34, 34))
+	bounds(progress, Rect2(292, 91, 692, 42))
+	bounds(progress.get_node("EmeraldWaveBar") as Control, Rect2(0, 0, 644, 34))
+	bounds(progress.get_node("badge_boss") as Control, Rect2(658, 0, 34, 34))
 	var area := root.get_node("Combate") as Control
 	var vertical_scale := field_height / FIELD_HEIGHT
 	area.position = Vector2(0, field_top)
@@ -283,9 +326,9 @@ static func build_party_row(group: Control) -> void:
 	group.add_child(plate)
 	group.move_child(plate, 0)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var frame := fill_image(group, "CartoonPortraitFrame", art(SLOT), Rect2(14, 12, 120, 120))
+	var frame := fill_image(group, "CartoonPortraitFrame", FRAME_TEXTURE, Rect2(14, 12, 120, 120))
 	frame.stretch_mode = TextureRect.STRETCH_SCALE
-	frame.self_modulate = Color("#45536a")
+	frame.self_modulate = Color.WHITE
 	fill_image(group, "CartoonPortrait", null, Rect2(20, 18, 108, 108))
 	add_text(group, "CartoonLevel", Rect2(158, 46, 400, 30), 25)
 	add_text(group, "CartoonHPText", Rect2(158, 105, 420, 30), 24)
@@ -294,10 +337,10 @@ static func build_party_row(group: Control) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
 	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#18202a")
+	track.bg_color = Color("#102937")
 	track.set_corner_radius_all(6)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#65bd79")
+	fill.bg_color = Color("#42e4a2")
 	fill.set_corner_radius_all(6)
 	bar.add_theme_stylebox_override("background", track)
 	bar.add_theme_stylebox_override("fill", fill)

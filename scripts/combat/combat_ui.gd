@@ -1235,7 +1235,7 @@ func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
 	if _cartoon_adventure:
-		Type.fit_width(_region_heading, 900.0, 38, 24)
+		Type.fit_width(_region_heading, 620.0, 38, 24)
 		Type.fit_width(_phase_label, 260.0, 30, 22)
 		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)

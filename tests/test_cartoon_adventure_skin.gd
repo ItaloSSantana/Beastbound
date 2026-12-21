@@ -14,10 +14,16 @@ func _run() -> void:
 	var original := load(Cartoon.ROOT + Cartoon.BUTTON) as Texture2D
 	if Cartoon.art(Cartoon.BUTTON) != original:
 		failures += 1
-	if Cartoon.button().texture != Cartoon.art(Cartoon.BUTTON):
+	if Cartoon.plate("button").texture == null:
 		failures += 1
-	if Cartoon.button(true).texture != Cartoon.art(Cartoon.ACTIVE):
+	if Cartoon.plate("active").texture == null:
 		failures += 1
+	if Cartoon.button().get("base") == null or Cartoon.button(true).get("rim") == null:
+		failures += 1
+	var sample := Panel.new()
+	root.add_child(sample)
+	sample.size = Vector2(320, 100)
+	sample.add_theme_stylebox_override("panel", Cartoon.button(true))
 	var wave := Wave.new()
 	wave.size = Vector2(300, 24)
 	root.add_child(wave)
@@ -27,6 +33,7 @@ func _run() -> void:
 	wave.set_wave(0, 10)
 	if not is_zero_approx(wave.fill_width()):
 		failures += 1
+	sample.queue_free()
 	wave.queue_free()
 	await process_frame
 	print("Kenney asset and progress checks: ", failures, " failures")

@@ -7,7 +7,7 @@ func _draw() -> void:
 	if track == null or fill == null:
 		super._draw()
 		return
-	draw_texture_rect(track, Rect2(Vector2.ZERO, size), false, Color("#45536a"))
+	Cartoon.plate("track").draw(get_canvas_item(), Rect2(Vector2.ZERO, size))
 	var width := fill_width()
 	if width <= 0.0:
 		return
