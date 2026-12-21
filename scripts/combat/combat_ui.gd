@@ -1311,10 +1311,7 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 						caption.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 						caption.custom_minimum_size = Vector2.ZERO
 						if _cartoon_adventure:
-							Cartoon.caption(caption)
-							caption.position = Vector2(0, 102)
-							caption.size = Vector2(184, 72)
-							Type.fit_width(caption, 178.0, 30, 26)
+							Cartoon.style_skill_caption(caption)
 						else:
 							Type.fit_width(caption, caption.size.x - 6.0, 24, 21)
 							caption.size = Vector2(180, 52)

@@ -1,5 +1,5 @@
 extends RefCounted
-## Adventure presentation. Kenney controls with reusable Beastbound bevels.
+## Adventure presentation using the original Kenney UI textures.
 const ROOT := "res://ui/kenney_ui/"
 const BUTTON := "grey_button.png"
 const ACTIVE := "blue_button.png"
@@ -12,11 +12,11 @@ const HP_FILL := "green_fill.png"
 const STAR := "grey_star.png"
 const DISPLAY_FONT := preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const INK := Color("#fff0db")
-const CORAL := Color("#f66b50")
+const CORAL := Color("#ef8968")
 const DARK_INK := Color("#20212b")
-const BASE := Color("#181a2b")
-const CARD := Color("#272940")
-const EDGE := Color("#77729a")
+const BASE := Color("#171b2b")
+const CARD := Color("#282d43")
+const EDGE := Color("#727996")
 const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL, STAR]
 static var _textures: Dictionary = {}
 
@@ -45,7 +45,7 @@ static func plate(kind: String) -> StyleBoxTexture:
 	if _plates.has(kind):
 		return _plates[kind] as StyleBoxTexture
 	var files := {"surface": CONTAINER, "button": BUTTON, "active": BUTTON, "banner": BANNER, "track": TRACK}
-	var tints := {"surface": Color("#525771"), "button": Color("#ed795d"), "active": Color("#ff9b70"), "banner": Color("#666282"), "track": Color("#42465f")}
+	var tints := {"surface": Color("#505974"), "button": Color("#64708e"), "active": Color("#e98665"), "banner": Color("#60617e"), "track": Color("#39415b")}
 	var box := _make_texture(files.get(kind, CONTAINER), tints.get(kind, Color.WHITE), 12.0, 12.0)
 	_plates[kind] = box
 	return box
@@ -72,7 +72,7 @@ static func textured(file_name: String, horizontal: float = 0.0, vertical: float
 		return surface()
 	if file_name == TRACK:
 		return plate("track")
-	var tint := Color("#696582") if file_name == SLOT else Color.WHITE
+	var tint := Color("#626b85") if file_name == SLOT else Color.WHITE
 	return _make_texture(file_name, tint, minf(horizontal, 12.0), minf(vertical, 12.0))
 
 static func button(active: bool = false) -> StyleBoxTexture:
@@ -116,13 +116,15 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.texture = art(BANNER)
-		ribbon.self_modulate = Color("#666282")
+		ribbon.self_modulate = Color("#60617e")
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		restyle_children(health, surface())
 		var old_plate := health.get_node_or_null("EmeraldPlate") as CanvasItem
 		if old_plate != null:
 			old_plate.hide()
+		(view["track"] as TextureRect).texture = art(TRACK)
+		(view["track"] as TextureRect).self_modulate = Color("#39415b")
 		(view["fill"] as TextureRect).texture = art(HP_FILL)
 		caption(view["name_label"] as Label)
 		caption(view["level_label"] as Label)
@@ -140,7 +142,7 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	for child in title.get_children():
 		if child is TextureRect:
 			(child as TextureRect).texture = art(BANNER)
-			(child as TextureRect).self_modulate = Color("#666282")
+			(child as TextureRect).self_modulate = Color("#60617e")
 		elif child is Panel:
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -216,7 +218,7 @@ static func prepare_layout(root: Control) -> void:
 	bounds(title, Rect2(48, 0, 620, 50))
 	title.add_theme_font_size_override("font_size", 38)
 	var section_frame := Panel.new()
-	section_frame.name = "ConceptSkillsFrame"
+	section_frame.name = "KenneySkillsFrame"
 	section_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	apply_panel(section_frame, surface())
 	skills.add_child(section_frame)
@@ -270,9 +272,9 @@ static func apply_layout(root: Control, safe_top: float, safe_bottom: float) -> 
 	bounds(map, Rect2(694, actions_top - region.position.y, 330, ACTION_HEIGHT))
 	for child in map.get_children():
 		if child is TextureRect and child.visible:
-			bounds(child, Rect2(42, 26, 48, 48))
+			bounds(child, Rect2(36, 20, 60, 60))
 		elif child is Label:
-			bounds(child, Rect2(110, 0, 190, ACTION_HEIGHT))
+			bounds(child, Rect2(110, 0, 200, ACTION_HEIGHT))
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			child.add_theme_font_size_override("font_size", 36)
 	var section := root.get_node("Habilidades") as Control
@@ -345,37 +347,42 @@ static func build_party_row(group: Control) -> void:
 	bar.name = "CartoonHP"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#202036")
-	track.set_corner_radius_all(6)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#42e4a2")
-	fill.set_corner_radius_all(6)
-	bar.add_theme_stylebox_override("background", track)
-	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", plate("track"))
+	bar.add_theme_stylebox_override("fill", _make_texture(HP_FILL, Color.WHITE, 10.0, 10.0))
 	group.add_child(bar)
-	bounds(bar, Rect2(168, 94, 438, 23))
+	bounds(bar, Rect2(168, 94, 400, 23))
 	var index := 0
 	for child in group.get_children():
 		if child is Label and child.name in [&"TIGRAN", &"FYRA"]:
-			bounds(child, Rect2(168, 3, 440, 48))
+			bounds(child, Rect2(168, 3, 420, 48))
 			child.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			child.add_theme_font_size_override("font_size", 42)
 			child.clip_text = true
 		elif child.name == &"divider_heroes" or String(child.name).begins_with("marker_"):
 			(child as CanvasItem).hide()
 		elif String(child.name).begins_with("Habilidade_"):
-			bounds(child as Control, Rect2(634 + index * 188, 2, 184, 172))
+			bounds(child as Control, Rect2(600 + index * 208, 2, 204, 172))
 			var slot := child.get_node("Espaco_da_Habilidade") as Control
-			bounds(slot, Rect2(42, 2, 100, 100))
+			bounds(slot, Rect2(54, 0, 96, 96))
 			for caption_node in child.get_children():
 				if caption_node is Label:
-					bounds(caption_node as Control, Rect2(0, 102, 184, 72))
-					caption_node.add_theme_font_size_override("font_size", 30)
-					caption_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-					caption_node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-					caption_node.max_lines_visible = 2
+					style_skill_caption(caption_node as Label)
 			index += 1
+
+static func style_skill_caption(label: Label) -> void:
+	caption(label)
+	label.custom_minimum_size = Vector2.ZERO
+	label.clip_text = true
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.max_lines_visible = 2
+	var font := label.get_theme_font("font")
+	var font_size := 28
+	while font_size > 24 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 198.0:
+		font_size -= 1
+	label.add_theme_font_size_override("font_size", font_size)
+	bounds(label, Rect2(0, 96, 204, 74))
 
 static func update_party_row(root: Control, index: int, current_hp: int, max_hp: int, level: int, portrait: Texture2D = null) -> void:
 	var key := "Habilidades_do_Heroi_Tigran" if index == 0 else "Habilidades_do_Heroi_Fyra"

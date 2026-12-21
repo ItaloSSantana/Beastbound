@@ -22,6 +22,15 @@ func _run() -> void:
 		failures += 1
 	if Cartoon.button().modulate_color == Cartoon.button(true).modulate_color:
 		failures += 1
+	var skill_label := Label.new()
+	root.add_child(skill_label)
+	skill_label.text = "Investida bestial"
+	Cartoon.style_skill_caption(skill_label)
+	if skill_label.size.x != 204.0 or skill_label.size.y != 74.0 or not skill_label.clip_text:
+		failures += 1
+	if Cartoon.button().modulate_color == Cartoon.button(true).modulate_color:
+		failures += 1
+	skill_label.queue_free()
 	var sample := Panel.new()
 	root.add_child(sample)
 	sample.size = Vector2(320, 100)
