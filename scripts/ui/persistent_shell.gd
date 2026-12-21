@@ -1100,7 +1100,7 @@ func _apply_cartoon_shell() -> void:
 		line.bg_color = Cartoon.EDGE
 		Cartoon.apply_panel(_emerald_nav_line, line)
 	if is_instance_valid(_emerald_selected):
-		Cartoon.apply_panel(_emerald_selected, Cartoon.button())
+		Cartoon.apply_panel(_emerald_selected, Cartoon.button(true))
 		for child in _emerald_selected.get_children():
 			if child is CanvasItem:
 				_cartoon_shell_visibility[child] = child.visible

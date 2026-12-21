@@ -1,23 +1,23 @@
 extends RefCounted
-## Optional, presentation-only Dobo demo skin. No third-party files are tracked.
-const ROOT := "res://ui/cartoon_demo/"
-const BUTTON := "Button2_ultramarine.png"
-const ACTIVE := "PatternLongButton2_green.png"
-const SLOT := "itemSlot_default.png"
-const SELECTED := "SquareButton3_green.png"
-const BANNER := "Header2_ultramarine.png"
-const CONTAINER := "Container3_default.png"
-const TRACK := "ProgressBarBackground4.png"
-const FILL := "ProgressBarMaxFill5_yellow.png"
+## Presentation-only Kenney UI Pack skin for the Adventure screen.
+const ROOT := "res://ui/kenney_ui/"
+const BUTTON := "grey_button.png"
+const ACTIVE := "blue_button.png"
+const SLOT := "grey_square.png"
+const BANNER := "grey_banner.png"
+const CONTAINER := "grey_surface.png"
+const TRACK := "grey_track.png"
+const FILL := "yellow_fill.png"
+const HP_FILL := "green_fill.png"
 const INK := Color("#f2efdc")
 const DARK_INK := Color("#20212b")
 const BASE := Color("#282933")
 const CARD := Color("#30323e")
 const EDGE := Color("#515466")
-const REQUIRED := [BUTTON, ACTIVE, SLOT, SELECTED, BANNER, CONTAINER, TRACK, FILL]
+const REQUIRED := [BUTTON, ACTIVE, SLOT, BANNER, CONTAINER, TRACK, FILL, HP_FILL]
 static var _textures: Dictionary = {}
 
-# Keep the original Dobo artwork and its colors intact.
+# Original Kenney textures are tinted only when used as dark surfaces.
 static func art(file_name: String) -> Texture2D:
 	if _textures.has(file_name):
 		return _textures[file_name] as Texture2D
@@ -35,17 +35,16 @@ static func available() -> bool:
 			return false
 	return true
 
-static func surface() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = CARD
-	style.border_color = EDGE
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(14)
-	return style
+static func surface() -> StyleBoxTexture:
+	return textured(CONTAINER, 12.0, 12.0)
 
 static func textured(file_name: String, horizontal: float = 0.0, vertical: float = 0.0) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
 	style.texture = art(file_name)
+	if file_name in [BUTTON, SLOT, BANNER, CONTAINER, TRACK]:
+		style.modulate_color = Color("#45536a") if file_name == BUTTON else Color("#354052")
+	elif file_name == ACTIVE:
+		style.modulate_color = Color("#839cb4")
 	for side in [SIDE_LEFT, SIDE_RIGHT]:
 		style.set_texture_margin(side, horizontal)
 	for side in [SIDE_TOP, SIDE_BOTTOM]:
@@ -86,13 +85,14 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.texture = art(BANNER)
+		ribbon.self_modulate = Color("#354052")
 	for view in party_views:
 		var health := (view["name_label"] as Label).get_parent() as Control
 		restyle_children(health, surface())
 		var old_plate := health.get_node_or_null("EmeraldPlate") as CanvasItem
 		if old_plate != null:
 			old_plate.hide()
-		(view["fill"] as TextureRect).texture = art(FILL)
+		(view["fill"] as TextureRect).texture = art(HP_FILL)
 		caption(view["name_label"] as Label)
 		caption(view["level_label"] as Label)
 		caption(view["current_hp_label"] as Label)
@@ -100,12 +100,13 @@ static func apply_adventure(root: Control, party_views: Array[Dictionary]) -> vo
 	var skills := root.get_node("Habilidades/Painel_Habilidades") as Control
 	var glass := skills.get_node_or_null("EmeraldSkillGlass") as TextureRect
 	if glass != null:
-		glass.texture = art(CONTAINER)
+		glass.hide()
 	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
 	caption(title)
 	for child in title.get_children():
 		if child is TextureRect:
 			(child as TextureRect).texture = art(BANNER)
+			(child as TextureRect).self_modulate = Color("#354052")
 		elif child is Panel:
 			(child as Panel).hide()
 	for slot_node in skills.find_children("Espaco_da_Habilidade", "Control", true, false):
@@ -250,7 +251,7 @@ static func compact_actor_status(health: Control) -> void:
 	var fill := bar.get_node("bar_hp_fill") as TextureRect
 	fill.position = Vector2.ZERO
 	fill.size.y = 12
-	fill.texture = preload("res://ui/emerald/hp_fill.svg")
+	fill.texture = art(HP_FILL)
 
 static func fill_image(parent: Control, node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
 	var image := TextureRect.new()
@@ -282,7 +283,9 @@ static func build_party_row(group: Control) -> void:
 	group.add_child(plate)
 	group.move_child(plate, 0)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fill_image(group, "CartoonPortraitFrame", art(SLOT), Rect2(14, 12, 120, 120)).stretch_mode = TextureRect.STRETCH_SCALE
+	var frame := fill_image(group, "CartoonPortraitFrame", art(SLOT), Rect2(14, 12, 120, 120))
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.self_modulate = Color("#45536a")
 	fill_image(group, "CartoonPortrait", null, Rect2(20, 18, 108, 108))
 	add_text(group, "CartoonLevel", Rect2(158, 46, 400, 30), 25)
 	add_text(group, "CartoonHPText", Rect2(158, 105, 420, 30), 24)

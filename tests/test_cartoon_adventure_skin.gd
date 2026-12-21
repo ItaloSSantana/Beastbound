@@ -7,8 +7,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	if not Cartoon.available():
-		print("Cartoon demo not installed; Royal fallback remains active.")
-		quit(0)
+		push_error("Kenney UI assets are missing.")
+		quit(1)
 		return
 	var failures := 0
 	var original := load(Cartoon.ROOT + Cartoon.BUTTON) as Texture2D
@@ -29,5 +29,5 @@ func _run() -> void:
 		failures += 1
 	wave.queue_free()
 	await process_frame
-	print("Cartoon asset and progress checks: ", failures, " failures")
+	print("Kenney asset and progress checks: ", failures, " failures")
 	quit(failures)
