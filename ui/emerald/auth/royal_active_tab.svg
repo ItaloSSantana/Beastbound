@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="reGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8C030"/>
+      <stop offset="0.22" stop-color="#F8B028"/>
+      <stop offset="0.55" stop-color="#804800"/>
+      <stop offset="0.82" stop-color="#F8B028"/>
+      <stop offset="1" stop-color="#F0A828"/>
+    </linearGradient>
+    <linearGradient id="reFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#025D2D"/>
+      <stop offset="0.42" stop-color="#013417"/>
+      <stop offset="1" stop-color="#011B09"/>
+    </linearGradient>
+    <radialGradient id="reVelvet" cx="0.5" cy="0.45" r="0.62">
+      <stop offset="0" stop-color="#025D2D" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#025D2D" stop-opacity="0"/>
+      <stop offset="1" stop-color="#041a1b" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="reShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3EAD7" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#F3EAD7" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="reDot" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#F3EAD7"/>
+      <stop offset="0.5" stop-color="#C5A366"/>
+      <stop offset="1" stop-color="#B18A55"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="20" fill="url(#reGold)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="18.5" fill="none" stroke="#F8C030" stroke-opacity="0.8" stroke-width="1.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="14" fill="#51675B"/>
+  <rect x="9" y="9" width="110" height="110" rx="12" fill="url(#reFace)"/>
+  <rect x="9" y="9" width="110" height="110" rx="12" fill="url(#reVelvet)"/>
+  <path d="M9 21 A12 12 0 0 1 21 9 H107 A12 12 0 0 1 119 21 V54 H9 Z" fill="url(#reShine)"/>
+  <rect x="14" y="14" width="100" height="100" rx="8" fill="none" stroke="#F8B028" stroke-opacity="0.75" stroke-width="1.5"/>
+  <circle cx="22.8" cy="106.8" r="3.6" fill="#102629" fill-opacity="0.6"/>
+  <circle cx="22" cy="106" r="3.6" fill="url(#reDot)"/>
+  <circle cx="106.8" cy="106.8" r="3.6" fill="#102629" fill-opacity="0.6"/>
+  <circle cx="106" cy="106" r="3.6" fill="url(#reDot)"/>
+</svg>

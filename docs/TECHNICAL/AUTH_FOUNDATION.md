@@ -1,5 +1,9 @@
 # Auth foundation (development only)
 
+## Interface de entrada aprovada
+
+A cena scenes/auth/login_screen.tscn é a entrada padrão do projeto. O usuário aprovou a composição Royal Emerald de login e registro como referência oficial da autenticação na branch experiment/emerald-royal-design-system. As variantes são carregadas diretamente pelo login_screen.gd. Os detalhes visuais estão documentados em docs/SYSTEMS/MODERN_DESIGN_SYSTEM.md. A validação física em Android permanece pendente.
+
 ## Gerenciamento de conta local
 
 A tela secundária fica em Configurações → Conta → Gerenciar conta. O ViewModel

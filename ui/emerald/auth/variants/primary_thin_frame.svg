@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="reGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#794902"/>
+      <stop offset="0.012" stop-color="#FFF3B2"/>
+      <stop offset="0.025" stop-color="#FBC33D"/>
+      <stop offset="0.055" stop-color="#F8B12A"/>
+      <stop offset="0.16" stop-color="#D59727"/>
+      <stop offset="0.48" stop-color="#955701"/>
+      <stop offset="0.65" stop-color="#844A05"/>
+      <stop offset="0.93" stop-color="#FDDA5D"/>
+      <stop offset="0.963" stop-color="#FDEBB4"/>
+      <stop offset="0.98" stop-color="#D79421"/>
+      <stop offset="1" stop-color="#935600"/>
+    </linearGradient>
+    <linearGradient id="reFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#025D2D"/>
+      <stop offset="0.42" stop-color="#013417"/>
+      <stop offset="1" stop-color="#011B09"/>
+    </linearGradient>
+    <radialGradient id="reVelvet" cx="0.5" cy="0.45" r="0.62">
+      <stop offset="0" stop-color="#025D2D" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#025D2D" stop-opacity="0"/>
+      <stop offset="1" stop-color="#041a1b" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="reShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3EAD7" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#F3EAD7" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="reDot" cx="0.35" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#F3EAD7"/>
+      <stop offset="0.5" stop-color="#C5A366"/>
+      <stop offset="1" stop-color="#B18A55"/>
+    </radialGradient>
+    <linearGradient id="reGemGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8C030"/>
+      <stop offset="0.22" stop-color="#F8B028"/>
+      <stop offset="0.55" stop-color="#804800"/>
+      <stop offset="0.82" stop-color="#F8B028"/>
+      <stop offset="1" stop-color="#F0A828"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="128" height="128" rx="20" fill="url(#reGold)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="18.5" fill="none" stroke="#FFF3B2" stroke-opacity="0.8" stroke-width="1.5"/>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="14.5" fill="#754400"/>
+  <rect x="7.5" y="7.5" width="113" height="113" rx="12.5" fill="url(#reFace)"/>
+  <rect x="7.5" y="7.5" width="113" height="113" rx="12.5" fill="url(#reVelvet)"/>
+  <path d="M7.5 20 A12.5 12.5 0 0 1 20 7.5 H108 A12.5 12.5 0 0 1 120.5 20 V54 H7.5 Z" fill="url(#reShine)"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="8.5" fill="none" stroke="#FDEBB4" stroke-opacity="0.75" stroke-width="1.5"/>
+  <circle cx="22.8" cy="106.8" r="3.6" fill="#102629" fill-opacity="0.6"/>
+  <circle cx="22" cy="106" r="3.6" fill="url(#reDot)"/>
+  <circle cx="106.8" cy="106.8" r="3.6" fill="#102629" fill-opacity="0.6"/>
+  <circle cx="106" cy="106" r="3.6" fill="url(#reDot)"/>
+  <path d="M50 2 H78 V14 C78 22.5 72 27.5 64 32 C56 27.5 50 22.5 50 14 Z" fill="#51675B"/>
+  <path d="M51 3 H77 V14 C77 22 71 26.5 64 30.5 C57 26.5 51 22 51 14 Z" fill="url(#reGemGold)"/>
+  <path d="M53 5 H75 V14 C75 20.8 69.8 24.8 64 28.2 C58.2 24.8 53 20.8 53 14 Z" fill="none" stroke="#F3EAD7" stroke-opacity="0.6" stroke-width="1"/>
+  <path d="M64 5 L74 15 L64 25 L54 15 Z" fill="url(#reGemGold)" stroke="#51675B" stroke-width="1"/>
+  <path d="M64 8 L64 15 L57 15 Z" fill="#A9BEB3"/>
+  <path d="M64 8 L71 15 L64 15 Z" fill="#51675B"/>
+  <path d="M57 15 L64 22 L64 15 Z" fill="#28473D"/>
+  <path d="M71 15 L64 22 L64 15 Z" fill="#193638"/>
+  <path d="M64 8 L71 15 L64 22 L57 15 Z" fill="none" stroke="#102629" stroke-width="0.8"/>
+  <circle cx="61.6" cy="11.8" r="1.6" fill="#F3EAD7"/>
+</svg>

@@ -31,6 +31,19 @@ func _run() -> void:
 		var tab_skin := tab.get_theme_stylebox("normal") as StyleBoxTexture
 		_check(tab_skin != null and tab_skin.texture != null, tab_name + " has graphical style")
 	var form := canvas.get_node("Form")
+	for path in ["LoginTab", "RegisterTab", "Form/EnterButton", "Form/GoogleButton", "Form/FacebookButton", "Form/GuestButton"]:
+		var surface := canvas.get_node(path + "/Visual/TopLight") as TextureRect
+		var primary: bool = path == "Form/EnterButton"
+		var expected: String = "tab_active_chamfer.svg" if path == "LoginTab" else "tab_inactive_chamfer.svg"
+		if primary:
+			expected = "primary_thin_frame.svg"
+		elif path in ["Form/GoogleButton", "Form/FacebookButton"]:
+			expected = "social_cut.svg"
+		elif path == "Form/GuestButton":
+			expected = "guest_field_gold.svg"
+		_check(surface.texture != null and surface.texture.resource_path.ends_with(expected), path + " uses the appropriate Royal SVG")
+		_check(bool((surface.material as ShaderMaterial).get_shader_parameter("royal_gem")) == primary, path + " preserves the gem only on primary actions")
+		_check(bool((surface.material as ShaderMaterial).get_shader_parameter("royal_surface")), path + " preserves SVG proportions")
 	var login_tab := canvas.get_node("LoginTab") as Button
 	var register_tab := canvas.get_node("RegisterTab") as Button
 	_check(login_tab.get_rect().end.x <= register_tab.position.x, "abas nao se sobrepoem")
@@ -43,8 +56,9 @@ func _run() -> void:
 		var button_skin := button.get_theme_stylebox("normal") as StyleBoxTexture
 		_check(button_skin != null and button_skin.texture != null, button_name + " has graphical style")
 	for field_path in ["EmailField/Frame", "PasswordField/Frame"]:
-		var frame := form.get_node(field_path) as NinePatchRect
-		_check(frame != null and frame.visible and frame.texture == ui.call("_texture", "field"), field_path + " preserves the field end caps")
+		var frame := form.get_node(field_path) as TextureRect
+		_check(frame != null and frame.visible and frame.texture == ui.call("_texture", "field"), field_path + " uses the Royal SVG")
+		_check(frame.texture.resource_path.ends_with("field_dark.svg") and bool((frame.material as ShaderMaterial).get_shader_parameter("royal_surface")), field_path + " preserves the new frame proportions")
 	for image_path in ["EmailField/Icon", "PasswordField/Icon", "PasswordField/ShowPassword/Visual/Eye", "GoogleButton/Visual/ProviderIcon", "FacebookButton/Visual/ProviderIcon"]:
 		var graphic := form.get_node(image_path) as TextureRect
 		_check(graphic != null and graphic.texture != null and graphic.visible, image_path + " has a visible texture")
@@ -62,6 +76,8 @@ func _run() -> void:
 	(canvas.get_node("RegisterTab") as Button).pressed.emit()
 	await create_timer(0.25).timeout
 	form = canvas.get_node("Form")
+	_check((register_tab.get_node("Visual/TopLight") as TextureRect).texture.resource_path.ends_with("tab_active_chamfer.svg"), "aba de registro ativa usa a face luminosa")
+	_check((login_tab.get_node("Visual/TopLight") as TextureRect).texture.resource_path.ends_with("tab_inactive_chamfer.svg"), "aba de login inativa mantém face escura")
 	var active_light := register_tab.get_node("Visual/TopLight").material as ShaderMaterial
 	var idle_light := login_tab.get_node("Visual/TopLight").material as ShaderMaterial
 	_check(float(active_light.get_shader_parameter("strength")) > 0.0 and is_zero_approx(float(idle_light.get_shader_parameter("strength"))), "apenas a aba selecionada recebe brilho em repouso")

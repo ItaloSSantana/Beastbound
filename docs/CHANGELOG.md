@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-11-29 — Botões de autenticação Royal
+
+### Adicionado
+- Veios de jade reaproveitados da textura original e losangos dourados internos nos botões Royal.
+- Variantes geométricas locais para abas chanfradas, ação real, botões sociais recortados e acesso visitante hexagonal. As variantes preservam os gradientes e ornamentos dos SVGs de origem.
+- Folhagens do ornamento original reaproveitadas exclusivamente no botão Entrar.
+
+### Corrigido
+- Espaçamento vertical dos campos de registro ampliado, incluindo a folga antes de Criar conta.
+- Preenchimento dos campos de texto escurecido em uma variante SVG exclusiva.
+- Acabamento dourado dos botões reproduz os tons de luz e sombra amostrados da moldura de field.png, preservando o verde e a geometria.
+- Moldura dourada principal mais fina, chanfros sociais suavizados e detalhes internos das abas simétricos.
+- Molduras anteriores de Entrar e Visitante restauradas; contornos das abas e dos acessos sociais corrigidos, com acabamento da folhagem integrado à moldura.
+- Folhagem reduzida em 20%, largura de Entrar harmonizada com os campos, ícones sociais uniformizados e textos secundários mais legíveis.
+- Folhagem do botão Entrar ampliada e mais exposta nas laterais; largura da ação reduzida com altura original preservada.
+- Verde dos botões harmonizado com a superfície do ornamento original.
+- Acessos sociais centralizam ícone e texto juntos; botão de visitante ganhou altura e ficou mais próximo da legenda.
+- Textos de ação ficaram mais luminosos e a aba inativa recebeu fundo mais escuro.
+- Dimensões dos botões de autenticação alinhadas à largura dos campos, com alturas próprias para abas, ação principal e acessos sociais.
+- Bordas dos botões de autenticação harmonizadas com os tons dourados da moldura dos campos.
+
+### Alterado
+- Campos de texto da autenticação usam a moldura SVG dos acessos sociais, preservando LineEdit, tamanho e feedback de foco.
+- Faces da autenticação usam as cores da moldura Royal, com verde mais luminoso na ação principal e na aba ativa. Secundários mantêm a face escura.
+- Variantes SVG locais usam os tokens oficiais Emerald, com cristal nas ações principais e sem cristal nas abas e acessos sociais/visitante. O SVG original permanece intacto.
+
+### Validação e pendências
+- Teste focado de autenticação aprovado no Godot 4.7.2. Versão aprovada visualmente pelo usuário como padrão oficial de login e registro. Validação em Android físico pendente.
+
 ## 2026-12-20 — Fechamento da auditoria funcional
 
 ### Corrigido
@@ -494,3 +523,11 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 
 ### Aprovação
 - Encerramento da auditoria técnica aprovado. Resultados finais: 106/106 scripts e 30/30 interrupções reais. UX manual e Android físico permanecem pendentes.
+
+## 2026-12-21 — Botões da tela inicial de acesso
+
+### Alterado
+- Abas, entrar, criar conta, Google, Facebook e visitante usam o SVG Royal Emerald original. A iluminação e os ícones permanecem independentes. As dimensões e áreas de toque foram preservadas.
+
+### Validação e pendências
+- Renderização gráfica do login verificada no Godot 4.7.2. O teste de prévia passou em três repetições após uma falha intermitente de iluminação da aba na primeira execução. Aprovação visual manual pendente.

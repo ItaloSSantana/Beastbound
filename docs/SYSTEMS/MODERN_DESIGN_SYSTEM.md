@@ -327,3 +327,15 @@ Complemento: títulos dos registros e Bestiário usam a largura real da placa; c
 ### Auditoria cromática — árvore de habilidades
 
 A árvore importava a paleta violeta dos JSONs e SVGs históricos mesmo após receber a moldura Royal. `royal_atlas_palette.gd` converte exclusivamente a família violeta/rosa neutra do atlas para verde profundo e sálvia, mantendo transparência, geometria, categorias de ataque/defesa/utilidade e dourado dos talentos aprendidos. Molduras geradas, fundo da árvore, cards legados, controles e ajuda/legenda usam o Royal; não recolorir retratos, raridades de equipamentos, brasão Extremo ou XP do Perfil já aprovado. Vínculos volta ao preenchimento verde e medalha de caça usa o mesmo acento de combate. Testes de conversão e preservação de cores adicionados; não alteramos topologia, talentos, combate nem telas da TabBar. Execução Godot e validação gráfica pendentes.
+
+## Padrão aprovado de autenticação Royal Emerald
+
+A composição de login e registro aprovada pelo usuário na branch experiment/emerald-royal-design-system é a referência visual oficial para a autenticação. A cena de entrada é scenes/auth/login_screen.tscn, definida em project.godot.
+
+- Molduras SVG em ui/emerald/auth/variants/: abas chanfradas com estado ativo distinto, ação principal com moldura dourada fina e esmeralda, botões sociais com chanfros suaves e visitante arredondado.
+- Folhas laterais apenas em Entrar. Veios de jade derivados do asset original field.png e losangos dourados discretos nos botões.
+- Campos de texto em field_dark.svg, com preenchimento mais escuro, moldura dourada e feedback de foco.
+- Registro com espaçamento ampliado entre campos e ação principal. Ícones sociais agrupados e centralizados com os textos.
+- Preservar o cenário, o logotipo, a moldura externa, os componentes nativos e as microanimações aprovadas. A paleta e os SVGs atuais são a referência para os próximos refinamentos.
+
+Aplicação confirmada na autenticação; aprovação manual em PC registrada. Android físico pendente.

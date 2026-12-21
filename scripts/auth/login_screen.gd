@@ -9,7 +9,7 @@ const ART_TEXTURES := {
 	"eye_off": preload("res://ui/auth/native/eye_off.png"),
 	"eye_on": preload("res://ui/auth/native/eye_on.png"),
 	"facebook": preload("res://ui/auth/native/facebook.png"),
-	"field": preload("res://ui/emerald/auth/field.png"),
+	"field": preload("res://ui/emerald/auth/variants/field_dark.svg"),
 	"glow": preload("res://ui/auth/native/glow.png"),
 	"google": preload("res://ui/auth/native/google.png"),
 	"guest": preload("res://ui/emerald/auth/guest_button.png"),
@@ -23,6 +23,18 @@ const ART_TEXTURES := {
 	"user": preload("res://ui/auth/native/user.png"),
 }
 const TOP_LIGHT := preload("res://scripts/auth/auth_top_light.gdshader")
+const ROYAL_MARBLE := preload("res://ui/emerald/auth/field.png")
+const ROYAL_INNER_DIAMOND := preload("res://ui/emerald/auth/variants/inner_gold_diamond.svg")
+const ROYAL_PRIMARY := preload("res://ui/emerald/auth/variants/primary_thin_frame.svg")
+const ROYAL_INACTIVE_TAB := preload("res://ui/emerald/auth/variants/tab_inactive_chamfer.svg")
+const ROYAL_ACTIVE_TAB := preload("res://ui/emerald/auth/variants/tab_active_chamfer.svg")
+const ROYAL_SOCIAL := preload("res://ui/emerald/auth/variants/social_cut.svg")
+const ROYAL_GUEST := preload("res://ui/emerald/auth/variants/guest_field_gold.svg")
+const ROYAL_MUTED := Color("#a9beb3")
+const ROYAL_TEXT := Color("#fff3c5")
+const LOGIN_LEAVES_LEFT := preload("res://ui/emerald/auth/variants/login_leaves_left.png")
+const LOGIN_LEAVES_RIGHT := preload("res://ui/emerald/auth/variants/login_leaves_right.png")
+const ROYAL_BUTTONS := ["LoginTab", "RegisterTab", "EnterButton", "CreateAccount", "GoogleButton", "FacebookButton", "GuestButton"]
 const PressFeedback = preload("res://scripts/ui/press_feedback.gd")
 const ButtonFeedback = preload("res://scripts/auth/auth_button_feedback.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
@@ -70,8 +82,8 @@ func _ready() -> void:
 	var pulse := create_tween().set_loops()
 	pulse.tween_property(_glow, "modulate:a", 0.85, 2.0).set_trans(Tween.TRANS_SINE)
 	pulse.tween_property(_glow, "modulate:a", 0.30, 2.0).set_trans(Tween.TRANS_SINE)
-	_enter_tab = _button(_canvas, "LoginTab", "ENTRAR", Rect2(145, 414, 319, 0), "tab", 32, func(): _set_mode("login"))
-	_register_tab = _button(_canvas, "RegisterTab", "REGISTRAR", Rect2(464, 414, 319, 0), "tab", 32, func(): _set_mode("register"))
+	_enter_tab = _button(_canvas, "LoginTab", "ENTRAR", Rect2(169, 414, 289.5, 64), "tab", 32, func(): _set_mode("login"))
+	_register_tab = _button(_canvas, "RegisterTab", "REGISTRAR", Rect2(470.5, 414, 289.5, 64), "tab", 32, func(): _set_mode("register"))
 	_link(_canvas, "Privacy", "Política de Privacidade", Rect2(184, 1545, 240, 53), func(): _notice("Privacidade", "A política de privacidade será disponibilizada antes do lançamento. Nenhum dado é enviado nesta versão."), 23)
 	_label(_canvas, "FooterDivider1", "|", Rect2(426, 1545, 36, 53), 24, GOLD)
 	_link(_canvas, "Terms", "Termos de Uso", Rect2(470, 1545, 180, 53), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."), 23)
@@ -175,7 +187,7 @@ func _button_skin(button: Button, key: String) -> void:
 func _button(parent: Control, node_name: String, value: String, rect: Rect2, key: String, font_size: int, action: Callable, body: bool = false) -> Button:
 	var button := Button.new()
 	button.text = value
-	if not key.is_empty():
+	if not key.is_empty() and node_name not in ROYAL_BUTTONS:
 		var art_size := _texture(key).get_size()
 		rect.size.y = rect.size.x * art_size.y / art_size.x
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -194,9 +206,28 @@ func _button(parent: Control, node_name: String, value: String, rect: Rect2, key
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(button, visual, "Visual", Rect2(Vector2.ZERO, button.size))
 	var effect: ShaderMaterial
+	if node_name == "EnterButton":
+		_login_leaves(visual, LOGIN_LEAVES_LEFT, Rect2(-58, -19, 88, 150), false)
+		_login_leaves(visual, LOGIN_LEAVES_RIGHT, Rect2(button.size.x - 30, -19, 88, 150), true)
 	if not key.is_empty():
 		var surface := _image(visual, "TopLight", key, Rect2(Vector2.ZERO, button.size))
+		if node_name in ROYAL_BUTTONS:
+			match node_name:
+				"EnterButton", "CreateAccount":
+					surface.texture = ROYAL_PRIMARY
+				"GoogleButton", "FacebookButton":
+					surface.texture = ROYAL_SOCIAL
+				"GuestButton":
+					surface.texture = ROYAL_GUEST
+				_:
+					surface.texture = ROYAL_INACTIVE_TAB
 		effect = _set_up_light(surface)
+		if node_name in ROYAL_BUTTONS:
+			effect.set_shader_parameter("royal_surface", true)
+			effect.set_shader_parameter("royal_gem", node_name in ["EnterButton", "CreateAccount"])
+			effect.set_shader_parameter("royal_marble", ROYAL_MARBLE)
+			effect.set_shader_parameter("royal_detail", 0.48 if node_name in ["EnterButton", "CreateAccount"] else 0.32)
+			_add_royal_inner_diamonds(visual)
 	else:
 		var focus := Panel.new()
 		focus.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -213,7 +244,7 @@ func _button(parent: Control, node_name: String, value: String, rect: Rect2, key
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		caption.add_theme_font_override("font", button.get_theme_font("font"))
 		caption.add_theme_font_size_override("font_size", font_size)
-		caption.add_theme_color_override("font_color", WHITE if body else GOLD)
+		caption.add_theme_color_override("font_color", ROYAL_TEXT if node_name in ROYAL_BUTTONS else (WHITE if body else GOLD))
 		caption.add_theme_color_override("font_outline_color", Color(0.0, 0.07, 0.04, 0.85))
 		caption.add_theme_constant_override("outline_size", 2)
 		_place(visual, caption, "Caption", Rect2(Vector2.ZERO, button.size))
@@ -225,6 +256,29 @@ func _button(parent: Control, node_name: String, value: String, rect: Rect2, key
 		if driver.allows_activation():
 			action.call())
 	return button
+
+func _add_royal_inner_diamonds(visual: Control) -> void:
+	var height := visual.size.y * 0.23
+	var width := height * 0.75
+	var inset := visual.size.y * 0.23
+	for side in [0, 1]:
+		var diamond := TextureRect.new()
+		diamond.texture = ROYAL_INNER_DIAMOND
+		diamond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		diamond.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		diamond.modulate.a = 0.84
+		var center_x := inset if side == 0 else visual.size.x - inset
+		_place(visual, diamond, "InnerDiamondLeft" if side == 0 else "InnerDiamondRight", Rect2(center_x - width * 0.5, (visual.size.y - height) * 0.5, width, height))
+
+func _login_leaves(parent: Control, texture: Texture2D, bounds: Rect2, flip: bool) -> void:
+	var leaves := TextureRect.new()
+	leaves.texture = texture
+	leaves.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	leaves.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	leaves.flip_h = flip
+	leaves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(parent, leaves, "LeavesRight" if flip else "LeavesLeft", bounds)
 
 func _set_up_light(control: Control) -> ShaderMaterial:
 	var effect := ShaderMaterial.new()
@@ -253,7 +307,8 @@ func _link(parent: Control, node_name: String, value: String, rect: Rect2, actio
 	var button := _button(parent, node_name, value, rect, "", font_size, action)
 	button.add_theme_font_override("font", SERIF)
 	var visual := button.get_node("Visual") as Control
-	(visual.get_node("Caption") as Label).add_theme_font_override("font", SERIF)
+	var caption := visual.get_node("Caption") as Label
+	caption.add_theme_font_override("font", SERIF)
 	var underline := ColorRect.new()
 	underline.name = "Underline"
 	underline.color = Color(GOLD.r, GOLD.g, GOLD.b, 0.8)
@@ -287,6 +342,15 @@ func _on_entry_requested(account: Dictionary) -> void:
 	else:
 		_notice("Acesso indisponível", "Não foi possível preparar os dados da conta. Confira o armazenamento e tente novamente.")
 
+func _update_tab_art(tab: Button, selected: bool) -> void:
+	var surface := tab.get_node("Visual/TopLight") as TextureRect
+	var caption := tab.get_node("Visual/Caption") as Label
+	surface.texture = ROYAL_ACTIVE_TAB if selected else ROYAL_INACTIVE_TAB
+	var effect := surface.material as ShaderMaterial
+	effect.set_shader_parameter("inactive_tab", not selected)
+	caption.add_theme_color_override("font_color", ROYAL_TEXT if selected else ROYAL_MUTED)
+	tab.get_node("Interaction").set_selected(selected)
+
 func _set_mode(mode: String) -> void:
 	if _entering or is_instance_valid(_modal):
 		return
@@ -308,8 +372,8 @@ func _rebuild_form(animate: bool) -> void:
 	_form.size = DESIGN_SIZE
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
-	_enter_tab.get_node("Interaction").set_selected(_view_model.mode != "register")
-	_register_tab.get_node("Interaction").set_selected(_view_model.mode == "register")
+	_update_tab_art(_enter_tab, _view_model.mode != "register")
+	_update_tab_art(_register_tab, _view_model.mode == "register")
 	match _view_model.mode:
 		"register": _build_register()
 		"recovery": _build_recovery()
@@ -326,16 +390,10 @@ func _field(node_name: String, hint: String, icon: String, y: float, height: flo
 	var holder := Control.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(_form, holder, node_name + "Field", rect)
-	var frame := NinePatchRect.new()
-	frame.texture = _texture("field")
-	# Scale the end caps uniformly, extending only the middle of the field.
-	var factor := height / frame.texture.get_height()
-	frame.patch_margin_left = 220
-	frame.patch_margin_right = 220
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(holder, frame, "Frame", Rect2(Vector2.ZERO, rect.size / factor))
-	frame.scale = Vector2.ONE * factor
+	# Use the same Royal SVG and aspect-preserving shader as the social buttons.
+	var frame := _image(holder, "Frame", "field", Rect2(Vector2.ZERO, rect.size))
 	var effect := _set_up_light(frame)
+	effect.set_shader_parameter("royal_surface", true)
 	if not icon.is_empty():
 		_image(holder, "Icon", icon, Rect2(45, (height - 36) * 0.5, 38, 36))
 	var input := LineEdit.new()
@@ -383,18 +441,18 @@ func _build_login() -> void:
 	_field("Email", "E-mail", "mail", 523)
 	var password := _field("Password", "Senha", "lock", 630, 84, true)
 	password.text_submitted.connect(func(_value: String): _submit_login())
-	_button(_form, "EnterButton", "ENTRAR", Rect2(171, 741, 586, 0), "primary", 43, _submit_login)
+	_button(_form, "EnterButton", "ENTRAR", Rect2(189, 755, 550, 112), "primary", 43, _submit_login)
 	_link(_form, "ForgotPassword", "Esqueci minha senha", Rect2(300, 877, 328, 46), func(): _set_mode("recovery"), 28)
 	_social_and_guest(930, 997, 1094, 1212)
 
 func _build_register() -> void:
-	_field("PlayerName", "Nome de jogador", "user", 505, 70)
-	_field("Email", "E-mail", "mail", 586, 70)
-	_field("Password", "Senha", "lock", 667, 70, true)
-	var confirm := _field("ConfirmPassword", "Confirmar senha", "lock", 748, 70, true)
+	_field("PlayerName", "Nome de jogador", "user", 503, 70)
+	_field("Email", "E-mail", "mail", 591, 70)
+	_field("Password", "Senha", "lock", 679, 70, true)
+	var confirm := _field("ConfirmPassword", "Confirmar senha", "lock", 767, 70, true)
 	confirm.text_submitted.connect(func(_value: String): _preview_registration())
-	_button(_form, "CreateAccount", "CRIAR CONTA", Rect2(199, 822, 530, 0), "primary", 36, _preview_registration)
-	_social_and_guest(951, 1002, 1092, 1212)
+	_button(_form, "CreateAccount", "CRIAR CONTA", Rect2(169, 855, 591, 104), "primary", 36, _preview_registration)
+	_social_and_guest(971, 1022, 1112, 1212)
 
 func _build_recovery() -> void:
 	_label(_form, "RecoveryTitle", "RECUPERAR SENHA", Rect2(169, 522, 591, 72), 36)
@@ -424,14 +482,21 @@ func _social_and_guest(divider_y: float, google_y: float, facebook_y: float, gue
 	_label(_form, "SocialCaption", "ou continue com", Rect2(339, divider_y, 250, 50), 27)
 	_social_button("GoogleButton", "Continuar com Google", "google", google_y)
 	_social_button("FacebookButton", "Continuar com Facebook", "facebook", facebook_y)
-	_button(_form, "GuestButton", "Entrar como visitante", Rect2(222, guest_y, 484, 0), "guest", 30, func(): _view_model.submit_guest())
-	_label(_form, "GuestNote", "Você poderá vincular sua conta depois.", Rect2(181, guest_y + 110, 566, 50), 25, WHITE)
+	_button(_form, "GuestButton", "Entrar como visitante", Rect2(222, guest_y, 484, 88), "guest", 30, func(): _view_model.submit_guest())
+	_label(_form, "GuestNote", "Você poderá vincular sua conta depois.", Rect2(181, guest_y + 96, 566, 50), 25, WHITE)
 
 func _social_button(node_name: String, caption: String, icon: String, y: float) -> void:
-	var button := _button(_form, node_name, "", Rect2(175, y, 578, 94), "social", 28, func(): _view_model.submit_social(icon), true)
+	var button := _button(_form, node_name, "", Rect2(169, y, 591, 84), "social", 28, func(): _view_model.submit_social(icon), true)
 	var visual := button.get_node("Visual") as Control
-	_image(visual, "ProviderIcon", icon, Rect2(65, 21, 49, 50))
-	_label(visual, "ProviderText", caption, Rect2(177, 0, 335, 94), 27, WHITE)
+	# Center the icon and measured caption as one group.
+	var text_width := ceilf(SERIF.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x) + 4.0
+	const ICON_SIZE := 44.0
+	const ICON_GAP := 14.0
+	var group_width := ICON_SIZE + ICON_GAP + text_width
+	var left := (button.size.x - group_width) * 0.5
+	var provider_icon := _image(visual, "ProviderIcon", icon, Rect2(left, (button.size.y - ICON_SIZE) * 0.5, ICON_SIZE, ICON_SIZE))
+	provider_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_label(visual, "ProviderText", caption, Rect2(left + ICON_SIZE + ICON_GAP, 0, text_width, button.size.y), 27, ROYAL_TEXT)
 
 func _submit_login() -> void:
 	_view_model.submit_login(_field_text("Email"), _field_text("Password"))
