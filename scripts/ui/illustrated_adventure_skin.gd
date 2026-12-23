@@ -9,7 +9,6 @@ const EDGE := Color("#4ca9a4")
 const GOLD := Color("#ffd27d")
 const INK := Color("#fff1d6")
 const CORAL := Color("#c94332")
-const BACKDROP = preload("res://ui/adventure/forest_soft.webp")
 const STITCH_PADDING := 64.0
 const NATIVE_THEME = preload("res://scenes/ui/adventure_theme.tres")
 const HEADER_FRAME = preload("res://ui/adventure/stitch/header.png")
@@ -151,7 +150,7 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 	base_layer.color = Color.WHITE
 	var backdrop := TextureRect.new()
 	backdrop.name = "IllustratedAdventureBackdrop"
-	backdrop.texture = BACKDROP
+	backdrop.texture = preload("res://ui/adventure/figma/background.webp")
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_SCALE
 	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -242,9 +241,9 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 	var area := root.get_node("Combate") as Control
 	var base := area.get_node("Fundo") as ColorRect
 	base.color = Color.TRANSPARENT
+	base.hide()
 	Emerald.rect(base, Rect2(0, 0, area.size.x, area.size.y))
-	# The portrait illustration supplies the forest. The independent ground
-	# continues scrolling through JourneyController's existing loop.
+	# JourneyController adds the ground above the full-screen backdrop.
 	var forest := area.get_node("background_forest") as Control
 	forest.modulate.a = 0.0
 	var skills := root.get_node("Habilidades/Painel_Habilidades") as Control

@@ -36,6 +36,8 @@ static func mount(parent: Control, image: Texture2D, darkness: float = 0.48, chi
 		fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.texture = image
 	art.modulate = Color.WHITE
+	var baked := image != null and image.resource_path.begins_with("res://ui/figma_screens/")
+	(art.get_node("EmeraldGradient") as TextureRect).visible = not baked
 	var tint := art.get_node("EmeraldTint") as ColorRect
-	tint.color = Color(0.035, 0.15, 0.14, clampf(darkness, 0.0, 1.0))
+	tint.color = Color.TRANSPARENT if baked else Color(0.035, 0.15, 0.14, clampf(darkness, 0.0, 1.0))
 	return art

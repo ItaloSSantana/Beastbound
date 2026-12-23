@@ -1,4 +1,5 @@
 extends Control
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 
 signal close_requested
 const Design = preload("res://scripts/ui/modern_design.gd")
@@ -143,7 +144,7 @@ func _rebuild() -> void:
 	body.scale = Vector2.ONE * (968.0 / 1004.0)
 	var map := _panel(body, Rect2(0, 0, 1004, 515))
 	map.name = "BondMap"
-	ScreenBackdrop.mount(map, ScreenBackdrop.RUNIC, 0.54, 1)
+	ScreenBackdrop.mount(map, FigmaSkin.BONDS, 0.0, 1)
 	var positions := [Vector2(18, 18), Vector2(672, 18), Vector2(18, 267), Vector2(672, 267)]
 	var center := Vector2(502, 257.5)
 	var circle := _panel(map, Rect2(343, 92, 318, 331), Design.BACKGROUND, Design.ACTION_OUTLINE)

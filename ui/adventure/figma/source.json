@@ -1,0 +1,43 @@
+{
+  "source": "Untitled.fig",
+  "sha256": "44fbed0da03121d29b986010990506cfe68a5a1f9db70adaff9775e9d3f8c1b3",
+  "frame": "Aventura — Ilustrada Clean",
+  "frame_id": "7:2930",
+  "frame_size": [
+    390,
+    884.5
+  ],
+  "components": {
+    "background.webp": "7:2931 (image fill 7:2932 and gradient 7:2933)",
+    "header.png": "7:2935",
+    "xp.png": "7:2952",
+    "stage.png": "7:2986",
+    "wavefill.png": "7:2997",
+    "hero.png": "7:3018",
+    "hero2.png": "7:3034",
+    "hpfill.png": "7:3028",
+    "skills.png": "7:3051",
+    "skill0.png": "7:3062",
+    "skill1.png": "7:3070",
+    "skill2.png": "7:3078",
+    "skill3.png": "7:3086",
+    "mask0.png": "7:3064",
+    "mask1.png": "7:3072",
+    "mask2.png": "7:3080",
+    "mask3.png": "7:3088",
+    "nav0.png": "7:3093, selected 7:3094",
+    "nav1.png": "7:3093, selected 7:3099",
+    "nav2.png": "7:3093, selected 7:3104",
+    "nav3.png": "7:3093, selected 7:3109",
+    "nav4.png": "7:3093, selected 7:3114"
+  },
+  "notes": "Artwork exported from the supplied Figma vector geometry and embedded image. Dynamic text, hit targets, progress and game state remain native Godot controls.",
+  "layout_adaptation": {
+    "reference_viewport": [
+      1080,
+      1920
+    ],
+    "vertical_ratio": 0.7838703599020161,
+    "note": "Text and icons are compensated for the frame aspect ratio."
+  }
+}

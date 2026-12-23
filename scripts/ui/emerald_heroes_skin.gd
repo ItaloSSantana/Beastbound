@@ -1,11 +1,12 @@
 extends RefCounted
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
-const SELECTED = preload("res://ui/emerald/hero_selected.svg")
-const AVAILABLE = preload("res://ui/emerald/hero_available.svg")
-const LOCKED = preload("res://ui/emerald/hero_locked.svg")
+const SELECTED = preload("res://ui/figma_screens/slot_selected.png")
+const AVAILABLE = preload("res://ui/figma_screens/slot.png")
+const LOCKED = preload("res://ui/figma_screens/slot_locked.png")
 const PANEL = preload("res://ui/emerald/hero_panel.svg")
 const BUTTON = preload("res://ui/emerald/hero_button.svg")
 const GOLD_BUTTON = preload("res://ui/emerald/hero_button_gold.svg")
@@ -25,6 +26,9 @@ static func effects(parent: Control, kind: String) -> Control:
 	return fx
 
 static func textured_plate(texture: Texture2D, margin: int = 18) -> StyleBoxTexture:
+	var figma := FigmaSkin.legacy_surface(texture)
+	if figma != null:
+		return figma
 	var style := StyleBoxTexture.new()
 	style.texture = texture
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
@@ -101,7 +105,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	for child in content.get_children():
 		if child is ColorRect:
 			child.color = Emerald.DARK
-			ScreenBackdrop.mount(child, ScreenBackdrop.SANCTUARY, 0.45)
+			ScreenBackdrop.mount(child, FigmaSkin.FOREST, 0.0)
 	var heading := content.get_node("Titulo") as Control
 	Emerald.rect(heading, Rect2(37.8, 0, 1004.4, 75))
 	var title := heading.get_node("Herois") as Label
@@ -156,9 +160,9 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	Emerald.rect(sanctuary, Rect2(18, 91, 968.4, 639))
 	sanctuary.clip_contents = true
 	var art := sanctuary.get_node("heroes_sanctuary") as TextureRect
-	art.texture = ScreenBackdrop.SANCTUARY
+	art.texture = FigmaSkin.FOREST
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.modulate = Color(0.65, 0.78, 0.64, 1)
+	art.modulate = Color.WHITE
 	Emerald.rect(art, Rect2(Vector2.ZERO, sanctuary.size))
 	(sanctuary.get_node("heroes_sanctuary_trim") as TextureRect).hide()
 	# Remove the legacy purple fade and border without touching sprite or slots.
@@ -166,7 +170,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 		if child is Panel or (child is TextureRect and String(child.name).begins_with("@TextureRect")):
 			child.hide()
 	var architecture := TextureRect.new()
-	architecture.texture = preload("res://ui/emerald/hero_sanctuary.svg")
+	architecture.hide()
 	architecture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	architecture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sanctuary.add_child(architecture)
@@ -183,6 +187,7 @@ static func apply_layout(content: Control, scroll_content: Control, scroll: Scro
 	ornate_frame.name = "SanctuaryFrame"
 	ornate_frame.texture = preload("res://ui/emerald/frame.svg")
 	ornate_frame.draw_center = false
+	ornate_frame.hide()
 	ornate_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ornate_frame.patch_margin_left = 28
 	ornate_frame.patch_margin_top = 28

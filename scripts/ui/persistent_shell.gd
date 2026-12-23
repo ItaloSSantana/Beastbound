@@ -5,7 +5,8 @@ const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
-const OVERLAY_Z_BASE := 128
+const UILayers = preload("res://scripts/ui/ui_layers.gd")
+const OVERLAY_Z_BASE := UILayers.OVERLAY_BASE
 const NAV_HEIGHT := 155.0
 const NAV_TOP := Emerald.NAV_TOP - 24.0
 const HEADER_BOTTOM := 390.0
@@ -67,6 +68,15 @@ var _goal_toast: Control
 var _help_index_requested := false
 var _services: Node
 
+const FigmaUI = preload("res://scripts/ui/figma_adventure_ui.gd")
+var _figma_header: Control
+var _figma_nav: Control
+var _figma_nav_art: TextureRect
+var _figma_labels: Dictionary = {}
+var _figma_sync_elapsed := 0.0
+var _chrome_input_filters: Dictionary = {}
+var _chrome_input_blocked := false
+
 const HudVM = preload("res://scripts/ui/hud_view_model.gd")
 var _hud_vm := HudVM.new()
 
@@ -120,6 +130,7 @@ func _ready() -> void:
 	var goals := _service(&"PermanentProgressManager")
 	if goals != null and goals.has_signal("goal_milestone_completed"):
 		goals.connect("goal_milestone_completed", Callable(self, "_on_goal_milestone_completed"))
+	_install_figma_shell()
 
 func _service(service_name: StringName) -> Node:
 	if _services != null and _services.has_method("get_service"):
@@ -212,6 +223,8 @@ func _update_selected() -> void:
 			Type.label(caption, Illustrated.HEADLINE if i == selected else Illustrated.FONT, 25, Color.WHITE if i == selected else Illustrated.INK)
 		else:
 			caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
+
+	_refresh_figma_shell()
 
 func navigation_blocked() -> bool:
 	if is_instance_valid(_profile_overlay) or is_instance_valid(_stage6_overlay) or is_instance_valid(_settings_overlay) or is_instance_valid(_bestiary_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
@@ -605,6 +618,7 @@ func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)
 	if is_instance_valid(tab_bar):
 		tab_bar.position.y = NAV_TOP - _safe_bottom
+	_layout_figma_shell()
 	_update_embedded_missions_layout()
 
 func _refresh_currency(balance: int) -> void:
@@ -619,6 +633,7 @@ func apply_header_safe_inset(top_inset: float) -> void:
 		global_header.position.y = _safe_top
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
+	_layout_figma_shell()
 
 func _sync_adventure_header_inset() -> void:
 	if _compact_adventure and is_instance_valid(screen):
@@ -1251,8 +1266,37 @@ func _refresh_energy(balance: int) -> void:
 	_update_energy_countdown()
 
 func _process(_delta: float) -> void:
+	_sync_chrome_visibility()
+	_figma_sync_elapsed += _delta
+	if _figma_sync_elapsed >= 0.12:
+		_figma_sync_elapsed = 0.0
+		_refresh_figma_shell()
 	if is_instance_valid(_energy_popup) and _energy_popup.visible:
 		_update_energy_countdown()
+
+# Full-screen pages replace the shell chrome until they are closed.
+# Sheets draw their scrim above the chrome.
+func _sync_chrome_visibility() -> void:
+	var full_page := false
+	for page_name in ["SkillTreePreview", "HeroDetailsModal", "HeroEquipmentDetailsPreview"]:
+		if has_node(page_name):
+			full_page = true
+	if is_instance_valid(screen):
+		for page_name in ["ReforgeView", "InventoryItemDetailsPreview"]:
+			if screen.has_node(page_name):
+				full_page = true
+	if not is_instance_valid(_figma_header) or not is_instance_valid(_figma_nav):
+		return
+	_figma_header.visible = not full_page
+	_figma_nav.visible = not full_page
+	global_header.visible = not full_page
+	tab_bar.visible = not full_page
+	var blocked := navigation_blocked()
+	if blocked != _chrome_input_blocked:
+		_chrome_input_blocked = blocked
+		for control in _chrome_input_filters:
+			if is_instance_valid(control):
+				(control as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE if blocked else int(_chrome_input_filters[control])
 
 func _toggle_energy_popup() -> void:
 	if is_instance_valid(_energy_popup) and _energy_popup.visible:
@@ -1285,3 +1329,82 @@ func _toggle_energy_popup() -> void:
 func _update_energy_countdown() -> void:
 	if is_instance_valid(_energy_details):
 		_energy_details.text = _hud_vm.energy_text()
+
+# Shared Figma presentation. Legacy nodes remain available to the existing
+# navigation and profile bindings, with their drawing and pointer input muted.
+func _install_figma_shell() -> void:
+	global_header.modulate.a = 0.0
+	tab_bar.modulate.a = 0.0
+	_ignore_shell_pointer(global_header)
+	_figma_header = FigmaUI.group(self, "FigmaGlobalHeader")
+	_figma_header.z_index = UILayers.CHROME
+	FigmaUI.art(_figma_header, "header", Rect2(14, 14, 362, 97))
+	_figma_labels["badge"] = FigmaUI.label(_figma_header, "LevelBadge", "", Rect2(48, 56, 20, 15), 10, FigmaUI.GOLD, FigmaUI.MONO, HORIZONTAL_ALIGNMENT_CENTER)
+	_figma_labels["name"] = FigmaUI.label(_figma_header, "PlayerName", "", Rect2(88, 33.2, 145, 17), 17)
+	_figma_labels["level"] = FigmaUI.label(_figma_header, "Level", "", Rect2(185.2, 34, 52, 17), 11, FigmaUI.GOLD, FigmaUI.MONO)
+	_figma_labels["xp"] = FigmaUI.art(_figma_header, "xp", Rect2(89, 55.8, 62.7, 6))
+	for entry in [["gold", 85.2, 77.5], ["crystal", 195.7, 65.0], ["energy", 291.3, 68.7]]:
+		_figma_labels[entry[0]] = FigmaUI.label(_figma_header, entry[0], "", Rect2(entry[1], 83, entry[2], 16), 12, FigmaUI.INK, FigmaUI.MONO)
+	FigmaUI.hit(_figma_header, "Profile", Rect2(38, 28, 40, 43), _open_player_profile, "Perfil")
+	FigmaUI.hit(_figma_header, "Objectives", Rect2(252, 32, 32, 32), func(): _open_stage6_view(&"objectives"), "Objetivos")
+	FigmaUI.hit(_figma_header, "History", Rect2(290, 32, 32, 32), _open_battle_history, "Histórico")
+	FigmaUI.hit(_figma_header, "Settings", Rect2(328, 32, 32, 32), _open_settings, "Configurações")
+	FigmaUI.hit(_figma_header, "Energy", Rect2(262, 78, 98, 23), _toggle_energy_popup, "Energia")
+	_figma_nav = FigmaUI.group(self, "FigmaGlobalNavigation")
+	_figma_nav.z_index = UILayers.CHROME
+	_figma_nav_art = FigmaUI.art(_figma_nav, "nav0", Rect2(14, 0, 362, 65))
+	# The shell is above ScreenContainer in GUI input order. Release its hit
+	# targets while a sheet is open so the sheet receives touch events.
+	for chrome in [_figma_header, tab_bar]:
+		for child in chrome.find_children("*", "Control", true, false):
+			var control := child as Control
+			if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				_chrome_input_filters[control] = control.mouse_filter
+	resized.connect(_layout_figma_shell)
+	_layout_figma_shell()
+	_refresh_figma_shell()
+
+func _ignore_shell_pointer(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_ignore_shell_pointer(child)
+
+func _layout_figma_shell() -> void:
+	if not is_instance_valid(_figma_header) or size.x <= 0 or size.y <= 0:
+		return
+	var m := FigmaUI.metrics(size, _safe_top, _safe_bottom)
+	_figma_header.position = Vector2(m.x, _safe_top)
+	_figma_header.scale = Vector2(m.y, m.y * FigmaUI.VERTICAL_RATIO)
+	var nav_y := size.y - _safe_bottom - 79.0 * m.y * FigmaUI.VERTICAL_RATIO
+	_figma_nav.position = Vector2(m.x, nav_y)
+	_figma_nav.scale = Vector2(m.y, m.y * FigmaUI.VERTICAL_RATIO)
+	# Navigation input uses these persistent tab rectangles.
+	tab_bar.position = Vector2(m.x, nav_y)
+	tab_bar.size = Vector2(390 * m.y, 65 * m.y * FigmaUI.VERTICAL_RATIO)
+	for i in range(5):
+		var tab := tab_bar.get_node("NavTab%d" % (i + 1)) as Control
+		tab.position = Vector2((21 + 70.4 * i) * m.y, 7 * m.y * FigmaUI.VERTICAL_RATIO)
+		tab.size = Vector2(66.4 * m.y, 51 * m.y * FigmaUI.VERTICAL_RATIO)
+
+func _refresh_figma_shell() -> void:
+	if not is_instance_valid(_figma_header):
+		return
+	var selected: int = {&"adventure": 0, &"heroes": 1, &"equipment": 2, &"missions": 3, &"map": 0}.get(active_tab, 0)
+	if _figma_nav_art.get_meta("selected", -1) != selected:
+		_figma_nav_art.texture = load(FigmaUI.ROOT + "nav%d.png" % selected)
+		_figma_nav_art.set_meta("selected", selected)
+	for entry in [["name", "PlayerName"], ["level", "Level"], ["gold", "GoldAmount"], ["crystal", "CrystalAmount"], ["energy", "EnergyAmount"]]:
+		var source := global_header.get_node_or_null(entry[1]) as Label
+		if source != null:
+			(_figma_labels[entry[0]] as Label).text = source.text
+	var level := (_figma_labels["level"] as Label).text.trim_prefix("NV. ")
+	(_figma_labels["badge"] as Label).text = level
+	var player := _figma_labels["name"] as Label
+	var width := player.get_theme_font("font").get_string_size(player.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 68).x / 4.0
+	(_figma_labels["level"] as Label).position.x = minf(217.0, 92.0 + minf(width, 125.0))
+	player.size.x = maxf(1.0, minf(125.0, width + 1.0)) * 4.0 / FigmaUI.VERTICAL_RATIO
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if profile != null:
+		var ratio := HudVM.experience_ratio(profile.call("get_overview"))
+		(_figma_labels["xp"] as TextureRect).size.x = 94.0 * ratio

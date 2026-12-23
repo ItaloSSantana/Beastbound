@@ -33,5 +33,7 @@ func run_checks() -> void:
 	shell.call("apply_header_safe_inset", 35.0)
 	shell.call("apply_navigation_safe_inset", 42.0)
 	check(is_equal_approx(header.position.y, 35.0), "safe area superior")
-	check(is_equal_approx((shell.get("tab_bar") as Control).position.y, 1699.0), "safe area inferior")
+	var nav := shell.get("tab_bar") as Control
+	var m := preload("res://scripts/ui/figma_adventure_ui.gd").metrics((shell as Control).size, 35.0, 42.0)
+	check(is_equal_approx(nav.position.y, (shell as Control).size.y - 42.0 - 79.0 * m.y * preload("res://scripts/ui/figma_adventure_ui.gd").VERTICAL_RATIO), "safe area inferior")
 	quit(1 if failures else 0)

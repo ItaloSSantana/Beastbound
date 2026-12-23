@@ -1,14 +1,14 @@
 extends RefCounted
 # Shared Emerald typography roles. Bundled variable fonts, no OS font dependency.
-const FONT_DISPLAY = preload("res://fonts/emerald/display.tres")
-const FONT_TITLE = preload("res://fonts/emerald/heading.tres")
-const FONT_CHAPTER = preload("res://fonts/emerald/chapter.tres")
-const FONT_BODY = preload("res://fonts/emerald/body.tres")
-const FONT_NUMERIC = preload("res://fonts/emerald/numeric.tres")
-const FONT_SMALL = preload("res://fonts/emerald/small.tres")
-const INK := Color("#f3f0df")
-const SECONDARY := Color("#cbd7c9")
-const GOLD_INK := Color("#f2d492")
+const FONT_DISPLAY = preload("res://fonts/illustrated/Baloo2.tres")
+const FONT_TITLE = preload("res://fonts/illustrated/Baloo2.tres")
+const FONT_CHAPTER = preload("res://fonts/illustrated/Baloo2.tres")
+const FONT_BODY = preload("res://fonts/typography_test/Nunito-Bold.ttf")
+const FONT_NUMERIC = preload("res://fonts/illustrated/JetBrainsMono.tres")
+const FONT_SMALL = preload("res://fonts/typography_test/Nunito-Bold.ttf")
+const INK := Color("#fff1d6")
+const SECONDARY := Color("#b5ccd4")
+const GOLD_INK := Color("#ffd27d")
 
 static func label(node: Label, font: Font, size_value: int, ink: Color = INK, shadow: bool = false) -> void:
 	node.add_theme_font_override("font", font)

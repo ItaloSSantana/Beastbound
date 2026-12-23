@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-23 — Recursos Figma nas telas internas
+
+### Adicionado
+- Recursos extraídos do arquivo Figma para fundos de Inventário, Missões, Habilidades, Vínculos e floresta do Mapa/Heróis, além de superfícies, estados e ícones compartilhados.
+- Teste focado de carregamento e integração dos recursos visuais.
+
+### Alterado
+- Controles de Heróis, Inventário, Missões, Mapa, Vínculos, Habilidades, Forja, Perfil, Bestiário, registros e Configurações usam a família visual ilustrada. A navegação global permanece compartilhada.
+- Tipografia dos componentes internos alinhada às fontes do Figma. A arte específica dos heróis, itens e estados de jogo permanece vinculada aos dados existentes.
+
+### Corrigido
+- Removidos adornos Royal conflitantes dos cabeçalhos e modais internos. Botões selecionados e ações de missão usam a superfície vermelha da referência.
+
+### Validação e pendências
+- Testes focados de navegação, cabeçalho, inventário, vínculos, habilidades, perfil, forja, registros e recursos Figma executados em Godot 4.8. Aprovação visual em Godot 4.7.2 e Android pendente. Sem migração de saves. O pacote de aplicação distribui os PNGs e metadados de importação.
+
 ## 2026-12-23 — Proporções da Aventura
 
 ### Corrigido

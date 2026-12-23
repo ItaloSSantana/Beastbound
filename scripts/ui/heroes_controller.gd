@@ -8,6 +8,7 @@ const ScreenBackdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const EmeraldHeroes = preload("res://scripts/ui/emerald_heroes_skin.gd")
 const Services = preload("res://scripts/core/service_access.gd")
+const UILayers = preload("res://scripts/ui/ui_layers.gd")
 
 @export_enum("Dados reais", "Oito slots vazios", "Raridades", "Aprimorados e bloqueados", "Arma de duas mãos") var equipment_preview: int = 0
 @export_range(1, 15) var equipment_preview_enhancement: int = 15
@@ -961,7 +962,7 @@ func _open_details() -> void:
 		return
 	var modal := (load("res://scenes/hero_details/hero_details.tscn") as PackedScene).instantiate() as Control
 	modal.name = "HeroDetailsModal"
-	modal.z_index = 100
+	modal.z_index = UILayers.OVERLAY_BASE
 	set_process_input(false)
 	modal.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(modal)
@@ -979,7 +980,7 @@ func _open_live_equipment_details(item_id: StringName) -> void:
 	var presentation = preload("res://scripts/ui/equipment_presentation.gd")
 	var overlay := preload("res://ui/components/modern/ModalOverlay.tscn").instantiate() as Control
 	overlay.name = "HeroEquipmentDetails"
-	overlay.z_index = 100
+	overlay.z_index = UILayers.OVERLAY_BASE
 	set_process_input(false)
 	overlay.tree_exiting.connect(func() -> void: if is_instance_valid(self): set_process_input(true))
 	shell.add_child(overlay)
@@ -1012,7 +1013,7 @@ func _open_equipment_preview(slot_index: int) -> void:
 		return
 	var preview := (load("res://item_details_ui/item_details_preview.tscn") as PackedScene).instantiate() as Control
 	preview.name = "HeroEquipmentDetailsPreview"
-	preview.z_index = 100
+	preview.z_index = UILayers.OVERLAY_BASE
 	preview.set("estado", clampi(slot_index, 0, 8))
 	set_process_input(false)
 	preview.close_requested.connect(func() -> void:
@@ -1029,7 +1030,7 @@ func _open_skills() -> void:
 		return
 	var preview := (load("res://skill_tree_ui/skill_tree_preview.tscn") as PackedScene).instantiate() as Control
 	preview.name = "SkillTreePreview"
-	preview.z_index = 100
+	preview.z_index = UILayers.OVERLAY_BASE
 	preview.set("preview_hero_id", _viewed_hero_id)
 	preview.set("read_only_preview", not bool(_heroes_vm.unlocked(_viewed_hero_id)))
 	set_process_input(false)
@@ -1575,10 +1576,10 @@ func _build_emerald_summary() -> void:
 	_emerald_summary.show()
 	Emerald.rect(_emerald_summary, Rect2(37.8, Emerald.COMPACT_HEADER_HEIGHT + 296.0, 1004.4, 180))
 	var bg := TextureRect.new()
-	bg.texture = ScreenBackdrop.SANCTUARY
+	bg.texture = preload("res://ui/figma_screens/bg_forest.png")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.modulate = Color(0.56, 0.76, 0.59, 0.9)
+	bg.modulate = Color.WHITE
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_emerald_summary.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

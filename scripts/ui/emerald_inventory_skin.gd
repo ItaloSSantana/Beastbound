@@ -1,5 +1,6 @@
 extends RefCounted
 # Inventory-specific presentation built from the approved Emerald shared plates.
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Plates = preload("res://scripts/ui/emerald_heroes_skin.gd")
@@ -61,6 +62,9 @@ static func card(node: Control, item: Dictionary, rarity: Color) -> void:
 	var icon := node.get_node("Icon") as TextureRect
 	Emerald.rect(icon, Rect2(53, 19, 118, 118))
 	var definition: ItemDefinition = item["definition"]
+	var icons := {&"head":"helmet", &"helmet":"helmet", &"chest":"armor", &"armor":"armor", &"legs":"trousers", &"boots":"boots", &"feet":"boots", &"amulet":"amulet"}
+	if icons.has(definition.equipment_slot):
+		icon.texture = FigmaSkin.icon(str(icons[definition.equipment_slot]), icon.texture)
 	# Replace generic lightning only for known item types, not item identity or data.
 	if definition.equipment_slot == &"amulet":
 		icon.texture = preload("res://inventory_ui/Components/beastbound/equipment/icons/amulet.svg")

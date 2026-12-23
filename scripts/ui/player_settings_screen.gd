@@ -33,7 +33,7 @@ func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var shade := ColorRect.new()
 	shade.name = "SettingsBackdrop"
-	shade.color = Color("#09181b")
+	shade.color = Color("#0c2632")
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

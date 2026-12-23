@@ -1,5 +1,6 @@
 extends Node
 
+const CombatScenery = preload("res://scripts/exploration/combat_scenery.gd")
 const HeroVisuals = preload("res://scripts/heroes/hero_visuals.gd")
 const Battlefield = preload("res://scripts/combat/battlefield_layout.gd")
 
@@ -51,19 +52,42 @@ var _motion_serial := 0
 var _attack_tweens: Dictionary = {}
 var _is_paused := false
 var _presentation_ground_offset := 0.0
+var _combat_scenery: Control
 
 func _ready() -> void:
 	# Presentation offset only: battle positions, range and attack timing stay logical.
 	_presentation_ground_offset = maxf(0.0, _combat_area.size.y - 950.0) * 0.60
-	# Leave room for the illustrated health cards below the walking lane.
-	if get_parent().get_parent().has_node("Fundo_Base/IllustratedAdventureBackdrop"):
-		_presentation_ground_offset -= 144.0
 	var illustrated := _prepare_illustrated_background()
+	if get_parent().get_parent().has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+		_install_combat_scenery()
 	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
 	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
 	_setup_background_layer("background_leaf_litter", "background_leaf_litter_repeat", LEAF_LITTER_SPEED, true)
 	_cache_actor_anchors()
 	set_process(true)
+
+func _install_combat_scenery() -> void:
+	# Existing layers remain available for the non-illustrated presentation.
+	for layer_name in ["Fundo", "background_forest", "background_decorations", "background_leaf_litter", "overlay_battlefield"]:
+		var layer := _combat_area.get_node_or_null(layer_name) as CanvasItem
+		if layer != null:
+			layer.visible = false
+	_combat_scenery = CombatScenery.new()
+	_combat_scenery.name = "CombatScenery"
+	_combat_area.add_child(_combat_scenery)
+	_combat_area.move_child(_combat_scenery, 1)
+	apply_combat_safe_insets(0.0, 0.0)
+
+func apply_combat_safe_insets(top: float, bottom: float) -> void:
+	if not is_instance_valid(_combat_scenery):
+		return
+	var root := _combat_area.get_parent() as Control
+	var contact := float(_combat_scenery.call("layout", root.size, _combat_area.position.y, top, bottom))
+	if contact < 0:
+		return
+	_presentation_ground_offset = contact - _combat_area.position.y - Battlefield.enemy_feet(&"slime").y
+	_cache_actor_anchors()
+	_combat_scenery.call("set_motion", _walk_progress, 0.0, _camera_offset)
 
 func _process(delta: float) -> void:
 	if _is_paused:
@@ -321,11 +345,6 @@ func _prepare_illustrated_background() -> bool:
 	terrain_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	terrain_rect.position = Vector2(0.0, terrain_bottom - terrain_height)
 	terrain_rect.size = Vector2(terrain_width, terrain_height)
-	# The fallback terrain uses a fixed bottom anchor. Match the raised
-	# presentation lane while keeping the painted foreground below the viewport.
-	if not independent and _combat_area.get_parent().has_node("Fundo_Base/IllustratedAdventureBackdrop"):
-		terrain_rect.position.y -= 84.0
-		terrain_rect.size.y += 84.0
 	if independent:
 		_create_leaf_litter(terrain, terrain_rect, area_size)
 	if independent and OS.is_debug_build():
@@ -395,6 +414,8 @@ func _setup_background_layer(node_name: String, repeat_name: String, speed: floa
 	_set_layer_offset(layer, 0.0)
 
 func _apply_background_offsets(forest_offset: float, decoration_offset: float) -> void:
+	if is_instance_valid(_combat_scenery):
+		_combat_scenery.call("set_motion", 0.0, 0.0, 0.0)
 	for layer in _background_layers:
 		var offset := forest_offset if _layer_uses_forest_motion(layer["key"]) else decoration_offset
 		_set_layer_offset(layer, offset)
@@ -432,6 +453,8 @@ func _sync_global_motion() -> void:
 	_walk_mix = float(motion["walk_mix"])
 	_camera_offset = float(motion["camera_offset"])
 	var travel := float(motion["camera_travel"])
+	if is_instance_valid(_combat_scenery):
+		_combat_scenery.call("set_motion", _walk_progress, travel, _camera_offset)
 	for layer in _background_layers:
 		var factor := FOREST_CAMERA_FACTOR if _layer_uses_forest_motion(layer["key"]) else 1.0
 		_set_layer_offset(layer, _walk_progress * float(layer["speed"]) + travel * factor)

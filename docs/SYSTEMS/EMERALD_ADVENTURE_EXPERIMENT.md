@@ -75,3 +75,20 @@ Os containers distribuem os controles com separações de 8 a 20 pixels lógicos
 ### Revisão de proporções
 
 Os recuos internos dos painéis, o espaçamento entre habilidades e os raios dos botões foram ajustados para a referência visual. O cabeçalho e a navegação continuam compartilhados. Os ícones permanecem independentes dos textos e as habilidades exibem os dados reais da sessão.
+
+
+## Aventura com o arquivo Figma fornecido
+
+A tela “Aventura — Ilustrada Clean” do arquivo Untitled.fig fornece o fundo e as formas dos componentes. A origem e os identificadores estão em `ui/adventure/figma/source.json`. O HUD e o shell compartilhado posicionam as peças nas coordenadas do frame de 390 × 884,5, com grupos superiores e inferiores ancorados à área segura do viewport. As proporções dos componentes são preservadas e o espaço central se adapta ao viewport do jogo.
+
+Textos, controles, vida, ondas e habilidades continuam vinculados à sessão. Os sprites existentes permanecem animados. As camadas de terreno anteriores ficam ocultas nesta apresentação para preservar a composição do fundo fornecido. Cabeçalho e navegação são compartilhados entre as rotas. O arquivo de origem não é distribuído com o projeto.
+
+A revisão de proporções utiliza a escala horizontal para a largura e 78,39% dessa escala na vertical para o viewport 1080 × 1920. Os textos e ícones foram compensados para preservar suas proporções. O espaço central se adapta em telas mais altas.
+
+### Cenário de combate
+
+Na apresentação Figma, uma TextureRect direta em `Fundo_Base` exibe a floresta em toda a tela, atrás dos painéis. `combat_scenery.gd` limita a vegetação e o chão à área de combate e desenha seu contorno fino. Chão e vegetação usam velocidades distintas e repetição espelhada. O movimento acompanha o progresso e a câmera do JourneyController. A linha de contato da pista orienta a posição visual dos personagens. Os painéis de vida permanecem fora da pista.
+
+O panorama `scenario/emerald_forest/combat_panorama.png` ocupa a camada distante da arena. Duas cópias espelhadas permitem repetir o deslocamento sem uma quebra brusca nas extremidades. O panorama se move a 24 unidades por segundo de progresso, a vegetação a 48 e o chão a 64.
+
+A referência com moldura do arquivo Figma fornecido contém o frame “Main - 2. ÁREA NEUTRA RESERVADA AO COMBATE”, em 12, 247, com 366 × 407 no frame de 390 × 885. A borda interna usa raio 24, espessura 2 e turquesa com 40% de opacidade. A superfície usa #0A212B com 35% de opacidade. O topo acompanha a área segura e a base acompanha os cartões de vida. Em telas mais altas, a arena cresce entre os grupos do HUD. O arquivo Figma completo não é distribuído com o projeto.

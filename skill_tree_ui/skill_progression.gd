@@ -26,6 +26,7 @@ func _reference(key: String, fallback: Texture2D) -> Texture2D:
 	_reference_cache[key] = texture
 	return texture
 
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 const Backdrop = preload("res://scripts/ui/emerald_screen_backdrop.gd")
 var _loadout: HBoxContainer
 var _detail_heading: Label
@@ -50,10 +51,10 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#051c17"), Color("#36594a")))
 	add_child(bg)
-	Backdrop.mount(self, _reference("background", Backdrop.RUNIC), 0.25, 1)
+	Backdrop.mount(self, FigmaSkin.SKILLS, 0.0, 1)
 	var frame := Panel.new()
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_theme_stylebox_override("panel", Royal.surface(Royal.FRAME, 0.0))
+	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var page := VBoxContainer.new()

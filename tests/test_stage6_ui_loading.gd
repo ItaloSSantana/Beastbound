@@ -33,13 +33,11 @@ func _run() -> void:
 		_check(view.get_node_or_null("Stage6Frame/CloseStage6") != null, "%s disponibiliza fechamento" % String(mode))
 		if mode in [&"achievements", &"objectives", &"collections", &"history"]:
 			var emblem_plate := view.get_node_or_null("Stage6Frame/RoyalEmblemPlate") as Control
-			var title_plate := view.get_node_or_null("Stage6Frame/RoyalTitlePlate") as Control
 			var close_button := view.get_node_or_null("Stage6Frame/CloseStage6") as Control
-			var bottom_gem := view.get_node_or_null("Stage6Frame/RoyalBottomGem") as TextureRect
-			_check(bottom_gem != null and bottom_gem.visible and bottom_gem.texture == Art.matching_gem_texture(), "registros usam a mesma gema inferior do Perfil")
-			_check(emblem_plate != null and title_plate != null and close_button != null, "conquistas possuem placas independentes no cabeçalho")
-			if emblem_plate != null and title_plate != null and close_button != null:
-				_check(not emblem_plate.get_global_rect().intersects(title_plate.get_global_rect()) and not title_plate.get_global_rect().intersects(close_button.get_global_rect()), "ornamentos e fechamento não invadem placas vizinhas")
+			var frame := view.get_node("Stage6Frame") as Panel
+			var style := frame.get_theme_stylebox("panel") as StyleBoxTexture
+			_check(style != null and style.texture == preload("res://ui/figma_screens/dialog.png"), "registros usam a moldura do Figma")
+			_check(emblem_plate != null and close_button != null, "cabeçalho mantém ícone e fechamento")
 		if mode == &"achievements" and root.get_node_or_null("PermanentProgressManager") != null:
 			_check(view.find_child("AchievementOverview", true, false) != null, "conquistas exibem resumo real de progresso")
 		if mode == &"objectives":
@@ -54,11 +52,10 @@ func _run() -> void:
 	var body := Control.new()
 	host.add_child(body)
 	_check(shade.get_index() < chrome.get_index() and chrome.get_index() < body.get_index(), "moldura Royal fica acima do véu e abaixo do conteúdo")
-	_check(chrome.get_node_or_null("RoyalTitlePlate") != null and chrome.get_node_or_null("RoyalBottomGem") != null, "páginas funcionais usam os ornamentos compartilhados")
+	_check(chrome.get_node_or_null("RoyalPageTitle") != null and chrome.get_theme_stylebox("panel") is StyleBoxTexture, "páginas funcionais usam a moldura compartilhada")
 	_check(chrome.mouse_filter == Control.MOUSE_FILTER_IGNORE, "moldura não captura interação")
 	var royal_title := chrome.get_node("RoyalPageTitle") as Label
-	var royal_plate := chrome.get_node("RoyalTitlePlate") as TextureRect
-	_check(royal_plate.get_global_rect().encloses(royal_title.get_global_rect()), "título fica dentro da placa ilustrada")
+	_check(chrome.get_global_rect().encloses(royal_title.get_global_rect()), "título fica dentro da moldura")
 	host.queue_free()
 	await process_frame
 	var presets := PresetsScene.instantiate() as Control
@@ -66,7 +63,7 @@ func _run() -> void:
 	root.add_child(presets)
 	await process_frame
 	_check(presets.get_node_or_null("BuildPresetsFrame") != null, "modal de presets abre para o herói selecionado")
-	_check(presets.get_node_or_null("RoyalPageChrome/RoyalTitlePlate") != null and presets.get_node_or_null("RoyalPageChrome/RoyalBottomGem") != null and presets.get_node_or_null("ClosePresets") != null, "presets usam a moldura Royal completa")
+	_check(presets.get_node_or_null("RoyalPageChrome/RoyalPageTitle") != null and presets.get_node_or_null("ClosePresets") != null, "presets usam a moldura compartilhada")
 	_check(presets.find_child("BuildPresetListScroll", true, false) != null, "lista de presets é rolável")
 	_check(presets.find_child("BuildPresetPreview", true, false) != null, "prévia de atributos e restrições está disponível")
 	_check(presets.find_child("ApplyPresetDialog", true, false) != null or _has_confirmation(presets), "aplicar preset exige confirmação")
