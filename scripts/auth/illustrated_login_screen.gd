@@ -139,43 +139,36 @@ func _caption(parent: Control, data: Dictionary) -> void:
 	# Preserve the Figma text center if the font's minimum line height is larger.
 	label.position.y = rect.position.y * DENSITY + (rect.size.y * DENSITY - label.size.y) * 0.5
 
-func _hotspot(parent: Control, rect: Rect2, action: Callable, hint: String) -> Button:
+func _hotspot(parent: Control, rect: Rect2, action: Callable, _hint: String) -> Button:
 	var button := Button.new()
-	button.tooltip_text = hint
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state in ["normal", "hover", "pressed", "disabled"]:
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var focus := StyleBoxFlat.new()
-	focus.draw_center = false
-	focus.set_border_width_all(1)
-	focus.border_color = Color("#a7e1cf")
-	focus.set_corner_radius_all(16)
-	button.add_theme_stylebox_override("focus", focus)
 	_place(parent, button, rect)
-	# Visual feedback does not move the button's input rectangle.
-	var feedback := Panel.new()
-	feedback.name = "Feedback"
-	feedback.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	feedback.size = button.size
-	feedback.modulate.a = 0.0
-	var glow := StyleBoxFlat.new()
-	glow.bg_color = Color(1.0, 0.86, 0.70, 0.18)
-	glow.set_corner_radius_all(roundi(18 * DENSITY))
-	feedback.add_theme_stylebox_override("panel", glow)
-	button.add_child(feedback)
-	var animate_overlay := func(amount: float):
-		var old := feedback.get_meta("fade") as Tween if feedback.has_meta("fade") else null
-		if old != null and old.is_valid():
-			old.kill()
-		var tween := feedback.create_tween()
-		feedback.set_meta("fade", tween)
-		tween.tween_property(feedback, "modulate:a", amount, 0.10)
-	button.mouse_entered.connect(func(): animate_overlay.call(0.35))
-	button.mouse_exited.connect(func(): animate_overlay.call(0.0))
-	button.button_down.connect(func(): animate_overlay.call(0.9))
-	button.button_up.connect(func(): animate_overlay.call(0.0))
-	button.focus_entered.connect(func(): animate_overlay.call(0.35))
-	button.focus_exited.connect(func(): animate_overlay.call(0.0))
+	# Highlight only the label belonging to this button, keeping art and hitbox fixed.
+	var visual := parent.get_node_or_null("Visual") as Control
+	var caption: Label
+	if visual != null:
+		for child in visual.get_children():
+			if child is Label and button.get_rect().has_point(child.position + child.size * 0.5):
+				caption = child
+				break
+	if caption != null:
+		var apply_color := func(color: Color):
+			if not is_instance_valid(caption):
+				return
+			var old := caption.get_meta("color_tween") as Tween if caption.has_meta("color_tween") else null
+			if old != null and old.is_valid():
+				old.kill()
+			var tween := caption.create_tween()
+			caption.set_meta("color_tween", tween)
+			tween.tween_property(caption, "modulate", color, 0.10)
+		button.mouse_entered.connect(func(): apply_color.call(Color("#ffdc9b")))
+		button.mouse_exited.connect(func(): apply_color.call(Color.WHITE))
+		button.focus_entered.connect(func(): apply_color.call(Color("#ffdc9b")))
+		button.focus_exited.connect(func(): apply_color.call(Color.WHITE))
+		button.button_down.connect(func(): apply_color.call(Color("#f4c68b")))
+		button.button_up.connect(func(): apply_color.call(Color.WHITE))
 	button.pressed.connect(action)
 	return button
 
