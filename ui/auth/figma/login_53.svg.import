@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://utpl2nmkdyt1"
-path="res://.godot/imported/primary.svg-7396162004351b16b303ad2657be0973.ctex"
+uid="uid://dmgxb4o01moky"
+path="res://.godot/imported/login_53.svg-aa52a537d6dbec3d147de357f54298b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ui/auth/illustrated/primary.svg"
-dest_files=["res://.godot/imported/primary.svg-7396162004351b16b303ad2657be0973.ctex"]
+source_file="res://ui/auth/figma/login_53.svg"
+dest_files=["res://.godot/imported/login_53.svg-aa52a537d6dbec3d147de357f54298b3.ctex"]
 
 [params]
 

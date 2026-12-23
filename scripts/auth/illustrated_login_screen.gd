@@ -1,31 +1,20 @@
 extends Control
-## Illustrated authentication view. The ViewModel owns authentication state.
+## Figma-derived artwork and bounds, with native Godot input and actions.
+const Layout = preload("res://scripts/auth/figma_auth_layout.gd")
 const ViewModel = preload("res://scripts/auth/login_view_model.gd")
 const FOREST = preload("res://ui/auth/illustrated/forest.webp")
 const HEROES = preload("res://ui/auth/illustrated/heroes.webp")
-const PANEL = preload("res://ui/auth/illustrated/panel.svg")
-const PRIMARY = preload("res://ui/auth/illustrated/primary.svg")
-const FONT = preload("res://fonts/emerald/body.tres")
-const ICONS := {
-	"user": preload("res://ui/auth/native/user.png"),
-	"mail": preload("res://ui/auth/native/mail.png"),
-	"lock": preload("res://ui/auth/native/lock.png"),
-	"eye_off": preload("res://ui/auth/native/eye_off.png"),
-	"eye_on": preload("res://ui/auth/native/eye_on.png"),
-	"google": preload("res://ui/auth/native/google.png"),
-	"facebook": preload("res://ui/auth/native/facebook.png"),
-}
-const DESIGN := Vector2(928, 1648)
+const PANEL = preload("res://ui/auth/figma/panel.png")
+const NUNITO = preload("res://fonts/auth_illustrated/nunito-700.ttf")
+const NUNITO_BOLD = preload("res://fonts/auth_illustrated/nunito-800.ttf")
+const NUNITO_SEMI = preload("res://fonts/auth_illustrated/nunito-600.ttf")
+const BALOO = preload("res://fonts/auth_illustrated/baloo-2-800.ttf")
+const BALOO_BOLD = preload("res://fonts/auth_illustrated/baloo-2-700.ttf")
+const DESIGN := Vector2(390, 884)
 const MAIN_SCENE := "res://Main.tscn"
-const CREAM := Color("#fff0d2")
-const MUTED := Color("#c5dbd5")
-const TEAL := Color("#10343e")
-const RIM := Color("#59b8ae")
-var _display_font := FontVariation.new()
 var _vm := ViewModel.new()
 var _canvas: Control
 var _form: Control
-var _heroes: TextureRect
 var _modal: Control
 var _bootstrap: Node
 var _fields: Dictionary = {}
@@ -34,138 +23,100 @@ var _keyboard_shift := 0.0
 var _focus_before_modal: Control
 
 func _ready() -> void:
-	_display_font.base_font = FONT
-	_display_font.variation_embolden = 0.65
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_vm.mode_changed.connect(func(_mode: String): _rebuild())
 	_vm.notice_requested.connect(_notice)
 	_vm.entry_requested.connect(_on_entry_requested)
 	_bootstrap = get_node_or_null("/root/AuthBootstrap")
 	if _scoped_enabled():
 		_vm.configure(_bootstrap.get("auth") if bool(_bootstrap.get("login_available")) else null, false)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var background := _image(FOREST)
+	add_child(background)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_canvas = Control.new()
 	_canvas.name = "IllustratedCanvas"
 	_canvas.size = DESIGN
-	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_canvas)
-	_image(_canvas, FOREST, Rect2(Vector2.ZERO, DESIGN), true)
-	_image(_canvas, PANEL, _r(7, 156, 366, 552))
-	var badge := Panel.new()
-	badge.add_theme_stylebox_override("panel", _box(TEAL, RIM, 18))
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_canvas, badge, _r(97, 44, 196, 58))
-	_label(badge, "LOGOTIPO OFICIAL", _r(0, 5, 196, 17), 9, Color("#f6ce85"))
-	_label(_canvas, "BEASTBOUND", _r(97, 62, 196, 35), 21, CREAM)
-	_label(_canvas, "Sua jornada começa com um vínculo", _r(38, 108, 314, 26), 13, CREAM)
 	_form = Control.new()
 	_form.name = "Form"
 	_form.size = DESIGN
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
-	_heroes = _image(_canvas, HEROES, _r(43, 683, 304, 201))
-	_heroes.name = "CharactersForeground"
 	resized.connect(_layout)
 	_layout()
 	_rebuild()
 	if _scoped_enabled():
 		call_deferred("_resume_scoped_session")
 
-func _r(x: float, y: float, w: float, h: float) -> Rect2:
-	return Rect2(x * DESIGN.x / 390.0, y * DESIGN.y / 884.0, w * DESIGN.x / 390.0, h * DESIGN.y / 884.0)
+func _image(texture: Texture2D) -> TextureRect:
+	var image := TextureRect.new()
+	image.texture = texture
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_SCALE
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return image
 
 func _place(parent: Control, node: Control, rect: Rect2) -> void:
 	parent.add_child(node)
 	node.position = rect.position
 	node.size = rect.size
 
-func _image(parent: Control, texture: Texture2D, rect: Rect2, cover := false) -> TextureRect:
-	var image := TextureRect.new()
-	image.texture = texture
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cover else TextureRect.STRETCH_SCALE
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(parent, image, rect)
-	return image
+func _rect(a: Array) -> Rect2:
+	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
 
-func _box(bg: Color, border: Color, radius: int = 18) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = bg
-	box.border_color = border
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(radius)
-	box.content_margin_left = 0
-	box.content_margin_right = 0
-	box.content_margin_top = 0
-	box.content_margin_bottom = 0
-	return box
+func _font(family: String, style: String) -> Font:
+	if family == "Baloo 2":
+		return BALOO if style == "ExtraBold" else BALOO_BOLD
+	if style == "ExtraBold":
+		return NUNITO_BOLD
+	if style == "SemiBold":
+		return NUNITO_SEMI
+	return NUNITO
 
-func _label(parent: Control, value: String, rect: Rect2, font_size: int, color: Color) -> Label:
+func _caption(parent: Control, data: Dictionary) -> void:
+	var rect := _rect(data["rect"])
 	var label := Label.new()
-	label.text = value
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text = data["text"]
+	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_override("font", _display_font if font_size >= 18 else FONT)
-	label.add_theme_font_size_override("font_size", roundi(font_size * DESIGN.x / 390.0))
-	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_override("font", _font(data["family"], data["style"]))
+	label.add_theme_font_size_override("font_size", roundi(float(data["font"])))
+	label.add_theme_color_override("font_color", Color(data["color"]))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if data["align"] == "CENTER" else HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if data["family"] == "Baloo 2" and int(data["font"]) > 26:
+		label.add_theme_color_override("font_shadow_color", Color("#8b2b21"))
+		label.add_theme_constant_override("shadow_offset_y", 2)
 	_place(parent, label, rect)
-	return label
+	# Preserve the Figma text center if the font's minimum line height is larger.
+	label.position.y = rect.position.y + (rect.size.y - label.size.y) * 0.5
 
-func _button(parent: Control, value: String, rect: Rect2, action: Callable, active := false, icon := "") -> Button:
+func _hotspot(parent: Control, rect: Rect2, action: Callable, hint: String) -> Button:
 	var button := Button.new()
-	button.text = value
-	button.focus_mode = Control.FOCUS_ALL
+	button.tooltip_text = hint
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_override("font", _display_font)
-	button.add_theme_font_size_override("font_size", 31)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, CREAM)
-	var bg := Color("#ef503d") if active else Color("#12434b")
-	button.add_theme_stylebox_override("normal", _box(bg, Color("#ff8462") if active else RIM, 30))
-	button.add_theme_stylebox_override("hover", _box(bg.lightened(0.09), RIM, 30))
-	button.add_theme_stylebox_override("pressed", _box(bg.darkened(0.10), RIM, 30))
-	button.add_theme_stylebox_override("focus", _box(Color.TRANSPARENT, CREAM, 30))
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.set_border_width_all(1)
+	focus.border_color = Color("#a7e1cf")
+	focus.set_corner_radius_all(16)
+	button.add_theme_stylebox_override("focus", focus)
 	_place(parent, button, rect)
-	if not icon.is_empty():
-		_image(button, ICONS[icon], Rect2(18, (rect.size.y - 33) * 0.5, 33, 33))
-		button.add_theme_constant_override("h_separation", 0)
 	button.pressed.connect(action)
 	return button
 
-func _primary(value: String, rect: Rect2, action: Callable) -> void:
-	var button := Button.new()
-	button.name = "PrimaryAction"
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_place(_form, button, rect)
-	_image(button, PRIMARY, Rect2(Vector2.ZERO, rect.size))
-	_label(button, value + "  →", Rect2(0, 0, rect.size.x, rect.size.y * 0.90), 24, CREAM)
-	button.pressed.connect(action)
-	button.mouse_entered.connect(func(): button.modulate = Color(1.05, 1.05, 1.05))
-	button.mouse_exited.connect(func(): button.modulate = Color.WHITE)
-	button.button_down.connect(func(): button.modulate = Color(0.88, 0.88, 0.88))
-	button.button_up.connect(func(): button.modulate = Color.WHITE)
-
-func _field(key: String, hint: String, icon: String, y: float, password := false) -> LineEdit:
-	var rect := _r(55, y, 280, 41)
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_form, holder, rect)
-	var frame := Panel.new()
-	frame.add_theme_stylebox_override("panel", _box(Color("#092c33"), Color("#286269"), 27))
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(holder, frame, Rect2(Vector2.ZERO, rect.size))
-	var s := rect.size.y
-	_image(holder, ICONS[icon], Rect2(23, (s - 34) * 0.5, 34, 34))
-	var line := ColorRect.new()
-	line.color = Color("#377078")
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(holder, line, Rect2(69, 17, 2, s - 34))
+func _input_field(parent: Control, data: Dictionary, key: String) -> void:
+	var caption: Dictionary = data["texts"][0]
+	var text_rect := _rect(caption["rect"])
+	var password := key in ["Password", "ConfirmPassword"]
 	var input := LineEdit.new()
 	input.name = key
-	input.placeholder_text = hint
+	input.placeholder_text = caption["text"]
 	input.secret = password
 	input.max_length = 256
 	input.virtual_keyboard_enabled = true
@@ -174,88 +125,100 @@ func _field(key: String, hint: String, icon: String, y: float, password := false
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
 	elif password:
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
-	input.add_theme_font_override("font", FONT)
-	input.add_theme_font_size_override("font_size", 32)
-	input.add_theme_color_override("font_color", CREAM)
-	input.add_theme_color_override("font_placeholder_color", MUTED)
-	input.add_theme_color_override("caret_color", RIM)
+	input.add_theme_font_override("font", _font(caption["family"], caption["style"]))
+	input.add_theme_font_size_override("font_size", roundi(float(caption["font"])))
+	input.add_theme_color_override("font_color", Color("#fff1d6"))
+	input.add_theme_color_override("font_placeholder_color", Color(caption["color"]))
+	input.add_theme_color_override("caret_color", Color("#a7e1cf"))
 	for state in ["normal", "focus", "read_only"]:
 		input.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	_place(holder, input, Rect2(88, 3, rect.size.x - (155 if password else 100), s - 6))
-	input.focus_entered.connect(func(): frame.add_theme_stylebox_override("panel", _box(Color("#092c33"), RIM, 27)))
-	input.focus_exited.connect(func(): frame.add_theme_stylebox_override("panel", _box(Color("#092c33"), Color("#286269"), 27)))
-	if password:
-		var eye := Button.new()
-		for state in ["normal", "hover", "pressed", "focus"]:
-			eye.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		_place(holder, eye, Rect2(rect.size.x - 62, 0, 58, s))
-		var icon_view := _image(eye, ICONS["eye_off"], Rect2(12, (s - 32) * 0.5, 34, 32))
-		eye.tooltip_text = "Mostrar ou ocultar senha"
-		eye.pressed.connect(func():
-			input.secret = not input.secret
-			icon_view.texture = ICONS["eye_off" if input.secret else "eye_on"])
+	var field_size := parent.size
+	var right := 45.0 if password else 18.0
+	_place(parent, input, Rect2(text_rect.position.x, 0, field_size.x - text_rect.position.x - right, field_size.y))
 	_fields[key] = input
-	return input
+	if password:
+		var slash := Line2D.new()
+		slash.width = 1.5
+		slash.default_color = Color("#fff1d6")
+		slash.add_point(Vector2(3, 15))
+		slash.add_point(Vector2(17, 5))
+		slash.visible = false
+		slash.position = Vector2(field_size.x - 35, (field_size.y - 20) * 0.5)
+		slash.z_index = 2
+		parent.add_child(slash)
+		_hotspot(parent, Rect2(field_size.x - 45, 0, 42, field_size.y), func():
+			input.secret = not input.secret
+			slash.visible = not input.secret
+			input.grab_focus()
+			input.caret_column = input.text.length(), "Mostrar ou ocultar senha")
 
 func _rebuild() -> void:
 	for child in _form.get_children():
 		_form.remove_child(child)
 		child.queue_free()
 	_fields.clear()
-	var registering := _vm.mode == "register"
-	_button(_form, "Entrar", _r(55, 212, 140, 40), func(): _set_mode("login"), not registering and _vm.mode == "login")
-	_button(_form, "Registrar", _r(195, 212, 140, 40), func(): _set_mode("register"), registering)
-	match _vm.mode:
-		"register":
-			_field("PlayerName", "Nome de jogador", "user", 267)
-			_field("Email", "E-mail", "mail", 314)
-			_field("Password", "Senha", "lock", 361, true)
-			var confirm := _field("ConfirmPassword", "Confirmar senha", "lock", 408, true)
-			confirm.text_submitted.connect(func(_v: String): _submit_register())
-			_primary("Criar conta", _r(75, 457, 240, 58), _submit_register)
-			_social(522, 550)
-			_button(_form, "Voltar para entrar", _r(75, 605, 240, 37), func(): _set_mode("login"))
-			_footer(654)
-		"recovery":
-			_label(_form, "Recuperar senha", _r(55, 268, 280, 34), 18, CREAM)
-			_field("Email", "E-mail", "mail", 315)
-			_primary("Recuperar", _r(75, 376, 240, 58), func(): _vm.submit_recovery(_text("Email")))
-			_button(_form, "Voltar para entrar", _r(75, 460, 240, 40), func(): _set_mode("login"))
-			_footer(540)
-		_:
-			_field("Email", "E-mail", "mail", 267)
-			var password := _field("Password", "Senha", "lock", 321, true)
-			password.text_submitted.connect(func(_v: String): _submit_login())
-			_primary("Entrar", _r(75, 378, 240, 60), _submit_login)
-			_link(_form, "Esqueci minha senha", _r(95, 442, 200, 28), func(): _set_mode("recovery"))
-			_social(481, 512)
-			_button(_form, "Entrar como visitante", _r(75, 567, 240, 40), func(): _vm.submit_guest())
-			_label(_form, "Você poderá vincular sua conta depois.", _r(58, 612, 274, 22), 11, MUTED)
-			_footer(645)
-	_canvas.move_child(_heroes, -1)
+	var mode: String = "register" if _vm.mode == "register" else "login"
+	var groups: Array = Layout.MODES[mode]
+	var panel := _image(PANEL)
+	_place(_form, panel, Rect2(12, 153, 366, 552) if mode == "register" else Rect2(7, 156, 366, 552))
+	for data in groups:
+		var group := Control.new()
+		group.name = "Figma_%s" % str(data["id"])
+		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(_form, group, _rect(data["rect"]))
+		_place(group, _image(data["texture"]), Rect2(Vector2.ZERO, group.size))
+		var id: int = data["id"]
+		var field_key := ""
+		match id:
+			36, 157: field_key = "Email"
+			43, 164: field_key = "Password"
+			150: field_key = "PlayerName"
+			174: field_key = "ConfirmPassword"
+		if not field_key.is_empty():
+			_input_field(group, data, field_key)
+			continue
+		for caption in data["texts"]:
+			_caption(group, caption)
+		match id:
+			19, 133:
+				_hotspot(group, Rect2(0, 0, 119, 40), func(): _set_mode("login"), "Entrar")
+				_hotspot(group, Rect2(119, 0, 119, 40), func(): _set_mode("register"), "Registrar")
+			53: _hotspot(group, Rect2(34, 2, 202, 64), _submit_login, "Entrar")
+			184: _hotspot(group, Rect2(34, 2, 202, 64), _submit_register, "Criar conta")
+			73: _hotspot(group, Rect2(Vector2.ZERO, group.size), func(): _set_mode("recovery"), "Esqueci minha senha")
+			85, 213:
+				_hotspot(group, Rect2(16, 0, 115, 40), func(): _vm.submit_social("google"), "Google")
+				_hotspot(group, Rect2(139, 0, 115, 40), func(): _vm.submit_social("facebook"), "Facebook")
+			100: _hotspot(group, Rect2(16, 2, 238, 36), func(): _vm.submit_guest(), "Entrar como visitante")
+			228: _hotspot(group, Rect2(16, 0, 238, 38), func(): _set_mode("login"), "Voltar para entrar")
+			109, 236:
+				_hotspot(group, Rect2(22, 0, 130, 15), func(): _notice("Privacidade", "A política de privacidade será disponibilizada antes do lançamento."), "Política de Privacidade")
+				_hotspot(group, Rect2(160, 0, 105, 15), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."), "Termos de Uso")
+	var heroes := _image(HEROES)
+	heroes.name = "CharactersForeground"
+	_place(_form, heroes, Rect2(43, 683, 304, 201))
+	if _vm.mode == "recovery":
+		_recovery()
 
-func _social(divider_y: float, buttons_y: float) -> void:
-	_label(_form, "—   ou continue com   —", _r(70, divider_y, 250, 25), 12, CREAM)
-	_button(_form, "     Google", _r(55, buttons_y, 135, 40), func(): _vm.submit_social("google"), false, "google")
-	_button(_form, "     Facebook", _r(200, buttons_y, 135, 40), func(): _vm.submit_social("facebook"), false, "facebook")
-
-func _link(parent: Control, value: String, rect: Rect2, action: Callable) -> Button:
-	var link := Button.new()
-	link.text = value
-	link.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	link.add_theme_font_override("font", FONT)
-	link.add_theme_font_size_override("font_size", 26)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		link.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		link.add_theme_color_override(state, CREAM)
-	_place(parent, link, rect)
-	link.pressed.connect(action)
-	return link
-
-func _footer(y: float) -> void:
-	_link(_form, "Política de Privacidade", _r(48, y, 145, 23), func(): _notice("Privacidade", "A política de privacidade será disponibilizada antes do lançamento."))
-	_link(_form, "Termos de Uso", _r(199, y, 120, 23), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."))
+func _recovery() -> void:
+	# Reuse the email field and the same illustrated action surfaces.
+	for child in _form.get_children():
+		if child.name in ["Figma_43", "Figma_53", "Figma_73", "Figma_76", "Figma_85", "Figma_100"]:
+			_form.remove_child(child)
+			child.queue_free()
+	var email_group := _form.get_node("Figma_36") as Control
+	email_group.position.y = 310
+	var action := Button.new()
+	action.text = "Recuperar senha"
+	action.add_theme_font_override("font", BALOO)
+	action.add_theme_font_size_override("font_size", 20)
+	_place(_form, action, Rect2(85, 380, 220, 48))
+	action.pressed.connect(func(): _vm.submit_recovery(_text("Email")))
+	var back := Button.new()
+	back.text = "Voltar para entrar"
+	back.add_theme_font_override("font", NUNITO)
+	_place(_form, back, Rect2(95, 450, 200, 40))
+	back.pressed.connect(func(): _set_mode("login"))
 
 func _text(key: String) -> String:
 	var field := _fields.get(key) as LineEdit
@@ -303,12 +266,32 @@ func _notice(title: String, message: String) -> void:
 	shade.color = Color(0, 0, 0, 0.72)
 	_place(_modal, shade, Rect2(Vector2.ZERO, DESIGN))
 	var panel := Panel.new()
-	panel.add_theme_stylebox_override("panel", _box(TEAL, RIM, 32))
-	_place(_modal, panel, _r(35, 330, 320, 210))
-	_label(panel, title, _r(12, 12, 296, 35), 18, CREAM)
-	var body := _label(panel, message, _r(18, 48, 284, 100), 14, MUTED)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("#10343e")
+	box.border_color = Color("#59b8ae")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(20)
+	panel.add_theme_stylebox_override("panel", box)
+	_place(_modal, panel, Rect2(35, 330, 320, 210))
+	var heading := Label.new()
+	heading.text = title
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_override("font", BALOO)
+	heading.add_theme_font_size_override("font_size", 20)
+	_place(panel, heading, Rect2(12, 12, 296, 35))
+	var body := Label.new()
+	body.text = message
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var close := _button(panel, "OK", _r(90, 153, 140, 40), _close_notice, true)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	body.add_theme_font_override("font", NUNITO)
+	body.add_theme_font_size_override("font_size", 14)
+	_place(panel, body, Rect2(18, 48, 284, 100))
+	var close := Button.new()
+	close.text = "OK"
+	close.add_theme_font_override("font", NUNITO_BOLD)
+	_place(panel, close, Rect2(90, 153, 140, 40))
+	close.pressed.connect(_close_notice)
 	close.grab_focus()
 
 func _close_notice() -> void:
@@ -351,7 +334,7 @@ func _layout() -> void:
 	if not is_instance_valid(_canvas):
 		return
 	var factor := minf(size.x / DESIGN.x, size.y / DESIGN.y)
-	if factor <= 0.0:
+	if factor <= 0:
 		return
 	_canvas.scale = Vector2.ONE * factor
 	_canvas.position = (size - DESIGN * factor) * 0.5 - Vector2(0, _keyboard_shift)
