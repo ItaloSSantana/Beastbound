@@ -17,6 +17,7 @@ const MAIN_SCENE := "res://Main.tscn"
 var _vm := ViewModel.new()
 var _canvas: Control
 var _form: Control
+var _heroes: TextureRect
 var _modal: Control
 var _bootstrap: Node
 var _fields: Dictionary = {}
@@ -42,11 +43,18 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_canvas)
+	# Shared layers stay in place when the ViewModel switches forms.
+	var panel := _image(PANEL)
+	panel.name = "PanelArtwork"
+	_place(_canvas, panel, Rect2(12, 153, 366, 552))
 	_form = Control.new()
 	_form.name = "Form"
 	_form.size = DESIGN * DENSITY
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
+	_heroes = _image(HEROES)
+	_heroes.name = "CharactersForeground"
+	_place(_canvas, _heroes, Rect2(-81, 630, 402, 267))
 	resized.connect(_layout)
 	_layout()
 	_rebuild()
@@ -161,8 +169,6 @@ func _rebuild() -> void:
 	_fields.clear()
 	var mode: String = "register" if _vm.mode == "register" else "login"
 	var groups: Array = Layout.MODES[mode]
-	var panel := _image(PANEL)
-	_place(_form, panel, Rect2(12, 153, 366, 552) if mode == "register" else Rect2(7, 156, 366, 552))
 	for data in groups:
 		var group := Control.new()
 		group.name = "Figma_%s" % str(data["id"])
@@ -187,7 +193,7 @@ func _rebuild() -> void:
 				_hotspot(group, Rect2(119, 0, 119, 40), func(): _set_mode("register"), "Registrar")
 			53: _hotspot(group, Rect2(34, 2, 202, 64), _submit_login, "Entrar")
 			184: _hotspot(group, Rect2(34, 2, 202, 64), _submit_register, "Criar conta")
-			73: _hotspot(group, Rect2(Vector2.ZERO, group.size), func(): _set_mode("recovery"), "Esqueci minha senha")
+			73: _hotspot(group, Rect2(Vector2.ZERO, group.size / DENSITY), func(): _set_mode("recovery"), "Esqueci minha senha")
 			85, 213:
 				_hotspot(group, Rect2(16, 0, 115, 40), func(): _vm.submit_social("google"), "Google")
 				_hotspot(group, Rect2(139, 0, 115, 40), func(): _vm.submit_social("facebook"), "Facebook")
@@ -196,9 +202,6 @@ func _rebuild() -> void:
 			109, 236:
 				_hotspot(group, Rect2(22, 0, 130, 15), func(): _notice("Privacidade", "A política de privacidade será disponibilizada antes do lançamento."), "Política de Privacidade")
 				_hotspot(group, Rect2(160, 0, 105, 15), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."), "Termos de Uso")
-	var heroes := _image(HEROES)
-	heroes.name = "CharactersForeground"
-	_place(_form, heroes, Rect2(43, 683, 304, 201))
 	if _vm.mode == "recovery":
 		_recovery()
 
@@ -338,6 +341,9 @@ func _layout() -> void:
 	var factor := minf(size.x / (DESIGN.x * DENSITY), size.y / (DESIGN.y * DENSITY))
 	if factor <= 0:
 		return
+	# A wider viewport reveals extra scenery. Keep the spear cropped on 9:16.
+	var gutter := maxf(0.0, (size.x / (factor * DENSITY) - DESIGN.x) * 0.5)
+	_heroes.position.x = (-81.0 - minf(19.0, gutter * 0.35)) * DENSITY
 	_canvas.scale = Vector2.ONE * factor
 	_canvas.position = (size - DESIGN * DENSITY * factor) * 0.5 - Vector2(0, _keyboard_shift)
 
