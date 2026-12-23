@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1464" height="2208" viewBox="0 0 366 552" preserveAspectRatio="none" data-element="organic-container-vector" class="absolute inset-0 w-full h-full pointer-events-none select-none z-0 overflow-visible">
+        <defs>
+          <linearGradient id="panelRimOuterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#48A6A1"></stop>
+            <stop offset="55%" stop-color="#2B7C7E"></stop>
+            <stop offset="100%" stop-color="#1D5C62"></stop>
+          </linearGradient>
+          <linearGradient id="panelRimMainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#7AD2C9"></stop>
+            <stop offset="45%" stop-color="#4CA9A4"></stop>
+            <stop offset="100%" stop-color="#298280"></stop>
+          </linearGradient>
+          <linearGradient id="panelBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#173E4D"></stop>
+            <stop offset="50%" stop-color="#133442"></stop>
+            <stop offset="100%" stop-color="#0E2A36"></stop>
+          </linearGradient>
+          <linearGradient id="leafCoralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FF8C61"></stop>
+            <stop offset="60%" stop-color="#F26D47"></stop>
+            <stop offset="100%" stop-color="#D64F31"></stop>
+          </linearGradient>
+          <linearGradient id="leafCoralDarkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#EE6B47"></stop>
+            <stop offset="100%" stop-color="#C8462C"></stop>
+          </linearGradient>
+          <linearGradient id="leafMintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#BCE4CE"></stop>
+            <stop offset="100%" stop-color="#7FB89F"></stop>
+          </linearGradient>
+          
+          
+        </defs>
+
+        <!-- Corpo orgânico principal + borda turquesa em camadas -->
+        <g id="container-frame">
+          <!-- Chanfro externo escuro da moldura -->
+          <path d="M 40 42 C 72 16, 118 4, 154 11 C 180 16, 194 26, 222 23 C 258 19, 298 15, 322 36 C 344 56, 342 104, 336 146 C 331 178, 344 206, 349 236 C 354 268, 342 308, 340 348 C 338 392, 353 438, 344 480 C 336 516, 306 534, 266 541 C 232 547, 200 540, 174 532 C 148 525, 116 536, 86 532 C 50 526, 22 496, 16 458 C 10 420, 18 372, 24 334 C 30 298, 13 266, 12 224 C 11 182, 27 146, 28 110 C 29 76, 22 58, 40 42 Z" fill="url(#panelRimOuterGrad)"></path>
+          <!-- Borda turquesa iluminada -->
+          <path d="M 42 44 C 73 19, 118 7, 153 14 C 179 19, 194 28, 221 25 C 257 21, 296 17, 319 38 C 340 57, 338 104, 333 146 C 328 178, 341 206, 346 236 C 351 268, 339 308, 337 348 C 335 392, 349 437, 341 478 C 333 513, 304 531, 265 538 C 231 544, 200 537, 174 529 C 148 522, 117 533, 87 529 C 52 523, 25 494, 19 456 C 13 419, 21 372, 27 334 C 33 298, 16 266, 15 224 C 14 182, 30 146, 31 110 C 32 77, 25 60, 42 44 Z" fill="url(#panelRimMainGrad)"></path>
+          <!-- Realce superior sutil na borda turquesa -->
+          <path d="M 52 38 C 82 17, 122 10, 153 16 C 178 21, 195 29, 221 26 C 256 22, 294 19, 316 38" fill="none" stroke="#B6F2EB" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"></path>
+          <!-- Preenchimento interno azul-petróleo -->
+          <path d="M 48 52 C 77 27, 119 16, 152 22 C 177 27, 193 36, 221 33 C 255 29, 291 25, 312 45 C 331 63, 329 107, 324 147 C 319 179, 332 206, 337 236 C 342 267, 330 307, 328 347 C 326 390, 340 434, 332 473 C 325 506, 297 522, 260 529 C 228 534, 199 528, 174 520 C 149 513, 120 523, 91 520 C 59 514, 34 487, 28 451 C 22 416, 30 370, 36 333 C 41 297, 25 266, 24 225 C 23 184, 38 148, 39 112 C 40 81, 33 66, 48 52 Z" fill="url(#panelBodyGrad)" stroke="#091D26" stroke-width="3.2"></path>
+        </g>
+
+      <g transform="translate(24 14) scale(0.5033112582781457 0.5074626865671642)">
+            <defs>
+              <linearGradient id="tlCoralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF8457"></stop>
+                <stop offset="100%" stop-color="#EE5331"></stop>
+              </linearGradient>
+              <linearGradient id="tlTealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#3EB5A9"></stop>
+                <stop offset="100%" stop-color="#1F837B"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Folha turquesa inferior esquerda -->
+            <path d="M 4 132 C 2 104, 24 80, 66 78 C 56 104, 30 116, 4 132 Z" fill="url(#tlTealGrad)" stroke="#125954" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 10 124 Q 29 98 57 84" fill="none" stroke="#166862" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"></path>
+            <!-- Folha coral menor direita superior -->
+            <path d="M 92 28 C 102 10, 126 2, 148 7 C 138 24, 115 31, 92 28 Z" fill="url(#tlCoralGrad)" stroke="#7D2414" stroke-opacity="0.5" stroke-width="1.4"></path>
+            <path d="M 97 25 Q 118 15 140 10" fill="none" stroke="#C2361D" stroke-opacity="0.65" stroke-width="1.6" stroke-linecap="round"></path>
+            <!-- Folha coral menor direita inferior -->
+            <path d="M 62 49 C 77 36, 99 35, 114 45 C 100 58, 78 58, 62 49 Z" fill="url(#tlCoralGrad)" stroke="#7D2414" stroke-opacity="0.5" stroke-width="1.4"></path>
+            <path d="M 68 48 Q 88 44 106 45" fill="none" stroke="#C2361D" stroke-opacity="0.55" stroke-width="1.5" stroke-linecap="round"></path>
+            <!-- Folha coral principal curva -->
+            <path d="M 14 103 C 8 54, 38 6, 102 3 C 88 38, 63 72, 14 103 Z" fill="url(#tlCoralGrad)" stroke="#7D2414" stroke-opacity="0.55" stroke-width="1.6"></path>
+            <path d="M 25 87 Q 49 41 88 12" fill="none" stroke="#B93018" stroke-opacity="0.78" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M 44 54 Q 55 44 66 39" fill="none" stroke="#B93018" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"></path>
+          </g><g transform="translate(2 328) scale(0.5057471264367817 0.5061728395061729)">
+            <defs>
+              <linearGradient id="blMintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#7CDAC4"></stop>
+                <stop offset="100%" stop-color="#40A897"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Folha superior direita -->
+            <path d="M 36 74 C 37 40, 56 14, 78 4 C 85 28, 70 58, 36 74 Z" fill="url(#blMintGrad)" stroke="#237367" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 42 66 Q 58 36 73 12" fill="none" stroke="#2B8477" stroke-opacity="0.5" stroke-width="1.8" stroke-linecap="round"></path>
+            <!-- Folha esquerda -->
+            <path d="M 32 114 C 8 92, 2 62, 16 41 C 34 54, 39 84, 32 114 Z" fill="url(#blMintGrad)" stroke="#237367" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 29 102 Q 21 74 18 49" fill="none" stroke="#2B8477" stroke-opacity="0.5" stroke-width="1.8" stroke-linecap="round"></path>
+            <!-- Folha inferior direita + caule -->
+            <path d="M 35 160 C 31 132, 30 112, 32 82 C 35 104, 38 106, 40 100 C 52 84, 66 74, 75 74 C 76 96, 61 116, 41 128 C 39 140, 38 150, 35 160 Z" fill="url(#blMintGrad)" stroke="#237367" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 40 120 Q 56 98 69 81" fill="none" stroke="#2B8477" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round"></path>
+          </g><g transform="translate(316 294) scale(0.55 0.5454545454545454)">
+            <defs>
+              <linearGradient id="mrCoralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF8457"></stop>
+                <stop offset="100%" stop-color="#EE5331"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Folha superior isolada -->
+            <path d="M 12 68 C -2 46, 4 18, 28 3 C 42 22, 36 50, 12 68 Z" fill="url(#mrCoralGrad)" stroke="#7D2414" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 13 60 Q 17 34 25 12" fill="none" stroke="#C2361D" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"></path>
+            <!-- Ramo inferior com 3 pontas -->
+            <path d="M 41 151 C 30 126, 16 96, 20 69 C 24 54, 29 56, 33 82 C 41 64, 57 50, 76 51 C 79 74, 66 96, 44 112 C 40 122, 41 130, 44 128 C 52 114, 62 108, 70 112 C 70 128, 56 140, 41 151 Z" fill="url(#mrCoralGrad)" stroke="#7D2414" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 41 112 Q 55 82 70 59" fill="none" stroke="#C2361D" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"></path>
+          </g><g transform="translate(238 476) scale(0.49523809523809526 0.5)">
+            <defs>
+              <linearGradient id="brTealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34A89E"></stop>
+                <stop offset="100%" stop-color="#19736E"></stop>
+              </linearGradient>
+              <linearGradient id="brCoralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF8457"></stop>
+                <stop offset="100%" stop-color="#EE5331"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Folha turquesa inferior esquerda -->
+            <path d="M 2 113 C 16 94, 36 80, 59 80 C 52 100, 28 113, 2 113 Z" fill="url(#brTealGrad)" stroke="#125954" stroke-opacity="0.55" stroke-width="1.4"></path>
+            <path d="M 10 107 Q 30 94 50 85" fill="none" stroke="#14625D" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round"></path>
+            <!-- Ramo coral inferior direito -->
+            <path d="M 42 112 C 60 92, 74 68, 99 61 C 98 76, 91 88, 79 97 C 96 86, 110 74, 113 60 C 118 28, 152 6, 207 3 C 199 48, 168 82, 118 85 C 110 86, 102 91, 98 95 C 110 92, 120 94, 125 101 C 110 115, 84 116, 62 111 C 54 112, 48 113, 42 112 Z" fill="url(#brCoralGrad)" stroke="#7D2414" stroke-opacity="0.55" stroke-width="1.5"></path>
+            <path d="M 118 76 Q 152 46 188 18" fill="none" stroke="#B93018" stroke-opacity="0.78" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M 142 54 Q 141 40 144 31 M 148 52 Q 160 51 171 48" fill="none" stroke="#B93018" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"></path>
+          </g></svg>

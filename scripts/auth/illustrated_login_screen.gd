@@ -4,7 +4,7 @@ const Layout = preload("res://scripts/auth/figma_auth_layout.gd")
 const ViewModel = preload("res://scripts/auth/login_view_model.gd")
 const FOREST = preload("res://ui/auth/illustrated/forest.webp")
 const HEROES = preload("res://ui/auth/illustrated/heroes.webp")
-const PANEL = preload("res://ui/auth/figma/panel.png")
+const PANEL = preload("res://ui/auth/figma/stitch_panel.svg")
 const NUNITO = preload("res://fonts/auth_illustrated/nunito-700.ttf")
 const NUNITO_BOLD = preload("res://fonts/auth_illustrated/nunito-800.ttf")
 const NUNITO_SEMI = preload("res://fonts/auth_illustrated/nunito-600.ttf")
@@ -46,9 +46,6 @@ func _ready() -> void:
 	# Shared layers stay in place when the ViewModel switches forms.
 	var panel := _image(PANEL)
 	panel.name = "PanelArtwork"
-	var cleanup := ShaderMaterial.new()
-	cleanup.shader = preload("res://scripts/auth/panel_edge_cleanup.gdshader")
-	panel.material = cleanup
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_place(_canvas, panel, Rect2(12, 153, 366, 552))
 	_form = Control.new()
@@ -364,4 +361,5 @@ func _process(delta: float) -> void:
 	if absf(next - _keyboard_shift) > 0.1:
 		_keyboard_shift = next
 		_layout()
+
 
