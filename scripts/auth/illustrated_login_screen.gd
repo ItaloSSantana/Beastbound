@@ -44,15 +44,22 @@ func _ready() -> void:
 	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_canvas)
 	# Shared layers stay in place when the ViewModel switches forms.
+	var panel_group := Control.new()
+	panel_group.name = "PanelGroup"
+	panel_group.size = DESIGN * DENSITY
+	panel_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel_group.scale = Vector2.ONE * 1.07
+	panel_group.position = Vector2(-195.0, -153.0) * DENSITY * 0.07
+	_canvas.add_child(panel_group)
 	var panel := _image(PANEL)
 	panel.name = "PanelArtwork"
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_place(_canvas, panel, Rect2(12, 153, 366, 552))
+	_place(panel_group, panel, Rect2(12, 153, 366, 552))
 	_form = Control.new()
 	_form.name = "Form"
 	_form.size = DESIGN * DENSITY
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.add_child(_form)
+	panel_group.add_child(_form)
 	_heroes = _image(HEROES)
 	_heroes.name = "CharactersForeground"
 	_place(_canvas, _heroes, Rect2(-81, 630, 402, 267))

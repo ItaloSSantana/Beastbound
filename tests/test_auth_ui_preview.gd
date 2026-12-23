@@ -12,16 +12,17 @@ func _run() -> void:
 	root.add_child(ui)
 	await process_frame
 	var canvas := ui.get_node("IllustratedCanvas")
-	var form := canvas.get_node("Form")
+	var group := canvas.get_node("PanelGroup")
+	var form := group.get_node("Form")
 	_check(canvas.get_node("CharactersForeground").mouse_filter == Control.MOUSE_FILTER_IGNORE, "Foreground must not block input")
 	_check(form.has_node("Figma_19") and form.has_node("Figma_53"), "Login artwork")
-	var panel := canvas.get_node("PanelArtwork") as TextureRect
+	var panel := group.get_node("PanelArtwork") as TextureRect
 	var heroes := canvas.get_node("CharactersForeground") as TextureRect
 	var frame := panel.get_global_rect()
 	var foreground := heroes.get_global_rect()
 	var tabs := (form.get_node("Figma_19") as Control).get_global_rect()
 	var footer := (form.get_node("Figma_109") as Control).get_global_rect()
-	_check(foreground.intersects(frame) and heroes.get_index() > form.get_index(), "Foreground overlaps frame")
+	_check(foreground.intersects(frame) and heroes.get_index() > group.get_index(), "Foreground overlaps frame")
 	_check(heroes.size.is_equal_approx(Vector2(402, 267) * 3), "Figma character size")
 	var fields: Dictionary = ui.get("_fields")
 	_check(fields.has("Email") and fields.has("Password"), "Login fields")
