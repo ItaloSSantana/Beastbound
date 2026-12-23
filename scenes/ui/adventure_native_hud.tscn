@@ -45,17 +45,19 @@ layout_mode = 0
 anchor_right = 1.0
 offset_left = 40.0
 offset_right = -40.0
-offset_top = 275.0
-offset_bottom = 520.0
+offset_top = 268.0
+offset_bottom = 513.0
 
 [node name="Content" type="VBoxContainer" parent="Stage"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 20
+alignment = 2
 
 [node name="Heading" type="HBoxContainer" parent="Stage/Content"]
-theme_override_constants/separation = 10
+theme_override_constants/separation = 20
 
 [node name="Emblem" type="TextureRect" parent="Stage/Content/Heading"]
-custom_minimum_size = Vector2(42, 42)
+custom_minimum_size = Vector2(36, 36)
+size_flags_vertical = 4
 texture = ExtResource("tree")
 expand_mode = 1
 stretch_mode = 5
@@ -63,7 +65,7 @@ mouse_filter = 2
 modulate = Color(0.29, 0.87, 0.5, 1)
 
 [node name="Title" type="Label" parent="Stage/Content/Heading"]
-theme_override_font_sizes/font_size = 38
+theme_override_font_sizes/font_size = 35
 text = "Floresta Esmeralda · 1-1"
 size_flags_horizontal = 3
 clip_text = true
@@ -71,8 +73,11 @@ text_overrun_behavior = 3
 
 [node name="Status" type="Label" parent="Stage/Content/Heading"]
 theme_type_variation = &"AdventureGold"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 26
+custom_minimum_size = Vector2(250, 42)
+horizontal_alignment = 1
 theme_override_styles/normal = SubResource("Status")
+theme_override_colors/font_color = Color(0.51, 0.90, 0.64, 1)
 text = "Em combate"
 vertical_alignment = 1
 
@@ -87,11 +92,11 @@ show_percentage = false
 
 [node name="Wave" type="Label" parent="Stage/Content/Progress"]
 theme_type_variation = &"AdventureMono"
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 23
 text = "Onda 1/10"
 
 [node name="Actions" type="HBoxContainer" parent="Stage/Content"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 24
 
 [node name="Pause" type="Button" parent="Stage/Content/Actions"]
 custom_minimum_size = Vector2(0, 64)
@@ -107,7 +112,7 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Stage/Content/Actions/Pause/Content"]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(34, 34)
 size_flags_vertical = 4
 texture = ExtResource("pause")
 expand_mode = 1
@@ -134,13 +139,13 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Stage/Content/Actions/Repeat/Content"]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(34, 34)
 size_flags_vertical = 4
 texture = ExtResource("repeat")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
-modulate = Color(1, 0.824, 0.49, 1)
+modulate = Color(0.22, 0.74, 0.97, 1)
 
 [node name="Caption" type="Label" parent="Stage/Content/Actions/Repeat/Content"]
 theme_override_font_sizes/font_size = 28
@@ -161,7 +166,7 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Stage/Content/Actions/Map/Content"]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(34, 34)
 size_flags_vertical = 4
 texture = ExtResource("map")
 expand_mode = 1
@@ -181,13 +186,13 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
 offset_right = -40.0
-offset_top = -665.0
-offset_bottom = -200.0
-theme_override_constants/separation = 38
+offset_top = -682.0
+offset_bottom = -203.0
+theme_override_constants/separation = 30
 
 [node name="Party" type="HBoxContainer" parent="Bottom"]
 theme_override_constants/separation = 20
-custom_minimum_size = Vector2(0, 150)
+custom_minimum_size = Vector2(0, 162)
 
 [node name="Hero0" type="PanelContainer" parent="Bottom/Party"]
 theme_type_variation = &"AdventureCard"
@@ -200,7 +205,8 @@ theme_override_constants/separation = 6
 theme_override_constants/separation = 8
 
 [node name="Emblem" type="TextureRect" parent="Bottom/Party/Hero0/Content/Heading"]
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(32, 32)
+size_flags_vertical = 4
 texture = ExtResource("magic")
 expand_mode = 1
 stretch_mode = 5
@@ -208,7 +214,7 @@ mouse_filter = 2
 modulate = Color(1, 0.824, 0.49, 1)
 
 [node name="Name" type="Label" parent="Bottom/Party/Hero0/Content/Heading"]
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 32
 text = ""
 size_flags_horizontal = 3
 clip_text = true
@@ -248,7 +254,8 @@ theme_override_constants/separation = 6
 theme_override_constants/separation = 8
 
 [node name="Emblem" type="TextureRect" parent="Bottom/Party/Hero1/Content/Heading"]
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(32, 32)
+size_flags_vertical = 4
 texture = ExtResource("shield")
 expand_mode = 1
 stretch_mode = 5
@@ -256,7 +263,7 @@ mouse_filter = 2
 modulate = Color(1, 0.824, 0.49, 1)
 
 [node name="Name" type="Label" parent="Bottom/Party/Hero1/Content/Heading"]
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 32
 text = ""
 size_flags_horizontal = 3
 clip_text = true
@@ -286,17 +293,17 @@ theme_override_font_sizes/font_size = 22
 text = ""
 
 [node name="Skills" type="PanelContainer" parent="Bottom"]
-custom_minimum_size = Vector2(0, 270)
+custom_minimum_size = Vector2(0, 286)
 size_flags_vertical = 3
 
 [node name="Content" type="VBoxContainer" parent="Bottom/Skills"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 24
 
 [node name="Heading" type="HBoxContainer" parent="Bottom/Skills/Content"]
 theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Bottom/Skills/Content/Heading"]
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 34
 text = "Habilidades"
 size_flags_horizontal = 3
 
@@ -317,7 +324,7 @@ size_flags_horizontal = 0
 custom_minimum_size = Vector2(118, 48)
 
 [node name="Slots" type="HBoxContainer" parent="Bottom/Skills/Content"]
-theme_override_constants/separation = 14
+theme_override_constants/separation = 24
 size_flags_vertical = 3
 
 [node name="Slot0" type="VBoxContainer" parent="Bottom/Skills/Content/Slots"]
@@ -325,11 +332,12 @@ theme_override_constants/separation = 4
 size_flags_horizontal = 3
 
 [node name="Input" type="Button" parent="Bottom/Skills/Content/Slots/Slot0"]
-custom_minimum_size = Vector2(0, 115)
-size_flags_vertical = 3
+theme_type_variation = &"AdventureSkill"
+custom_minimum_size = Vector2(0, 124)
+size_flags_vertical = 0
 icon = ExtResource("swords")
 icon_alignment = 1
-theme_override_constants/icon_max_width = 62
+theme_override_constants/icon_max_width = 72
 
 [node name="Index" type="Label" parent="Bottom/Skills/Content/Slots/Slot0/Input"]
 theme_type_variation = &"AdventureMono"
@@ -352,11 +360,12 @@ theme_override_constants/separation = 4
 size_flags_horizontal = 3
 
 [node name="Input" type="Button" parent="Bottom/Skills/Content/Slots/Slot1"]
-custom_minimum_size = Vector2(0, 115)
-size_flags_vertical = 3
+theme_type_variation = &"AdventureSkill"
+custom_minimum_size = Vector2(0, 124)
+size_flags_vertical = 0
 icon = ExtResource("swords")
 icon_alignment = 1
-theme_override_constants/icon_max_width = 62
+theme_override_constants/icon_max_width = 72
 
 [node name="Index" type="Label" parent="Bottom/Skills/Content/Slots/Slot1/Input"]
 theme_type_variation = &"AdventureMono"
@@ -379,11 +388,12 @@ theme_override_constants/separation = 4
 size_flags_horizontal = 3
 
 [node name="Input" type="Button" parent="Bottom/Skills/Content/Slots/Slot2"]
-custom_minimum_size = Vector2(0, 115)
-size_flags_vertical = 3
+theme_type_variation = &"AdventureSkill"
+custom_minimum_size = Vector2(0, 124)
+size_flags_vertical = 0
 icon = ExtResource("swords")
 icon_alignment = 1
-theme_override_constants/icon_max_width = 62
+theme_override_constants/icon_max_width = 72
 
 [node name="Index" type="Label" parent="Bottom/Skills/Content/Slots/Slot2/Input"]
 theme_type_variation = &"AdventureMono"
@@ -406,11 +416,12 @@ theme_override_constants/separation = 4
 size_flags_horizontal = 3
 
 [node name="Input" type="Button" parent="Bottom/Skills/Content/Slots/Slot3"]
-custom_minimum_size = Vector2(0, 115)
-size_flags_vertical = 3
+theme_type_variation = &"AdventureSkill"
+custom_minimum_size = Vector2(0, 124)
+size_flags_vertical = 0
 icon = ExtResource("swords")
 icon_alignment = 1
-theme_override_constants/icon_max_width = 62
+theme_override_constants/icon_max_width = 72
 
 [node name="Index" type="Label" parent="Bottom/Skills/Content/Slots/Slot3/Input"]
 theme_type_variation = &"AdventureMono"

@@ -11,6 +11,7 @@ const INK := Color("#fff1d6")
 const CORAL := Color("#c94332")
 const BACKDROP = preload("res://ui/adventure/forest_soft.webp")
 const STITCH_PADDING := 64.0
+const NATIVE_THEME = preload("res://scenes/ui/adventure_theme.tres")
 const HEADER_FRAME = preload("res://ui/adventure/stitch/header.png")
 const FONT = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const HEADLINE = preload("res://fonts/illustrated/Baloo2.tres")
@@ -37,6 +38,9 @@ static func headline(node: Label, points: int, ink: Color = INK) -> void:
 static func mono(node: Label, points: int, ink: Color = INK) -> void:
 	Type.label(node, MONO, points, ink)
 
+static func native_panel_style(variation: StringName) -> StyleBox:
+	return NATIVE_THEME.get_stylebox("panel", variation)
+
 static func header_frame(parent: Control) -> TextureRect:
 	var frame := TextureRect.new()
 	frame.texture = HEADER_FRAME
@@ -44,7 +48,7 @@ static func header_frame(parent: Control) -> TextureRect:
 	frame.stretch_mode = TextureRect.STRETCH_SCALE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(frame)
-	Emerald.rect(frame, Rect2(-64, -64, 1128, 338))
+	Emerald.rect(frame, Rect2(Vector2(-64, -64), parent.size + Vector2(128, 128)))
 	parent.move_child(frame, 0)
 	return frame
 

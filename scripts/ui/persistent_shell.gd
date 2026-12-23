@@ -194,8 +194,8 @@ func _update_selected() -> void:
 		_emerald_selected.position = current.position
 		_emerald_selected.size = current.size
 		if not _illustrated_compact_styles.is_empty():
-			_emerald_selected.position += Vector2(9, 9)
-			_emerald_selected.size -= Vector2(18, 18)
+			_emerald_selected.position += Vector2(9, 12)
+			_emerald_selected.size -= Vector2(18, 24)
 	if marker != null:
 		var target := tab_bar.get_node("NavTab%d" % selected)
 		if marker.get_parent() != target:
@@ -209,7 +209,7 @@ func _update_selected() -> void:
 		else:
 			icon.modulate = Color.WHITE if i == selected else Color(0.91, 0.94, 0.91)
 		if not _illustrated_compact_styles.is_empty():
-			Type.label(caption, Illustrated.HEADLINE if i == selected else Illustrated.FONT, 30, Color.WHITE if i == selected else Illustrated.INK)
+			Type.label(caption, Illustrated.HEADLINE if i == selected else Illustrated.FONT, 25, Color.WHITE if i == selected else Illustrated.INK)
 		else:
 			caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
 
@@ -298,7 +298,7 @@ func _refresh_profile_header(data: Dictionary) -> void:
 		if badge != null:
 			badge.text = str(int(data.get("level", 1)))
 		if not _illustrated_compact_styles.is_empty() and name_label != null:
-			level_label.position.x = 212.0 + minf(390.0, Type.measured_width(name_label))
+			level_label.position.x = 252.0 + minf(390.0, Type.measured_width(name_label))
 	var track := global_header.get_node_or_null("ExperienceTrack") as Control
 	var fill := global_header.get_node_or_null("ExperienceFill") as Control
 	if track != null and fill != null:
@@ -982,14 +982,14 @@ func _apply_illustrated_shell() -> void:
 		_illustrated_nav_children.append((child as CanvasItem).visible if child is CanvasItem else false)
 		if child is CanvasItem:
 			(child as CanvasItem).hide()
-	Emerald.rect(_compact_header, Rect2(40, 38, 1000, 210))
+	Emerald.rect(_compact_header, Rect2(40, 30, 1000, 200))
 	_compact_header.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_illustrated_shell_nodes.append(Illustrated.header_frame(_compact_header))
-	Emerald.rect(_compact_resources, Rect2(65, 184, 950, 55))
+	Emerald.rect(_compact_resources, Rect2(65, 172, 965, 55))
 	_compact_resources.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	# Dividers follow the original header-currencies border and divide-x rules.
 	var divider_color := Color(0.353, 0.710, 0.682, 0.20)
-	for bounds in [Rect2(80, 176, 920, 2), Rect2(366, 187, 2, 40), Rect2(676, 187, 2, 40)]:
+	for bounds in [Rect2(80, 166, 920, 2), Rect2(366, 180, 2, 36), Rect2(676, 180, 2, 36)]:
 		var divider := ColorRect.new()
 		divider.color = divider_color
 		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -999,11 +999,11 @@ func _apply_illustrated_shell() -> void:
 	_compact_avatar_trim.hide()
 	var avatar := global_header.get_node("Avatar") as TextureRect
 	_illustrated_texture(avatar, "shield", Illustrated.GOLD)
-	Emerald.fit(avatar, Rect2(101, 73, 54, 54))
-	var avatar_ring := _shell_surface(global_header, Rect2(82, 54, 96, 96), Illustrated.DEEP, 39)
-	avatar_ring.add_theme_stylebox_override("panel", Illustrated.cozy("avatar"))
+	Emerald.fit(avatar, Rect2(123, 73, 54, 54))
+	var avatar_ring := _shell_surface(global_header, Rect2(99, 51, 102, 102), Illustrated.DEEP, 39)
+	avatar_ring.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.DEEP, Illustrated.EDGE, 51))
 	global_header.move_child(avatar_ring, avatar.get_index())
-	var badge := _shell_surface(global_header, Rect2(112, 132, 34, 30), Illustrated.DEEP, 14)
+	var badge := _shell_surface(global_header, Rect2(133, 132, 34, 30), Illustrated.DEEP, 14)
 	badge.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.DEEP, Illustrated.GOLD, 14))
 	var badge_text := Label.new()
 	badge_text.name = "IllustratedLevelBadge"
@@ -1015,13 +1015,14 @@ func _apply_illustrated_shell() -> void:
 	_illustrated_shell_nodes.append(badge)
 	_illustrated_shell_nodes.append(avatar_ring)
 	var player := global_header.get_node("PlayerName") as Label
-	Emerald.rect(player, Rect2(200, 59, 440, 55))
-	Illustrated.headline(player, 43)
-	Type.fit_width(player, 450, 43, 24)
+	Emerald.rect(player, Rect2(240, 64, 410, 49))
+	Illustrated.headline(player, 32)
+	player.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Type.fit_width(player, 400, 32, 24)
 	var level := global_header.get_node("Level") as Label
 	var name_width := minf(390.0, Type.measured_width(player))
-	Emerald.rect(level, Rect2(212 + name_width, 65, 125, 40))
-	Illustrated.mono(level, 28, Illustrated.GOLD)
+	Emerald.rect(level, Rect2(252 + name_width, 69, 110, 36))
+	Illustrated.mono(level, 24, Illustrated.GOLD)
 	var track := global_header.get_node("ExperienceTrack") as TextureRect
 	var fill := global_header.get_node("ExperienceFill") as TextureRect
 	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 16.0), 0.0, 1.0)
@@ -1030,8 +1031,8 @@ func _apply_illustrated_shell() -> void:
 		_illustrated_textures[fill] = [fill.texture, fill.modulate]
 	track.texture = preload("res://ui/adventure/stitch/well.png")
 	fill.texture = preload("res://ui/adventure/stitch/amber_fill.png")
-	Emerald.rect(track, Rect2(202, 127, 265, 22))
-	Emerald.rect(fill, Rect2(206, 131, 257 * ratio, 14))
+	Emerald.rect(track, Rect2(240, 122, 265, 20))
+	Emerald.rect(fill, Rect2(244, 126, 257 * ratio, 12))
 	(global_header.get_node("ExperienceIcon") as Control).hide()
 	for i in range(4):
 		var holder := _emerald_header_extras[i + 4]
@@ -1042,13 +1043,17 @@ func _apply_illustrated_shell() -> void:
 		var slot := 0 if i == 0 else 1 if i == 3 else 2
 		var x := 704.0 + slot * 106.0
 		holder.show()
-		Emerald.rect(holder, Rect2(x, 54, 80, 80))
+		Emerald.rect(holder, Rect2(x - 4, 50, 88, 88))
 		var icon := holder.get_child(0) as TextureRect
 		_illustrated_texture(icon, ["book", "mail", "settings"][slot], Illustrated.GOLD)
-		Emerald.fit(icon, Rect2(15, 15, 50, 50))
+		Emerald.fit(icon, Rect2(24, 24, 40, 40))
 		(holder.get_child(1) as Label).hide()
-		var ring := _shell_surface(global_header, Rect2(x, 54, 80, 80), Illustrated.DEEP, 40)
-		ring.add_theme_stylebox_override("panel", Illustrated.cozy("icon"))
+		var ring := _shell_surface(global_header, Rect2(x - 4, 50, 88, 88), Illustrated.DEEP, 44)
+		var ring_style := Illustrated.surface(Illustrated.DEEP, Color("#397b7c"), 44)
+		ring_style.shadow_color = Color("#061820")
+		ring_style.shadow_size = 2
+		ring_style.shadow_offset = Vector2(0, 2)
+		ring.add_theme_stylebox_override("panel", ring_style)
 		global_header.move_child(ring, holder.get_index())
 		_illustrated_shell_nodes.append(ring)
 		var shortcut := Button.new()
@@ -1059,7 +1064,7 @@ func _apply_illustrated_shell() -> void:
 		shortcut.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 		shortcut.tooltip_text = ["Objetivos", "Histórico de batalhas", "Configurações"][slot]
 		global_header.add_child(shortcut)
-		Emerald.rect(shortcut, Rect2(x, 54, 80, 80))
+		Emerald.rect(shortcut, Rect2(x - 4, 50, 88, 88))
 		match slot:
 			0:
 				shortcut.pressed.connect(func() -> void: _open_stage6_view(&"objectives"))
@@ -1071,29 +1076,29 @@ func _apply_illustrated_shell() -> void:
 	for i in range(3):
 		var icon := global_header.get_node(["GoldIcon", "CrystalIcon", "EnergyIcon"][i]) as TextureRect
 		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
-		var x := 135.0 + i * 310.0
+		var x := 170.0 + i * 300.0
 		_illustrated_texture(icon, ["coin", "gem", "bolt"][i], [Illustrated.GOLD, Color("#7dd3fc"), Color("#4ade80")][i])
-		Emerald.fit(icon, Rect2(x, 195, 32, 32))
-		Emerald.rect(amount, Rect2(x + 40, 189, 210, 45))
+		Emerald.fit(icon, Rect2(x, 182, 32, 32))
+		Emerald.rect(amount, Rect2(x + 40, 176, 210, 45))
 		Illustrated.mono(amount, 30)
 		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_fit_resource_amount(amount)
-	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(750, 184, 260, 55))
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(750, 172, 260, 55))
 	_position_avatar_button()
 	(tab_bar.get_node("ModernNavigationSurface") as Control).hide()
 	(tab_bar.get_node("ModernNavigationEdge") as Control).hide()
-	_emerald_nav_surface.add_theme_stylebox_override("panel", Illustrated.cozy("nav"))
+	_emerald_nav_surface.add_theme_stylebox_override("panel", Illustrated.native_panel_style(&"AdventureNav"))
 	Emerald.rect(_emerald_nav_surface, Rect2(40, 0, 1000, 147))
 	for i in range(1, 6):
 		var tab := tab_bar.get_node("NavTab%d" % i) as Control
 		Emerald.rect(tab, Rect2(40 + (i - 1) * 200, 4, 200, 139))
 		var nav_icon := tab.get_node("Icon") as TextureRect
 		_illustrated_texture(nav_icon, ["compass", "swords", "bag", "quest", "shop"][i - 1], Illustrated.GOLD)
-		Emerald.fit(nav_icon, Rect2(72, 10, 56, 56))
-		Illustrated.headline(tab.get_node("Caption") as Label, 30)
-		Emerald.rect(tab.get_node("Caption") as Label, Rect2(0, 68, 200, 52))
+		Emerald.fit(nav_icon, Rect2(77, 15, 46, 46))
+		Illustrated.headline(tab.get_node("Caption") as Label, 25)
+		Emerald.rect(tab.get_node("Caption") as Label, Rect2(0, 66, 200, 43))
 	_emerald_nav_line.hide()
-	_emerald_selected.add_theme_stylebox_override("panel", Illustrated.cozy("tab"))
+	_emerald_selected.add_theme_stylebox_override("panel", Illustrated.native_panel_style(&"AdventureTab"))
 
 func _clear_illustrated_shell() -> void:
 	for node in _illustrated_textures:

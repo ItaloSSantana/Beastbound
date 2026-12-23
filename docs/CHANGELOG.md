@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — Proporções da Aventura
+
+### Corrigido
+- Ajustados recuos, raios, espaçamentos e tamanhos de ícones do HUD e do shell global.
+- Corrigido o SVG da varinha e aproximados os gradientes dos controles às cores CSS do Stitch.
+
+### Validação e pendências
+- Renderização OpenGL e testes focados do HUD e shell. Aprovação visual do usuário pendente. Sem mudanças em combate ou saves.
+
+
 ## 2026-12-23 — Aventura em cena nativa
 
 ### Adicionado

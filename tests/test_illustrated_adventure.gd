@@ -29,12 +29,26 @@ func _run() -> void:
 	var bottom := hud.get_node("Bottom") as VBoxContainer
 	var skills := hud.get_node("Bottom/Skills") as PanelContainer
 	check(stage.is_visible_in_tree() and skills.is_visible_in_tree(), "Painéis visíveis")
-	check(stage.get_theme_stylebox("panel") is StyleBoxFlat, "Painel nativo")
+	check(stage.get_theme_stylebox("panel") is StyleBoxTexture, "Painel nativo")
 	check(stage.get_global_rect().encloses(actions.get_global_rect()), "Ações dentro do painel")
 	check(stage.get_global_rect().end.y < bottom.get_global_rect().position.y, "Área de combate livre")
 	for i in range(4):
 		var slot := hud.get_node("Bottom/Skills/Content/Slots/Slot%d" % i) as VBoxContainer
 		check(slot.get_node("Input") is Button and slot.get_node("Caption") is Label, "Habilidade nativa")
+	for button in actions.get_children():
+		var action := button as Button
+		var icon := action.get_node("Content/Icon") as Control
+		var caption := action.get_node("Content/Caption") as Control
+		check(action.get_global_rect().encloses(icon.get_global_rect()), "Ícone dentro da ação")
+		check(action.get_global_rect().encloses(caption.get_global_rect()), "Texto dentro da ação")
+	for card in (hud.get_node("Bottom/Party") as Control).get_children():
+		var emblem := card.get_node("Content/Heading/Emblem") as Control
+		check((card as Control).get_global_rect().encloses(emblem.get_global_rect()), "Ícone dentro do cartão")
+	for i in range(4):
+		var slot := hud.get_node("Bottom/Skills/Content/Slots/Slot%d" % i) as Control
+		check(skills.get_global_rect().encloses(slot.get_global_rect()), "Habilidade dentro do painel")
+		var input := slot.get_node("Input") as Button
+		check(input.icon != null, "Ícone da habilidade disponível")
 	check(not (screen.get_node("Habilidades") as Control).visible, "HUD legado oculto")
 	var header := shell.get("global_header") as Control
 	var resources := shell.get("_compact_resources") as Control

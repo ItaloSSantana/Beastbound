@@ -70,4 +70,8 @@ A referência é o HTML “Aventura — Ilustrada Clean” em `tools/stitch`. O 
 | Habilidades | PanelContainer, VBoxContainer, HBoxContainer, Button e Label | coral #C94332, borda #4CA9A4, texto #FFF1D6 |
 | Cabeçalho e navegação | Shell persistente existente | compartilhados entre rotas |
 
-Os containers distribuem os controles com separações de 8 a 20 pixels lógicos. Baloo 2 e JetBrains Mono compõem a tipografia. O tema usa StyleBoxFlat para superfícies e estados, com aproximação sólida dos gradientes CSS. A integração em `adventure_native_hud.gd` lê a sessão existente e encaminha as ações ao combate e ao shell. Os nós antigos permanecem ocultos para compatibilidade com o runtime. Não há mudança nas regras ou nos saves.
+Os containers distribuem os controles com separações de 8 a 20 pixels lógicos. Baloo 2 e JetBrains Mono compõem a tipografia. O tema usa StyleBoxTexture com superfícies vetoriais escaláveis para preservar os cantos e gradientes, e StyleBoxFlat para trilhos e estados auxiliares. As superfícies são geradas por `tools/stitch/build_native_surfaces.cjs`. A integração em `adventure_native_hud.gd` lê a sessão existente e encaminha as ações ao combate e ao shell. Os nós antigos permanecem ocultos para compatibilidade com o runtime. Não há mudança nas regras ou nos saves.
+
+### Revisão de proporções
+
+Os recuos internos dos painéis, o espaçamento entre habilidades e os raios dos botões foram ajustados para a referência visual. O cabeçalho e a navegação continuam compartilhados. Os ícones permanecem independentes dos textos e as habilidades exibem os dados reais da sessão.

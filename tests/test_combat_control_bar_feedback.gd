@@ -49,8 +49,8 @@ func _run() -> void:
 	manager.call("set_paused", false)
 	manager.call("set_repeat_enabled", false)
 	hud.call("apply_safe_insets", 42.0, 30.0)
-	check(is_equal_approx((hud.get_node("Stage") as Control).offset_top, 317.0), "Safe Area superior")
-	check(is_equal_approx((hud.get_node("Bottom") as Control).offset_bottom, -230.0), "Safe Area inferior")
+	check(is_equal_approx((hud.get_node("Stage") as Control).offset_top, 310.0), "Safe Area superior")
+	check(is_equal_approx((hud.get_node("Bottom") as Control).offset_bottom, -233.0), "Safe Area inferior")
 	var before := (shell.get("global_header") as Control).get_instance_id()
 	map.pressed.emit()
 	await process_frame

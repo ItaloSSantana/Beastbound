@@ -21,6 +21,8 @@ var _slots: Array[Dictionary] = []
 var _safe_top := 0.0
 var _safe_bottom := 0.0
 var _press_tweens: Dictionary = {}
+var _status_key := ""
+var _status_styles: Dictionary = {}
 
 func bind_combat(combat_ui: Node) -> void:
 	_combat_ui = combat_ui
@@ -46,10 +48,10 @@ func bind_combat(combat_ui: Node) -> void:
 func apply_safe_insets(top: float, bottom: float) -> void:
 	_safe_top = maxf(0.0, top)
 	_safe_bottom = maxf(0.0, bottom)
-	$Stage.offset_top = 275.0 + _safe_top
-	$Stage.offset_bottom = 520.0 + _safe_top
-	$Bottom.offset_top = -665.0 - _safe_bottom
-	$Bottom.offset_bottom = -200.0 - _safe_bottom
+	$Stage.offset_top = 268.0 + _safe_top
+	$Stage.offset_bottom = 513.0 + _safe_top
+	$Bottom.offset_top = -682.0 - _safe_bottom
+	$Bottom.offset_bottom = -203.0 - _safe_bottom
 
 func refresh() -> void:
 	if not is_instance_valid(_combat_ui) or not is_instance_valid(_manager):
@@ -62,7 +64,7 @@ func refresh() -> void:
 	if wave != null:
 		$Stage/Content/Progress/Wave.text = wave.text
 	if status != null:
-		$Stage/Content/Heading/Status.text = status.text
+		_update_status(status.text)
 	var bar := $Stage/Content/Progress/Bar as ProgressBar
 	bar.max_value = maxi(1, int(_manager.call("get_total_waves")))
 	bar.value = clampi(int(_manager.call("get_current_wave")), 0, int(bar.max_value))
@@ -84,6 +86,10 @@ func refresh() -> void:
 			continue
 		var unit: CombatantData = party[party.size() - 1 - i]
 		var content := card.get_node("Content")
+		var emblem := content.get_node("Heading/Emblem") as TextureRect
+		var astral := unit.species_id in [&"fyra", &"niko"]
+		emblem.texture = ICONS["blood"] if astral else preload("res://ui/adventure/illustrated_icons/shield.svg")
+		emblem.modulate = Color("#7dd3fc") if astral else Color("#ffd27d")
 		(content.get_node("Heading/Name") as Label).text = unit.display_name
 		(content.get_node("Heading/Level") as Label).text = "NV. %d" % unit.level
 		var hp := content.get_node("HP") as ProgressBar
@@ -109,12 +115,31 @@ func refresh() -> void:
 			button.set_meta("icon_tint", tint)
 			for color_name in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color", "icon_disabled_color"]:
 				button.add_theme_color_override(color_name, tint)
-		_set_active(button, i == 0 and available)
+		var variation := &"AdventureSkillActive" if i == 0 and available else &"AdventureSkill"
+		if button.theme_type_variation != variation:
+			button.theme_type_variation = variation
 		caption.text = str(definition.get("name", "Vazio"))
 		caption.tooltip_text = caption.text
 		button.tooltip_text = caption.text
 		(button.get_node("Index") as Label).visible = available
 		button.get_node("Index").set("text", "%ds" % ceili(remaining) if remaining > 0.0 else str(i + 1))
+
+func _update_status(text: String) -> void:
+	if text == _status_key:
+		return
+	_status_key = text
+	var label := $Stage/Content/Heading/Status as Label
+	label.text = text.to_upper()
+	var combat := text in ["Em combate", "Explorando"]
+	var defeat := text.to_upper() == "DERROTA"
+	var key := "combat" if combat else "defeat" if defeat else "neutral"
+	if not _status_styles.has(key):
+		var box := label.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+		box.bg_color = Color("#12382c") if combat else Color("#42252a") if defeat else Color("#392f19")
+		box.border_color = Color("#27834a") if combat else Color("#a44c55") if defeat else Color("#8b6b2a")
+		_status_styles[key] = box
+	label.add_theme_stylebox_override("normal", _status_styles[key])
+	label.add_theme_color_override("font_color", Color("#83e6a3") if combat else Color("#ff8f95") if defeat else Color("#ffd27d"))
 
 func _set_active(button: Button, active: bool) -> void:
 	var variation := &"AdventureActive" if active else &""
