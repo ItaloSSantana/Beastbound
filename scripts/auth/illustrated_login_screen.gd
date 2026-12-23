@@ -63,7 +63,7 @@ func _ready() -> void:
 	_form.size = DESIGN
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
-	_heroes = _image(_canvas, HEROES, _r(30, 665, 330, 219))
+	_heroes = _image(_canvas, HEROES, _r(43, 683, 304, 201))
 	_heroes.name = "CharactersForeground"
 	resized.connect(_layout)
 	_layout()
@@ -369,4 +369,3 @@ func _process(delta: float) -> void:
 	if absf(next - _keyboard_shift) > 0.1:
 		_keyboard_shift = next
 		_layout()
-
