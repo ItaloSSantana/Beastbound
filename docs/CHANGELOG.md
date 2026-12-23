@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-23 — Renderização dos componentes do Stitch
+
+### Adicionado
+- Texturas transparentes renderizadas do CSS e SVG originais e gerador reproduzível em `tools/stitch`.
+
+### Alterado
+- Aventura e shell global usam as texturas do Stitch para superfícies, botões e barras. Textos e estados permanecem dinâmicos.
+
+### Corrigido
+- Dimensões e alinhamento dos painéis, espaçamento e faixa de caminhada.
+
+### Validação e pendências
+- Testes focados de Aventura, controles e navegação e renderização OpenGL local. Android físico não validado. Sem alterações nos saves.
+
 ## 2026-12-23 — Finalização visual da Aventura
 
 ### Alterado

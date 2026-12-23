@@ -102,7 +102,7 @@ func _run() -> void:
 
 func _surface_active(panel: Panel, active: bool) -> bool:
 	var actual := panel.get_theme_stylebox("panel") as StyleBoxTexture
-	return actual != null and actual.texture.resource_path.ends_with("cozy_coral.svg" if active else "cozy_pill.svg")
+	return actual != null and actual.texture.resource_path.ends_with("stitch/control_active.png" if active else "stitch/control.png")
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()

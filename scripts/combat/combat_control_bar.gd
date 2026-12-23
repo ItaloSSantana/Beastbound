@@ -46,7 +46,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Illustrated.cozy("pill"))
+		surface.add_theme_stylebox_override("panel", Illustrated.cozy("control"))
 		_action_surfaces[button] = surface
 		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
@@ -74,7 +74,7 @@ func _ready() -> void:
 		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
 
 func _button_surface(active: bool) -> StyleBox:
-	return Illustrated.cozy("coral" if active else "pill")
+	return Illustrated.cozy("control_active" if active else "control")
 
 func _on_pause_button_down() -> void:
 	animate_button_scale(_pause_button, BUTTON_PRESS_SCALE, PRESS_DURATION)

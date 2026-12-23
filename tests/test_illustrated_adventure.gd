@@ -24,6 +24,12 @@ func _run() -> void:
 	check(controls.get_global_rect().end.x <= map.get_global_rect().position.x, "Controles não se sobrepõem")
 	var skills := screen.get_node("Habilidades/Painel_Habilidades") as Control
 	check(skills.has_node("IllustratedSkillSurface"), "Painel de habilidades ilustrado")
+	var skill_surface := skills.get_node("IllustratedSkillSurface") as Panel
+	var skill_style := skill_surface.get_theme_stylebox("panel") as StyleBoxTexture
+	check(skill_style != null and skill_style.texture.resource_path.ends_with("stitch/skills.png"), "Superfície renderizada do Stitch")
+	var region_surface := screen.get_node("Regiao/Painel_Regiao") as Control
+	check(region_surface.size.y == 245, "Altura do painel de fase")
+	check(controls.get_global_rect().end.y <= region_surface.get_global_rect().end.y, "Controles dentro do painel")
 	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
 		var group := skills.get_node(group_name) as Control
 		for child in group.get_children():

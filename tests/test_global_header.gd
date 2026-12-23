@@ -33,5 +33,5 @@ func run_checks() -> void:
 	shell.call("apply_header_safe_inset", 35.0)
 	shell.call("apply_navigation_safe_inset", 42.0)
 	check(is_equal_approx(header.position.y, 35.0), "safe area superior")
-	check(is_equal_approx((shell.get("tab_bar") as Control).position.y, 1723.0), "safe area inferior")
+	check(is_equal_approx((shell.get("tab_bar") as Control).position.y, 1699.0), "safe area inferior")
 	quit(1 if failures else 0)

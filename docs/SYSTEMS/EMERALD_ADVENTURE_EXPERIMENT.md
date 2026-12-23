@@ -55,6 +55,6 @@ A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os contro
 
 ### Referência Stitch
 
-A tela “Aventura — Ilustrada Clean” orienta a geometria e os gradientes das superfícies. A moldura utiliza o SVG exportado, com a folha integrada. Os ícones vêm de Google Material Symbols, com licença Apache 2.0 em `ui/adventure/illustrated_icons/LICENSE.txt`. Baloo 2 e JetBrains Mono são distribuídas com suas licenças OFL em `fonts/illustrated`. Nunito permanece como fonte de corpo.
+A tela “Aventura — Ilustrada Clean” orienta a geometria e os gradientes das superfícies. As superfícies e a moldura usam PNGs transparentes renderizados do CSS/SVG original com Chromium. A fonte HTML e o gerador ficam em `tools/stitch`. Para regenerar, instale Playwright, instale seu Chromium e execute `node tools/stitch/render_adventure.cjs` na raiz. A variável `CHROMIUM` pode apontar para outro executável. As texturas usam margens de expansão para preservar as sombras sem aumentar as áreas de toque. Os ícones vêm de Google Material Symbols, com licença Apache 2.0 em `ui/adventure/illustrated_icons/LICENSE.txt`. Baloo 2 e JetBrains Mono são distribuídas com suas licenças OFL em `fonts/illustrated`. Nunito permanece como fonte de corpo.
 
 O HUD reserva uma faixa livre para os personagens e exibe as habilidades realmente equipadas. Espaços sem habilidade exibem o estado vazio. O mapa continua acessível pelo controle da fase. A navegação não modifica as regras do combate ou os saves.

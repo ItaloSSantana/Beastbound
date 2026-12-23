@@ -247,7 +247,10 @@ func set_battle_status(status: StringName) -> void:
 	if surface != null:
 		var normal_fill := Color("#073c31") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.DEEP
 		var normal_edge := Color("#237d50") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.EDGE
-		surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else normal_fill, Illustrated.GOLD if victory else normal_edge, 22))
+		if _root.has_node("Fundo_Base/IllustratedAdventureBackdrop") and not victory:
+			surface.add_theme_stylebox_override("panel", Illustrated.cozy("status_combat" if status in [&"combat", &"walking"] and not _paused_visual else "status_neutral"))
+		else:
+			surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else normal_fill, Illustrated.GOLD if victory else normal_edge, 22))
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
@@ -258,7 +261,7 @@ func set_battle_status(status: StringName) -> void:
 		_status_dot.hide()
 	else:
 		_combat_status_label.show()
-		_status_dot.show()
+		_status_dot.visible = not _root.has_node("Fundo_Base/IllustratedAdventureBackdrop")
 	if _paused_visual:
 		_combat_status_label.text = "Pausado"
 		_set_status_dot(Design.GOLD)
@@ -453,7 +456,7 @@ func layout_actor_overlays() -> void:
 					slot = 1 - party_index if (_party_slot_views[1]["root"] as Control).visible else 0
 					break
 			health.scale = Vector2.ONE
-			health.position = Vector2(40 + slot * 510, 949) - actor.position
+			health.position = Vector2(40 + slot * 510, 865) - actor.position
 			continue
 		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
 		var extent := health.size * health.scale

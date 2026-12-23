@@ -10,7 +10,8 @@ const GOLD := Color("#ffd27d")
 const INK := Color("#fff1d6")
 const CORAL := Color("#c94332")
 const BACKDROP = preload("res://ui/adventure/forest_soft.webp")
-const HEADER_FRAME = preload("res://ui/adventure/header_frame.svg")
+const STITCH_PADDING := 64.0
+const HEADER_FRAME = preload("res://ui/adventure/stitch/header.png")
 const FONT = preload("res://fonts/typography_test/Nunito-ExtraBold.ttf")
 const HEADLINE = preload("res://fonts/illustrated/Baloo2.tres")
 const MONO = preload("res://fonts/illustrated/JetBrainsMono.tres")
@@ -43,7 +44,7 @@ static func header_frame(parent: Control) -> TextureRect:
 	frame.stretch_mode = TextureRect.STRETCH_SCALE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(frame)
-	Emerald.rect(frame, Rect2(0, 0, 1000, 200))
+	Emerald.rect(frame, Rect2(-64, -64, 1128, 338))
 	parent.move_child(frame, 0)
 	return frame
 
@@ -63,17 +64,17 @@ static func skill_slot(holder: Control, index: int, definition: Dictionary) -> v
 		Emerald.rect(plate_node, Rect2(0, 0, 230, 135))
 	plate_node.show()
 	var active := not definition.is_empty()
-	plate_node.add_theme_stylebox_override("panel", cozy("coral" if active and index == 0 else "skill"))
+	plate_node.add_theme_stylebox_override("panel", cozy("skill_active" if active and index == 0 else "skill" if active else "skill_disabled"))
 	var symbol := slot.get_node_or_null("IllustratedGlyph") as TextureRect
 	if symbol == null:
 		symbol = icon(slot, "plus", Rect2(78, 30, 74, 74))
 		symbol.name = "IllustratedGlyph"
 	var kind := str(definition.get("icon", "plus"))
-	var glyph_name: String = {"brutal":"swords", "rush":"swords", "quake":"spark", "blood":"swords", "shield":"shield", "wild":"leaf"}.get(kind, "plus")
+	var glyph_name: String = {"brutal":"flash", "rush":"swords", "quake":"spark", "blood":"magic", "shield":"armor", "wild":"leaf"}.get(kind, "plus")
 	symbol.z_index = 12
 	symbol.show()
 	symbol.texture = glyph(glyph_name)
-	symbol.modulate = (GOLD if kind == "shield" else Color("#7dd3fc") if kind == "quake" else INK) if active else Color("#78949c")
+	symbol.modulate = (GOLD if index == 1 or kind == "shield" else Color("#7dd3fc") if index == 2 or kind == "quake" else INK) if active else Color("#78949c")
 	var number := slot.get_node_or_null("IllustratedIndex") as Label
 	if number == null:
 		number = Label.new()
@@ -105,12 +106,19 @@ static func skill_slot(holder: Control, index: int, definition: Dictionary) -> v
 	Type.fit_width(caption, 226, 30, 22)
 
 
+# Textures are Chromium renders of the original Stitch CSS at the target size.
+# Padding holds the original CSS shadows outside the interactive rectangle.
 static func cozy(kind: String) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
-	style.texture = load("res://ui/adventure/cozy_%s.svg" % kind) as Texture2D
-	var margin := 64 if kind == "surface" else 44 if kind in ["skill", "coral"] else 32
+	style.texture = load("res://ui/adventure/stitch/%s.png" % kind) as Texture2D
+	var radius := {
+		"stage": 66, "health": 44, "skills": 66, "nav": 66,
+		"control": 32, "control_active": 32, "status_combat": 20, "status_neutral": 20, "avatar": 46, "small": 20, "icon": 38, "skill": 44,
+		"skill_active": 44, "skill_disabled": 44, "tab": 44
+	}.get(kind, 44) as int
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		style.set_texture_margin(side, 20 if kind == "pill" and side in [SIDE_TOP, SIDE_BOTTOM] else margin)
+		style.set_texture_margin(side, STITCH_PADDING + radius)
+		style.set_expand_margin(side, STITCH_PADDING)
 		style.set_content_margin(side, 0)
 	return style
 
@@ -127,7 +135,8 @@ static func surface(fill: Color = SURFACE, edge: Color = EDGE, radius: int = 30)
 static func plate(parent: Control, bounds: Rect2, fill: Color = SURFACE, radius: int = 30) -> Panel:
 	var panel := Panel.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", cozy("surface"))
+	var kind := "health" if bounds.size.x < 600 else "skills" if bounds.size.y > 265 else "stage"
+	panel.add_theme_stylebox_override("panel", cozy(kind))
 	parent.add_child(panel)
 	Emerald.rect(panel, bounds)
 	parent.move_child(panel, 0)
@@ -148,27 +157,27 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 	Emerald.rect(backdrop, Rect2(0, 0, 1080, 1920))
 
 	var region := root.get_node("Regiao") as Control
-	region.position.y = 224.0
+	region.position.y = 275.0
 	var panel := region.get_node("Painel_Regiao") as Control
-	Emerald.rect(panel, Rect2(40, 0, 1000, 220))
+	Emerald.rect(panel, Rect2(40, 0, 1000, 245))
 	panel.clip_contents = false
 	# Remove the ornamental Emerald plates, leaving the live labels and controls.
 	for child in panel.get_children():
 		if child is Panel or child is NinePatchRect or child.name == &"CompactRegionTitlePlate":
 			(child as CanvasItem).hide()
-	plate(panel, Rect2(0, 0, 1000, 220))
+	plate(panel, Rect2(0, 0, 1000, 245))
 	var emblem := panel.get_node("forest_emblem") as TextureRect
 	emblem.show()
 	emblem.texture = glyph("tree")
 	emblem.modulate = Color("#4ade80")
-	Emerald.fit(emblem, Rect2(14, 13, 48, 48))
-	Emerald.rect(heading, Rect2(70, 10, 640, 50))
+	Emerald.fit(emblem, Rect2(14, 19, 48, 48))
+	Emerald.rect(heading, Rect2(70, 16, 650, 54))
 	headline(heading, 43, INK)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	heading.clip_text = true
 	Type.fit_width(heading, 650, 43, 24)
 	# The phase title already includes the phase ID. Wave updates use this label.
-	Emerald.rect(phase, Rect2(765, 79, 215, 38))
+	Emerald.rect(phase, Rect2(765, 107, 215, 38))
 	mono(phase, 28, GOLD)
 	phase.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	phase.clip_text = true
@@ -176,32 +185,32 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 		if child is CanvasItem:
 			(child as CanvasItem).hide()
 	var progress := panel.get_node("Progresso") as Control
-	Emerald.rect(progress, Rect2(18, 83, 680, 20))
+	Emerald.rect(progress, Rect2(18, 111, 680, 20))
 	Emerald.rect(wave, Rect2(0, 0, 680, 20))
 	(progress.get_node("badge_boss") as Control).hide()
 
 	var indicators := root.get_node("Combate/Indicadores_do_Combate") as Control
-	Emerald.rect(indicators, Rect2(40, -166, 1000, 220))
+	Emerald.rect(indicators, Rect2(40, -115, 1000, 245))
 	# Only the status chip and controls remain visible in this overlay.
 	indicators.z_index = 3
 	var chip := indicators.get_node("chip_combat") as Control
-	Emerald.rect(chip, Rect2(747, 12, 235, 44))
+	Emerald.rect(chip, Rect2(747, 18, 235, 44))
 	for child in chip.get_children():
 		if child is Panel:
 			child.add_theme_stylebox_override("panel", surface(Color("#073c31"), Color("#237d50"), 22))
 	var status := indicators.get_node("EM_COMBATE") as Label
-	Emerald.rect(status, Rect2(775, 12, 202, 44))
+	Emerald.rect(status, Rect2(747, 18, 235, 44))
 	label(status, 22, Color("#83e6a3"))
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var dot := indicators.get_node_or_null("Panel") as Panel
 	# The existing status dot is positioned separately from the chip.
 	for child in indicators.get_children():
 		if child is Panel:
-			Emerald.rect(child, Rect2(760, 26, 14, 14))
-			child.show()
+			Emerald.rect(child, Rect2(760, 32, 14, 14))
+			child.hide()
 	var controls := indicators.get_node("Controles") as Control
 	controls.custom_minimum_size = Vector2(0, 72)
-	Emerald.rect(controls, Rect2(18, 135, 648, 68))
+	Emerald.rect(controls, Rect2(18, 158, 648, 68))
 	controls.scale = Vector2.ONE
 	for button_path in ["ContentMargin/ButtonRow/Pausa", "ContentMargin/ButtonRow/RepetirCombate"]:
 		var button := controls.get_node(button_path) as Button
@@ -214,10 +223,10 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 			elif item is Label:
 				item.add_theme_font_size_override("font_size", 24)
 	var map_button := panel.get_node("Botao_Mapa") as TextureRect
-	Emerald.rect(map_button, Rect2(682, 135, 300, 68))
+	Emerald.rect(map_button, Rect2(682, 158, 300, 68))
 	for child in map_button.get_children():
 		if child is Panel:
-			child.add_theme_stylebox_override("panel", cozy("pill"))
+			child.add_theme_stylebox_override("panel", cozy("control"))
 		elif child is TextureRect:
 			child.texture = glyph("map")
 			child.modulate = GOLD
@@ -235,11 +244,11 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 	var forest := area.get_node("background_forest") as Control
 	forest.modulate.a = 0.0
 	var skills := root.get_node("Habilidades/Painel_Habilidades") as Control
-	Emerald.rect(skills, Rect2(40, -55, 1000, 245))
+	Emerald.rect(skills, Rect2(40, -100, 1000, 270))
 	var glass := skills.get_node_or_null("EmeraldSkillGlass") as Control
 	if glass != null:
 		glass.hide()
-	var skill_plate := plate(skills, Rect2(0, 0, 1000, 245))
+	var skill_plate := plate(skills, Rect2(0, 0, 1000, 270))
 	skill_plate.name = "IllustratedSkillSurface"
 	var title := skills.get_node("HABILIDADES_EQUIPADAS") as Label
 	for child in title.get_children():
@@ -281,7 +290,7 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 			child.modulate = Color.WHITE
 			var guild_plate := Panel.new()
 			guild_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			guild_plate.add_theme_stylebox_override("panel", cozy("pill"))
+			guild_plate.add_theme_stylebox_override("panel", cozy("small"))
 			skills.add_child(guild_plate)
 			skills.move_child(guild_plate, child.get_index())
 			Emerald.rect(guild_plate, Rect2(660, 7, 145, 42))
@@ -291,16 +300,16 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 			child.icon = null
 			child.add_theme_font_override("font", FONT)
 			child.add_theme_font_size_override("font_size", 25)
-			child.add_theme_stylebox_override("normal", cozy("pill"))
+			child.add_theme_stylebox_override("normal", cozy("small"))
 
 static func style_health(view: Dictionary) -> void:
 	var name_label := view["name_label"] as Label
 	var health := name_label.get_parent() as Control
-	Emerald.rect(health, Rect2(0, 0, 480, 140))
+	Emerald.rect(health, Rect2(0, 0, 480, 150))
 	for child in health.get_children():
 		if child is Panel or child is NinePatchRect or child.name == &"panel_character_status":
 			(child as CanvasItem).hide()
-	plate(health, Rect2(0, 0, 480, 140), SURFACE, 24)
+	plate(health, Rect2(0, 0, 480, 150), SURFACE, 24)
 	Emerald.rect(name_label, Rect2(44, 5, 280, 40))
 	headline(name_label, 36, INK)
 	var hero_glyph := icon(health, "spark" if name_label.name == &"Fyra" else "shield", Rect2(13, 12, 25, 25), Color("#63cbef") if name_label.name == &"Fyra" else GOLD)
@@ -314,7 +323,7 @@ static func style_health(view: Dictionary) -> void:
 	Emerald.rect(bar, Rect2(18, 49, 444, 15))
 	Emerald.rect(track, Rect2(0, 0, 444, 15))
 	var fill := view["fill"] as TextureRect
-	fill.texture = preload("res://ui/adventure/hp_fill.svg")
+	fill.texture = preload("res://ui/adventure/stitch/mint_fill.png")
 	Emerald.rect(fill, Rect2(0, 0, 444, 15))
 	var current := view["current_hp_label"] as Label
 	var maximum := view["maximum_hp_label"] as Label
@@ -343,6 +352,6 @@ static func health_icon(view: Dictionary, hero_id: StringName) -> void:
 	var symbol := health.get_node_or_null("IllustratedHeroGlyph") as TextureRect
 	if symbol == null:
 		return
-	var kind: String = {"tigran":"shield", "fyra":"spark", "luma":"leaf", "brutus":"shield", "niko":"spark"}.get(String(hero_id), "shield")
+	var kind: String = {"tigran":"armor", "fyra":"spark", "luma":"leaf", "brutus":"armor", "niko":"spark"}.get(String(hero_id), "armor")
 	symbol.texture = glyph(kind)
 	symbol.modulate = Color("#63cbef") if kind == "spark" else Color("#83e6a3") if kind == "leaf" else GOLD
