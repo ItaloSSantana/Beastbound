@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-23 — Revisão visual da Aventura
+
+### Adicionado
+- Moldura, ícones SVG e barras separados para a apresentação ilustrada.
+
+### Corrigido
+- Alinhamento do cabeçalho e da fase, ordem dos cartões, espaços vazios de habilidades e restauração visual ao navegar.
+- Fundo suavizado e faixa de caminhada ajustada para reduzir sobreposição com os cartões.
+
+### Validação e pendências
+- Testes focados de Aventura, controles, navegação e cabeçalho executados em Godot headless. Renderização OpenGL local conferida.
+- Aprovação visual do usuário e Android físico pendentes. Sem migração de saves ou alteração das regras de combate.
+
 ## 2026-12-23 — Aventura ilustrada
 
 ### Adicionado

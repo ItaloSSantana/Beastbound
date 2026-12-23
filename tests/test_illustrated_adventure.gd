@@ -22,6 +22,13 @@ func _run() -> void:
 	var map := screen.get_node("Regiao/Painel_Regiao/Botao_Mapa") as Control
 	check(absf(controls.get_global_rect().position.y - map.get_global_rect().position.y) < 2, "Controles e mapa alinhados")
 	check(controls.get_global_rect().end.x <= map.get_global_rect().position.x, "Controles não se sobrepõem")
+	var skills := screen.get_node("Habilidades/Painel_Habilidades") as Control
+	check(skills.has_node("IllustratedSkillSurface"), "Painel de habilidades ilustrado")
+	for group_name in ["Habilidades_do_Heroi_Tigran", "Habilidades_do_Heroi_Fyra"]:
+		var group := skills.get_node(group_name) as Control
+		for child in group.get_children():
+			if String(child.name).begins_with("Habilidade_"):
+				check(child.has_node("Espaco_da_Habilidade/IllustratedGlyph"), "Ícone do espaço de habilidade")
 	var header := shell.get("global_header") as Control
 	var resources := shell.get("_compact_resources") as Control
 	for name_key in ["GoldAmount", "CrystalAmount", "EnergyAmount"]:

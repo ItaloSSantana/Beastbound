@@ -170,6 +170,7 @@ func configure_party(party: Array) -> void:
 		_sprites[unit.id] = sprite
 
 		var name_label := view["name_label"] as Label
+		Illustrated.health_icon(view, unit.id)
 		name_label.text = unit.display_name
 		Type.fit_width(name_label, name_label.size.x - 4.0, 33, 23)
 		(view["level_label"] as Label).text = str(unit.level)
@@ -244,7 +245,9 @@ func set_battle_status(status: StringName) -> void:
 	var surface := chip.get_child(0) as Panel
 	var victory := status == &"victory" and not _paused_visual
 	if surface != null:
-		surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else Illustrated.DEEP, Illustrated.GOLD if victory else Illustrated.EDGE, 22))
+		var normal_fill := Color("#073c31") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.DEEP
+		var normal_edge := Color("#237d50") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.EDGE
+		surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else normal_fill, Illustrated.GOLD if victory else normal_edge, 22))
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
@@ -281,7 +284,7 @@ func set_battle_status(status: StringName) -> void:
 		_:
 			_combat_status_label.text = "Em combate"
 			_set_status_dot(Color("#68d88b"))
-			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
+			_combat_status_label.add_theme_color_override("font_color", Color("#83e6a3"))
 
 func restore_unit(unit: CombatantData) -> void:
 	_ensure_enemy_view(unit)
@@ -444,9 +447,13 @@ func layout_actor_overlays() -> void:
 		if not on_screen:
 			continue
 		if health.name == &"Status" and _root.has_node("Fundo_Base/IllustratedAdventureBackdrop"):
-			var slot := 0 if actor.name == &"tigran" else 1
+			var slot := 0
+			for party_index in range(_party_slot_views.size()):
+				if _party_slot_views[party_index]["root"] == actor:
+					slot = 1 - party_index if (_party_slot_views[1]["root"] as Control).visible else 0
+					break
 			health.scale = Vector2.ONE
-			health.position = Vector2(40 + slot * 510, 965) - actor.position
+			health.position = Vector2(40 + slot * 510, 949) - actor.position
 			continue
 		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
 		var extent := health.size * health.scale
@@ -1035,7 +1042,7 @@ func _apply_emerald_adventure() -> void:
 	Emerald.rect(progress, Rect2(12, 109, 345, 29))
 	var segments := progress.get_node("Segmentos") as Control
 	segments.hide()
-	_emerald_wave_bar = EmeraldWaveBar.new()
+	_emerald_wave_bar = preload("res://scripts/ui/illustrated_wave_bar.gd").new()
 	_emerald_wave_bar.name = "EmeraldWaveBar"
 	progress.add_child(_emerald_wave_bar)
 	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 309, 23))
@@ -1277,7 +1284,8 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 			var holder := child as Control
 			var skill_id: StringName = unit.equipped_skills[slot_index] if slot_index < unit.equipped_skills.size() else &""
 			var definition := SkillCatalogScript.get_skill(skill_id, unit.species_id, unit.talent_ranks)
-			holder.visible = not definition.is_empty()
+			var illustrated := skills.has_node("IllustratedSkillSurface")
+			holder.visible = illustrated or not definition.is_empty()
 			if not definition.is_empty():
 				has_visible_skill = true
 				var area := holder.get_node("Espaco_da_Habilidade") as Control
@@ -1317,8 +1325,15 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 				button.size = holder.size
 				button.pressed.connect(_activate_manual_skill.bind(unit.id, skill_id))
 				holder.add_child(button)
+			if illustrated:
+				if definition.is_empty():
+					var stale_input := holder.get_node_or_null("SkillInput") as Button
+					if stale_input != null:
+						stale_input.hide()
+						stale_input.disabled = true
+				Illustrated.skill_slot(holder, index * 2 + slot_index, definition)
 			slot_index += 1
-	empty.visible = not has_visible_skill
+	empty.visible = not has_visible_skill and not skills.has_node("IllustratedSkillSurface")
 
 func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
 	_adventure_vm.use_skill(hero_id, skill_id)

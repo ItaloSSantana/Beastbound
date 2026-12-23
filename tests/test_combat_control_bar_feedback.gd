@@ -58,7 +58,7 @@ func _run() -> void:
 	_check(pause_button.scale.distance_to(Vector2.ONE) < 0.01, "PAUSE retorna à escala original ao soltar")
 	_check(bool(manager.call("is_paused")), "toque pausa o combate pelo fluxo existente")
 	_check(_surface_active(pause_surface, true), "estado pausado mantém o fundo de destaque ativo")
-	_check(pause_label.text == "Retomar" and pause_icon.texture.resource_path.ends_with("adventure_icons/resume.png"), "estado pausado mostra RETOMAR e o ícone correspondente")
+	_check(pause_label.text == "Retomar" and pause_icon.texture.resource_path.ends_with("illustrated_icons/play.svg"), "estado pausado mostra RETOMAR e o ícone correspondente")
 	await process_frame
 	_capture("paused")
 

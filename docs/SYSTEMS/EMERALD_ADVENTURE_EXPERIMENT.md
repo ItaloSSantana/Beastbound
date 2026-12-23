@@ -52,3 +52,9 @@ Inventory polish after local visual feedback: capacity track and fill use fixed 
 ## Aventura ilustrada
 
 A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os controles existentes. O cabeçalho e a navegação persistentes recebem o estilo apenas nessa rota e recuperam a apresentação compartilhada ao sair. O fundo vertical ilustrado fica fixo enquanto o chão mantém o loop do JourneyController. Os dados de vida, ondas, habilidades e ações continuam ligados aos serviços existentes. A comparação visual em dispositivo permanece pendente.
+
+### Revisão visual da Aventura
+
+A composição foi comparada à tela “Aventura — Ilustrada Clean” do Stitch. A paleta usa os valores da exportação e a tipografia usa Nunito. Moldura, ícones, barras e fundo são recursos separados da interface. Os ícones foram desenhados em SVG para esta implementação.
+
+Os espaços mostram as habilidades realmente equipadas ou o estado vazio. A posição dos cartões acompanha os espaços da equipe, e a apresentação reserva uma faixa livre para os personagens. O fundo permanece fixo e o chão continua no loop existente. A aprovação visual final e a validação em Android seguem pendentes.

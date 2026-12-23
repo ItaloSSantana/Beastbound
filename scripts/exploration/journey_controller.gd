@@ -55,6 +55,9 @@ var _presentation_ground_offset := 0.0
 func _ready() -> void:
 	# Presentation offset only: battle positions, range and attack timing stay logical.
 	_presentation_ground_offset = maxf(0.0, _combat_area.size.y - 950.0) * 0.60
+	# Leave room for the illustrated health cards below the walking lane.
+	if get_parent().get_parent().has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+		_presentation_ground_offset -= 60.0
 	var illustrated := _prepare_illustrated_background()
 	_setup_background_layer("background_forest", "background_forest_repeat", ILLUSTRATED_FOREST_SPEED if illustrated else FOREST_SPEED, illustrated)
 	_setup_background_layer("background_decorations", "background_decorations_repeat", ILLUSTRATED_TERRAIN_SPEED if illustrated else DECORATION_SPEED, illustrated)
