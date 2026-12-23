@@ -69,6 +69,7 @@ var _help_index_requested := false
 var _services: Node
 
 const FigmaUI = preload("res://scripts/ui/figma_adventure_ui.gd")
+const FigmaPage = preload("res://scripts/ui/figma_game_page.gd")
 var _figma_header: Control
 var _figma_nav: Control
 var _figma_nav_art: TextureRect
@@ -185,6 +186,11 @@ func navigate(route: StringName) -> void:
 		_apply_illustrated_shell()
 	_update_shared_stage_visibility()
 	$ScreenContainer.add_child(screen)
+	if route in [&"equipment", &"heroes", &"missions", &"map"]:
+		var page := FigmaPage.new()
+		screen.add_child(page)
+		page.setup(route, screen, self)
+		page.layout(size, _safe_top, _safe_bottom)
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 	_update_selected()
@@ -1374,6 +1380,10 @@ func _layout_figma_shell() -> void:
 	if not is_instance_valid(_figma_header) or size.x <= 0 or size.y <= 0:
 		return
 	var m := FigmaUI.metrics(size, _safe_top, _safe_bottom)
+	if is_instance_valid(screen):
+		var page := screen.get_node_or_null("FigmaPage")
+		if page != null:
+			page.call("layout", size, _safe_top, _safe_bottom)
 	_figma_header.position = Vector2(m.x, _safe_top)
 	_figma_header.scale = Vector2(m.y, m.y * FigmaUI.VERTICAL_RATIO)
 	var nav_y := size.y - _safe_bottom - 79.0 * m.y * FigmaUI.VERTICAL_RATIO

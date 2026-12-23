@@ -125,6 +125,18 @@ func _bar(parent: Control, rect: Rect2, bond: Dictionary) -> void:
 
 
 
+const PageUI = preload("res://scripts/ui/figma_adventure_ui.gd")
+
+func _figma_texture(parent: Control, tex: Texture2D, rect: Rect2) -> void:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	t.position = rect.position
+	t.size = rect.size
+
 func _rebuild() -> void:
 	_rebuild_pending = false
 	if not is_inside_tree():
@@ -132,84 +144,92 @@ func _rebuild() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	var bounds := Rect2(0, 0, 1004, 1240)
-	RoyalArt.page_chrome(self, bounds, "VÍNCULOS DE " + _vm.hero_name(hero_id).to_upper(), "chain", BOND_ICON)
-	RoyalArt.page_close(self, RoyalArt.page_close_rect(bounds), func() -> void: close_requested.emit(), "BackToHeroes")
-	var body := Control.new()
-	body.name = "BondBody"
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(body)
-	body.position = Vector2(18, 142)
-	body.size = Vector2(1004, 1064)
-	body.scale = Vector2.ONE * (968.0 / 1004.0)
-	var map := _panel(body, Rect2(0, 0, 1004, 515))
-	map.name = "BondMap"
-	ScreenBackdrop.mount(map, FigmaSkin.BONDS, 0.0, 1)
-	var positions := [Vector2(18, 18), Vector2(672, 18), Vector2(18, 267), Vector2(672, 267)]
-	var center := Vector2(502, 257.5)
-	var circle := _panel(map, Rect2(343, 92, 318, 331), Design.BACKGROUND, Design.ACTION_OUTLINE)
-	_portrait(circle, hero_id, Rect2(26, 16, 266, 246))
-	_label(circle, _vm.hero_name(hero_id), Rect2(0, 262, 318, 55), 34, Design.MODAL_GOLD, true)
+	var frame := Control.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(frame)
+	frame.size = Vector2(390, 724)
+	frame.scale = Vector2(1004.0 / 390.0, 1240.0 / 724.0)
+	var crop := AtlasTexture.new()
+	crop.atlas = preload("res://ui/figma_pages/bonds.png")
+	crop.region = Rect2(0, 0, 1170, 2172)
+	var art := TextureRect.new()
+	art.texture = crop
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(art)
+	art.size = Vector2(390, 724)
+	PageUI.label(frame, "Back", "Voltar", Rect2(49, 24, 34, 12), 12, PageUI.INK, PageUI.DISPLAY, HORIZONTAL_ALIGNMENT_CENTER)
+	PageUI.label(frame, "Title", "Vínculos", Rect2(143, 21, 85, 18), 18)
+	PageUI.hit(frame, "BackToHeroes", Rect2(12, 12, 83, 36), func(): close_requested.emit())
+	var team := _vm.team()
+	var active_count := 0
+	for member in team:
+		if member != hero_id and _vm.valid_pair(hero_id, StringName(member)):
+			active_count += 1
+	PageUI.label(frame, "Active", "%d/4 ativos" % active_count, Rect2(293, 24, 72, 12), 12, PageUI.GOLD, PageUI.MONO)
+	PageUI.label(frame, "MapTitle", "Vínculos de " + _vm.hero_name(hero_id), Rect2(33, 77, 175, 16), 11, PageUI.INK)
+	var positions := [Vector2(29, 45), Vector2(241, 45), Vector2(29, 269), Vector2(241, 269)]
 	var index := 0
-	var team: Array = _vm.team()
 	for id in ORDER:
 		if id == hero_id:
 			continue
 		var at: Vector2 = positions[index]
 		var line := Line2D.new()
-		var in_team: bool = team.has(hero_id) and team.has(id)
-		var recruited := _vm.unlocked(id)
-		line.width = 4.0 if in_team or id == partner_id else 2.0
-		line.default_color = Type.GOLD_INK if in_team else XP_COLOR if recruited else Color("#49615b")
-		line.points = PackedVector2Array([center, at + Vector2(157, 115)])
-		map.add_child(line)
-		map.move_child(line, 1)
-		var bond: Dictionary = _vm.describe(hero_id, id)
+		line.width = 2
+		line.default_color = PageUI.GOLD if id == partner_id else Color("#3c7278")
+		line.points = PackedVector2Array([Vector2(195, 213), at + Vector2(48, 51)])
+		frame.add_child(line)
 		var card := Button.new()
 		card.name = "Partner_" + String(id)
+		FigmaSkin.apply_button(card, id == partner_id)
 		card.focus_mode = Control.FOCUS_NONE
-		RoyalArt.adapted_button(card, id == partner_id)
-		map.add_child(card)
+		frame.add_child(card)
 		card.position = at
-		card.size = Vector2(314, 230)
+		card.size = Vector2(96, 102)
 		card.pressed.connect(select_partner.bind(id))
-		_portrait(card, id, Rect2(10, 12, 84, 84))
-		_label(card, _vm.hero_name(id), Rect2(102, 12, 200, 42), 30)
-		_label(card, "Nv. %d/5" % int(bond["level"]), Rect2(102, 54, 200, 35), 25, Design.MODAL_GOLD)
-		_label(card, str(bond["name"]), Rect2(12, 100, 290, 61), 25, Design.TEXT, false, true)
-		_bar(card, Rect2(15, 166, 284, 18), bond)
-		var tag := "Na equipe · +" + BondVM.percent(float(bond["power"])) if in_team else "+" + BondVM.percent(float(bond["power"])) + " potencial"
-		if not _vm.unlocked(id):
-			tag = "Não recrutado"
-		_label(card, tag, Rect2(12, 186, 290, 34), 23, Design.MODAL_GOLD if hero_id in team and id in team else Design.MUTED)
+		_figma_texture(card, Visuals.portrait(id), Rect2(13, 5, 70, 65))
+		PageUI.label(card, "Name", _vm.hero_name(id), Rect2(3, 71, 90, 15), 11, PageUI.INK, PageUI.DISPLAY, HORIZONTAL_ALIGNMENT_CENTER)
+		PageUI.label(card, "State", "Recrutado" if _vm.unlocked(id) else "Não recrutado", Rect2(3, 86, 90, 13), 9, PageUI.MUTED, PageUI.MONO, HORIZONTAL_ALIGNMENT_CENTER)
 		index += 1
+	var center := Panel.new()
+	center.add_theme_stylebox_override("panel", FigmaSkin.style("tile"))
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(center)
+	center.position = Vector2(134, 146)
+	center.size = Vector2(96, 96)
+	_figma_texture(center, Visuals.portrait(hero_id), Rect2(9, 5, 78, 68))
+	PageUI.label(center, "Name", _vm.hero_name(hero_id), Rect2(3, 74, 90, 18), 12, PageUI.GOLD, PageUI.DISPLAY, HORIZONTAL_ALIGNMENT_CENTER)
+	PageUI.label(frame, "Hint", "Toque em um parceiro para consultar o vínculo", Rect2(58, 440, 274, 16), 11, PageUI.MUTED, PageUI.BODY, HORIZONTAL_ALIGNMENT_CENTER)
 	var bond: Dictionary = _vm.describe(hero_id, partner_id)
 	if bond.is_empty():
 		return
-	var details := _panel(body, Rect2(0, 527, 1004, 415), Design.SURFACE, Design.ACTION_OUTLINE)
-	details.name = "BondDetails"
-	_portrait(details, hero_id, Rect2(16, 15, 99, 99))
-	var icon := TextureRect.new()
-	icon.texture = BOND_ICON
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	details.add_child(icon)
-	Design.center_ink(icon, Rect2(116, 43, 44, 44))
-	_portrait(details, partner_id, Rect2(161, 15, 99, 99))
-	_label(details, str(bond["name"]), Rect2(280, 12, 700, 62), 40, Design.TEXT, false, true)
-	_label(details, _vm.hero_name(hero_id) + " + " + _vm.hero_name(partner_id), Rect2(280, 76, 700, 38), 27, Design.MUTED)
-	_label(details, str(bond["description"]), Rect2(24, 122, 956, 83), 31, Design.TEXT, false, true)
-	var level := int(bond["level"])
-	var progress := "Nível 5/5 · Vínculo máximo" if level == 5 else "Nível %d/5  ·  %d / %d XP" % [level, int(bond["xp"]), int(bond["next_xp"])]
-	_label(details, progress, Rect2(24, 210, 956, 43), 30, Design.MODAL_GOLD)
-	_bar(details, Rect2(24, 257, 956, 22), bond)
-	_label(details, ("Bônus em equipe: +" if hero_id in team and partner_id in team else "Bônus potencial: +") + BondVM.percent(float(bond["power"])), Rect2(24, 285, 500, 47), 33, Design.MODAL_GOLD)
-	_label(details, "Máximo: +" + BondVM.percent(float(bond["max"])), Rect2(540, 285, 440, 47), 29, Design.MUTED)
+	var detail := Panel.new()
+	detail.add_theme_stylebox_override("panel", FigmaSkin.style("panel"))
+	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(detail)
+	detail.position = Vector2(12, 477)
+	detail.size = Vector2(366, 240)
+	PageUI.label(detail, "Bond", str(bond.name), Rect2(15, 12, 230, 22), 15, PageUI.GOLD)
+	PageUI.label(detail, "Pair", _vm.hero_name(hero_id) + " + " + _vm.hero_name(partner_id), Rect2(15, 35, 330, 18), 12)
+	PageUI.label(detail, "Level", "Nível %d/5" % int(bond.level), Rect2(250, 12, 100, 22), 11, PageUI.GOLD, PageUI.MONO, HORIZONTAL_ALIGNMENT_RIGHT)
+	PageUI.label(detail, "XP", "Experiência · %d / %d XP" % [int(bond.xp), int(bond.next_xp)], Rect2(15, 76, 335, 21), 11, PageUI.INK, PageUI.MONO)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = maxi(1, int(bond.next_xp))
+	bar.value = int(bond.xp)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail.add_child(bar)
+	bar.position = Vector2(15, 103)
+	bar.size = Vector2(336, 8)
+	PageUI.label(detail, "Bonus", "Bônus atual: +%s" % BondVM.percent(float(bond.power)), Rect2(15, 128, 220, 20), 12, PageUI.GOLD)
+	PageUI.label(detail, "Max", "Máximo: +%s" % BondVM.percent(float(bond.max)), Rect2(230, 128, 120, 20), 10, PageUI.MUTED, PageUI.MONO, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in range(5):
-		var step := _panel(details, Rect2(24 + i * 193, 341, 184, 58), Design.ELEVATED, Design.GOLD if i + 1 == level else Design.BORDER)
-		_label(step, "%d · +%s" % [i + 1, BondVM.percent(float(bond["max"]) * float(i) / 4.0)], Rect2(0, 0, 184, 58), 25, Design.MODAL_GOLD if i + 1 <= level else Design.MUTED, true)
-	var footer := _panel(body, Rect2(0, 954, 1004, 110))
-	var names: PackedStringArray = []
-	for id in team:
-		names.append(_vm.hero_name(StringName(id)))
-	_label(footer, "Equipe: " + " + ".join(names), Rect2(20, 5, 964, 44), 30, Design.MODAL_GOLD)
-	_label(footer, "Toque em outro parceiro para consultar. O bônus exige ambos vivos em combate.", Rect2(20, 49, 964, 56), 25, Design.MUTED, false, true)
+		var step := Panel.new()
+		step.add_theme_stylebox_override("panel", FigmaSkin.style("selected" if i + 1 == int(bond.level) else "tile"))
+		step.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail.add_child(step)
+		step.position = Vector2(15 + i * 68, 155)
+		step.size = Vector2(64, 38)
+		PageUI.label(step, "Rank", "Nv. %d" % (i + 1), Rect2(2, 1, 60, 17), 10, PageUI.INK, PageUI.MONO, HORIZONTAL_ALIGNMENT_CENTER)
+		PageUI.label(step, "Power", "+%s" % BondVM.percent(float(bond.max) * float(i) / 4.0), Rect2(2, 18, 60, 17), 10, PageUI.GOLD, PageUI.MONO, HORIZONTAL_ALIGNMENT_CENTER)
+	PageUI.label(detail, "Rule", "O bônus exige ambos vivos em combate.", Rect2(15, 204, 336, 24), 11, PageUI.MUTED, PageUI.BODY, HORIZONTAL_ALIGNMENT_CENTER)

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-23 — Composição Figma nas abas internas
+
+### Adicionado
+- Camada de apresentação baseada nas coordenadas dos frames do Figma para Heróis, Inventário, Missões e Mapa, com textos e controles nativos vinculados aos serviços existentes.
+- Teste focado de navegação e seleção das novas páginas.
+
+### Alterado
+- Habilidades e Vínculos passam a usar a composição dos frames ilustrados para identidade, seleção e detalhes.
+- Inventário passa a apresentar três colunas com rolagem e painel de detalhes. Missões usam cartões compactos e categorias do frame.
+
+### Corrigido
+- A troca anterior de superfícies preservava a organização antiga. A apresentação das abas agora usa dimensões e posições dos frames.
+
+### Validação e pendências
+- Testes headless de páginas, navegação e painel inicial de talentos executados em Godot 4.8. A validação visual em Godot 4.7.2 permanece pendente.
+- Perfil, Configurações, Bestiário e demais modais ainda usam a integração visual compartilhada anterior. Sem migração de saves ou alteração das regras de jogo.
+
 ## 2026-12-23 — Recursos Figma nas telas internas
 
 ### Adicionado
