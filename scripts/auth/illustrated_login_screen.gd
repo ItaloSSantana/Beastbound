@@ -24,6 +24,8 @@ var _fields: Dictionary = {}
 var _entering := false
 var _keyboard_shift := 0.0
 var _focus_before_modal: Control
+var _entrance_tween: Tween
+var _form_tween: Tween
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,8 +68,33 @@ func _ready() -> void:
 	resized.connect(_layout)
 	_layout()
 	_rebuild()
+	_play_entrance(panel_group)
 	if _scoped_enabled():
 		call_deferred("_resume_scoped_session")
+
+func _play_entrance(panel_group: Control) -> void:
+	panel_group.modulate.a = 0.0
+	_heroes.modulate.a = 0.0
+	_entrance_tween = create_tween().set_parallel(true)
+	_entrance_tween.tween_property(panel_group, "modulate:a", 1.0, 0.28)
+	_entrance_tween.tween_property(_heroes, "modulate:a", 1.0, 0.35).set_delay(0.10)
+
+func _animate_form() -> void:
+	if _form_tween != null and _form_tween.is_valid():
+		_form_tween.kill()
+	_form.modulate.a = 0.0
+	_form_tween = _form.create_tween()
+	_form_tween.tween_property(_form, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_SINE)
+
+func _animate_feedback(visual: Control, target: float) -> void:
+	if not is_instance_valid(visual):
+		return
+	var previous := visual.get_meta("feedback_tween") as Tween if visual.has_meta("feedback_tween") else null
+	if previous != null and previous.is_valid():
+		previous.kill()
+	var tween := visual.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	visual.set_meta("feedback_tween", tween)
+	tween.tween_property(visual, "scale", Vector2.ONE * target, 0.10 if target < 1.0 else 0.16)
 
 func _image(texture: Texture2D) -> TextureRect:
 	var image := TextureRect.new()
@@ -125,6 +152,30 @@ func _hotspot(parent: Control, rect: Rect2, action: Callable, hint: String) -> B
 	focus.set_corner_radius_all(16)
 	button.add_theme_stylebox_override("focus", focus)
 	_place(parent, button, rect)
+	# Visual feedback does not move the button's input rectangle.
+	var feedback := Panel.new()
+	feedback.name = "Feedback"
+	feedback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	feedback.size = button.size
+	feedback.modulate.a = 0.0
+	var glow := StyleBoxFlat.new()
+	glow.bg_color = Color(1.0, 0.86, 0.70, 0.18)
+	glow.set_corner_radius_all(roundi(18 * DENSITY))
+	feedback.add_theme_stylebox_override("panel", glow)
+	button.add_child(feedback)
+	var animate_overlay := func(amount: float):
+		var old := feedback.get_meta("fade") as Tween if feedback.has_meta("fade") else null
+		if old != null and old.is_valid():
+			old.kill()
+		var tween := feedback.create_tween()
+		feedback.set_meta("fade", tween)
+		tween.tween_property(feedback, "modulate:a", amount, 0.10)
+	button.mouse_entered.connect(func(): animate_overlay.call(0.35))
+	button.mouse_exited.connect(func(): animate_overlay.call(0.0))
+	button.button_down.connect(func(): animate_overlay.call(0.9))
+	button.button_up.connect(func(): animate_overlay.call(0.0))
+	button.focus_entered.connect(func(): animate_overlay.call(0.35))
+	button.focus_exited.connect(func(): animate_overlay.call(0.0))
 	button.pressed.connect(action)
 	return button
 
@@ -153,6 +204,14 @@ func _input_field(parent: Control, data: Dictionary, key: String) -> void:
 	var field_size := parent.size / DENSITY
 	var right := 45.0 if password else 18.0
 	_place(parent, input, Rect2(text_rect.position.x, 0, field_size.x - text_rect.position.x - right, field_size.y))
+	input.focus_entered.connect(func():
+		var artwork := parent.get_node_or_null("Visual") as CanvasItem
+		if is_instance_valid(artwork):
+			artwork.create_tween().tween_property(artwork, "modulate", Color(1.15, 1.15, 1.15), 0.14))
+	input.focus_exited.connect(func():
+		var artwork := parent.get_node_or_null("Visual") as CanvasItem
+		if is_instance_valid(artwork):
+			artwork.create_tween().tween_property(artwork, "modulate", Color.WHITE, 0.14))
 	_fields[key] = input
 	if password:
 		var slash := Line2D.new()
@@ -182,7 +241,13 @@ func _rebuild() -> void:
 		group.name = "Figma_%s" % str(data["id"])
 		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_place(_form, group, _rect(data["rect"]))
-		_place(group, _image(data["texture"]), Rect2(Vector2.ZERO, group.size / DENSITY))
+		var visual := Control.new()
+		visual.name = "Visual"
+		visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visual.size = group.size
+		visual.pivot_offset = group.size * 0.5
+		group.add_child(visual)
+		_place(visual, _image(data["texture"]), Rect2(Vector2.ZERO, group.size / DENSITY))
 		var id: int = data["id"]
 		var field_key := ""
 		match id:
@@ -194,13 +259,21 @@ func _rebuild() -> void:
 			_input_field(group, data, field_key)
 			continue
 		for caption in data["texts"]:
-			_caption(group, caption)
+			_caption(visual, caption)
 		match id:
 			19, 133:
 				_hotspot(group, Rect2(0, 0, 119, 40), func(): _set_mode("login"), "Entrar")
 				_hotspot(group, Rect2(119, 0, 119, 40), func(): _set_mode("register"), "Registrar")
-			53: _hotspot(group, Rect2(34, 2, 202, 64), _submit_login, "Entrar")
-			184: _hotspot(group, Rect2(34, 2, 202, 64), _submit_register, "Criar conta")
+			53:
+				var primary := _hotspot(group, Rect2(34, 2, 202, 64), _submit_login, "Entrar")
+				primary.button_down.connect(func(): _animate_feedback(visual, 0.97))
+				primary.button_up.connect(func(): _animate_feedback(visual, 1.0))
+				primary.mouse_exited.connect(func(): _animate_feedback(visual, 1.0))
+			184:
+				var primary := _hotspot(group, Rect2(34, 2, 202, 64), _submit_register, "Criar conta")
+				primary.button_down.connect(func(): _animate_feedback(visual, 0.97))
+				primary.button_up.connect(func(): _animate_feedback(visual, 1.0))
+				primary.mouse_exited.connect(func(): _animate_feedback(visual, 1.0))
 			73: _hotspot(group, Rect2(Vector2.ZERO, group.size / DENSITY), func(): _set_mode("recovery"), "Esqueci minha senha")
 			85, 213:
 				_hotspot(group, Rect2(16, 0, 115, 40), func(): _vm.submit_social("google"), "Google")
@@ -212,6 +285,7 @@ func _rebuild() -> void:
 				_hotspot(group, Rect2(160, 0, 105, 15), func(): _notice("Termos de Uso", "Os termos serão adicionados antes do lançamento."), "Termos de Uso")
 	if _vm.mode == "recovery":
 		_recovery()
+	_animate_form()
 
 func _recovery() -> void:
 	# Reuse the email field and the same illustrated action surfaces.
@@ -305,6 +379,8 @@ func _notice(title: String, message: String) -> void:
 	close.add_theme_font_override("font", NUNITO_BOLD)
 	_place(panel, close, Rect2(90, 153, 140, 40))
 	close.pressed.connect(_close_notice)
+	_modal.modulate.a = 0.0
+	_modal.create_tween().tween_property(_modal, "modulate:a", 1.0, 0.15)
 	close.grab_focus()
 
 func _close_notice() -> void:
@@ -368,5 +444,6 @@ func _process(delta: float) -> void:
 	if absf(next - _keyboard_shift) > 0.1:
 		_keyboard_shift = next
 		_layout()
+
 
 
