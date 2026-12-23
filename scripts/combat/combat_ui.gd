@@ -33,6 +33,9 @@ var _emerald_wave_bar: Control
 const EmeraldWaveBar = preload("res://scripts/ui/emerald_wave_bar.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
+const NativeHUD = preload("res://scenes/ui/adventure_native_hud.tscn")
+var _native_hud: Control
+var _native_refresh_elapsed := 0.0
 var _party_slot_views: Array[Dictionary] = []
 var _phase_label: Label
 var _emerald_chapter_index := -1
@@ -83,6 +86,23 @@ func _ready() -> void:
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 	set_global_control_state(_adventure_vm.paused(), _adventure_vm.repeating())
 	_setup_stage6_combat_tools()
+	_install_native_hud.call_deferred()
+
+func _install_native_hud() -> void:
+	if not is_instance_valid(_root) or not _root.is_inside_tree():
+		return
+	_native_hud = NativeHUD.instantiate() as Control
+	_root.add_child(_native_hud)
+	_native_hud.call("bind_combat", self)
+	# Keep the old nodes as data/input compatibility targets for the combat runtime.
+	(_root.get_node("Regiao") as Control).hide()
+	(_root.get_node("Combate/Indicadores_do_Combate") as Control).hide()
+	(_root.get_node("Habilidades") as Control).hide()
+	for view in _party_slot_views:
+		((view["name_label"] as Label).get_parent() as Control).hide()
+	var shell := get_tree().current_scene
+	if shell != null and shell.get("screen") == _root:
+		_native_hud.call("apply_safe_insets", float(shell.get("_safe_top")), float(shell.get("_safe_bottom")))
 
 func _setup_stage6_combat_tools() -> void:
 	var battle_area := _root.get_node_or_null("Combate") as Control
@@ -155,7 +175,7 @@ func configure_party(party: Array) -> void:
 			continue
 
 		slot_root.visible = true
-		(slot_root.get_node("Status") as Control).show()
+		(slot_root.get_node("Status") as Control).hide()
 		var sprite := view["sprite"] as TextureRect
 		_kill_tween(_sprite_tweens, sprite)
 		HeroVisuals.configure(sprite, unit.id)
@@ -1665,6 +1685,10 @@ var _chest_panel: VBoxContainer
 var _final_chest_button: Button
 
 func _process(_delta: float) -> void:
+	_native_refresh_elapsed += _delta
+	if _native_refresh_elapsed >= 0.12 and is_instance_valid(_native_hud):
+		_native_refresh_elapsed = 0.0
+		_native_hud.call("refresh")
 	if is_instance_valid(_final_chest_button):
 		_final_chest_button.text = _adventure_vm.final_chest_text()
 

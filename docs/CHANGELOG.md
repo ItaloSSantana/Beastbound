@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-23 — Aventura em cena nativa
+
+### Adicionado
+- Cena de HUD com containers, botões, labels e barras nativas e tema reutilizável.
+
+### Alterado
+- Aventura conecta os controles nativos ao combate existente e respeita os recuos da Safe Area. Cabeçalho e navegação continuam globais no shell.
+
+### Corrigido
+- Alinhamento das ações e distribuição das habilidades por containers. Controles legados ficam ocultos na Aventura.
+
+### Validação e pendências
+- Renderização OpenGL local e testes focados de HUD, ações e navegação. Aprovação visual e Android físico pendentes. Sem migração de saves.
+
+
 ## 2026-12-23 — Renderização dos componentes do Stitch
 
 ### Adicionado

@@ -144,7 +144,7 @@ func _release_pointer(pointer_id: String, point: Vector2) -> void:
 func _find_target_at(point: Vector2) -> Control:
 	# Prioritize the small controls before broader navigation areas if the layout ever overlaps.
 	for target in [_map_button]:
-		if target.get_global_rect().has_point(point):
+		if target.is_visible_in_tree() and target.get_global_rect().has_point(point):
 			return target
 	for target in _skill_slots:
 		# Native skill buttons must receive their own press and release.

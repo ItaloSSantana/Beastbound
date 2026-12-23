@@ -631,6 +631,10 @@ func _sync_adventure_header_inset() -> void:
 				indicators.position.y = -115.0 + _safe_top
 
 func _update_embedded_missions_layout() -> void:
+	if is_instance_valid(screen):
+		var native_hud := screen.get_node_or_null("AdventureNativeHUD")
+		if native_hud != null:
+			native_hud.call("apply_safe_insets", _safe_top, _safe_bottom)
 	if is_instance_valid(screen) and screen.is_node_ready() and screen.has_method("apply_shared_header_layout"):
 		screen.call("apply_shared_header_layout", _safe_top, _safe_bottom)
 
