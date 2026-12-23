@@ -46,6 +46,9 @@ func _ready() -> void:
 	# Shared layers stay in place when the ViewModel switches forms.
 	var panel := _image(PANEL)
 	panel.name = "PanelArtwork"
+	var cleanup := ShaderMaterial.new()
+	cleanup.shader = preload("res://scripts/auth/panel_edge_cleanup.gdshader")
+	panel.material = cleanup
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_place(_canvas, panel, Rect2(12, 153, 366, 552))
 	_form = Control.new()
