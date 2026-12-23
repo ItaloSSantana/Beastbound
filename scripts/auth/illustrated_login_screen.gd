@@ -49,7 +49,7 @@ func _ready() -> void:
 	var cleanup := ShaderMaterial.new()
 	cleanup.shader = preload("res://scripts/auth/panel_edge_cleanup.gdshader")
 	panel.material = cleanup
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_place(_canvas, panel, Rect2(12, 153, 366, 552))
 	_form = Control.new()
 	_form.name = "Form"
