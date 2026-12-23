@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-23 — Finalização visual da Aventura
+
+### Alterado
+- Cabeçalho e navegação globais com a mesma apresentação em todas as rotas do shell.
+- Tipografia Baloo 2 e JetBrains Mono, ícones Material Symbols e superfícies com gradientes baseados no Stitch.
+
+### Corrigido
+- Alinhamento dos controles da fase, legendas e ícones das habilidades, atalhos e cartões de vida.
+- Preservação da geometria do shell ao alternar entre telas.
+
+### Validação e pendências
+- Testes focados de Aventura, controles, navegação e cabeçalho em Godot 4.8. Renderização OpenGL conferida localmente.
+- Android físico e aprovação visual do usuário seguem fora desta validação. Sem migração de saves ou mudanças nas regras de combate.
+
+## 2026-12-23 — Componentes ilustrados compartilhados
+
+### Alterado
+- Moldura baseada no SVG do Stitch e botões com cores e gradientes da tela de referência.
+- Cabeçalho e navegação ilustrados aplicados às rotas principais.
+
+### Validação e pendências
+- Verificações focadas de controles, navegação e cabeçalho em Godot headless e renderização OpenGL local. Comparação visual final e Android físico pendentes.
+
+
 ## 2026-12-23 — Revisão visual da Aventura
 
 ### Adicionado

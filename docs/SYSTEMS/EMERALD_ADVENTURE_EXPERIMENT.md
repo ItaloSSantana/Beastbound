@@ -51,10 +51,10 @@ Inventory polish after local visual feedback: capacity track and fill use fixed 
 
 ## Aventura ilustrada
 
-A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os controles existentes. O cabeçalho e a navegação persistentes recebem o estilo apenas nessa rota e recuperam a apresentação compartilhada ao sair. O fundo vertical ilustrado fica fixo enquanto o chão mantém o loop do JourneyController. Os dados de vida, ondas, habilidades e ações continuam ligados aos serviços existentes. A comparação visual em dispositivo permanece pendente.
+A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os controles existentes. O cabeçalho e a navegação são globais e mantêm a mesma apresentação nas rotas do shell. O fundo vertical ilustrado fica fixo enquanto o chão mantém o loop do JourneyController. Os dados de vida, ondas, habilidades e ações continuam ligados aos serviços existentes.
 
-### Revisão visual da Aventura
+### Referência Stitch
 
-A composição foi comparada à tela “Aventura — Ilustrada Clean” do Stitch. A paleta usa os valores da exportação e a tipografia usa Nunito. Moldura, ícones, barras e fundo são recursos separados da interface. Os ícones foram desenhados em SVG para esta implementação.
+A tela “Aventura — Ilustrada Clean” orienta a geometria e os gradientes das superfícies. A moldura utiliza o SVG exportado, com a folha integrada. Os ícones vêm de Google Material Symbols, com licença Apache 2.0 em `ui/adventure/illustrated_icons/LICENSE.txt`. Baloo 2 e JetBrains Mono são distribuídas com suas licenças OFL em `fonts/illustrated`. Nunito permanece como fonte de corpo.
 
-Os espaços mostram as habilidades realmente equipadas ou o estado vazio. A posição dos cartões acompanha os espaços da equipe, e a apresentação reserva uma faixa livre para os personagens. O fundo permanece fixo e o chão continua no loop existente. A aprovação visual final e a validação em Android seguem pendentes.
+O HUD reserva uma faixa livre para os personagens e exibe as habilidades realmente equipadas. Espaços sem habilidade exibem o estado vazio. O mapa continua acessível pelo controle da fase. A navegação não modifica as regras do combate ou os saves.

@@ -36,7 +36,7 @@ func _ready() -> void:
 	_pause_icon.texture = Illustrated.glyph("pause")
 	_pause_icon.modulate = Illustrated.GOLD
 	_repeat_icon.texture = Illustrated.glyph("repeat")
-	_repeat_icon.modulate = Illustrated.GOLD
+	_repeat_icon.modulate = Color("#38bdf8")
 	_pause_icon.custom_minimum_size = Vector2(32, 32)
 	_repeat_icon.custom_minimum_size = Vector2(32, 32)
 	_pause_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -46,7 +46,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.SURFACE, Illustrated.EDGE, 28))
+		surface.add_theme_stylebox_override("panel", Illustrated.cozy("pill"))
 		_action_surfaces[button] = surface
 		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
@@ -59,7 +59,7 @@ func _ready() -> void:
 	_repeat_button.button_up.connect(_on_repeat_button_up)
 	_repeat_button.pressed.connect(_on_repeat_button_pressed)
 	for caption in [_pause_label, _repeat_label]:
-		Illustrated.label(caption, 27, Illustrated.INK)
+		Illustrated.headline(caption, 32, Illustrated.INK)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.custom_minimum_size.x = 130.0
 		caption.clip_text = true
@@ -73,8 +73,8 @@ func _ready() -> void:
 	if manager != null:
 		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
 
-func _button_surface(active: bool) -> StyleBoxFlat:
-	return Illustrated.surface(Illustrated.DEEP if active else Illustrated.SURFACE, Illustrated.GOLD if active else Illustrated.EDGE, 28)
+func _button_surface(active: bool) -> StyleBox:
+	return Illustrated.cozy("coral" if active else "pill")
 
 func _on_pause_button_down() -> void:
 	animate_button_scale(_pause_button, BUTTON_PRESS_SCALE, PRESS_DURATION)
@@ -129,7 +129,7 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
 	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", _button_surface(repeat_enabled))
-	_repeat_icon.modulate = Illustrated.GOLD
+	_repeat_icon.modulate = Color("#38bdf8")
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:
 		caption.clip_text = true

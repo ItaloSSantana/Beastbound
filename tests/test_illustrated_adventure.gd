@@ -34,12 +34,22 @@ func _run() -> void:
 	for name_key in ["GoldAmount", "CrystalAmount", "EnergyAmount"]:
 		check(resources.get_rect().encloses((header.get_node(name_key) as Control).get_rect()), "Recurso dentro da faixa: " + name_key)
 	var nav := shell.get("tab_bar") as Control
+	var original_header := header.get_instance_id()
+	var original_nav := nav.get_instance_id()
+	var first_slot := skills.get_node("Habilidades_do_Heroi_Tigran/Habilidade_Rasgar/Espaco_da_Habilidade") as Control
+
+	check(first_slot.has_node("IllustratedCaption"), "Legenda de habilidade independente")
 	check((nav.get_node("NavTab1") as Control).position.x == 40, "Navegação ilustrada")
 	shell.call("navigate", &"heroes")
 	await process_frame
-	check((nav.get_node("NavTab1") as Control).position.x == 0, "Navegação compartilhada restaurada")
-	shell.call("navigate", &"adventure")
-	await process_frame
+	check((nav.get_node("NavTab1") as Control).position.x == 40, "Navegação ilustrada compartilhada")
+	for route in [&"equipment", &"missions", &"map", &"adventure"]:
+		shell.call("navigate", route)
+		await process_frame
+		check((shell.get("global_header") as Control).get_instance_id() == original_header, "Cabeçalho persistente")
+		check((shell.get("tab_bar") as Control).get_instance_id() == original_nav, "Navegação persistente")
+		check((nav.get_node("NavTab1") as Control).position.x == 40, "Geometria global preservada")
+
 	check((shell.get("screen") as Node).has_node("Fundo_Base/IllustratedAdventureBackdrop"), "Aventura reabre com fundo")
 	print("Aventura ilustrada: ", "OK" if failures == 0 else "FALHOU")
 	quit(1 if failures else 0)

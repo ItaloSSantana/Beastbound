@@ -101,10 +101,8 @@ func _run() -> void:
 	_finish(manager)
 
 func _surface_active(panel: Panel, active: bool) -> bool:
-	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
-	var skin = preload("res://scripts/ui/illustrated_adventure_skin.gd")
-	var expected: StyleBoxFlat = skin.surface(skin.DEEP if active else skin.SURFACE, skin.GOLD if active else skin.EDGE, 28)
-	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color and actual.get_border_width(SIDE_LEFT) == expected.get_border_width(SIDE_LEFT)
+	var actual := panel.get_theme_stylebox("panel") as StyleBoxTexture
+	return actual != null and actual.texture.resource_path.ends_with("cozy_coral.svg" if active else "cozy_pill.svg")
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
