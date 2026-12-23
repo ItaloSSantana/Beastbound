@@ -55,9 +55,6 @@
                 <stop offset="100%" stop-color="#1F837B"></stop>
               </linearGradient>
             </defs>
-            <!-- Folha turquesa inferior esquerda -->
-            <path d="M 4 132 C 2 104, 24 80, 66 78 C 56 104, 30 116, 4 132 Z" fill="url(#tlTealGrad)" stroke="#125954" stroke-opacity="0.55" stroke-width="1.4"></path>
-            <path d="M 10 124 Q 29 98 57 84" fill="none" stroke="#166862" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"></path>
             <!-- Folha coral menor direita superior -->
             <path d="M 92 28 C 102 10, 126 2, 148 7 C 138 24, 115 31, 92 28 Z" fill="url(#tlCoralGrad)" stroke="#7D2414" stroke-opacity="0.5" stroke-width="1.4"></path>
             <path d="M 97 25 Q 118 15 140 10" fill="none" stroke="#C2361D" stroke-opacity="0.65" stroke-width="1.6" stroke-linecap="round"></path>
