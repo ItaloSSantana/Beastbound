@@ -11,6 +11,8 @@ const NUNITO_SEMI = preload("res://fonts/auth_illustrated/nunito-600.ttf")
 const BALOO = preload("res://fonts/auth_illustrated/baloo-2-800.ttf")
 const BALOO_BOLD = preload("res://fonts/auth_illustrated/baloo-2-700.ttf")
 const DESIGN := Vector2(390, 884)
+# Draw controls at higher resolution before fitting them to the viewport.
+const DENSITY := 3.0
 const MAIN_SCENE := "res://Main.tscn"
 var _vm := ViewModel.new()
 var _canvas: Control
@@ -36,13 +38,13 @@ func _ready() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_canvas = Control.new()
 	_canvas.name = "IllustratedCanvas"
-	_canvas.size = DESIGN
+	_canvas.size = DESIGN * DENSITY
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_canvas)
 	_form = Control.new()
 	_form.name = "Form"
-	_form.size = DESIGN
+	_form.size = DESIGN * DENSITY
 	_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_form)
 	resized.connect(_layout)
@@ -61,8 +63,8 @@ func _image(texture: Texture2D) -> TextureRect:
 
 func _place(parent: Control, node: Control, rect: Rect2) -> void:
 	parent.add_child(node)
-	node.position = rect.position
-	node.size = rect.size
+	node.position = rect.position * DENSITY
+	node.size = rect.size * DENSITY
 
 func _rect(a: Array) -> Rect2:
 	return Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
@@ -83,16 +85,16 @@ func _caption(parent: Control, data: Dictionary) -> void:
 	label.clip_text = true
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", _font(data["family"], data["style"]))
-	label.add_theme_font_size_override("font_size", roundi(float(data["font"])))
+	label.add_theme_font_size_override("font_size", roundi(float(data["font"]) * DENSITY))
 	label.add_theme_color_override("font_color", Color(data["color"]))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if data["align"] == "CENTER" else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if data["family"] == "Baloo 2" and int(data["font"]) > 26:
 		label.add_theme_color_override("font_shadow_color", Color("#8b2b21"))
-		label.add_theme_constant_override("shadow_offset_y", 2)
+		label.add_theme_constant_override("shadow_offset_y", 6)
 	_place(parent, label, rect)
 	# Preserve the Figma text center if the font's minimum line height is larger.
-	label.position.y = rect.position.y + (rect.size.y - label.size.y) * 0.5
+	label.position.y = rect.position.y * DENSITY + (rect.size.y * DENSITY - label.size.y) * 0.5
 
 func _hotspot(parent: Control, rect: Rect2, action: Callable, hint: String) -> Button:
 	var button := Button.new()
@@ -126,24 +128,24 @@ func _input_field(parent: Control, data: Dictionary, key: String) -> void:
 	elif password:
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
 	input.add_theme_font_override("font", _font(caption["family"], caption["style"]))
-	input.add_theme_font_size_override("font_size", roundi(float(caption["font"])))
+	input.add_theme_font_size_override("font_size", roundi(float(caption["font"]) * DENSITY))
 	input.add_theme_color_override("font_color", Color("#fff1d6"))
 	input.add_theme_color_override("font_placeholder_color", Color(caption["color"]))
 	input.add_theme_color_override("caret_color", Color("#a7e1cf"))
 	for state in ["normal", "focus", "read_only"]:
 		input.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	var field_size := parent.size
+	var field_size := parent.size / DENSITY
 	var right := 45.0 if password else 18.0
 	_place(parent, input, Rect2(text_rect.position.x, 0, field_size.x - text_rect.position.x - right, field_size.y))
 	_fields[key] = input
 	if password:
 		var slash := Line2D.new()
-		slash.width = 1.5
+		slash.width = 1.5 * DENSITY
 		slash.default_color = Color("#fff1d6")
-		slash.add_point(Vector2(3, 15))
-		slash.add_point(Vector2(17, 5))
+		slash.add_point(Vector2(3, 15) * DENSITY)
+		slash.add_point(Vector2(17, 5) * DENSITY)
 		slash.visible = false
-		slash.position = Vector2(field_size.x - 35, (field_size.y - 20) * 0.5)
+		slash.position = Vector2(field_size.x - 35, (field_size.y - 20) * 0.5) * DENSITY
 		slash.z_index = 2
 		parent.add_child(slash)
 		_hotspot(parent, Rect2(field_size.x - 45, 0, 42, field_size.y), func():
@@ -166,7 +168,7 @@ func _rebuild() -> void:
 		group.name = "Figma_%s" % str(data["id"])
 		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_place(_form, group, _rect(data["rect"]))
-		_place(group, _image(data["texture"]), Rect2(Vector2.ZERO, group.size))
+		_place(group, _image(data["texture"]), Rect2(Vector2.ZERO, group.size / DENSITY))
 		var id: int = data["id"]
 		var field_key := ""
 		match id:
@@ -207,11 +209,11 @@ func _recovery() -> void:
 			_form.remove_child(child)
 			child.queue_free()
 	var email_group := _form.get_node("Figma_36") as Control
-	email_group.position.y = 310
+	email_group.position.y = 310 * DENSITY
 	var action := Button.new()
 	action.text = "Recuperar senha"
 	action.add_theme_font_override("font", BALOO)
-	action.add_theme_font_size_override("font_size", 20)
+	action.add_theme_font_size_override("font_size", roundi(20 * DENSITY))
 	_place(_form, action, Rect2(85, 380, 220, 48))
 	action.pressed.connect(func(): _vm.submit_recovery(_text("Email")))
 	var back := Button.new()
@@ -259,7 +261,7 @@ func _notice(title: String, message: String) -> void:
 	if is_instance_valid(_focus_before_modal):
 		_focus_before_modal.release_focus()
 	_modal = Control.new()
-	_modal.size = DESIGN
+	_modal.size = DESIGN * DENSITY
 	_modal.mouse_filter = Control.MOUSE_FILTER_STOP
 	_canvas.add_child(_modal)
 	var shade := ColorRect.new()
@@ -277,7 +279,7 @@ func _notice(title: String, message: String) -> void:
 	heading.text = title
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", BALOO)
-	heading.add_theme_font_size_override("font_size", 20)
+	heading.add_theme_font_size_override("font_size", roundi(20 * DENSITY))
 	_place(panel, heading, Rect2(12, 12, 296, 35))
 	var body := Label.new()
 	body.text = message
@@ -285,7 +287,7 @@ func _notice(title: String, message: String) -> void:
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	body.add_theme_font_override("font", NUNITO)
-	body.add_theme_font_size_override("font_size", 14)
+	body.add_theme_font_size_override("font_size", roundi(14 * DENSITY))
 	_place(panel, body, Rect2(18, 48, 284, 100))
 	var close := Button.new()
 	close.text = "OK"
@@ -333,11 +335,11 @@ func _open_game() -> void:
 func _layout() -> void:
 	if not is_instance_valid(_canvas):
 		return
-	var factor := minf(size.x / DESIGN.x, size.y / DESIGN.y)
+	var factor := minf(size.x / (DESIGN.x * DENSITY), size.y / (DESIGN.y * DENSITY))
 	if factor <= 0:
 		return
 	_canvas.scale = Vector2.ONE * factor
-	_canvas.position = (size - DESIGN * factor) * 0.5 - Vector2(0, _keyboard_shift)
+	_canvas.position = (size - DESIGN * DENSITY * factor) * 0.5 - Vector2(0, _keyboard_shift)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(_canvas):
@@ -352,3 +354,4 @@ func _process(delta: float) -> void:
 	if absf(next - _keyboard_shift) > 0.1:
 		_keyboard_shift = next
 		_layout()
+

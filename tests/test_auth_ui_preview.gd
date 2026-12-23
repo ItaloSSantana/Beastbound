@@ -17,6 +17,10 @@ func _run() -> void:
 	_check(form.has_node("Figma_19") and form.has_node("Figma_53"), "Login artwork")
 	var fields: Dictionary = ui.get("_fields")
 	_check(fields.has("Email") and fields.has("Password"), "Login fields")
+	var email := fields["Email"] as LineEdit
+	var font := email.get_theme_font("font") as FontFile
+	_check(font != null and font.multichannel_signed_distance_field, "Scaled text uses MSDF")
+	_check(email.get_theme_font_size("font_size") >= 42, "Text is drawn at high density")
 	(fields["Email"] as LineEdit).text = "demo@example.invalid"
 	ui.call("_set_mode", "register")
 	await process_frame
