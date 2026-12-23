@@ -20,7 +20,7 @@ func _run() -> void:
 	var shared_header := shell.get_node("GlobalHeader") as Control
 	var first_gold := (shared_header.get_node("GoldAmount") as Label).get_rect()
 	var typography = preload("res://scripts/ui/emerald_typography.gd")
-	_check((shared_header.get_node("PlayerName") as Label).get_theme_font("font") == typography.FONT_BODY, "(shared_header.get_node(\"PlayerName\") as Label).get_theme_font(\"font\") == typography.FONT_BODY")
+	_check((shared_header.get_node("PlayerName") as Label).get_theme_font("font") == typography.FONT_TITLE, "título da aventura usa a tipografia ilustrada")
 	_check((shared_header.get_node("ExperienceTrack") as TextureRect).texture.resource_path.ends_with("xp_track.svg"), "(shared_header.get_node(\"ExperienceTrack\") as TextureRect).texture.resource_path.ends_with(\"xp_track.svg\")")
 	_check((bar.get_node("NavTab1/Caption") as Label).get_theme_font("font") == typography.FONT_BODY, "(bar.get_node(\"NavTab1/Caption\") as Label).get_theme_font(\"font\") == typography.FONT_BODY")
 	shell.call("_refresh_energy", 100)
@@ -44,11 +44,15 @@ func _run() -> void:
 		_check(shell.get("tab_bar") == bar, "shell.get(\"tab_bar\") == bar")
 		_check(bool(shell.get("_emerald_mode")), "bool(shell.get(\"_emerald_mode\"))")
 		_check(shell.get_node("GlobalHeader") == shared_header and shared_header.visible, "shell.get_node(\"GlobalHeader\") == shared_header and shared_header.visible")
-		_check((shared_header.get_node("GoldAmount") as Label).get_rect() == first_gold, "(shared_header.get_node(\"GoldAmount\") as Label).get_rect() == first_gold")
+		var gold_rect := (shared_header.get_node("GoldAmount") as Label).get_rect()
+		if route == &"adventure":
+			_check((shell.get("_compact_resources") as Control).get_rect().encloses(gold_rect), "saldo da aventura dentro da faixa")
+		else:
+			_check(gold_rect != first_gold, "outras telas restauram a posição do saldo")
 		_check(shell.get("screen").get_node_or_null("Cabecalho") == null, "shell.get(\"screen\").get_node_or_null(\"Cabecalho\") == null")
 		_check(is_equal_approx(bar.size.y, 155.0), "is_equal_approx(bar.size.y, 155.0)")
 		_check((bar.get_node("NavTab1/Icon") as TextureRect).texture == first_icon, "(bar.get_node(\"NavTab1/Icon\") as TextureRect).texture == first_icon")
-		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect, "(bar.get_node(\"NavTab1\") as Control).get_rect() == first_rect")
+		_check((bar.get_node("NavTab1") as Control).get_rect() == first_rect if route == &"adventure" else (bar.get_node("NavTab1") as Control).get_rect() != first_rect, "(bar.get_node(\"NavTab1\") as Control).get_rect() == first_rect")
 		_check((shell.get("_emerald_selected") as Panel).visible, "(shell.get(\"_emerald_selected\") as Panel).visible")
 		_check((shell.get_node("GlobalHeader/EmeraldLHeader") as TextureRect).visible == false, "(shell.get_node(\"GlobalHeader/EmeraldLHeader\") as TextureRect).visible == false")
 		var shared_stage := shared_header.get_node_or_null("SharedStageHUD") as Control

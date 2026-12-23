@@ -32,6 +32,7 @@ var _wave_segments: Array[TextureRect] = []
 var _emerald_wave_bar: Control
 const EmeraldWaveBar = preload("res://scripts/ui/emerald_wave_bar.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
 var _party_slot_views: Array[Dictionary] = []
 var _phase_label: Label
 var _emerald_chapter_index := -1
@@ -65,6 +66,9 @@ func _ready() -> void:
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()
 	_apply_emerald_adventure()
+	Illustrated.apply(_root, _region_heading, _phase_label, _emerald_wave_bar)
+	for view in _party_slot_views:
+		Illustrated.style_health(view)
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -240,7 +244,7 @@ func set_battle_status(status: StringName) -> void:
 	var surface := chip.get_child(0) as Panel
 	var victory := status == &"victory" and not _paused_visual
 	if surface != null:
-		surface.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#9c6728") if victory else Color("#193b39"), Color("#e9bf75") if victory else Emerald.EDGE))
+		surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else Illustrated.DEEP, Illustrated.GOLD if victory else Illustrated.EDGE, 22))
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
@@ -438,6 +442,11 @@ func layout_actor_overlays() -> void:
 		var on_screen := center_x >= 0.0 and center_x <= area.size.x
 		health.modulate.a = 1.0 if on_screen else 0.0
 		if not on_screen:
+			continue
+		if health.name == &"Status" and _root.has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+			var slot := 0 if actor.name == &"tigran" else 1
+			health.scale = Vector2.ONE
+			health.position = Vector2(40 + slot * 510, 965) - actor.position
 			continue
 		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
 		var extent := health.size * health.scale
@@ -1219,6 +1228,9 @@ func _apply_emerald_adventure() -> void:
 # Measure both text runs instead of leaving unrelated fixed-width columns.
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
+		return
+	if _root.has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+		Type.fit_width(_region_heading, 650.0, 35, 24)
 		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)

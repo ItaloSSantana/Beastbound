@@ -102,7 +102,8 @@ func _run() -> void:
 
 func _surface_active(panel: Panel, active: bool) -> bool:
 	var actual := panel.get_theme_stylebox("panel") as StyleBoxFlat
-	var expected := Emerald.secondary_style("button", active)
+	var skin = preload("res://scripts/ui/illustrated_adventure_skin.gd")
+	var expected: StyleBoxFlat = skin.surface(skin.DEEP if active else skin.SURFACE, skin.GOLD if active else skin.EDGE, 28)
 	return actual != null and actual.bg_color == expected.bg_color and actual.border_color == expected.border_color and actual.get_border_width(SIDE_LEFT) == expected.get_border_width(SIDE_LEFT)
 
 func _send_mouse_button(button: Control, pressed: bool) -> void:

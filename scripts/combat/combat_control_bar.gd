@@ -5,6 +5,7 @@ const Services = preload("res://scripts/core/service_access.gd")
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
 
 const PAUSE_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/pause.png")
 const RESUME_ICON: Texture2D = preload("res://ui/emerald/adventure_icons/resume.png")
@@ -39,7 +40,7 @@ func _ready() -> void:
 	$ContentMargin/ButtonRow/SeparatorMargin.hide()
 	for button in [_pause_button, _repeat_button]:
 		var surface := Design.backdrop(button)
-		surface.add_theme_stylebox_override("panel", Emerald.secondary_style("button"))
+		surface.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.SURFACE, Illustrated.EDGE, 28))
 		_action_surfaces[button] = surface
 		# One surface per control; avoid overlapping opaque legacy plates.
 	for chip in [_pause_selected_chip, _repeat_selected_chip]:
@@ -65,6 +66,9 @@ func _ready() -> void:
 	var manager := Services.resolve(self, &"GameManager")
 	if manager != null:
 		set_control_state(bool(manager.call("is_paused")), bool(manager.call("is_repeat_enabled")))
+
+func _button_surface(active: bool) -> StyleBoxFlat:
+	return Illustrated.surface(Illustrated.DEEP if active else Illustrated.SURFACE, Illustrated.GOLD if active else Illustrated.EDGE, 28)
 
 func _on_pause_button_down() -> void:
 	animate_button_scale(_pause_button, BUTTON_PRESS_SCALE, PRESS_DURATION)
@@ -114,11 +118,11 @@ func set_control_state(is_paused: bool, repeat_enabled: bool) -> void:
 	_repeat_icon.texture = REPEAT_ICON
 	_pause_icon.modulate = Color.WHITE
 	_pause_selected_chip.hide()
-	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", is_paused))
+	(_action_surfaces[_pause_button] as Panel).add_theme_stylebox_override("panel", _button_surface(is_paused))
 	_pause_label.text = "Retomar" if is_paused else "Pausar"
 	_pause_label.add_theme_color_override("font_color", ACTIVE_COLOR if is_paused else Type.INK)
 	_repeat_selected_chip.hide()
-	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", Emerald.secondary_style("button", repeat_enabled))
+	(_action_surfaces[_repeat_button] as Panel).add_theme_stylebox_override("panel", _button_surface(repeat_enabled))
 	_repeat_icon.modulate = Color.WHITE
 	_repeat_label.text = "Loop ativo" if repeat_enabled else "Repetir"
 	for caption in [_pause_label, _repeat_label]:

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-23 — Aventura ilustrada
+
+### Adicionado
+- Camada visual da Aventura com fundo ilustrado, painéis simplificados e navegação adaptada ao layout do Stitch.
+
+### Alterado
+- Cabeçalho, recursos, controles de fase, cartões de vida e habilidades usam a composição ilustrada.
+- O chão continua no loop existente. A floresta ilustrada fica fixa atrás da cena.
+- O estilo compartilhado das outras telas é restaurado ao sair da Aventura.
+
+### Validação e pendências
+- Testes focados de navegação e controles executados em Godot headless.
+- Comparação visual em janela e validação em Android permanecem pendentes. Sem alterações em saves ou regras de combate.
+
 ## 2026-12-20 — Fechamento da auditoria funcional
 
 ### Corrigido

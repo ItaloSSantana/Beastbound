@@ -47,3 +47,8 @@ Reference-inspired metallic gradients, layered gold borders, corner ornaments an
 Adopted approved Emerald design as current experimental identity in MODERN_DESIGN_SYSTEM.md. Embedded inventory uses contextual bag capacity in the header opening, four-column native-size cards, real names/rarity/quantity, shared metallic plates, real capacity fill, adaptive forge and bulk footer, and inline item panel positioning. Legacy standalone view keeps its previous layout. Existing actions and preview mode are retained, no changes to item/economy/forge rules. Reforge view itself remains a later visual migration. Godot runtime pending.
 
 Inventory polish after local visual feedback: capacity track and fill use fixed corner nine-slice geometry instead of stretched short SVGs; occupancy count and label share a measured baseline region, zero capacity usage hides fill. Simplified gold plates avoid distorted ornaments in wide, short controls. Forge icon enlarged and changed to approved emerald art; card labels larger and brighter. Known amulets and astral focus use their distinct visual icons, without touching item definitions or stats. Existing layout, four columns, inline actions and footer preserved. Local rendering pending.
+
+
+## Aventura ilustrada
+
+A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os controles existentes. O cabeçalho e a navegação persistentes recebem o estilo apenas nessa rota e recuperam a apresentação compartilhada ao sair. O fundo vertical ilustrado fica fixo enquanto o chão mantém o loop do JourneyController. Os dados de vida, ondas, habilidades e ações continuam ligados aos serviços existentes. A comparação visual em dispositivo permanece pendente.

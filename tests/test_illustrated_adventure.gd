@@ -1,0 +1,38 @@
+extends SceneTree
+
+var failures := 0
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	preload("res://tests/navigation_fixture.gd").prepare(self)
+	var shell := (load("res://Main.tscn") as PackedScene).instantiate()
+	root.add_child(shell)
+	current_scene = shell
+	await process_frame
+	var screen := shell.get("screen") as Control
+	check(screen.has_node("Fundo_Base/IllustratedAdventureBackdrop"), "Fundo ilustrado ativo")
+	var controls := screen.get_node("Combate/Indicadores_do_Combate/Controles") as Control
+	var map := screen.get_node("Regiao/Painel_Regiao/Botao_Mapa") as Control
+	check(absf(controls.get_global_rect().position.y - map.get_global_rect().position.y) < 2, "Controles e mapa alinhados")
+	check(controls.get_global_rect().end.x <= map.get_global_rect().position.x, "Controles não se sobrepõem")
+	var header := shell.get("global_header") as Control
+	var resources := shell.get("_compact_resources") as Control
+	for name_key in ["GoldAmount", "CrystalAmount", "EnergyAmount"]:
+		check(resources.get_rect().encloses((header.get_node(name_key) as Control).get_rect()), "Recurso dentro da faixa: " + name_key)
+	var nav := shell.get("tab_bar") as Control
+	check((nav.get_node("NavTab1") as Control).position.x == 40, "Navegação ilustrada")
+	shell.call("navigate", &"heroes")
+	await process_frame
+	check((nav.get_node("NavTab1") as Control).position.x == 0, "Navegação compartilhada restaurada")
+	shell.call("navigate", &"adventure")
+	await process_frame
+	check((shell.get("screen") as Node).has_node("Fundo_Base/IllustratedAdventureBackdrop"), "Aventura reabre com fundo")
+	print("Aventura ilustrada: ", "OK" if failures == 0 else "FALHOU")
+	quit(1 if failures else 0)
