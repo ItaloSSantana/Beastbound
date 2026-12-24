@@ -218,7 +218,11 @@ static func apply(root: Control, heading: Label, phase: Label, wave: Control) ->
 	for button_path in ["ContentMargin/ButtonRow/Pausa", "ContentMargin/ButtonRow/RepetirCombate"]:
 		var button := controls.get_node(button_path) as Button
 		button.custom_minimum_size = Vector2(96, 64)
-		var row := button.get_node("Content").get_child(0) as VBoxContainer
+		var row_name := "PauseRow" if button_path.ends_with("/Pausa") else "RepeatRow"
+		var row := button.get_node_or_null("Content/" + row_name) as HBoxContainer
+		if row == null:
+			push_error("Adventure control row not found: %s/Content/%s" % [button_path, row_name])
+			continue
 		row.add_theme_constant_override("separation", 6)
 		for item in row.get_children():
 			if item is TextureRect:
