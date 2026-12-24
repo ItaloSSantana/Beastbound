@@ -2,7 +2,7 @@
 
 Referência técnica e de design do protótipo Godot. Os documentos de sistemas descrevem o comportamento observado no código atual; `GAME_DESIGN.md` e `ROADMAP.md` separam intenção de design das funcionalidades existentes.
 
-Última revisão direcionada: 15/12/2026. Em documentos com checkpoints históricos, a seção de estado vigente prevalece. O changelog deve acompanhar cada alteração conforme AGENTS.md.
+Última revisão direcionada: 24/12/2026. Em documentos com checkpoints históricos, a seção de estado vigente prevalece. O changelog deve acompanhar cada alteração conforme AGENTS.md.
 
 ## Visão geral
 

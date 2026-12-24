@@ -12,6 +12,8 @@ O catálogo inicial contém 15 conquistas em Campanha, Combate, Heróis, Equipam
 
 `Stage6EventBridge` usa sinais autoritativos de `RewardManager`, `HeroRoster`, `BondManager`, `BestiaryManager`, `MapProgression` e `GameManager`. Baselines capturadas no arranque evitam tratar inventário, equipe e talentos antigos como novas aquisições. Recibos de recompensa/fase impedem repetição; evento que não persiste é enfileirado para retry. As telas de Conquistas e Objetivos são atalhos do Perfil, sem uma nova aba. Uma conclusão apresenta notificação discreta no shell, sem abrir modal nem parar combate.
 
+Na revisão visual de 24/12/2026, os overlays de Conquistas e Objetivos passaram a usar hierarquia compacta de título/subtítulo, resumo, filtro e cartões de progresso compatíveis com os frames Figma. Nenhuma métrica, definição, recompensa ou evento foi alterado.
+
 ## Persistência e limites
 
 O save `user://permanent_progress.cfg` v1 contém métricas, marcos concluídos e recibos de eventos. O `SaveManager` inclui o arquivo no backup e recovery. Não existem recompensas econômicas aprovadas, sincronização de servidor, conversão de missões ou preenchimento retroativo. A lista inicial é conteúdo provisório, extensível por Resources.

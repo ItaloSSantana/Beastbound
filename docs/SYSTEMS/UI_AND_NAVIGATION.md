@@ -34,4 +34,6 @@ Os Autoloads sobrevivem à troca de cenas. Portanto, quantidades e bloqueios do 
 
 ## Recursos visuais das telas internas
 
-`scripts/ui/figma_screen_skin.gd` centraliza superfícies 9-slice, ícones e fundos extraídos do Figma em `ui/figma_screens/`. Os controladores mantêm seus sinais e dados. Os fundos já incluem o desfoque e a tonalidade da referência e não recebem uma segunda camada de sombra. O Mapa mantém os cenários dos demais capítulos. Aventura e a interface global preservam seus componentes próprios.
+`scripts/ui/figma_screen_skin.gd` centraliza superfícies 9-slice, ícones e fundos extraídos do Figma em `ui/figma_screens/`. Os controladores mantêm seus sinais e dados. Os fundos já incluem o desfoque e a tonalidade da referência e não recebem uma segunda camada de sombra. Para cartões em coordenadas compactas (390 unidades), `compact_surface()` usa superfícies nativas com preenchimento, borda e raio derivados do painel Figma, pois comprimir os cantos 9-slice de 1080 px sobrepõe suas bordas. O Mapa mantém os cenários dos demais capítulos. Aventura e a interface global preservam seus componentes próprios.
+
+Na revisão de 24/12/2026, Configurações e Bestiário foram ajustados a composições compactas; Conquistas e Objetivos usam títulos, resumo/filtro e cartões no padrão dos frames. Capturas gráficas dessas quatro telas e resultados dos testes estão em `docs/TECHNICAL/TESTING.md`. “Sobre o Jogo” existe como frame no Figma, mas ainda não tem rota dedicada no shell. Forja e Vínculos permanecem acessíveis nos fluxos atuais, não como novas abas globais.

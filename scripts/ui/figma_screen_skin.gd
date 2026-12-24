@@ -50,11 +50,50 @@ static func style(kind: String = "panel", tint: Color = Color.WHITE) -> StyleBox
 	_styles[key] = box
 	return box
 
+## The supplied 1080-coordinate nine-patches are not suitable for narrow 390 px
+## cards: their source corners overlap when compressed. Use their sampled Figma
+## surface and border colors with native rounded controls at this scale.
+static func compact_surface(kind: String = "panel", tint: Color = Color.WHITE) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	var fill := Color("#0E2C39")
+	var stroke := Color("#2B646B")
+	var radius := 12
+	match kind:
+		"tile":
+			fill = Color("#071922")
+			stroke = Color("#1F474A")
+			radius = 9
+		"button":
+			fill = Color("#133B4A")
+			stroke = Color("#2B646B")
+			radius = 8
+		"selected":
+			fill = Color("#CB3723")
+			stroke = Color("#8C1D10")
+			radius = 8
+		"tabs":
+			fill = Color("#0B3542")
+			radius = 8
+		"dialog":
+			radius = 14
+	box.bg_color = fill * tint
+	box.border_color = stroke * tint
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(radius)
+	box.anti_aliasing = true
+	return box
+
 static func apply_button(button: Button, primary: bool = false) -> void:
 	button.add_theme_stylebox_override("normal", style("selected" if primary else "button"))
 	button.add_theme_stylebox_override("hover", style("selected" if primary else "button"))
 	button.add_theme_stylebox_override("pressed", style("selected"))
 	button.add_theme_stylebox_override("disabled", style("tile"))
+
+static func apply_compact_button(button: Button, primary: bool = false) -> void:
+	button.add_theme_stylebox_override("normal", compact_surface("selected" if primary else "button"))
+	button.add_theme_stylebox_override("hover", compact_surface("selected" if primary else "button"))
+	button.add_theme_stylebox_override("pressed", compact_surface("selected"))
+	button.add_theme_stylebox_override("disabled", compact_surface("tile"))
 
 static func legacy_surface(texture: Texture2D, tint: Color = Color.WHITE) -> StyleBoxTexture:
 	if texture == null:

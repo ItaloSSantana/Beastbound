@@ -32,6 +32,8 @@ Para adicionar uma criatura declarativa, criar um `EnemyDefinition` e seus Resou
 
 O Bestiário abre por um atalho na tela de Perfil, como overlay que bloqueia interação atrás dele; não adiciona aba à TabBar. Categorias: todos, comuns, elites e chefes. Antes da primeira aparição, a ficha oculta detalhes; após encontro, exibe descrição, região, atributos-base, resistências, fraquezas, habilidade/passiva/efeito e recompensas configuradas. A interface apresenta descoberta, contagem de derrotas e regiões pelo catálogo real.
 
+Na revisão visual de 24/12/2026, o overlay recebeu cabeçalho compacto, filtros e cartões alinhados ao frame Figma de Bestiário. Os dados continuam ligados ao catálogo e ao manager atuais. A captura de validação usa perfil sem descobertas e, corretamente, apresenta nomes e fichas ocultos.
+
 `BestiaryManager` salva `user://bestiary_state.cfg`. Descoberta só é registrada para IDs definidos. A derrota aceita passa pelo `RewardManager`, compartilha sua transação do `SaveManager` e usa o mesmo evento idempotente da recompensa, evitando contagem duplicada em retries. O schema atual é v1; o arquivo corrompido é reportado e os detalhes não são inferidos.
 
 ## Validação e limites

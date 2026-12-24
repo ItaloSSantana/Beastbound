@@ -92,6 +92,7 @@ func _run() -> void:
 	_check(view.find_child("StatisticsSection", true, false) != null, "cena mostra estatísticas registradas")
 	_check(view.has_signal("close_requested") and view.has_signal("settings_requested") and view.has_signal("help_requested"), "cena expõe integração ao shell")
 	_check(view.get_node_or_null("ProfileFrame/ProfileScroll") is ScrollContainer, "tela acomoda conteúdo em rolagem interna")
+	_check(view.find_child("ProfileArtDiagnostic", true, false) == null, "diagnóstico de assets ausentes não aparece sobre o perfil do jogador")
 	var emblem_plate := view.get_node_or_null("ProfileFrame/RoyalEmblemPlate") as Control
 	var title := view.get_node_or_null("ProfileFrame/ProfileTitle") as Control
 	var close_button := view.get_node_or_null("ProfileFrame/CloseProfile") as Control

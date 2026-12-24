@@ -61,9 +61,11 @@ func _run() -> void:
 	_check(not bool(tampered_result.get("ok", false)) and FileAccess.get_file_as_bytes(base + "/settings.cfg") == before, "modified archive is rejected by checksum without touching the valid save")
 	var screen := SettingsScene.instantiate()
 	root.add_child(screen)
-	_check(screen.get_node_or_null("SettingsScroll") != null and screen.get_node_or_null("SettingsStatusPanel") != null, "Settings screen builds its scrollable Emerald UI and fixed status")
+	_check(screen.find_child("SettingsScroll", true, false) != null and screen.find_child("SettingsStatus", true, false) != null, "Settings screen builds the compact Figma layout with scrollable sections and operation status")
 	_check(screen.find_child("MasterVolume", true, false) != null and screen.find_child("FpsLimit", true, false) != null and screen.find_child("CombatLiveStats", true, false) != null, "settings controls are attached to the scrollable scene tree")
-	_check(screen.find_child("SettingsBackdrop", true, false) is ColorRect and screen.find_child("SettingsFrame", true, false) is Panel, "settings screen provides an opaque backdrop and frame over the profile")
+	_check(screen.find_child("SettingsBackdrop", true, false) is ColorRect and screen.find_child("SettingsFrame", true, false) is Control and screen.find_child("SettingsTitle", true, false) != null, "settings screen provides the Figma backdrop, responsive canvas and title card")
+	var title_panel := screen.find_child("SettingsTitle", true, false) as PanelContainer
+	_check(title_panel != null and title_panel.get_theme_stylebox("panel") is StyleBoxFlat, "compact settings cards use Figma-derived flat surfaces at the 390 px frame scale")
 	_check(screen.has_signal("back_requested"), "settings screen exposes back navigation for the persistent shell")
 	screen.queue_free()
 	reloaded.queue_free()

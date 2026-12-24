@@ -216,7 +216,7 @@ func _inventory_refresh() -> void:
 		card.custom_minimum_size = Vector2(115, 109)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		grid.add_child(card)
-		var definition: Resource = item.definition
+		var definition: RefCounted = item.definition
 		var rarity := str(item.get("rarity", "Mat.")).capitalize()
 		UI.label(card, "Rarity", rarity, Rect2(8, 5, 65, 13), 9, UI.GOLD, UI.MONO)
 		UI.label(card, "Level", "Nv.%d" % int(item.level) if item.has("level") else "×%d" % int(item.quantity), Rect2(69, 5, 39, 13), 9, UI.MUTED, UI.MONO, HORIZONTAL_ALIGNMENT_RIGHT)

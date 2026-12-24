@@ -9,6 +9,8 @@ const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 const ItemCatalog = preload("res://scripts/rewards/item_catalog.gd")
 const Services = preload("res://scripts/core/service_access.gd")
+const FigmaUI = preload("res://scripts/ui/figma_adventure_ui.gd")
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 
 const RecordsVM = preload("res://scripts/ui/records_view_model.gd")
 var _vm := RecordsVM.new()
@@ -37,8 +39,8 @@ func _build() -> void:
 		remove_child(child)
 		child.queue_free()
 	var shade := ColorRect.new()
-	shade.color = Color("#071313")
-	shade.modulate.a = 0.90 if mode == &"achievements" else 0.92
+	shade.color = Color("#081E28")
+	shade.modulate.a = 0.86 if mode == &"achievements" else 0.88
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(shade)
@@ -51,23 +53,31 @@ func _build() -> void:
 		&"objectives": emblem_key = "target"
 		&"collections": emblem_key = "cards"
 		&"history": emblem_key = "swords"
-	Art.secondary_header(frame, emblem_key, Royal.icon(emblem_key))
+	frame.add_theme_stylebox_override("panel", FigmaSkin.style("dialog"))
 	add_child(frame)
-	var title := _label(frame, _title(), Art.secondary_title_rect(), 48, Type.GOLD_INK)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title_icon := TextureRect.new()
+	title_icon.name = "Stage6TitleIcon"
+	title_icon.position = Vector2(40, 28)
+	title_icon.size = Vector2(60, 60)
+	title_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	title_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	title_icon.texture = Art.icon(emblem_key, Royal.icon(emblem_key))
+	frame.add_child(title_icon)
+	var title := _label(frame, _title(), Rect2(116, 24, 760, 66), 48, Type.GOLD_INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	Type.label(title, Type.FONT_DISPLAY, 58 if mode == &"achievements" else 48, Type.GOLD_INK, true)
+	Type.label(title, FigmaUI.DISPLAY, 50 if mode == &"achievements" else 48, Type.GOLD_INK, true)
 	title.clip_text = true
-	Type.fit_width(title, title.size.x - 16.0, 52 if mode == &"achievements" else 48, 28)
+	Type.fit_width(title, title.size.x - 16.0, 50 if mode == &"achievements" else 48, 28)
 	var close := _button(frame, Rect2(910, 20, 76, 76), "×", func() -> void: close_requested.emit())
 	close.name = "CloseStage6"
 	close.add_theme_font_size_override("font_size", 48)
 	close.position = Vector2(909, 12)
 	Royal.close_button(close)
 	Art.close_button(close)
-	var head := _label(frame, _subtitle(), Rect2(40, 112, 944, 42), 26, Type.SECONDARY)
+	var head := _label(frame, _subtitle(), Rect2(116, 82, 760, 38), 24, Type.SECONDARY)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_scroll = ScrollContainer.new()
 	_scroll.name = "Stage6Scroll"
 	_scroll.position = Vector2(34, 180)
@@ -94,15 +104,15 @@ func _build() -> void:
 func _title() -> String:
 	match mode:
 		&"achievements": return "Conquistas"
-		&"objectives": return "OBJETIVOS DE LONGO PRAZO"
-		&"collections": return "COLEÇÕES"
-		&"history": return "HISTÓRICO DE BATALHAS"
+		&"objectives": return "Objetivos"
+		&"collections": return "Coleções"
+		&"history": return "Histórico de batalhas"
 	return "PROGRESSO"
 
 func _subtitle() -> String:
 	match mode:
 		&"achievements": return "Marcos da sua jornada em Beastbound."
-		&"objectives": return "Objetivos permanentes sem substituir missões existentes"
+		&"objectives": return "Metas de longo prazo da sua jornada."
 		&"collections": return "Descoberto, já obtido e posse atual são estados diferentes"
 		&"history": return "Relatórios agregados de combates ativos • sem estimativas offline"
 	return ""
@@ -156,16 +166,17 @@ func _build_goal_list() -> void:
 		summary.add_child(total_bar)
 		_label(summary, "O progresso histórico indisponível em saves antigos não é estimado.", Vector2.ZERO, 25, Type.SECONDARY)
 	var category := _option("Categoria", ["Todas as conquistas" if mode == &"achievements" else "Todas", "Campanha", "Combate", "Heróis", "Equipamentos", "Ferreiro", "Vínculos", "Coleções"])
+	category.name = "Stage6CategoryFilter"
 	var selected := StringName(_filters.get("category", &""))
 	var categories := ["", "campaign", "combat", "heroes", "equipment", "forge", "affinity", "collection"]
 	var current_index := maxi(0, categories.find(String(selected)))
-	if mode == &"achievements":
+	if mode in [&"achievements", &"objectives"]:
 		var filter_row := HBoxContainer.new()
 		filter_row.add_theme_constant_override("separation", 14)
 		_content.add_child(filter_row)
 		_label(filter_row, "Filtro", Vector2(100, 60), 28, Type.GOLD_INK)
 		category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		Art.secondary_button(category)
+		FigmaSkin.apply_button(category)
 		filter_row.add_child(category)
 		var counter := _label(filter_row, "%d / %d" % [completed, available], Vector2(116, 60), 28, Type.GOLD_INK)
 		counter.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -184,7 +195,7 @@ func _build_goal_list() -> void:
 		_add_goal_card(row)
 
 func _add_goal_card(row: Dictionary) -> void:
-	if mode != &"achievements":
+	if mode not in [&"achievements", &"objectives"]:
 		_add_standard_goal_card(row)
 		return
 	var done := bool(row.get("complete", false))
@@ -216,9 +227,18 @@ func _add_goal_card(row: Dictionary) -> void:
 			"equipment": icon_key = "armor"
 			"heroes": icon_key = "person"
 			"collection": icon_key = "cards"
-	var badge_variant := "crimson" if icon_key in ["swords", "shield", "skull"] else "emerald"
 	var raster_key := "mission" if icon_key == "flag" else icon_key
-	Royal.badge(heading, Art.icon(raster_key, Royal.icon(icon_key)), 140, done, badge_variant)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(92, 92)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.add_theme_stylebox_override("panel", FigmaSkin.style("tile", Color.WHITE if done else Color("#AABBC0")))
+	var badge_icon := TextureRect.new()
+	badge_icon.custom_minimum_size = Vector2(54, 54)
+	badge_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	badge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge_icon.texture = Art.icon(raster_key, Royal.icon(icon_key))
+	badge.add_child(badge_icon)
+	heading.add_child(badge)
 	var copy := VBoxContainer.new()
 	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy.add_theme_constant_override("separation", 5)
@@ -246,7 +266,7 @@ func _add_goal_card(row: Dictionary) -> void:
 			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			bar.max_value = goal
 			bar.value = value
-			Royal.progress(bar)
+			_figma_progress(bar)
 			line.add_child(bar)
 			var amount := _label(line, "%d / %d" % [value, goal], Vector2.ZERO, 27, Type.INK)
 			amount.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -304,7 +324,7 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 	var medal := PanelContainer.new()
 	medal.custom_minimum_size = Vector2(100, 100)
 	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Art.secondary_card(medal, done)
+	medal.add_theme_stylebox_override("panel", FigmaSkin.style("tile", Color.WHITE if done else Color("#AABBC0")))
 	heading.add_child(medal)
 	var art := TextureRect.new()
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -349,7 +369,7 @@ func _add_standard_goal_card(row: Dictionary) -> void:
 			bar.custom_minimum_size.y = 24
 			bar.max_value = goal
 			bar.value = value
-			Royal.progress(bar)
+			_figma_progress(bar)
 			card.add_child(bar)
 		var next: Dictionary = row.get("next_milestone", {})
 		if not done and not next.is_empty():
@@ -546,7 +566,7 @@ func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxC
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = minimum
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	Art.secondary_card(frame, emphasized)
+	frame.add_theme_stylebox_override("panel", FigmaSkin.style("tile" if emphasized else "panel"))
 	parent.add_child(frame)
 	var margins := MarginContainer.new()
 	margins.add_theme_constant_override("margin_left", 24)
@@ -559,6 +579,18 @@ func _card(parent: Control, minimum: Vector2, emphasized: bool = false) -> VBoxC
 	content.add_theme_constant_override("separation", 12)
 	margins.add_child(content)
 	return content
+
+func _figma_progress(bar: ProgressBar) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#102B35")
+	track.border_color = Color("#31515A")
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(4)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#F0A843")
+	fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
 
 func _label(parent: Control, value: String, rect: Variant, size: int, color: Color) -> Label:
 	var label := Label.new()

@@ -21,13 +21,17 @@ func _run() -> void:
 	var phase := StringName(manager.call("get_active_phase_id"))
 	var wave := int(manager.call("get_current_wave"))
 	var rows := preview.get("_rows") as VBoxContainer
-	var loadout := preview.get("_loadout") as HBoxContainer
+	var equipped_host := preview.get("_equipped_host") as Control
 	check(preview.get_script().resource_path == "res://skill_tree_ui/skill_progression.gd", "Cena usa a progressão atual")
-	check(rows != null and rows.get_child_count() == 22, "Onze níveis com separadores")
-	check(loadout != null and loadout.get_child_count() == 2, "Dois slots na interface")
+	check(rows != null and rows.get_child_count() == 11, "Onze linhas de nível da interface atual")
+	var equipped_slots := equipped_host.find_children("*", "Button", false, false) if equipped_host != null else []
+	check(equipped_slots.size() == 2, "Dois slots de habilidade equipável na interface")
 	check(UI.select(preview, "force"), "Botão de talento seleciona a passiva")
 	check(UI.select(preview, "blood"), "Botão de talento seleciona a ativa")
-	check(UI.press(preview, "‹ Voltar"), "Voltar fecha a tela")
+	var back_button := preview.find_child("Back", true, false) as Button
+	check(back_button != null, "Botão Voltar está disponível")
+	if back_button != null:
+		back_button.pressed.emit()
 	await process_frame
 	await process_frame
 	check(current_scene.get_node_or_null("SkillTreePreview") == null, "Overlay removido")

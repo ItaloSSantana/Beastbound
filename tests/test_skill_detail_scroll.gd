@@ -1,6 +1,7 @@
 extends SceneTree
 
 const UI = preload("res://tests/talent_ui_fixture.gd")
+const Talents = preload("res://scripts/heroes/talent_catalog.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -33,6 +34,7 @@ func _run() -> void:
 	check(UI.select(preview, "king"), "Seleciona talento do nível 100")
 	await process_frame
 	await process_frame
-	check(detail.text.contains("100"), "Descrição corresponde ao nível selecionado")
+	var expected_effect := Talents.get_effect(StringName(preview.get("preview_hero_id")), &"king")
+	check(detail.text == expected_effect, "Descrição corresponde ao talento selecionado")
 	check(absi(scroll.scroll_vertical - before) <= 3, "Seleção preserva rolagem")
 	quit(1 if failures else 0)

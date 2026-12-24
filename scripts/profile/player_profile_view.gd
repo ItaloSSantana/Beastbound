@@ -130,14 +130,6 @@ func build() -> void:
 	if OS.is_debug_build():
 		var missing := ReferenceArt.missing_keys()
 		print("Beastbound Perfil: PNG %d/%d | %s" % [ReferenceArt.EXPECTED_KEYS.size() - missing.size(), ReferenceArt.EXPECTED_KEYS.size(), "arte aprovada ativa" if missing.is_empty() else "recursos ausentes: " + ", ".join(missing)])
-		if not missing.is_empty():
-			var notice := _label(frame, "ARTE PNG: %d/%d — execute tools/instalar_arte_perfil.ps1" % [ReferenceArt.EXPECTED_KEYS.size() - missing.size(), ReferenceArt.EXPECTED_KEYS.size()], Vector2.ZERO, 22, Color("#ffcf8c"))
-			notice.name = "ProfileArtDiagnostic"
-			notice.position = Vector2(40, 117)
-			notice.size = Vector2(944, 28)
-			notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			notice.autowrap_mode = TextServer.AUTOWRAP_OFF
-			subtitle.hide()
 	if not _vm.state_changed.is_connected(_on_profile_changed):
 		_vm.state_changed.connect(_on_profile_changed)
 	if not _vm.message_requested.is_connected(_on_identity_message):

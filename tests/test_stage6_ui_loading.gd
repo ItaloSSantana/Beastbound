@@ -2,6 +2,7 @@ extends SceneTree
 
 const RecordsScene = preload("res://scenes/profile/Stage6Records.tscn")
 const PresetsScene = preload("res://scenes/hero_details/BuildPresets.tscn")
+const BestiaryScene = preload("res://scenes/bestiary/Bestiary.tscn")
 const Art = preload("res://scripts/profile/profile_reference_art.gd")
 
 var _checks := 0
@@ -32,18 +33,31 @@ func _run() -> void:
 		_check(view.get_node_or_null("Stage6Frame/Stage6Scroll/Stage6Content") != null, "%s renderiza a estrutura principal" % String(mode))
 		_check(view.get_node_or_null("Stage6Frame/CloseStage6") != null, "%s disponibiliza fechamento" % String(mode))
 		if mode in [&"achievements", &"objectives", &"collections", &"history"]:
-			var emblem_plate := view.get_node_or_null("Stage6Frame/RoyalEmblemPlate") as Control
+			var title_icon := view.get_node_or_null("Stage6Frame/Stage6TitleIcon") as Control
 			var close_button := view.get_node_or_null("Stage6Frame/CloseStage6") as Control
 			var frame := view.get_node("Stage6Frame") as Panel
 			var style := frame.get_theme_stylebox("panel") as StyleBoxTexture
 			_check(style != null and style.texture == preload("res://ui/figma_screens/dialog.png"), "registros usam a moldura do Figma")
-			_check(emblem_plate != null and close_button != null, "cabeçalho mantém ícone e fechamento")
+			_check(title_icon != null and close_button != null, "cabeçalho Figma mantém ícone e fechamento nativos")
 		if mode == &"achievements" and root.get_node_or_null("PermanentProgressManager") != null:
 			_check(view.find_child("AchievementOverview", true, false) != null, "conquistas exibem resumo real de progresso")
 		if mode == &"objectives":
-			_check(view.find_child("AchievementOverview", true, false) == null, "objetivos preservam apresentação anterior")
+			_check(view.find_child("AchievementOverview", true, false) == null and view.find_child("Stage6CategoryFilter", true, false) != null, "objetivos usam resumo compacto e filtro da referência")
 		view.queue_free()
 		await process_frame
+	var bestiary := BestiaryScene.instantiate() as Control
+	root.add_child(bestiary)
+	await process_frame
+	_check(bestiary.get_node_or_null("BestiaryFrame/BestiaryHeader") != null, "Bestiário usa o cabeçalho compacto da referência")
+	_check(bestiary.find_child("BestiaryScroll", true, false) != null and bestiary.find_child("BestiaryFilters", true, false) != null, "Bestiário disponibiliza filtros e lista rolável")
+	_check(bestiary.find_child("BestiaryEntries", true, false) != null and bestiary.find_child("CloseBestiary", true, false) != null, "Bestiário renderiza entradas e botão de fechar")
+	var bestiary_header := bestiary.get_node("BestiaryFrame/BestiaryHeader") as PanelContainer
+	_check(bestiary_header.get_theme_stylebox("panel") is StyleBoxFlat, "cabeçalho compacto evita comprimir os nove-patches da interface em 390 px")
+	var close_bestiary := bestiary.get_node("BestiaryFrame/CloseBestiary") as Button
+	var close_icon := close_bestiary.get_node_or_null("BestiaryCloseIcon") as TextureRect
+	_check(close_icon != null and close_icon.texture != null and close_icon.size == Vector2(16, 16), "fechamento do Bestiário usa o ícone Figma em tamanho compacto")
+	bestiary.queue_free()
+	await process_frame
 	var host := Control.new()
 	root.add_child(host)
 	var shade := ColorRect.new()

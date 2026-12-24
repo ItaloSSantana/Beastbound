@@ -638,3 +638,38 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 ### Aprovação
 - Encerramento da auditoria técnica aprovado. Resultados finais: 106/106 scripts e 30/30 interrupções reais. UX manual e Android físico permanecem pendentes.
 
+# 2026-12-23 — Auditoria focada de rotas e regressões
+
+## Corrigido
+- Corrigida a tipagem de `item.definition` no construtor dos cards da página de Inventário (`Resource` para `RefCounted`), removendo o erro de atribuição que se repetia durante a criação dos itens.
+- Atualizados os testes do Mapa e da Árvore de Habilidades para validar os controles e os dados da implementação atual, em vez de nós e textos da estrutura anterior.
+
+## Validação e pendências
+- 18 testes focados de autenticação, inicialização, navegação, aventura, heróis, inventário, mapa, perfil, configurações, habilidades e modais passaram com perfil de usuário isolado. O teste do Mapa e os dois testes da Árvore de Habilidades foram repetidos após a atualização das expectativas e passaram.
+- A execução gráfica abriu Aventura, Heróis, Inventário, Missões e Mapa; o retorno à Aventura preservou o combate. A aba Loja não possui rota implementada e segue pendente.
+- Persiste um aviso ambiental do Godot no Windows ao ler o repositório de certificados. Não houve erros de script novos após a correção.
+
+# 2026-12-24 — Correspondência visual com as páginas do Figma
+
+## Referência
+- Revisados os frames do arquivo local `D:\Downloads\Untitled.fig`, identificado como o arquivo Beastbound aberto no Figma: Aventura, Configurações, Bestiário, Heróis, Conquistas, Inventário, Objetivos, Missões, Sobre o Jogo, Mapa, Habilidades e Talentos, Forja, Vínculos e Perfil do Jogador.
+- Aventura, Heróis, Inventário, Missões e Mapa já usam a camada de composição Figma conectada aos controladores existentes. As alterações desta rodada ficaram limitadas às divergências observadas nas telas auxiliares abaixo.
+
+## Alterado
+- Configurações agora usa composição compacta de 390 unidades, cabeçalho e seções roláveis alinhados ao frame, mantendo os controles e operações do `SettingsViewModel`.
+- Bestiário usa cabeçalho compacto, filtros e entradas densas; fichas de criaturas descobertas continuam vindo do catálogo e o estado desconhecido não revela dados.
+- Conquistas e Objetivos usam títulos e hierarquia compactos, resumo, filtro e cartões alinhados ao padrão dos frames. Os dados e os eventos de progresso permanecem os mesmos.
+- Superfícies compactas usam `StyleBoxFlat` com cores derivadas do asset de painel do Figma, evitando compressão incorreta dos 9-slices de 1080 px em controles de 390 px.
+- Removido do Perfil o aviso visual de diagnóstico de assets ausentes que cobria o subtítulo; a informação de diagnóstico continua no log de depuração.
+
+## Corrigido
+- Capturas gráficas revelaram cantos e molduras comprimidos em Configurações e Bestiário quando os assets 9-slice eram reduzidos ao frame compacto. Os componentes afetados passaram a usar superfícies nativas arredondadas nessa escala.
+- O botão de fechar do Bestiário agora usa o ícone Figma como filho nativo de 16 px, centralizado na área de toque, sem ampliar o X além do frame.
+
+## Validação e pendências
+- Godot 4.7.2, renderer Compatibility em RTX 2060: capturas gráficas reais de Configurações, Bestiário, Conquistas e Objetivos salvas em `%TEMP%\BeastboundFigmaCaptures\` (`settings.png`, `bestiary.png`, `achievements.png`, `objectives.png`). A área capturada foi 390 × 693, correspondente à escala vertical do viewport 1080 × 1920.
+- Testes finais focados aprovados: `test_player_settings.gd` (0 falhas), `test_stage6_ui_loading.gd` (41 verificações, 0 falhas), `test_player_profile.gd` (48 asserções, 0 falhas), `test_figma_pages.gd`, `test_figma_screen_assets.gd`, `test_map_integration.gd`, `test_skill_tree_preview.gd` e `test_skill_detail_scroll.gd` (todos com código de saída 0).
+- A importação anterior e as validações gráficas registraram o aviso ambiental do Windows `Failed to read the root certificate store`; os testes focados terminaram com código 0. O teste de perfil também emite o erro de parsing esperado ao exercitar recuperação de save corrompido.
+- A captura do Bestiário usa um perfil sem descobertas e mostra corretamente entradas desconhecidas. Validação visual em Android físico permanece pendente.
+- O frame “Sobre o Jogo” foi encontrado na referência, mas não há rota dedicada conectada no shell atual; sua implementação não foi inventada nesta auditoria. Forja e Vínculos continuam como fluxos existentes do jogo, e os frames correspondentes devem ser revisados dentro desses fluxos.
+

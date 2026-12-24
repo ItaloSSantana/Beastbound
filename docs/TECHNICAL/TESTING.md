@@ -1,5 +1,25 @@
 # Testes automatizados
 
+## Revisão visual de telas — 24/12/2026
+
+Fonte de referência: arquivo Beastbound `D:\Downloads\Untitled.fig`, com os frames listados no changelog. A camada `FigmaPage` mascara a apresentação e bloqueia a entrada da cena legada nas rotas Aventura/Heróis/Inventário/Missões/Mapa; os controladores continuam ativos como fonte de dados e comandos.
+
+Foram capturadas em execução gráfica (Godot 4.7.2, renderer Compatibility, 390 × 693) Configurações, Bestiário, Conquistas e Objetivos. Capturas: `%TEMP%\BeastboundFigmaCaptures\settings.png`, `bestiary.png`, `achievements.png` e `objectives.png`. O script temporário de captura foi removido após uso.
+
+Após as mudanças visuais, passaram: `test_player_settings.gd` (0 falhas), `test_stage6_ui_loading.gd` (41 verificações/0 falhas), `test_player_profile.gd` (48 asserções/0 falhas), `test_figma_pages.gd`, `test_figma_screen_assets.gd`, `test_map_integration.gd`, `test_skill_tree_preview.gd` e `test_skill_detail_scroll.gd` (código de saída 0). O Perfil inclui uma asserção para garantir que a etiqueta de diagnóstico não cubra a interface. `test_player_profile.gd` registra um erro de parse intencional no cenário de recuperação de save corrompido.
+
+O Bestiário foi capturado com perfil sem descobertas; assim, a imagem mostra entradas desconhecidas válidas, não fichas descobertas. Não foi feita validação física em Android. O Windows/Godot pode emitir `Failed to read the root certificate store`; esse aviso ambiental não alterou o código de saída dos testes acima.
+
+## Auditoria de interface — 23/12/2026
+
+Na verificação focada de telas, `figma_game_page.gd` tinha uma anotação `Resource` para `item.definition`, cujo tipo concreto é `RefCounted`. A criação dos cards do Inventário emitia esse erro repetidamente. A anotação foi corrigida para `RefCounted`.
+
+Os testes de Mapa e Árvore de Habilidades foram alinhados à estrutura atual: o Mapa é um `Button` chamado `Map` no HUD nativo; a tela de Habilidades tem 11 linhas geradas, dois botões no host de slots e um botão `Back` nomeado; a descrição deve ser comparada ao efeito retornado pelo catálogo. Isso removeu expectativas de estrutura/texto de uma implementação anterior sem reduzir a cobertura funcional.
+
+Os 18 testes focados abaixo passaram, contando a repetição dos três afetados após alinhar as expectativas: `test_auth_ui_preview.gd`, `test_boot_screen.gd`, `test_illustrated_adventure.gd`, `test_modern_navigation_regression.gd`, `test_global_header.gd`, `test_figma_pages.gd`, `test_inventory_integration.gd`, `test_equipment_ui.gd`, `test_equipment_transfer_modal.gd`, `test_map_integration.gd`, `test_campaign_ui_integration.gd`, `test_player_profile.gd`, `test_player_settings.gd`, `test_stage6_ui_loading.gd`, `test_auto_loot_config_ui.gd`, `test_hero_details_modal.gd`, `test_skill_tree_preview.gd` e `test_skill_detail_scroll.gd`. Todos usaram `APPDATA` temporário. O Windows ainda registra um aviso ambiental sobre leitura do root certificate store; o teste de perfil também registra intencionalmente a preservação de um arquivo corrompido.
+
+Na execução gráfica da cena principal, foram abertas Aventura, Heróis, Inventário e Missões; o Mapa abriu e retornou à Aventura mantendo o combate. A aba Loja não possui rota de tela implementada e permanece como funcionalidade pendente, não como falha de carregamento.
+
 Os scripts em `tests/` são testes direcionados do projeto. Para executar um, use Godot 4.7.2 e o comando indicado abaixo a partir da raiz do projeto. A integração do Inventário usa `test_inventory_integration.gd` para validar a tela oficial `Equipment.tscn`, drops, pilhas, filtros, seleção, bloqueios, confirmação de descarte e navegação repetida. A cena expandida antiga foi removida; o teste permanece direcionado ao inventário oficial.
 
 ## Testes existentes

@@ -27,15 +27,13 @@ func _run() -> void:
 
 	var adventure := await _switch_scene("res://Gameplay_Mobile_1080x1920.tscn")
 	_check(adventure != null, "Aventura abre para iniciar o teste de integração")
-	var map_button := adventure.get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
+	await process_frame
+	var map_button := adventure.find_child("Map", true, false) as Button
 	_check(map_button != null and map_button.is_visible_in_tree() and map_button.size.x > 0 and map_button.size.y > 0, "botão de Mapa está visível e tem área de interação")
 	if map_button == null:
 		_finish()
 		return
-	var micro := adventure.get_node("Microanimacoes_UI") as Node
-	var button_point := map_button.get_global_rect().get_center()
-	micro.call("_handle_pointer", "map_test", button_point, true)
-	micro.call("_handle_pointer", "map_test", button_point, false)
+	map_button.pressed.emit()
 	await process_frame
 	await process_frame
 	var map_scene := current_scene
@@ -162,15 +160,13 @@ func _run() -> void:
 	_check(manager.call("get_current_wave") == wave_before, "retornar ao combate preserva a onda")
 	_check(manager.call("get_active_phase_id") == phase_before, "retornar preserva a fase ativa")
 	_check(rewards.call("get_processed_enemy_count") == processed_before, "retornar não duplica recompensas")
-	var map_button_again := current_scene.get_node_or_null("Regiao/Painel_Regiao/Botao_Mapa") as TextureRect
+	await process_frame
+	var map_button_again := current_scene.find_child("Map", true, false) as Button
 	if map_button_again == null:
 		_check(false, "botão de Mapa após retorno")
 		_finish()
 		return
-	var micro_again := current_scene.get_node("Microanimacoes_UI") as Node
-	var point_again := map_button_again.get_global_rect().get_center()
-	micro_again.call("_handle_pointer", "map_test_again", point_again, true)
-	micro_again.call("_handle_pointer", "map_test_again", point_again, false)
+	map_button_again.pressed.emit()
 	await process_frame
 	await process_frame
 	var replace_map := current_scene
