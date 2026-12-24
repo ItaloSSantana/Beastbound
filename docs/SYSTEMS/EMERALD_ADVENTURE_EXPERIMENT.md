@@ -47,3 +47,48 @@ Reference-inspired metallic gradients, layered gold borders, corner ornaments an
 Adopted approved Emerald design as current experimental identity in MODERN_DESIGN_SYSTEM.md. Embedded inventory uses contextual bag capacity in the header opening, four-column native-size cards, real names/rarity/quantity, shared metallic plates, real capacity fill, adaptive forge and bulk footer, and inline item panel positioning. Legacy standalone view keeps its previous layout. Existing actions and preview mode are retained, no changes to item/economy/forge rules. Reforge view itself remains a later visual migration. Godot runtime pending.
 
 Inventory polish after local visual feedback: capacity track and fill use fixed corner nine-slice geometry instead of stretched short SVGs; occupancy count and label share a measured baseline region, zero capacity usage hides fill. Simplified gold plates avoid distorted ornaments in wide, short controls. Forge icon enlarged and changed to approved emerald art; card labels larger and brighter. Known amulets and astral focus use their distinct visual icons, without touching item definitions or stats. Existing layout, four columns, inline actions and footer preserved. Local rendering pending.
+
+
+## Aventura ilustrada
+
+A apresentação da Aventura usa `illustrated_adventure_skin.gd` sobre os controles existentes. O cabeçalho e a navegação são globais e mantêm a mesma apresentação nas rotas do shell. O fundo vertical ilustrado fica fixo enquanto o chão mantém o loop do JourneyController. Os dados de vida, ondas, habilidades e ações continuam ligados aos serviços existentes.
+
+### Referência Stitch
+
+A tela “Aventura — Ilustrada Clean” orienta a geometria e os gradientes das superfícies. As superfícies e a moldura usam PNGs transparentes renderizados do CSS/SVG original com Chromium. A fonte HTML e o gerador ficam em `tools/stitch`. Para regenerar, instale Playwright, instale seu Chromium e execute `node tools/stitch/render_adventure.cjs` na raiz. A variável `CHROMIUM` pode apontar para outro executável. As texturas usam margens de expansão para preservar as sombras sem aumentar as áreas de toque. Os ícones vêm de Google Material Symbols, com licença Apache 2.0 em `ui/adventure/illustrated_icons/LICENSE.txt`. Baloo 2 e JetBrains Mono são distribuídas com suas licenças OFL em `fonts/illustrated`. Nunito permanece como fonte de corpo.
+
+O HUD reserva uma faixa livre para os personagens e exibe as habilidades realmente equipadas. Espaços sem habilidade exibem o estado vazio. O mapa continua acessível pelo controle da fase. A navegação não modifica as regras do combate ou os saves.
+
+## Cena nativa da Aventura
+
+A referência é o HTML “Aventura — Ilustrada Clean” em `tools/stitch`. O mapa visual foi traduzido para a cena `scenes/ui/adventure_native_hud.tscn` e o tema `scenes/ui/adventure_theme.tres`.
+
+| Bloco | Nós Godot | Tokens principais |
+| --- | --- | --- |
+| Fase | PanelContainer, VBoxContainer, HBoxContainer, ProgressBar, Button | painel #0D2B37, trilho #071922, progresso #F5A623 |
+| Vida | HBoxContainer, PanelContainer, VBoxContainer, ProgressBar | painel #123645, vida #22C55E |
+| Habilidades | PanelContainer, VBoxContainer, HBoxContainer, Button e Label | coral #C94332, borda #4CA9A4, texto #FFF1D6 |
+| Cabeçalho e navegação | Shell persistente existente | compartilhados entre rotas |
+
+Os containers distribuem os controles com separações de 8 a 20 pixels lógicos. Baloo 2 e JetBrains Mono compõem a tipografia. O tema usa StyleBoxTexture com superfícies vetoriais escaláveis para preservar os cantos e gradientes, e StyleBoxFlat para trilhos e estados auxiliares. As superfícies são geradas por `tools/stitch/build_native_surfaces.cjs`. A integração em `adventure_native_hud.gd` lê a sessão existente e encaminha as ações ao combate e ao shell. Os nós antigos permanecem ocultos para compatibilidade com o runtime. Não há mudança nas regras ou nos saves.
+
+### Revisão de proporções
+
+Os recuos internos dos painéis, o espaçamento entre habilidades e os raios dos botões foram ajustados para a referência visual. O cabeçalho e a navegação continuam compartilhados. Os ícones permanecem independentes dos textos e as habilidades exibem os dados reais da sessão.
+
+
+## Aventura com o arquivo Figma fornecido
+
+A tela “Aventura — Ilustrada Clean” do arquivo Untitled.fig fornece o fundo e as formas dos componentes. A origem e os identificadores estão em `ui/adventure/figma/source.json`. O HUD e o shell compartilhado posicionam as peças nas coordenadas do frame de 390 × 884,5, com grupos superiores e inferiores ancorados à área segura do viewport. As proporções dos componentes são preservadas e o espaço central se adapta ao viewport do jogo.
+
+Textos, controles, vida, ondas e habilidades continuam vinculados à sessão. Os sprites existentes permanecem animados. As camadas de terreno anteriores ficam ocultas nesta apresentação para preservar a composição do fundo fornecido. Cabeçalho e navegação são compartilhados entre as rotas. O arquivo de origem não é distribuído com o projeto.
+
+A revisão de proporções utiliza a escala horizontal para a largura e 78,39% dessa escala na vertical para o viewport 1080 × 1920. Os textos e ícones foram compensados para preservar suas proporções. O espaço central se adapta em telas mais altas.
+
+### Cenário de combate
+
+Na apresentação Figma, uma TextureRect direta em `Fundo_Base` exibe a floresta em toda a tela, atrás dos painéis. `combat_scenery.gd` limita a vegetação e o chão à área de combate e desenha seu contorno fino. Chão e vegetação usam velocidades distintas e repetição espelhada. O movimento acompanha o progresso e a câmera do JourneyController. A linha de contato da pista orienta a posição visual dos personagens. Os painéis de vida permanecem fora da pista.
+
+O panorama `scenario/emerald_forest/combat_panorama.png` ocupa a camada distante da arena. Duas cópias espelhadas permitem repetir o deslocamento sem uma quebra brusca nas extremidades. O panorama se move a 24 unidades por segundo de progresso, a vegetação a 48 e o chão a 64.
+
+A referência com moldura do arquivo Figma fornecido contém o frame “Main - 2. ÁREA NEUTRA RESERVADA AO COMBATE”, em 12, 247, com 366 × 407 no frame de 390 × 885. A borda interna usa raio 24, espessura 2 e turquesa com 40% de opacidade. A superfície usa #0A212B com 35% de opacidade. O topo acompanha a área segura e a base acompanha os cartões de vida. Em telas mais altas, a arena cresce entre os grupos do HUD. O arquivo Figma completo não é distribuído com o projeto.

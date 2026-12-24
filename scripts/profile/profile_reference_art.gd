@@ -1,6 +1,7 @@
 extends RefCounted
 # Profile-only raster artwork, imported from the approved concept.
 # Safe fallback while the external PNG pack has not been installed.
+const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Royal = preload("res://scripts/ui/emerald_royal_secondary.gd")
 const ROOT := "res://ui/emerald/profile_reference/"
 
@@ -131,7 +132,7 @@ static func blank_title_texture() -> Texture2D:
 	return _blank_title
 
 static func secondary_title_rect() -> Rect2:
-	return Rect2(220, 49, 584, 53) if blank_title_texture() != null else Rect2(190, 9, 646, 94)
+	return Rect2(120, 9, 770, 94)
 
 static func _remove_baked_bottom_gem(source: Image) -> void:
 	# Remove the old central gem before edge compression; the two golden
@@ -199,20 +200,9 @@ static func _apply_shared_frame(frame: Panel, raster_title: Texture2D) -> void:
 		bottom_gem.position = Vector2((frame.size.x - extent.x) * 0.5, frame.size.y - 26.0 - extent.y * 0.5)
 		bottom_gem.show()
 
-static func header(frame: Panel) -> void:
-	var raster_title := texture("title")
-	_apply_shared_frame(frame, raster_title)
-	if raster_title != null:
-		for child in frame.get_children():
-			if child is ColorRect:
-				child.hide()
-	var emblem := frame.get_node_or_null("RoyalEmblemPlate") as TextureRect
-	var raster_emblem := texture("emblem")
-	if emblem != null and raster_emblem != null:
-		emblem.texture = raster_emblem
-		var symbol := emblem.get_node_or_null("RoyalEmblem") as Control
-		if symbol != null:
-			symbol.hide()
+static func header(_frame: Panel) -> void:
+	# The shared Figma skin already supplies the frame and header.
+	pass
 
 static func _restore_top_rail(frame: Panel, raster: Texture2D) -> void:
 	# The 879 x 1522 reference frame has a deliberately erased top edge
@@ -275,71 +265,29 @@ static func shortcut(control: Button, key: String) -> void:
 # are baked into their PNGs, so other screens must never reuse those.
 static func secondary_header(frame: Panel, emblem_key: String, fallback: Texture2D, rule_y: float = 158.0) -> void:
 	Royal.decorate(frame, rule_y, icon(emblem_key, fallback))
-	_apply_shared_frame(frame, blank_title_texture())
 
 static func secondary_card(control: PanelContainer, emphasized: bool = false) -> void:
-	Royal.card(control, emphasized)
-	var raster := texture("campaign_tile")
-	if raster != null:
-		control.add_theme_stylebox_override("panel", Royal.surface(raster, 20.0, Color("#d9ffdf") if emphasized else Color.WHITE))
+	var skin := preload("res://scripts/ui/figma_screen_skin.gd")
+	control.add_theme_stylebox_override("panel", skin.style("tile" if emphasized else "panel"))
 
 static func secondary_button(control: Button, highlighted: bool = false) -> void:
-	Royal.button(control, highlighted)
-	var raster := texture("action_tile")
-	if raster == null:
-		return
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var tint := Color.WHITE
-		match state:
-			"normal": tint = Color("#d9ffd0") if highlighted else Color.WHITE
-			"hover": tint = Color("#e4ffcf")
-			"pressed": tint = Color("#abc9ad")
-			"disabled": tint = Color("#859889")
-		var style := Royal.surface(raster, 16.0, tint)
-		style.content_margin_left = 14.0
-		style.content_margin_right = 14.0
-		style.content_margin_top = 6.0
-		style.content_margin_bottom = 6.0
-		control.add_theme_stylebox_override(state, style)
+	adapted_button(control, highlighted)
+	control.add_theme_color_override("font_color", Type.INK)
 
 static func secondary_status(control: PanelContainer, active: bool = false) -> void:
-	Royal.status(control, active)
-	var raster := texture("action_tile")
-	if raster != null:
-		control.add_theme_stylebox_override("panel", Royal.surface(raster, 16.0, Color("#d4ffcf") if active else Color.WHITE))
+	var skin := preload("res://scripts/ui/figma_screen_skin.gd")
+	control.add_theme_stylebox_override("panel", skin.style("selected" if active else "tile"))
 
-
-# Compact Royal family for functional subviews. Preserve each view's existing
-# layout, click targets and rarity/semantic colors. Do not use in TabBar pages.
-# Unlike the full profile frame, the compact style uses a nine-patch panel
-# without large fixed ornaments, so short dialogs and list rows remain light.
 static func adapted_style(kind: String = "card", emphasized: bool = false, tint: Color = Color.WHITE) -> StyleBoxTexture:
-	var key := "campaign_tile"
-	var fallback: Texture2D = Royal.CARD
-	var margin := 20.0
-	if kind == "tile":
-		key = "stat_tile"
-		fallback = Royal.TILE
-		margin = 12.0
-	elif kind == "button":
-		key = "action_tile"
-		fallback = Royal.TILE
-		margin = 16.0
-	elif kind == "frame":
-		margin = 24.0
-	var raster := texture(key)
-	var source: Texture2D = raster if raster != null else fallback
-	var safe_margin := minf(margin, maxf(0.0, minf(float(source.get_width()), float(source.get_height())) * 0.5 - 1.0))
-	return Royal.surface(source, safe_margin, tint * (Color("#e3ffdb") if emphasized else Color.WHITE))
+	var skin := preload("res://scripts/ui/figma_screen_skin.gd")
+	var variant := "selected" if emphasized else "button" if kind == "button" else "tile" if kind == "tile" else "dialog" if kind == "frame" else "panel"
+	return skin.style(variant, tint).duplicate() as StyleBoxTexture
 
 static func adapted_button(control: Button, emphasized: bool = false) -> void:
+	var skin := preload("res://scripts/ui/figma_screen_skin.gd")
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var tint := Color.WHITE
-		match state:
-			"hover": tint = Color("#efffdc")
-			"pressed": tint = Color("#9ebca8")
-			"disabled": tint = Color("#7c9589")
-		var style := adapted_style("button", emphasized, tint)
+		var variant := "selected" if emphasized or state == "pressed" else "tile" if state == "disabled" else "button"
+		var style := skin.style(variant).duplicate() as StyleBoxTexture
 		style.content_margin_left = 8.0
 		style.content_margin_right = 8.0
 		style.content_margin_top = 4.0
@@ -375,17 +323,12 @@ static func adapted_heading(parent: Control, caption: String, bounds: Rect2, emb
 	return title
 
 static func adapted_close_art(target: Control) -> void:
-	var raster := texture("close")
-	if raster == null:
-		return
-	# Legacy inventory/hero hit regions are Controls, not Buttons. Change
-	# their appearance without changing the registered pointer target.
 	for child in target.get_children():
 		if child is CanvasItem:
 			child.hide()
+	var raster := preload("res://ui/figma_screens/icon_close.png")
 	var visual := Royal.art(target, raster, Rect2(Vector2.ZERO, target.size))
-	visual.name = "RoyalCloseArtwork"
-
+	visual.name = "FigmaCloseArtwork"
 
 # Full Royal chrome for navigable subpages, independent of the body layout.
 # Use a 1024-unit reference width so every page reuses the Profile artwork

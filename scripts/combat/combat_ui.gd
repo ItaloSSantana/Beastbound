@@ -32,6 +32,10 @@ var _wave_segments: Array[TextureRect] = []
 var _emerald_wave_bar: Control
 const EmeraldWaveBar = preload("res://scripts/ui/emerald_wave_bar.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
+const NativeHUD = preload("res://scenes/ui/adventure_native_hud.tscn")
+var _native_hud: Control
+var _native_refresh_elapsed := 0.0
 var _party_slot_views: Array[Dictionary] = []
 var _phase_label: Label
 var _emerald_chapter_index := -1
@@ -65,6 +69,9 @@ func _ready() -> void:
 	_setup_wave_views()
 	_apply_modern_adventure_surfaces()
 	_apply_emerald_adventure()
+	Illustrated.apply(_root, _region_heading, _phase_label, _emerald_wave_bar)
+	for view in _party_slot_views:
+		Illustrated.style_health(view)
 	_wave_number_label = _root.get_node("Regiao/Painel_Regiao/Onda/18") as Label
 	_wave_total_label = _root.get_node("Regiao/Painel_Regiao/Onda/30") as Label
 	_combat_status_label = _root.get_node("Combate/Indicadores_do_Combate/EM_COMBATE") as Label
@@ -79,6 +86,23 @@ func _ready() -> void:
 	_refresh_currency(int(_reward_manager.call("get_currency_balance")))
 	set_global_control_state(_adventure_vm.paused(), _adventure_vm.repeating())
 	_setup_stage6_combat_tools()
+	_install_native_hud.call_deferred()
+
+func _install_native_hud() -> void:
+	if not is_instance_valid(_root) or not _root.is_inside_tree():
+		return
+	_native_hud = NativeHUD.instantiate() as Control
+	_root.add_child(_native_hud)
+	_native_hud.call("bind_combat", self)
+	# Keep the old nodes as data/input compatibility targets for the combat runtime.
+	(_root.get_node("Regiao") as Control).hide()
+	(_root.get_node("Combate/Indicadores_do_Combate") as Control).hide()
+	(_root.get_node("Habilidades") as Control).hide()
+	for view in _party_slot_views:
+		((view["name_label"] as Label).get_parent() as Control).hide()
+	var shell := get_tree().current_scene
+	if shell != null and shell.get("screen") == _root:
+		_native_hud.call("apply_safe_insets", float(shell.get("_safe_top")), float(shell.get("_safe_bottom")))
 
 func _setup_stage6_combat_tools() -> void:
 	var battle_area := _root.get_node_or_null("Combate") as Control
@@ -151,7 +175,7 @@ func configure_party(party: Array) -> void:
 			continue
 
 		slot_root.visible = true
-		(slot_root.get_node("Status") as Control).show()
+		(slot_root.get_node("Status") as Control).hide()
 		var sprite := view["sprite"] as TextureRect
 		_kill_tween(_sprite_tweens, sprite)
 		HeroVisuals.configure(sprite, unit.id)
@@ -166,6 +190,7 @@ func configure_party(party: Array) -> void:
 		_sprites[unit.id] = sprite
 
 		var name_label := view["name_label"] as Label
+		Illustrated.health_icon(view, unit.id)
 		name_label.text = unit.display_name
 		Type.fit_width(name_label, name_label.size.x - 4.0, 33, 23)
 		(view["level_label"] as Label).text = str(unit.level)
@@ -240,7 +265,12 @@ func set_battle_status(status: StringName) -> void:
 	var surface := chip.get_child(0) as Panel
 	var victory := status == &"victory" and not _paused_visual
 	if surface != null:
-		surface.add_theme_stylebox_override("panel", Emerald.panel_style(Color("#9c6728") if victory else Color("#193b39"), Color("#e9bf75") if victory else Emerald.EDGE))
+		var normal_fill := Color("#073c31") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.DEEP
+		var normal_edge := Color("#237d50") if status in [&"combat", &"walking"] and not _paused_visual else Illustrated.EDGE
+		if _root.has_node("Fundo_Base/IllustratedAdventureBackdrop") and not victory:
+			surface.add_theme_stylebox_override("panel", Illustrated.cozy("status_combat" if status in [&"combat", &"walking"] and not _paused_visual else "status_neutral"))
+		else:
+			surface.add_theme_stylebox_override("panel", Illustrated.surface(Color("#9c6728") if victory else normal_fill, Illustrated.GOLD if victory else normal_edge, 22))
 	var ribbon := chip.get_node_or_null("VictoryRibbon") as TextureRect
 	if ribbon != null:
 		ribbon.visible = victory and ribbon.texture != null
@@ -251,7 +281,7 @@ func set_battle_status(status: StringName) -> void:
 		_status_dot.hide()
 	else:
 		_combat_status_label.show()
-		_status_dot.show()
+		_status_dot.visible = not _root.has_node("Fundo_Base/IllustratedAdventureBackdrop")
 	if _paused_visual:
 		_combat_status_label.text = "Pausado"
 		_set_status_dot(Design.GOLD)
@@ -277,7 +307,7 @@ func set_battle_status(status: StringName) -> void:
 		_:
 			_combat_status_label.text = "Em combate"
 			_set_status_dot(Color("#68d88b"))
-			_combat_status_label.add_theme_color_override("font_color", Color(0.988235, 0.882353, 0.890196, 1.0))
+			_combat_status_label.add_theme_color_override("font_color", Color("#83e6a3"))
 
 func restore_unit(unit: CombatantData) -> void:
 	_ensure_enemy_view(unit)
@@ -438,6 +468,15 @@ func layout_actor_overlays() -> void:
 		var on_screen := center_x >= 0.0 and center_x <= area.size.x
 		health.modulate.a = 1.0 if on_screen else 0.0
 		if not on_screen:
+			continue
+		if health.name == &"Status" and _root.has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+			var slot := 0
+			for party_index in range(_party_slot_views.size()):
+				if _party_slot_views[party_index]["root"] == actor:
+					slot = 1 - party_index if (_party_slot_views[1]["root"] as Control).visible else 0
+					break
+			health.scale = Vector2.ONE
+			health.position = Vector2(40 + slot * 510, 865) - actor.position
 			continue
 		health.scale = Vector2.ONE * (HERO_HEALTH_SCALE if health.name == &"Status" else 1.0)
 		var extent := health.size * health.scale
@@ -1026,7 +1065,7 @@ func _apply_emerald_adventure() -> void:
 	Emerald.rect(progress, Rect2(12, 109, 345, 29))
 	var segments := progress.get_node("Segmentos") as Control
 	segments.hide()
-	_emerald_wave_bar = EmeraldWaveBar.new()
+	_emerald_wave_bar = preload("res://scripts/ui/illustrated_wave_bar.gd").new()
 	_emerald_wave_bar.name = "EmeraldWaveBar"
 	progress.add_child(_emerald_wave_bar)
 	Emerald.rect(_emerald_wave_bar, Rect2(0, 0, 309, 23))
@@ -1220,6 +1259,9 @@ func _apply_emerald_adventure() -> void:
 func _layout_chapter_text() -> void:
 	if not is_instance_valid(_emerald_wave_bar):
 		return
+	if _root.has_node("Fundo_Base/IllustratedAdventureBackdrop"):
+		Type.fit_width(_region_heading, 650.0, 35, 24)
+		return
 	Type.fit_width(_region_heading, 305.0, 35, 21)
 	_region_heading.size = Vector2(309, 52)
 	Type.fit_width(_phase_label, 356.0, 31, 24)
@@ -1265,7 +1307,8 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 			var holder := child as Control
 			var skill_id: StringName = unit.equipped_skills[slot_index] if slot_index < unit.equipped_skills.size() else &""
 			var definition := SkillCatalogScript.get_skill(skill_id, unit.species_id, unit.talent_ranks)
-			holder.visible = not definition.is_empty()
+			var illustrated := skills.has_node("IllustratedSkillSurface")
+			holder.visible = illustrated or not definition.is_empty()
 			if not definition.is_empty():
 				has_visible_skill = true
 				var area := holder.get_node("Espaco_da_Habilidade") as Control
@@ -1305,8 +1348,15 @@ func _refresh_skill_preview(index: int, unit: CombatantData) -> void:
 				button.size = holder.size
 				button.pressed.connect(_activate_manual_skill.bind(unit.id, skill_id))
 				holder.add_child(button)
+			if illustrated:
+				if definition.is_empty():
+					var stale_input := holder.get_node_or_null("SkillInput") as Button
+					if stale_input != null:
+						stale_input.hide()
+						stale_input.disabled = true
+				Illustrated.skill_slot(holder, index * 2 + slot_index, definition)
 			slot_index += 1
-	empty.visible = not has_visible_skill
+	empty.visible = not has_visible_skill and not skills.has_node("IllustratedSkillSurface")
 
 func _activate_manual_skill(hero_id: StringName, skill_id: StringName) -> void:
 	_adventure_vm.use_skill(hero_id, skill_id)
@@ -1635,6 +1685,10 @@ var _chest_panel: VBoxContainer
 var _final_chest_button: Button
 
 func _process(_delta: float) -> void:
+	_native_refresh_elapsed += _delta
+	if _native_refresh_elapsed >= 0.12 and is_instance_valid(_native_hud):
+		_native_refresh_elapsed = 0.0
+		_native_hud.call("refresh")
 	if is_instance_valid(_final_chest_button):
 		_final_chest_button.text = _adventure_vm.final_chest_text()
 

@@ -11,6 +11,8 @@
 
 ## Rotas
 
+O cabeçalho e a navegação Figma são compartilhados pelas rotas principais. Habilidades, detalhes completos e Forja são páginas internas em tela inteira e ocultam os controles globais até o fechamento. Modais em formato de folha desenham acima dos controles globais e bloqueiam seus toques enquanto abertos. A ordem de desenho está centralizada em `scripts/ui/ui_layers.gd`.
+
 O shell `Main.tscn` mantém uma barra inferior e um cabeçalho globais nas três telas principais; o cabeçalho usa os recursos visuais do Inventário e atualiza moedas pelo sinal de `RewardManager`. O Mapa conserva seu cabeçalho local. Avatar, nome, nível, XP do jogador e gemas preservam os valores de apresentação existentes, sem um sistema global funcional correspondente. A aprovação visual manual da etapa 2 permanece pendente.
 
 As rotas do shell carregam cenas sob demanda, sem cache de instâncias: a tela anterior é removida e liberada, inclusive seus sinais e animações vinculados a nós. Cada instância migrada tem removidos cabeçalho, barra e controlador locais substituídos; o Mapa mantém o cabeçalho próprio. Para adicionar uma tela, registre sua cena em `ROUTES`, defina a aba ativa em `_update_selected` e mantenha seu conteúdo independente da navegação local. O combate e as recompensas permanecem nos autoloads.
@@ -28,3 +30,8 @@ Os Autoloads sobrevivem à troca de cenas. Portanto, quantidades e bloqueios do 
 ## Safe Area e feedback
 
 `scripts/ui_safe_area.gd` aplica insets de Safe Area no Android às cenas que o referenciam. A tela oficial de Inventário mantém o script da cena e o conteúdo atual; o modal de confirmação é centralizado sobre a viewport. Veja [Microanimações](MICROANIMATIONS.md) para o padrão de pressionamento usado pelos controles.
+
+
+## Recursos visuais das telas internas
+
+`scripts/ui/figma_screen_skin.gd` centraliza superfícies 9-slice, ícones e fundos extraídos do Figma em `ui/figma_screens/`. Os controladores mantêm seus sinais e dados. Os fundos já incluem o desfoque e a tonalidade da referência e não recebem uma segunda camada de sombra. O Mapa mantém os cenários dos demais capítulos. Aventura e a interface global preservam seus componentes próprios.

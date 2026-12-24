@@ -3,6 +3,7 @@ extends Control
 const Services = preload("res://scripts/core/service_access.gd")
 
 const Design = preload("res://scripts/ui/modern_design.gd")
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const Premium = preload("res://scripts/ui/emerald_premium.gd")
@@ -59,31 +60,32 @@ var _elapsed := 0.0
 func _ready() -> void:
 	_rewards = Services.resolve(self, &"RewardManager")
 	_vm.configure(_rewards)
-	_gold_style = _texture_style(GOLD_ART)
+	_gold_style = FigmaSkin.style("selected").duplicate() as StyleBoxTexture
 	_gold_hover = _gold_style.duplicate() as StyleBoxTexture
 	_gold_hover.modulate_color = Color(1.08, 1.06, 1.02)
 	_gold_pressed = _gold_style.duplicate() as StyleBoxTexture
 	_gold_pressed.modulate_color = Color(0.82, 0.78, 0.70)
-	_action_style = _texture_style(preload("res://ui/emerald/premium/mission_action.svg"))
+	_action_style = FigmaSkin.style("button").duplicate() as StyleBoxTexture
 	_action_hover = _action_style.duplicate() as StyleBoxTexture
 	_action_hover.modulate_color = Color(1.09, 1.12, 1.06)
 	_action_pressed = _action_style.duplicate() as StyleBoxTexture
 	_action_pressed.modulate_color = Color(0.76, 0.85, 0.80)
-	_tab_style = _texture_style(TAB_ART)
+	_tab_style = FigmaSkin.style("selected")
 	_reward_style = _texture_style(REWARD_ART)
 	_progress_style = _texture_style(PROGRESS_ART)
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		_progress_style.set_texture_margin(side, 10)
-	_card_style = _texture_style(CARD_ART)
-	_ready_style = _texture_style(READY_ART)
+	_card_style = FigmaSkin.style("panel")
+	_ready_style = FigmaSkin.style("panel")
 	var background := ColorRect.new()
 	background.color = Emerald.DARK
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop = Premium.art(self, FOREST, Rect2(0, 170, 1080, 1595), true, Color(0.51, 0.72, 0.59, 0.70))
+	_backdrop = Premium.art(self, FigmaSkin.MISSIONS.resource_path, Rect2(0, 170, 1080, 1595), true)
 	_backdrop_shade = Premium.art(self, ART + "mission_backdrop_shade.svg", Rect2(0, 170, 1080, 1595))
 	_backdrop_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_backdrop_shade.hide()
 	_title_panel = Panel.new()
 	_title_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title_panel)
@@ -164,8 +166,8 @@ func apply_shared_header_layout(top: float, bottom: float) -> void:
 		return
 	var start := Emerald.COMPACT_HEADER_HEIGHT + 14.0 + maxf(0.0, top)
 	var end := Emerald.NAV_TOP - maxf(0.0, bottom)
-	_backdrop.position.y = start - 14.0
-	_backdrop.size.y = maxf(1.0, end - _backdrop.position.y)
+	_backdrop.position = Vector2.ZERO
+	_backdrop.size = Vector2(1080, 1920)
 	_backdrop_shade.position = _backdrop.position
 	_backdrop_shade.size = _backdrop.size
 	_title_panel.position.y = start
@@ -202,7 +204,7 @@ func _button(parent: Control, bounds: Rect2, caption: String, callback: Callable
 	button.add_theme_font_size_override("font_size", 30)
 	parent.add_child(button)
 	Emerald.rect(button, bounds)
-	Emerald.glass_button(button)
+	FigmaSkin.apply_button(button)
 	button.pressed.connect(callback)
 	return button
 
@@ -211,7 +213,7 @@ func _gold_button(button: Button) -> void:
 	button.add_theme_stylebox_override("hover", _gold_hover)
 	button.add_theme_stylebox_override("pressed", _gold_pressed)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(state, Color("#213227"))
+		button.add_theme_color_override(state, Color("#fff1d6"))
 
 func _process(delta: float) -> void:
 	_elapsed += delta
@@ -238,7 +240,7 @@ func select_category(next: String) -> void:
 		row.queue_free()
 	_rows.clear()
 	for index in range(_tabs.size()):
-		Emerald.glass_button(_tabs[index])
+		FigmaSkin.apply_button(_tabs[index])
 		if Categories[index] == category:
 			for state in ["normal", "hover", "pressed"]:
 				_tabs[index].add_theme_stylebox_override(state, _tab_style)
@@ -396,7 +398,7 @@ func _refresh() -> void:
 		var state := "claimed" if is_claimed else "ready" if is_ready else "active"
 		if row["state"] != state:
 			row["state"] = state
-			Emerald.glass_button(button)
+			FigmaSkin.apply_button(button)
 			if is_ready:
 				_gold_button(button)
 			elif not is_claimed:

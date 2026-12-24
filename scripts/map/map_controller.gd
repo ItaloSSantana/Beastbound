@@ -1,4 +1,5 @@
 extends Node
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
@@ -393,7 +394,7 @@ func _update_chapter_map() -> void:
 		progress.value = completed
 	_terrain.texture = load(BIOME_ROOT + chapter.biome_asset)
 	if is_instance_valid(_region_backdrop):
-		_region_backdrop.texture = _terrain.texture
+		_region_backdrop.texture = FigmaSkin.FOREST if _display_chapter_id == 1 else _terrain.texture
 	_forest_details.visible = _display_chapter_id == 1
 	var chapter_count_background := _trail.get_node_or_null("chip_combat_2") as Control
 	if chapter_count_background != null:
@@ -592,14 +593,10 @@ func _apply_modern_map() -> void:
 	var chrome := RoyalArt.page_chrome(page, Rect2(14, 0, 1052, 1576), "", "target", preload("res://ui/emerald/map_button.svg"), false, 100.0)
 	# The map retains its navigation buttons and landscape rather than
 	# placing an opaque full-width title over the active phase shortcut.
-	chrome.get_node("RoyalTitlePlate").hide()
 	chrome.get_node("RoyalPageTitle").hide()
-	var top_gem := chrome.get_node("RoyalTopGem") as TextureRect
-	top_gem.texture = RoyalArt.matching_gem_texture()
-	top_gem.size = (chrome.get_node("RoyalBottomGem") as TextureRect).size
-	top_gem.position = Vector2((1024.0 - top_gem.size.x) * 0.5, -12)
-	top_gem.show()
-	_region_backdrop = ScreenBackdrop.mount(page, ScreenBackdrop.FOREST, 0.54, 1)
+	chrome.get_node("RoyalEmblemPlate").hide()
+	chrome.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_region_backdrop = ScreenBackdrop.mount(page, FigmaSkin.FOREST, 0.0, 1)
 	_region_backdrop.offset_left = 27
 	_region_backdrop.offset_right = -27
 	_region_backdrop.offset_top = 108

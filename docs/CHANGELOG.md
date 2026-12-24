@@ -9,6 +9,139 @@
 - Godot 4.7.2: test_illustrated_adventure e test_modern_navigation_regression passaram. No editor, F5 mostrou login_screen sem SCRIPT ERROR; F6 abriu Main/Aventura e a rota Heróis carregou Heroes.tscn com heroes_controller.gd e os oito slots atuais, sem o erro de null.
 - A execução CLI registrou falha de leitura do certificado do sistema e bloqueio de escrita em user:// (ERR 12) por restrição do ambiente; saves e configurações do usuário não foram alterados.
 
+## 2026-12-24 — Ajustes na tela de Heróis
+
+### Corrigido
+- Ocultadas as etiquetas estáticas do carrossel que apareciam junto com os nomes dinâmicos e duplicavam os nomes dos heróis.
+- O botão da equipe mantém os rótulos “Gerenciar equipe” e “Concluir” e expõe os comandos de adicionar ou remover o herói selecionado.
+- A barra de experiência acompanha o percentual exibido ao lado.
+
+### Validação e pendências
+- Não foi executado teste nesta alteração.
+- A conferência visual final no Godot 4.7.2 ainda está pendente.
+
+## 2026-12-23 — Composição Figma nas abas internas
+
+### Adicionado
+- Camada de apresentação baseada nas coordenadas dos frames do Figma para Heróis, Inventário, Missões e Mapa, com textos e controles nativos vinculados aos serviços existentes.
+- Teste focado de navegação e seleção das novas páginas.
+
+### Alterado
+- Habilidades e Vínculos passam a usar a composição dos frames ilustrados para identidade, seleção e detalhes.
+- Inventário passa a apresentar três colunas com rolagem e painel de detalhes. Missões usam cartões compactos e categorias do frame.
+
+### Corrigido
+- A troca anterior de superfícies preservava a organização antiga. A apresentação das abas agora usa dimensões e posições dos frames.
+
+### Validação e pendências
+- Testes headless de páginas, navegação e painel inicial de talentos executados em Godot 4.8. A validação visual em Godot 4.7.2 permanece pendente.
+- Perfil, Configurações, Bestiário e demais modais ainda usam a integração visual compartilhada anterior. Sem migração de saves ou alteração das regras de jogo.
+
+## 2026-12-23 — Recursos Figma nas telas internas
+
+### Adicionado
+- Recursos extraídos do arquivo Figma para fundos de Inventário, Missões, Habilidades, Vínculos e floresta do Mapa/Heróis, além de superfícies, estados e ícones compartilhados.
+- Teste focado de carregamento e integração dos recursos visuais.
+
+### Alterado
+- Controles de Heróis, Inventário, Missões, Mapa, Vínculos, Habilidades, Forja, Perfil, Bestiário, registros e Configurações usam a família visual ilustrada. A navegação global permanece compartilhada.
+- Tipografia dos componentes internos alinhada às fontes do Figma. A arte específica dos heróis, itens e estados de jogo permanece vinculada aos dados existentes.
+
+### Corrigido
+- Removidos adornos Royal conflitantes dos cabeçalhos e modais internos. Botões selecionados e ações de missão usam a superfície vermelha da referência.
+
+### Validação e pendências
+- Testes focados de navegação, cabeçalho, inventário, vínculos, habilidades, perfil, forja, registros e recursos Figma executados em Godot 4.8. Aprovação visual em Godot 4.7.2 e Android pendente. Sem migração de saves. O pacote de aplicação distribui os PNGs e metadados de importação.
+
+## 2026-12-23 — Proporções da Aventura
+
+### Corrigido
+- Ajustados recuos, raios, espaçamentos e tamanhos de ícones do HUD e do shell global.
+- Corrigido o SVG da varinha e aproximados os gradientes dos controles às cores CSS do Stitch.
+
+### Validação e pendências
+- Renderização OpenGL e testes focados do HUD e shell. Aprovação visual do usuário pendente. Sem mudanças em combate ou saves.
+
+
+## 2026-12-23 — Aventura em cena nativa
+
+### Adicionado
+- Cena de HUD com containers, botões, labels e barras nativas e tema reutilizável.
+
+### Alterado
+- Aventura conecta os controles nativos ao combate existente e respeita os recuos da Safe Area. Cabeçalho e navegação continuam globais no shell.
+
+### Corrigido
+- Alinhamento das ações e distribuição das habilidades por containers. Controles legados ficam ocultos na Aventura.
+
+### Validação e pendências
+- Renderização OpenGL local e testes focados de HUD, ações e navegação. Aprovação visual e Android físico pendentes. Sem migração de saves.
+
+
+## 2026-12-23 — Renderização dos componentes do Stitch
+
+### Adicionado
+- Texturas transparentes renderizadas do CSS e SVG originais e gerador reproduzível em `tools/stitch`.
+
+### Alterado
+- Aventura e shell global usam as texturas do Stitch para superfícies, botões e barras. Textos e estados permanecem dinâmicos.
+
+### Corrigido
+- Dimensões e alinhamento dos painéis, espaçamento e faixa de caminhada.
+
+### Validação e pendências
+- Testes focados de Aventura, controles e navegação e renderização OpenGL local. Android físico não validado. Sem alterações nos saves.
+
+## 2026-12-23 — Finalização visual da Aventura
+
+### Alterado
+- Cabeçalho e navegação globais com a mesma apresentação em todas as rotas do shell.
+- Tipografia Baloo 2 e JetBrains Mono, ícones Material Symbols e superfícies com gradientes baseados no Stitch.
+
+### Corrigido
+- Alinhamento dos controles da fase, legendas e ícones das habilidades, atalhos e cartões de vida.
+- Preservação da geometria do shell ao alternar entre telas.
+
+### Validação e pendências
+- Testes focados de Aventura, controles, navegação e cabeçalho em Godot 4.8. Renderização OpenGL conferida localmente.
+- Android físico e aprovação visual do usuário seguem fora desta validação. Sem migração de saves ou mudanças nas regras de combate.
+
+## 2026-12-23 — Componentes ilustrados compartilhados
+
+### Alterado
+- Moldura baseada no SVG do Stitch e botões com cores e gradientes da tela de referência.
+- Cabeçalho e navegação ilustrados aplicados às rotas principais.
+
+### Validação e pendências
+- Verificações focadas de controles, navegação e cabeçalho em Godot headless e renderização OpenGL local. Comparação visual final e Android físico pendentes.
+
+
+## 2026-12-23 — Revisão visual da Aventura
+
+### Adicionado
+- Moldura, ícones SVG e barras separados para a apresentação ilustrada.
+
+### Corrigido
+- Alinhamento do cabeçalho e da fase, ordem dos cartões, espaços vazios de habilidades e restauração visual ao navegar.
+- Fundo suavizado e faixa de caminhada ajustada para reduzir sobreposição com os cartões.
+
+### Validação e pendências
+- Testes focados de Aventura, controles, navegação e cabeçalho executados em Godot headless. Renderização OpenGL local conferida.
+- Aprovação visual do usuário e Android físico pendentes. Sem migração de saves ou alteração das regras de combate.
+
+## 2026-12-23 — Aventura ilustrada
+
+### Adicionado
+- Camada visual da Aventura com fundo ilustrado, painéis simplificados e navegação adaptada ao layout do Stitch.
+
+### Alterado
+- Cabeçalho, recursos, controles de fase, cartões de vida e habilidades usam a composição ilustrada.
+- O chão continua no loop existente. A floresta ilustrada fica fixa atrás da cena.
+- O estilo compartilhado das outras telas é restaurado ao sair da Aventura.
+
+### Validação e pendências
+- Testes focados de navegação e controles executados em Godot headless.
+- Comparação visual em janela e validação em Android permanecem pendentes. Sem alterações em saves ou regras de combate.
 
 ## 2026-12-20 — Fechamento da auditoria funcional
 
@@ -504,3 +637,4 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 
 ### Aprovação
 - Encerramento da auditoria técnica aprovado. Resultados finais: 106/106 scripts e 30/30 interrupções reais. UX manual e Android físico permanecem pendentes.
+

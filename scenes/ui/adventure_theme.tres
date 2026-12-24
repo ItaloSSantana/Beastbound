@@ -1,0 +1,270 @@
+[gd_resource type="Theme" load_steps=30 format=3]
+
+[ext_resource type="Font" path="res://fonts/illustrated/Baloo2.tres" id="Baloo"]
+[ext_resource type="Font" path="res://fonts/illustrated/JetBrainsMono.tres" id="Mono"]
+
+[ext_resource type="Texture2D" path="res://ui/adventure/native/panel.svg" id="tex_panel"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/card.svg" id="tex_card"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/pill.svg" id="tex_pill"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/skill.svg" id="tex_skill"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/skill_active.svg" id="tex_skill_active"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/skill_disabled.svg" id="tex_skill_disabled"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/nav.svg" id="tex_nav"]
+[ext_resource type="Texture2D" path="res://ui/adventure/native/tab.svg" id="tex_tab"]
+
+[ext_resource type="Texture2D" path="res://ui/adventure/stitch/amber_fill.png" id="fill_gold"]
+[ext_resource type="Texture2D" path="res://ui/adventure/stitch/mint_fill.png" id="fill_hp"]
+
+[ext_resource type="Texture2D" path="res://ui/adventure/native/pill_active.svg" id="tex_pill_active"]
+
+[sub_resource type="StyleBoxTexture" id="Panel"]
+texture = ExtResource("tex_panel")
+texture_margin_left = 78.0
+expand_margin_left = 24.0
+content_margin_left = 40.0
+texture_margin_top = 78.0
+expand_margin_top = 24.0
+content_margin_top = 16.0
+texture_margin_right = 78.0
+expand_margin_right = 24.0
+content_margin_right = 40.0
+texture_margin_bottom = 78.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="Card"]
+texture = ExtResource("tex_card")
+texture_margin_left = 62.0
+expand_margin_left = 24.0
+content_margin_left = 32.0
+texture_margin_top = 62.0
+expand_margin_top = 24.0
+content_margin_top = 14.0
+texture_margin_right = 62.0
+expand_margin_right = 24.0
+content_margin_right = 32.0
+texture_margin_bottom = 62.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="Normal"]
+texture = ExtResource("tex_pill")
+texture_margin_left = 56.0
+expand_margin_left = 24.0
+content_margin_left = 8.0
+texture_margin_top = 56.0
+expand_margin_top = 24.0
+content_margin_top = 8.0
+texture_margin_right = 56.0
+expand_margin_right = 24.0
+content_margin_right = 8.0
+texture_margin_bottom = 56.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(0.11, 0.32, 0.37, 1)
+border_color = Color(0.48, 0.82, 0.79, 0.75)
+border_width_left = 2
+content_margin_left = 8.0
+border_width_top = 2
+content_margin_top = 8.0
+border_width_right = 2
+content_margin_right = 8.0
+border_width_bottom = 2
+content_margin_bottom = 8.0
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_left = 32
+corner_radius_bottom_right = 32
+corner_detail = 16
+
+[sub_resource type="StyleBoxTexture" id="Active"]
+texture = ExtResource("tex_pill_active")
+texture_margin_left = 56.0
+expand_margin_left = 24.0
+content_margin_left = 8.0
+texture_margin_top = 56.0
+expand_margin_top = 24.0
+content_margin_top = 8.0
+texture_margin_right = 56.0
+expand_margin_right = 24.0
+content_margin_right = 8.0
+texture_margin_bottom = 56.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Disabled"]
+bg_color = Color(0.04, 0.11, 0.15, 0.92)
+border_color = Color(0.14, 0.24, 0.28, 1)
+border_width_left = 2
+content_margin_left = 8.0
+border_width_top = 2
+content_margin_top = 8.0
+border_width_right = 2
+content_margin_right = 8.0
+border_width_bottom = 2
+content_margin_bottom = 8.0
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_left = 36
+corner_radius_bottom_right = 36
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.03, 0.10, 0.14, 1)
+border_color = Color(0.06, 0.17, 0.21, 1)
+border_width_left = 0
+content_margin_left = 0.0
+border_width_top = 0
+content_margin_top = 0.0
+border_width_right = 0
+content_margin_right = 0.0
+border_width_bottom = 0
+content_margin_bottom = 0.0
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+corner_detail = 16
+
+[sub_resource type="StyleBoxTexture" id="GoldFill"]
+texture = ExtResource("fill_gold")
+texture_margin_left = 8.0
+content_margin_left = 0.0
+texture_margin_top = 8.0
+content_margin_top = 0.0
+texture_margin_right = 8.0
+content_margin_right = 0.0
+texture_margin_bottom = 8.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="HpFill"]
+texture = ExtResource("fill_hp")
+texture_margin_left = 8.0
+content_margin_left = 0.0
+texture_margin_top = 8.0
+content_margin_top = 0.0
+texture_margin_right = 8.0
+content_margin_right = 0.0
+texture_margin_bottom = 8.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="Skill"]
+texture = ExtResource("tex_skill")
+texture_margin_left = 54.0
+expand_margin_left = 24.0
+content_margin_left = 8.0
+texture_margin_top = 54.0
+expand_margin_top = 24.0
+content_margin_top = 8.0
+texture_margin_right = 54.0
+expand_margin_right = 24.0
+content_margin_right = 8.0
+texture_margin_bottom = 54.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="SkillActive"]
+texture = ExtResource("tex_skill_active")
+texture_margin_left = 54.0
+expand_margin_left = 24.0
+content_margin_left = 8.0
+texture_margin_top = 54.0
+expand_margin_top = 24.0
+content_margin_top = 8.0
+texture_margin_right = 54.0
+expand_margin_right = 24.0
+content_margin_right = 8.0
+texture_margin_bottom = 54.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="Focus"]
+
+[sub_resource type="StyleBoxTexture" id="SkillDisabled"]
+texture = ExtResource("tex_skill_disabled")
+texture_margin_left = 54.0
+expand_margin_left = 24.0
+content_margin_left = 0.0
+texture_margin_top = 54.0
+expand_margin_top = 24.0
+content_margin_top = 0.0
+texture_margin_right = 54.0
+expand_margin_right = 24.0
+content_margin_right = 0.0
+texture_margin_bottom = 54.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="Nav"]
+texture = ExtResource("tex_nav")
+texture_margin_left = 78.0
+expand_margin_left = 24.0
+content_margin_left = 0.0
+texture_margin_top = 78.0
+expand_margin_top = 24.0
+content_margin_top = 0.0
+texture_margin_right = 78.0
+expand_margin_right = 24.0
+content_margin_right = 0.0
+texture_margin_bottom = 78.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxTexture" id="Tab"]
+texture = ExtResource("tex_tab")
+texture_margin_left = 54.0
+expand_margin_left = 24.0
+content_margin_left = 0.0
+texture_margin_top = 54.0
+expand_margin_top = 24.0
+content_margin_top = 0.0
+texture_margin_right = 54.0
+expand_margin_right = 24.0
+content_margin_right = 0.0
+texture_margin_bottom = 54.0
+expand_margin_bottom = 24.0
+content_margin_bottom = 0.0
+
+[resource]
+default_font = ExtResource("Baloo")
+default_font_size = 30
+Label/colors/font_color = Color(1, 0.945, 0.839, 1)
+Button/colors/font_color = Color(1, 0.945, 0.839, 1)
+Button/colors/font_hover_color = Color(1, 0.945, 0.839, 1)
+Button/colors/font_pressed_color = Color(1, 0.945, 0.839, 1)
+Button/colors/font_disabled_color = Color(0.61, 0.71, 0.75, 1)
+Button/styles/normal = SubResource("Normal")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Active")
+Button/styles/disabled = SubResource("Disabled")
+Button/styles/focus = SubResource("Focus")
+PanelContainer/styles/panel = SubResource("Panel")
+AdventureCard/base_type = &"PanelContainer"
+AdventureCard/styles/panel = SubResource("Card")
+AdventureActive/base_type = &"Button"
+AdventureActive/styles/normal = SubResource("Active")
+AdventureSkill/base_type = &"Button"
+AdventureSkill/styles/normal = SubResource("Skill")
+AdventureSkill/styles/pressed = SubResource("SkillActive")
+AdventureSkill/styles/hover = SubResource("Skill")
+AdventureSkill/styles/hover_pressed = SubResource("SkillActive")
+AdventureSkill/styles/disabled = SubResource("SkillDisabled")
+AdventureNav/base_type = &"Panel"
+AdventureNav/styles/panel = SubResource("Nav")
+AdventureTab/base_type = &"Panel"
+AdventureTab/styles/panel = SubResource("Tab")
+AdventureSkillActive/base_type = &"AdventureSkill"
+AdventureSkillActive/styles/normal = SubResource("SkillActive")
+AdventureMono/base_type = &"Label"
+AdventureMono/fonts/font = ExtResource("Mono")
+AdventureMono/font_sizes/font_size = 24
+AdventureMuted/base_type = &"Label"
+AdventureMuted/colors/font_color = Color(0.71, 0.80, 0.83, 1)
+AdventureGold/base_type = &"Label"
+AdventureGold/colors/font_color = Color(1, 0.824, 0.49, 1)
+ProgressBar/styles/background = SubResource("Track")
+ProgressBar/styles/fill = SubResource("GoldFill")
+AdventureHP/base_type = &"ProgressBar"
+AdventureHP/styles/fill = SubResource("HpFill")

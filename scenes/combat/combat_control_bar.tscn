@@ -76,7 +76,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="PauseRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
+[node name="PauseRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/Pausa/Content"]
 layout_mode = 2
 theme_override_constants/separation = 2
 mouse_filter = 2
@@ -140,7 +140,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="RepeatRow" type="VBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
+[node name="RepeatRow" type="HBoxContainer" parent="ContentMargin/ButtonRow/RepetirCombate/Content"]
 layout_mode = 2
 theme_override_constants/separation = 2
 mouse_filter = 2

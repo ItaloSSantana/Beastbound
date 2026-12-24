@@ -3,10 +3,12 @@ extends Control
 const Design = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
+const Illustrated = preload("res://scripts/ui/illustrated_adventure_skin.gd")
 # Shell overlays sit above the complete screen subtree, including its local z-indices.
-const OVERLAY_Z_BASE := 128
+const UILayers = preload("res://scripts/ui/ui_layers.gd")
+const OVERLAY_Z_BASE := UILayers.OVERLAY_BASE
 const NAV_HEIGHT := 155.0
-const NAV_TOP := Emerald.NAV_TOP
+const NAV_TOP := Emerald.NAV_TOP - 24.0
 const HEADER_BOTTOM := 390.0
 const RESOURCE_LEFT := 30.0
 const RESOURCE_TOP := 174.0
@@ -40,6 +42,11 @@ var _compact_adventure := false
 var _compact_header: Panel
 var _compact_resources: Panel
 var _compact_avatar_trim: TextureRect
+var _illustrated_shell_nodes: Array[Control] = []
+var _illustrated_nav_styles: Array[StyleBox] = []
+var _illustrated_nav_children: Array[bool] = []
+var _illustrated_compact_styles: Array[StyleBox] = []
+var _illustrated_textures: Dictionary = {}
 var _shared_stage: Control
 var _shared_stage_title: Label
 var _shared_wave_label: Label
@@ -60,6 +67,16 @@ var _stage6_overlay: Control
 var _goal_toast: Control
 var _help_index_requested := false
 var _services: Node
+
+const FigmaUI = preload("res://scripts/ui/figma_adventure_ui.gd")
+const FigmaPage = preload("res://scripts/ui/figma_game_page.gd")
+var _figma_header: Control
+var _figma_nav: Control
+var _figma_nav_art: TextureRect
+var _figma_labels: Dictionary = {}
+var _figma_sync_elapsed := 0.0
+var _chrome_input_filters: Dictionary = {}
+var _chrome_input_blocked := false
 
 const HudVM = preload("res://scripts/ui/hud_view_model.gd")
 var _hud_vm := HudVM.new()
@@ -114,6 +131,7 @@ func _ready() -> void:
 	var goals := _service(&"PermanentProgressManager")
 	if goals != null and goals.has_signal("goal_milestone_completed"):
 		goals.connect("goal_milestone_completed", Callable(self, "_on_goal_milestone_completed"))
+	_install_figma_shell()
 
 func _service(service_name: StringName) -> Node:
 	if _services != null and _services.has_method("get_service"):
@@ -158,14 +176,21 @@ func navigate(route: StringName) -> void:
 		screen.remove_child(local_controller)
 		local_controller.free()
 	active_tab = route
-	var compact := route in [&"adventure", &"heroes", &"equipment", &"missions", &"map"]
-	if compact != _compact_adventure:
-		_compact_adventure = compact
+	# The header and navigation are persistent and use the same geometry on
+	# every route. Apply their presentation once, keeping their controls alive.
+	if not _compact_adventure:
+		_compact_adventure = true
 		_apply_emerald_shell(true)
-		if compact:
-			_apply_compact_adventure_header()
+		_apply_compact_adventure_header()
+	if _illustrated_compact_styles.is_empty():
+		_apply_illustrated_shell()
 	_update_shared_stage_visibility()
 	$ScreenContainer.add_child(screen)
+	if route in [&"equipment", &"heroes", &"missions", &"map"]:
+		var page := FigmaPage.new()
+		screen.add_child(page)
+		page.setup(route, screen, self)
+		page.layout(size, _safe_top, _safe_bottom)
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
 	_update_selected()
@@ -185,6 +210,9 @@ func _update_selected() -> void:
 		var current := tab_bar.get_node("NavTab%d" % selected) as Control
 		_emerald_selected.position = current.position
 		_emerald_selected.size = current.size
+		if not _illustrated_compact_styles.is_empty():
+			_emerald_selected.position += Vector2(9, 12)
+			_emerald_selected.size -= Vector2(18, 24)
 	if marker != null:
 		var target := tab_bar.get_node("NavTab%d" % selected)
 		if marker.get_parent() != target:
@@ -193,8 +221,16 @@ func _update_selected() -> void:
 	for i in range(1, 6):
 		var caption := tab_bar.get_node("NavTab%d/Caption" % i) as Label
 		var icon := tab_bar.get_node("NavTab%d/Icon" % i) as TextureRect
-		icon.modulate = Color.WHITE if i == selected else Color(0.91, 0.94, 0.91)
-		caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
+		if not _illustrated_compact_styles.is_empty():
+			icon.modulate = Illustrated.INK if i == selected else Illustrated.GOLD
+		else:
+			icon.modulate = Color.WHITE if i == selected else Color(0.91, 0.94, 0.91)
+		if not _illustrated_compact_styles.is_empty():
+			Type.label(caption, Illustrated.HEADLINE if i == selected else Illustrated.FONT, 25, Color.WHITE if i == selected else Illustrated.INK)
+		else:
+			caption.add_theme_color_override("font_color", Color(1.0, 0.886275, 0.682353) if i == selected else Emerald.PALE)
+
+	_refresh_figma_shell()
 
 func navigation_blocked() -> bool:
 	if is_instance_valid(_profile_overlay) or is_instance_valid(_stage6_overlay) or is_instance_valid(_settings_overlay) or is_instance_valid(_bestiary_overlay) or (is_instance_valid(_tutorial_overlay) and _tutorial_overlay.is_visible_in_tree()) or (is_instance_valid(_help_overlay) and _help_overlay.visible):
@@ -274,9 +310,14 @@ func _refresh_profile_header(data: Dictionary) -> void:
 	if name_label != null:
 		name_label.text = str(data.get("display_name", "Aventureiro"))
 		if _emerald_mode:
-			Type.fit_width(name_label, 228.0 if not _compact_adventure else 188.0, 43.0 if not _compact_adventure else 39.0, 26.0)
+			Type.fit_width(name_label, 460.0 if active_tab == &"adventure" else (228.0 if not _compact_adventure else 188.0), 36 if active_tab == &"adventure" else (43 if not _compact_adventure else 39), 26)
 	if level_label != null:
 		level_label.text = "NV. %d" % int(data.get("level", 1))
+		var badge := global_header.find_child("IllustratedLevelBadge", true, false) as Label
+		if badge != null:
+			badge.text = str(int(data.get("level", 1)))
+		if not _illustrated_compact_styles.is_empty() and name_label != null:
+			level_label.position.x = 252.0 + minf(390.0, Type.measured_width(name_label))
 	var track := global_header.get_node_or_null("ExperienceTrack") as Control
 	var fill := global_header.get_node_or_null("ExperienceFill") as Control
 	if track != null and fill != null:
@@ -288,7 +329,10 @@ func _refresh_profile_header(data: Dictionary) -> void:
 		var visuals := preload("res://scripts/heroes/hero_visuals.gd")
 		var portrait: Texture2D = visuals.portrait(StringName(data.get("avatar_id", "tigran")))
 		if portrait != null:
-			avatar.texture = portrait
+			if _illustrated_textures.has(avatar):
+				_illustrated_textures[avatar][0] = portrait
+			else:
+				avatar.texture = portrait
 
 func _open_player_profile() -> void:
 	if navigation_blocked():
@@ -580,6 +624,7 @@ func apply_navigation_safe_inset(bottom_inset: float) -> void:
 	_safe_bottom = maxf(0.0, bottom_inset)
 	if is_instance_valid(tab_bar):
 		tab_bar.position.y = NAV_TOP - _safe_bottom
+	_layout_figma_shell()
 	_update_embedded_missions_layout()
 
 func _refresh_currency(balance: int) -> void:
@@ -594,14 +639,23 @@ func apply_header_safe_inset(top_inset: float) -> void:
 		global_header.position.y = _safe_top
 	_sync_adventure_header_inset()
 	_update_embedded_missions_layout()
+	_layout_figma_shell()
 
 func _sync_adventure_header_inset() -> void:
 	if _compact_adventure and is_instance_valid(screen):
 		var region := screen.get_node_or_null("Regiao") as Control
 		if region != null:
-			region.position.y = _safe_top
+			region.position.y = 275.0 + _safe_top if active_tab == &"adventure" else _safe_top
+		if active_tab == &"adventure":
+			var indicators := screen.get_node_or_null("Combate/Indicadores_do_Combate") as Control
+			if indicators != null:
+				indicators.position.y = -115.0 + _safe_top
 
 func _update_embedded_missions_layout() -> void:
+	if is_instance_valid(screen):
+		var native_hud := screen.get_node_or_null("AdventureNativeHUD")
+		if native_hud != null:
+			native_hud.call("apply_safe_insets", _safe_top, _safe_bottom)
 	if is_instance_valid(screen) and screen.is_node_ready() and screen.has_method("apply_shared_header_layout"):
 		screen.call("apply_shared_header_layout", _safe_top, _safe_bottom)
 
@@ -633,8 +687,10 @@ func _apply_modern_shell() -> void:
 	header_bg.texture = texture
 	(tab_bar.get_node("NavigationPanel") as Control).hide()
 	var nav_surface := _shell_surface(tab_bar, Rect2(Vector2.ZERO, tab_bar.size), Design.SURFACE)
+	nav_surface.name = "ModernNavigationSurface"
 	tab_bar.move_child(nav_surface, 0)
-	_shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 2), Design.BORDER)
+	var nav_edge := _shell_surface(tab_bar, Rect2(0, 0, tab_bar.size.x, 2), Design.BORDER)
+	nav_edge.name = "ModernNavigationEdge"
 	marker.hide()
 	for i in range(1, 6):
 		var tab := tab_bar.get_node("NavTab%d" % i) as Control
@@ -927,6 +983,178 @@ func _apply_compact_adventure_header() -> void:
 	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(944, 94, 134, 46))
 	_position_avatar_button()
 
+# Shared presentation for the persistent header and navigation.
+func _illustrated_texture(node: TextureRect, glyph_name: String, tint: Color) -> void:
+	if not _illustrated_textures.has(node):
+		_illustrated_textures[node] = [node.texture, node.modulate]
+	node.texture = Illustrated.glyph(glyph_name)
+	node.modulate = tint
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+func _apply_illustrated_shell() -> void:
+	if not is_instance_valid(_compact_header):
+		return
+	_illustrated_compact_styles = [_compact_header.get_theme_stylebox("panel"), _compact_resources.get_theme_stylebox("panel")]
+	_illustrated_nav_styles = [
+		_emerald_nav_surface.get_theme_stylebox("panel"),
+		_emerald_selected.get_theme_stylebox("panel")
+	]
+	for child in _emerald_selected.get_children():
+		_illustrated_nav_children.append((child as CanvasItem).visible if child is CanvasItem else false)
+		if child is CanvasItem:
+			(child as CanvasItem).hide()
+	Emerald.rect(_compact_header, Rect2(40, 30, 1000, 200))
+	_compact_header.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_illustrated_shell_nodes.append(Illustrated.header_frame(_compact_header))
+	Emerald.rect(_compact_resources, Rect2(65, 172, 965, 55))
+	_compact_resources.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	# Dividers follow the original header-currencies border and divide-x rules.
+	var divider_color := Color(0.353, 0.710, 0.682, 0.20)
+	for bounds in [Rect2(80, 166, 920, 2), Rect2(366, 180, 2, 36), Rect2(676, 180, 2, 36)]:
+		var divider := ColorRect.new()
+		divider.color = divider_color
+		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		global_header.add_child(divider)
+		Emerald.rect(divider, bounds)
+		_illustrated_shell_nodes.append(divider)
+	_compact_avatar_trim.hide()
+	var avatar := global_header.get_node("Avatar") as TextureRect
+	_illustrated_texture(avatar, "shield", Illustrated.GOLD)
+	Emerald.fit(avatar, Rect2(123, 73, 54, 54))
+	var avatar_ring := _shell_surface(global_header, Rect2(99, 51, 102, 102), Illustrated.DEEP, 39)
+	avatar_ring.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.DEEP, Illustrated.EDGE, 51))
+	global_header.move_child(avatar_ring, avatar.get_index())
+	var badge := _shell_surface(global_header, Rect2(133, 132, 34, 30), Illustrated.DEEP, 14)
+	badge.add_theme_stylebox_override("panel", Illustrated.surface(Illustrated.DEEP, Illustrated.GOLD, 14))
+	var badge_text := Label.new()
+	badge_text.name = "IllustratedLevelBadge"
+	badge_text.text = String((global_header.get_node("Level") as Label).text).trim_prefix("NV. ")
+	badge_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_child(badge_text)
+	Emerald.rect(badge_text, Rect2(0, 0, 34, 30))
+	Illustrated.label(badge_text, 18, Illustrated.GOLD)
+	_illustrated_shell_nodes.append(badge)
+	_illustrated_shell_nodes.append(avatar_ring)
+	var player := global_header.get_node("PlayerName") as Label
+	Emerald.rect(player, Rect2(240, 64, 410, 49))
+	Illustrated.headline(player, 32)
+	player.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Type.fit_width(player, 400, 32, 24)
+	var level := global_header.get_node("Level") as Label
+	var name_width := minf(390.0, Type.measured_width(player))
+	Emerald.rect(level, Rect2(252 + name_width, 69, 110, 36))
+	Illustrated.mono(level, 24, Illustrated.GOLD)
+	var track := global_header.get_node("ExperienceTrack") as TextureRect
+	var fill := global_header.get_node("ExperienceFill") as TextureRect
+	var ratio := clampf(fill.size.x / maxf(1.0, track.size.x - 16.0), 0.0, 1.0)
+	if not _illustrated_textures.has(track):
+		_illustrated_textures[track] = [track.texture, track.modulate]
+		_illustrated_textures[fill] = [fill.texture, fill.modulate]
+	track.texture = preload("res://ui/adventure/stitch/well.png")
+	fill.texture = preload("res://ui/adventure/stitch/amber_fill.png")
+	Emerald.rect(track, Rect2(240, 122, 265, 20))
+	Emerald.rect(fill, Rect2(244, 126, 257 * ratio, 12))
+	(global_header.get_node("ExperienceIcon") as Control).hide()
+	for i in range(4):
+		var holder := _emerald_header_extras[i + 4]
+		# Quests, settings and mail, matching the reference order.
+		if i == 2:
+			holder.hide()
+			continue
+		var slot := 0 if i == 0 else 1 if i == 3 else 2
+		var x := 704.0 + slot * 106.0
+		holder.show()
+		Emerald.rect(holder, Rect2(x - 4, 50, 88, 88))
+		var icon := holder.get_child(0) as TextureRect
+		_illustrated_texture(icon, ["book", "mail", "settings"][slot], Illustrated.GOLD)
+		Emerald.fit(icon, Rect2(24, 24, 40, 40))
+		(holder.get_child(1) as Label).hide()
+		var ring := _shell_surface(global_header, Rect2(x - 4, 50, 88, 88), Illustrated.DEEP, 44)
+		var ring_style := Illustrated.surface(Illustrated.DEEP, Color("#397b7c"), 44)
+		ring_style.shadow_color = Color("#061820")
+		ring_style.shadow_size = 2
+		ring_style.shadow_offset = Vector2(0, 2)
+		ring.add_theme_stylebox_override("panel", ring_style)
+		global_header.move_child(ring, holder.get_index())
+		_illustrated_shell_nodes.append(ring)
+		var shortcut := Button.new()
+		shortcut.flat = true
+		shortcut.focus_mode = Control.FOCUS_NONE
+		shortcut.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		shortcut.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+		shortcut.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+		shortcut.tooltip_text = ["Objetivos", "Histórico de batalhas", "Configurações"][slot]
+		global_header.add_child(shortcut)
+		Emerald.rect(shortcut, Rect2(x - 4, 50, 88, 88))
+		match slot:
+			0:
+				shortcut.pressed.connect(func() -> void: _open_stage6_view(&"objectives"))
+			1:
+				shortcut.pressed.connect(_open_battle_history)
+			2:
+				shortcut.pressed.connect(_open_settings)
+		_illustrated_shell_nodes.append(shortcut)
+	for i in range(3):
+		var icon := global_header.get_node(["GoldIcon", "CrystalIcon", "EnergyIcon"][i]) as TextureRect
+		var amount := global_header.get_node(["GoldAmount", "CrystalAmount", "EnergyAmount"][i]) as Label
+		var x := 170.0 + i * 300.0
+		_illustrated_texture(icon, ["coin", "gem", "bolt"][i], [Illustrated.GOLD, Color("#7dd3fc"), Color("#4ade80")][i])
+		Emerald.fit(icon, Rect2(x, 182, 32, 32))
+		Emerald.rect(amount, Rect2(x + 40, 176, 210, 45))
+		Illustrated.mono(amount, 30)
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_fit_resource_amount(amount)
+	Emerald.rect(global_header.get_node("EnergyButton") as Control, Rect2(750, 172, 260, 55))
+	_position_avatar_button()
+	(tab_bar.get_node("ModernNavigationSurface") as Control).hide()
+	(tab_bar.get_node("ModernNavigationEdge") as Control).hide()
+	_emerald_nav_surface.add_theme_stylebox_override("panel", Illustrated.native_panel_style(&"AdventureNav"))
+	Emerald.rect(_emerald_nav_surface, Rect2(40, 0, 1000, 147))
+	for i in range(1, 6):
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		Emerald.rect(tab, Rect2(40 + (i - 1) * 200, 4, 200, 139))
+		var nav_icon := tab.get_node("Icon") as TextureRect
+		_illustrated_texture(nav_icon, ["compass", "swords", "bag", "quest", "shop"][i - 1], Illustrated.GOLD)
+		Emerald.fit(nav_icon, Rect2(77, 15, 46, 46))
+		Illustrated.headline(tab.get_node("Caption") as Label, 25)
+		Emerald.rect(tab.get_node("Caption") as Label, Rect2(0, 66, 200, 43))
+	_emerald_nav_line.hide()
+	_emerald_selected.add_theme_stylebox_override("panel", Illustrated.native_panel_style(&"AdventureTab"))
+
+func _clear_illustrated_shell() -> void:
+	for node in _illustrated_textures:
+		if is_instance_valid(node):
+			node.texture = _illustrated_textures[node][0]
+			node.modulate = _illustrated_textures[node][1]
+	_illustrated_textures.clear()
+	for node in _illustrated_shell_nodes:
+		if is_instance_valid(node):
+			node.queue_free()
+	_illustrated_shell_nodes.clear()
+	Emerald.rect(_emerald_nav_surface, Rect2(0, 0, 1080, NAV_HEIGHT))
+	for i in range(1, 6):
+		var tab := tab_bar.get_node("NavTab%d" % i) as Control
+		Emerald.rect(tab, Rect2((i - 1) * 216, 4, 216, 147))
+		Emerald.fit(tab.get_node("Icon") as TextureRect, Rect2(62, 8, 92, 88))
+		var caption := tab.get_node("Caption") as Label
+		Emerald.rect(caption, Rect2(0, 98, 216, 42))
+		Type.label(caption, Type.FONT_BODY, 27, Type.SECONDARY)
+	if _illustrated_compact_styles.size() == 2:
+		Emerald.rect(_compact_header, Rect2(0, 0, 1080, Emerald.COMPACT_HEADER_HEIGHT))
+		Emerald.rect(_compact_resources, Rect2(704, 92, 364, 53))
+		_compact_header.add_theme_stylebox_override("panel", _illustrated_compact_styles[0])
+		_compact_resources.add_theme_stylebox_override("panel", _illustrated_compact_styles[1])
+	_illustrated_compact_styles.clear()
+	if _illustrated_nav_styles.size() == 2:
+		_emerald_nav_surface.add_theme_stylebox_override("panel", _illustrated_nav_styles[0])
+		_emerald_selected.add_theme_stylebox_override("panel", _illustrated_nav_styles[1])
+		for i in range(mini(_illustrated_nav_children.size(), _emerald_selected.get_child_count())):
+			var child := _emerald_selected.get_child(i) as CanvasItem
+			if child != null:
+				child.visible = _illustrated_nav_children[i]
+	_illustrated_nav_styles.clear()
+	_illustrated_nav_children.clear()
+
 # Adventure retains its original stage nodes; secondary tabs mirror the live
 # stage in the same coordinates without starting or owning a combat scene.
 func _update_shared_stage_visibility() -> void:
@@ -935,7 +1163,7 @@ func _update_shared_stage_visibility() -> void:
 		_build_shared_stage()
 	if not is_instance_valid(_shared_stage):
 		return
-	_shared_stage.visible = visible_on_route
+	_shared_stage.visible = visible_on_route and _illustrated_compact_styles.is_empty()
 	if visible_on_route:
 		var manager := get_node("/root/GameManager")
 		_refresh_shared_stage(int(manager.call("get_current_wave")), int(manager.call("get_total_waves")))
@@ -986,6 +1214,10 @@ func _refresh_shared_stage(current: int, total: int) -> void:
 
 func _fit_resource_amount(amount: Label) -> void:
 	var width := RESOURCE_TEXT_WIDTH
+	if active_tab == &"adventure":
+		amount.size.x = 210
+		Type.fit_width(amount, 206, 28, 17)
+		return
 	if _compact_adventure:
 		width = 69.0 if amount.name == &"CrystalAmount" else (85.0 if amount.name == &"EnergyAmount" else 90.0)
 	Type.fit_width(amount, width - 4, 29 if _compact_adventure else 30, 12)
@@ -1040,8 +1272,37 @@ func _refresh_energy(balance: int) -> void:
 	_update_energy_countdown()
 
 func _process(_delta: float) -> void:
+	_sync_chrome_visibility()
+	_figma_sync_elapsed += _delta
+	if _figma_sync_elapsed >= 0.12:
+		_figma_sync_elapsed = 0.0
+		_refresh_figma_shell()
 	if is_instance_valid(_energy_popup) and _energy_popup.visible:
 		_update_energy_countdown()
+
+# Full-screen pages replace the shell chrome until they are closed.
+# Sheets draw their scrim above the chrome.
+func _sync_chrome_visibility() -> void:
+	var full_page := false
+	for page_name in ["SkillTreePreview", "HeroDetailsModal", "HeroEquipmentDetailsPreview"]:
+		if has_node(page_name):
+			full_page = true
+	if is_instance_valid(screen):
+		for page_name in ["ReforgeView", "InventoryItemDetailsPreview"]:
+			if screen.has_node(page_name):
+				full_page = true
+	if not is_instance_valid(_figma_header) or not is_instance_valid(_figma_nav):
+		return
+	_figma_header.visible = not full_page
+	_figma_nav.visible = not full_page
+	global_header.visible = not full_page
+	tab_bar.visible = not full_page
+	var blocked := navigation_blocked()
+	if blocked != _chrome_input_blocked:
+		_chrome_input_blocked = blocked
+		for control in _chrome_input_filters:
+			if is_instance_valid(control):
+				(control as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE if blocked else int(_chrome_input_filters[control])
 
 func _toggle_energy_popup() -> void:
 	if is_instance_valid(_energy_popup) and _energy_popup.visible:
@@ -1074,3 +1335,86 @@ func _toggle_energy_popup() -> void:
 func _update_energy_countdown() -> void:
 	if is_instance_valid(_energy_details):
 		_energy_details.text = _hud_vm.energy_text()
+
+# Shared Figma presentation. Legacy nodes remain available to the existing
+# navigation and profile bindings, with their drawing and pointer input muted.
+func _install_figma_shell() -> void:
+	global_header.modulate.a = 0.0
+	tab_bar.modulate.a = 0.0
+	_ignore_shell_pointer(global_header)
+	_figma_header = FigmaUI.group(self, "FigmaGlobalHeader")
+	_figma_header.z_index = UILayers.CHROME
+	FigmaUI.art(_figma_header, "header", Rect2(14, 14, 362, 97))
+	_figma_labels["badge"] = FigmaUI.label(_figma_header, "LevelBadge", "", Rect2(48, 56, 20, 15), 10, FigmaUI.GOLD, FigmaUI.MONO, HORIZONTAL_ALIGNMENT_CENTER)
+	_figma_labels["name"] = FigmaUI.label(_figma_header, "PlayerName", "", Rect2(88, 33.2, 145, 17), 17)
+	_figma_labels["level"] = FigmaUI.label(_figma_header, "Level", "", Rect2(185.2, 34, 52, 17), 11, FigmaUI.GOLD, FigmaUI.MONO)
+	_figma_labels["xp"] = FigmaUI.art(_figma_header, "xp", Rect2(89, 55.8, 62.7, 6))
+	for entry in [["gold", 85.2, 77.5], ["crystal", 195.7, 65.0], ["energy", 291.3, 68.7]]:
+		_figma_labels[entry[0]] = FigmaUI.label(_figma_header, entry[0], "", Rect2(entry[1], 83, entry[2], 16), 12, FigmaUI.INK, FigmaUI.MONO)
+	FigmaUI.hit(_figma_header, "Profile", Rect2(38, 28, 40, 43), _open_player_profile, "Perfil")
+	FigmaUI.hit(_figma_header, "Objectives", Rect2(252, 32, 32, 32), func(): _open_stage6_view(&"objectives"), "Objetivos")
+	FigmaUI.hit(_figma_header, "History", Rect2(290, 32, 32, 32), _open_battle_history, "Histórico")
+	FigmaUI.hit(_figma_header, "Settings", Rect2(328, 32, 32, 32), _open_settings, "Configurações")
+	FigmaUI.hit(_figma_header, "Energy", Rect2(262, 78, 98, 23), _toggle_energy_popup, "Energia")
+	_figma_nav = FigmaUI.group(self, "FigmaGlobalNavigation")
+	_figma_nav.z_index = UILayers.CHROME
+	_figma_nav_art = FigmaUI.art(_figma_nav, "nav0", Rect2(14, 0, 362, 65))
+	# The shell is above ScreenContainer in GUI input order. Release its hit
+	# targets while a sheet is open so the sheet receives touch events.
+	for chrome in [_figma_header, tab_bar]:
+		for child in chrome.find_children("*", "Control", true, false):
+			var control := child as Control
+			if control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+				_chrome_input_filters[control] = control.mouse_filter
+	resized.connect(_layout_figma_shell)
+	_layout_figma_shell()
+	_refresh_figma_shell()
+
+func _ignore_shell_pointer(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		_ignore_shell_pointer(child)
+
+func _layout_figma_shell() -> void:
+	if not is_instance_valid(_figma_header) or size.x <= 0 or size.y <= 0:
+		return
+	var m := FigmaUI.metrics(size, _safe_top, _safe_bottom)
+	if is_instance_valid(screen):
+		var page := screen.get_node_or_null("FigmaPage")
+		if page != null:
+			page.call("layout", size, _safe_top, _safe_bottom)
+	_figma_header.position = Vector2(m.x, _safe_top)
+	_figma_header.scale = Vector2(m.y, m.y * FigmaUI.VERTICAL_RATIO)
+	var nav_y := size.y - _safe_bottom - 79.0 * m.y * FigmaUI.VERTICAL_RATIO
+	_figma_nav.position = Vector2(m.x, nav_y)
+	_figma_nav.scale = Vector2(m.y, m.y * FigmaUI.VERTICAL_RATIO)
+	# Navigation input uses these persistent tab rectangles.
+	tab_bar.position = Vector2(m.x, nav_y)
+	tab_bar.size = Vector2(390 * m.y, 65 * m.y * FigmaUI.VERTICAL_RATIO)
+	for i in range(5):
+		var tab := tab_bar.get_node("NavTab%d" % (i + 1)) as Control
+		tab.position = Vector2((21 + 70.4 * i) * m.y, 7 * m.y * FigmaUI.VERTICAL_RATIO)
+		tab.size = Vector2(66.4 * m.y, 51 * m.y * FigmaUI.VERTICAL_RATIO)
+
+func _refresh_figma_shell() -> void:
+	if not is_instance_valid(_figma_header):
+		return
+	var selected: int = {&"adventure": 0, &"heroes": 1, &"equipment": 2, &"missions": 3, &"map": 0}.get(active_tab, 0)
+	if _figma_nav_art.get_meta("selected", -1) != selected:
+		_figma_nav_art.texture = load(FigmaUI.ROOT + "nav%d.png" % selected)
+		_figma_nav_art.set_meta("selected", selected)
+	for entry in [["name", "PlayerName"], ["level", "Level"], ["gold", "GoldAmount"], ["crystal", "CrystalAmount"], ["energy", "EnergyAmount"]]:
+		var source := global_header.get_node_or_null(entry[1]) as Label
+		if source != null:
+			(_figma_labels[entry[0]] as Label).text = source.text
+	var level := (_figma_labels["level"] as Label).text.trim_prefix("NV. ")
+	(_figma_labels["badge"] as Label).text = level
+	var player := _figma_labels["name"] as Label
+	var width := player.get_theme_font("font").get_string_size(player.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 68).x / 4.0
+	(_figma_labels["level"] as Label).position.x = minf(217.0, 92.0 + minf(width, 125.0))
+	player.size.x = maxf(1.0, minf(125.0, width + 1.0)) * 4.0 / FigmaUI.VERTICAL_RATIO
+	var profile := get_node_or_null("/root/PlayerProfile")
+	if profile != null:
+		var ratio := HudVM.experience_ratio(profile.call("get_overview"))
+		(_figma_labels["xp"] as TextureRect).size.x = 94.0 * ratio

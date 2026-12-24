@@ -1,4 +1,5 @@
 extends Node
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 
 const ModernDesign = preload("res://scripts/ui/modern_design.gd")
 const Emerald = preload("res://scripts/ui/emerald_skin.gd")
@@ -11,6 +12,7 @@ const InventorySkin = preload("res://scripts/ui/emerald_inventory_skin.gd")
 const AutoLootConfigModalScript = preload("res://scripts/ui/auto_loot_config_modal.gd")
 const EquipmentTransferModalScript = preload("res://scripts/ui/equipment_transfer_modal.gd")
 const Services = preload("res://scripts/core/service_access.gd")
+const UILayers = preload("res://scripts/ui/ui_layers.gd")
 
 @export_enum("Dados reais", "Prévia de raridades", "Prévia vazia", "Prévia cheia") var preview_mode: int = 0
 
@@ -868,7 +870,7 @@ func _open_item_preview() -> void:
 	var preview := scene.instantiate() as Control
 	preview.set("estado", state)
 	preview.name = "InventoryItemDetailsPreview"
-	preview.z_index = 100
+	preview.z_index = UILayers.OVERLAY_BASE
 	preview.mouse_filter = Control.MOUSE_FILTER_STOP
 	_confirmation_overlay = preview
 	_confirmation_panel = preview
@@ -1599,7 +1601,7 @@ func get_active_filter() -> String:
 
 
 func has_confirmation_modal() -> bool:
-	return _confirmation_overlay != null or is_instance_valid(_reforge_view)
+	return _confirmation_overlay != null or is_instance_valid(_reforge_view) or is_instance_valid(_auto_loot_modal) or is_instance_valid(_equipment_transfer_modal)
 
 func _open_reforge() -> void:
 	if preview_mode != 0 or _multi_select or has_confirmation_modal():
@@ -1608,7 +1610,7 @@ func _open_reforge() -> void:
 	_remove_inline_panel()
 	_reforge_view = preload("res://scripts/ui/reforge_view.gd").new()
 	_reforge_view.name = "ReforgeView"
-	_reforge_view.z_index = 100
+	_reforge_view.z_index = UILayers.OVERLAY_BASE
 	_screen.add_child(_reforge_view)
 	_reforge_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_reforge_view.connect("closed", func() -> void:
@@ -1642,7 +1644,7 @@ func _apply_modern_layout() -> void:
 	content.move_child(page, 0)
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _emerald_enabled:
-		ScreenBackdrop.mount(page, ScreenBackdrop.STORAGE, 0.52)
+		ScreenBackdrop.mount(page, FigmaSkin.INVENTORY, 0.0)
 	var title := content.get_node("PageTitle") as Label
 	title.text = "Inventário"
 	title.position.x = 59.4
@@ -1857,6 +1859,7 @@ func _open_auto_loot_config() -> void:
 		_close_confirmation_overlay()
 	_auto_loot_modal = AutoLootConfigModalScript.new()
 	_auto_loot_modal.name = "AutoLootConfiguration"
+	_auto_loot_modal.z_index = UILayers.OVERLAY_BASE
 	_auto_loot_modal.set("rules_model", _reward_manager.call("get_auto_loot_rules"))
 	_auto_loot_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.add_child(_auto_loot_modal)
@@ -1896,6 +1899,7 @@ func _open_equipment_transfer() -> void:
 	_remove_inline_panel()
 	_equipment_transfer_modal = EquipmentTransferModalScript.new()
 	_equipment_transfer_modal.name = "EquipmentTransfer"
+	_equipment_transfer_modal.z_index = UILayers.OVERLAY_BASE
 	_equipment_transfer_modal.set("item_id", _selected_item_id)
 	_equipment_transfer_modal.set("source_hero_id", source_hero)
 	_equipment_transfer_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2049,6 +2053,7 @@ func _open_item_sheet() -> void:
 func _mount_modal_overlay(overlay_name: String, opacity: float) -> Control:
 	var overlay := preload("res://ui/components/modern/ModalOverlay.tscn").instantiate() as Control
 	overlay.name = overlay_name
+	overlay.z_index = UILayers.OVERLAY_BASE
 	_screen.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var scrim := overlay.get_node("Scrim") as ColorRect
@@ -2251,9 +2256,6 @@ func _sync_reserve_royal() -> void:
 		if not is_instance_valid(_reserve_royal_frame):
 			_reserve_royal_frame = RoyalArt.page_chrome(content, bounds, "RESERVA", "chest", preload("res://ui/emerald/chest.svg"), true, 90.0)
 			content.move_child(_reserve_royal_frame, 1)
-			var plate := _reserve_royal_frame.get_node("RoyalTitlePlate") as TextureRect
-			plate.position.y = -15.0
-			plate.size.y = 103.0
 			var caption := _reserve_royal_frame.get_node("RoyalPageTitle") as Label
 			caption.position.y = 32.0
 			caption.size.y = 44.0

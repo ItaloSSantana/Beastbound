@@ -1,5 +1,6 @@
 extends RefCounted
 # Opt-in illustrated skin for Profile and permanent records. No gameplay dependencies.
+const FigmaSkin = preload("res://scripts/ui/figma_screen_skin.gd")
 const Type = preload("res://scripts/ui/emerald_typography.gd")
 const ROOT := "res://ui/emerald/premium/"
 const FRAME = preload("res://ui/emerald/premium/secondary_royal_frame.svg")
@@ -22,6 +23,9 @@ const STATUS = preload("res://ui/emerald/premium/secondary_royal_status.svg")
 const LAURELS = preload("res://ui/emerald/premium/secondary_royal_laurels.svg")
 
 static func surface(texture: Texture2D, margin: float = 24.0, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var figma := FigmaSkin.legacy_surface(texture, tint)
+	if figma != null:
+		return figma
 	var style := StyleBoxTexture.new()
 	style.texture = texture
 	style.modulate_color = tint
@@ -42,23 +46,25 @@ static func art(parent: Control, texture: Texture2D, rect: Rect2) -> TextureRect
 	return image
 
 static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement: bool = false) -> void:
-	frame.add_theme_stylebox_override("panel", surface(FRAME, 0.0))
-	var title_plate := art(frame, TITLE, Rect2(160, 2, 706, 106))
-	title_plate.name = "RoyalTitlePlate"
-	title_plate.stretch_mode = TextureRect.STRETCH_SCALE
-	if achievement:
-		art(frame, LAURELS, Rect2(160, 8, 706, 84))
-	var top_gem := art(frame, GEM, Rect2(485, -26, 54, 54))
-	top_gem.name = "RoyalTopGem"
-	var bottom_gem := art(frame, GEM, Rect2(485, frame.size.y - 53, 54, 54))
-	bottom_gem.name = "RoyalBottomGem"
-	var emblem_plate := art(frame, EMBLEM_PLATE, Rect2(36, 15, 86, 86))
+	frame.add_theme_stylebox_override("panel", FigmaSkin.style("dialog"))
+	var emblem_plate := TextureRect.new()
 	emblem_plate.name = "RoyalEmblemPlate"
-	# An opaque socket keeps frame flourishes behind the symbol, not across it.
-	var symbol := art(emblem_plate, emblem, Rect2(15, 15, 56, 56))
+	emblem_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem_plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(emblem_plate)
+	emblem_plate.position = Vector2(38, 24)
+	emblem_plate.size = Vector2(66, 66)
+	var symbol := TextureRect.new()
 	symbol.name = "RoyalEmblem"
+	symbol.texture = emblem
+	symbol.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	symbol.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem_plate.add_child(symbol)
+	symbol.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var rule := ColorRect.new()
-	rule.color = Color("#a48650")
+	rule.color = Color("#28515d")
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(rule)
 	rule.position = Vector2(40, rule_y)
@@ -67,11 +73,14 @@ static func decorate(frame: Panel, rule_y: float, emblem: Texture2D, achievement
 static func close_button(control: Button) -> void:
 	control.text = ""
 	control.tooltip_text = "Fechar"
+	control.icon = FigmaSkin.icon("close", null)
+	control.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	control.add_theme_constant_override("icon_max_width", 40)
 	control.custom_minimum_size = Vector2(92, 92)
 	control.size = Vector2(92, 92)
-	control.add_theme_stylebox_override("normal", surface(CLOSE, 0.0))
-	control.add_theme_stylebox_override("hover", surface(CLOSE, 0.0, Color("#e3ffdc")))
-	control.add_theme_stylebox_override("pressed", surface(CLOSE, 0.0, Color("#9abda7")))
+	control.add_theme_stylebox_override("normal", FigmaSkin.style("button"))
+	control.add_theme_stylebox_override("hover", FigmaSkin.style("button"))
+	control.add_theme_stylebox_override("pressed", FigmaSkin.style("selected"))
 
 static func shortcut(control: Button) -> void:
 	for state in ["normal", "hover", "pressed"]:
@@ -109,10 +118,10 @@ static func card(panel: PanelContainer, emphasized: bool = false) -> void:
 	panel.add_theme_stylebox_override("panel", surface(CARD, 30.0, Color("#e2ffd7") if emphasized else Color.WHITE))
 
 static func button(control: Button, highlighted: bool = false) -> void:
-	control.add_theme_stylebox_override("normal", surface(TILE, 20.0, Color("#e3ffda") if highlighted else Color.WHITE))
-	control.add_theme_stylebox_override("hover", surface(TILE, 20.0, Color("#d6ffce")))
-	control.add_theme_stylebox_override("pressed", surface(TILE, 20.0, Color("#a4cbb7")))
-	control.add_theme_stylebox_override("disabled", surface(TILE, 20.0, Color("#7c9285")))
+	control.add_theme_stylebox_override("normal", FigmaSkin.style("selected" if highlighted else "button"))
+	control.add_theme_stylebox_override("hover", FigmaSkin.style("button"))
+	control.add_theme_stylebox_override("pressed", FigmaSkin.style("selected"))
+	control.add_theme_stylebox_override("disabled", FigmaSkin.style("tile"))
 	control.add_theme_font_override("font", Type.FONT_TITLE)
 	control.add_theme_color_override("font_color", Type.INK)
 	control.add_theme_color_override("font_hover_color", Type.GOLD_INK)
@@ -178,7 +187,7 @@ static func icon(key: String) -> Texture2D:
 		"info": preload("res://ui/emerald/premium/royal_icon_info.svg"),
 		"cards": preload("res://ui/emerald/premium/royal_icon_cards.svg"),
 	}
-	return icons.get(key, icons["trophy"]) as Texture2D
+	return FigmaSkin.icon(key, icons.get(key, icons["trophy"]) as Texture2D)
 
 static func tile(panel: PanelContainer) -> void:
-	panel.add_theme_stylebox_override("panel", surface(TILE, 20.0))
+	panel.add_theme_stylebox_override("panel", FigmaSkin.style("tile"))
