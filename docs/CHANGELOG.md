@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-24 — Ajustes na tela de Heróis
+
+### Corrigido
+- Ocultadas as etiquetas estáticas do carrossel que apareciam junto com os nomes dinâmicos e duplicavam os nomes dos heróis.
+- O botão da equipe mantém os rótulos “Gerenciar equipe” e “Concluir” e expõe os comandos de adicionar ou remover o herói selecionado.
+- A barra de experiência acompanha o percentual exibido ao lado.
+
+### Validação e pendências
+- Não foi executado teste nesta alteração.
+- A conferência visual final no Godot 4.7.2 ainda está pendente.
+
 ## 2026-12-23 — Composição Figma nas abas internas
 
 ### Adicionado
@@ -617,3 +628,4 @@ Validação manual acumulada: 16/16. Regressão local Windows, Godot 4.7.2 headl
 
 ### Aprovação
 - Encerramento da auditoria técnica aprovado. Resultados finais: 106/106 scripts e 30/30 interrupções reais. UX manual e Android físico permanecem pendentes.
+

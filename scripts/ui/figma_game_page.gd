@@ -309,11 +309,8 @@ func _choose_hero(index: int) -> void:
 	_refresh()
 
 func _team_action() -> void:
-	var roster := get_node("/root/HeroRoster")
-	var id: StringName = HERO_IDS[_hero_index]
-	match StringName(roster.call("get_action_state", id)):
-		&"in_team": roster.call("remove_from_team", id)
-		&"add": roster.call("add_to_team", id)
+	controller.set("_emerald_managing", not bool(controller.get("_emerald_managing")))
+	controller.call("_refresh_emerald_summary")
 	_signature = ""
 	_refresh()
 
@@ -448,9 +445,12 @@ func _heroes_refresh() -> void:
 	var profile: Variant = roster.call("get_profile", id)
 	if profile == null:
 		return
+	# The original carousel labels remain outside the frame that was rasterized.
+	# Hide all of them before drawing the live cards, otherwise names stack twice.
+	for placeholder_id in [2383, 2386, 2390, 2391, 2396, 2401, 2406]:
+		if labels.has(placeholder_id):
+			(labels[placeholder_id] as Label).hide()
 	for i in range(5):
-		for placeholder_id in [2383, 2390]:
-			if labels.has(placeholder_id): (labels[placeholder_id] as Label).hide()
 		var tile := Panel.new()
 		tile.add_theme_stylebox_override("panel", FigmaSkin.style("selected" if i == _hero_index else "tile"))
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -467,8 +467,8 @@ func _heroes_refresh() -> void:
 	_set_text(2422, "%d/%d ativos" % [roster.call("get_team_ids").size(), roster.call("get_max_team_size")])
 	if labels.has(2424): (labels[2424] as Label).hide()
 	var state := StringName(roster.call("get_action_state", id))
-	var team_button := _button(dynamic, Rect2(242, 152, 107, 21), "Remover" if state == &"in_team" else "Adicionar" if state == &"add" else "Equipe cheia" if state == &"full" else "Bloqueado", _team_action)
-	team_button.disabled = state not in [&"in_team", &"add"]
+	var team_button := _button(dynamic, Rect2(242, 152, 107, 21), "Concluir" if bool(controller.get("_emerald_managing")) else "Gerenciar equipe", _team_action)
+	team_button.disabled = false
 	var team: Array = roster.call("get_team_ids")
 	var names: Array = []
 	for member in team:
@@ -476,6 +476,13 @@ func _heroes_refresh() -> void:
 		if member_profile != null: names.append(str(member_profile.display_name))
 	_set_text(2429, names[0] if names.size() > 0 else "Vazio")
 	_set_text(2432, names[1] if names.size() > 1 else "Vazio")
+	for label_id in [2438, 2440]:
+		if labels.has(label_id):
+			(labels[label_id] as Label).visible = not bool(controller.get("_emerald_managing"))
+	if bool(controller.get("_emerald_managing")):
+		var action_caption := "Remover " + str(profile.display_name) if state == &"in_team" else "Adicionar " + str(profile.display_name) if state == &"add" else "Equipe cheia" if state == &"full" else "Herói bloqueado"
+		var action := _button(dynamic, Rect2(137, 184, 212, 39), action_caption, _team_member_action, true)
+		action.disabled = state not in [&"in_team", &"add"]
 	_set_text(2492, "%s · NÍVEL %d" % [str(profile.hero_class).to_upper(), profile.level])
 	_set_text(2493, str(profile.display_name))
 	var stats: Dictionary = profile.effective_attributes()
@@ -483,8 +490,34 @@ func _heroes_refresh() -> void:
 	_set_text(2509, str(roundi(float(stats.physical) + float(stats.magic))))
 	_set_text(2513, str(roundi(float(stats.armor))))
 	_set_text(2520, "%d%%" % roundi(100.0 * float(profile.experience) / maxi(1, profile.experience_needed_for_next_level())))
+	# The sample Figma frame has a short fixed cyan fill. Cover it with a live
+	# track so the bar agrees with the experience percentage shown beside it.
+	var xp_track := Panel.new()
+	var track_style := StyleBoxFlat.new()
+	track_style.bg_color = Color("#071f2a")
+	track_style.set_corner_radius_all(4)
+	xp_track.add_theme_stylebox_override("panel", track_style)
+	xp_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dynamic.add_child(xp_track)
+	xp_track.position = Vector2(80, 644)
+	xp_track.size = Vector2(248, 8)
+	var xp_fill := Panel.new()
+	var fill_style := StyleBoxFlat.new()
+	fill_style.bg_color = Color("#42c9df")
+	fill_style.set_corner_radius_all(4)
+	xp_fill.add_theme_stylebox_override("panel", fill_style)
+	xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_track.add_child(xp_fill)
+	var ratio := clampf(float(profile.experience) / maxi(1, profile.experience_needed_for_next_level()), 0.0, 1.0)
+	xp_fill.size = Vector2(248.0 * ratio, 8.0)
 	if not bool(roster.call("is_unlocked", id)):
 		_set_text(2492, "BLOQUEADO")
+
+func _team_member_action() -> void:
+	controller.call("_apply_action")
+	controller.call("_refresh_emerald_summary")
+	_signature = ""
+	_refresh()
 
 func _map_refresh() -> void:
 	var progression := get_node("/root/MapProgression")
