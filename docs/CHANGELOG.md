@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-24 — Inicialização da Aventura no shell
+
+### Corrigido
+- A camada visual tipa as linhas Pausar/Repetir como VBoxContainer, de acordo com combat_control_bar.tscn. O cast anterior para HBoxContainer retornava null e interrompia Illustrated.apply.
+
+### Validação e pendências
+- Godot 4.7.2: test_illustrated_adventure e test_modern_navigation_regression passaram. No editor, F5 mostrou login_screen sem SCRIPT ERROR; F6 abriu Main/Aventura e a rota Heróis carregou Heroes.tscn com heroes_controller.gd e os oito slots atuais, sem o erro de null.
+- A execução CLI registrou falha de leitura do certificado do sistema e bloqueio de escrita em user:// (ERR 12) por restrição do ambiente; saves e configurações do usuário não foram alterados.
+
+
 ## 2026-12-20 — Fechamento da auditoria funcional
 
 ### Corrigido
